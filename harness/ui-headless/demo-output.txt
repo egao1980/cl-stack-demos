@@ -1,0 +1,170 @@
+WARNING: System definition file #P"~/.cl-repository-client/trivial-garbage-0.21/trivial-garbage.asd" contains definition for system "trivial-garbage-tests". Please only define "trivial-garbage" and secondary systems with a name starting with "trivial-garbage/" (e.g. "trivial-garbage/test") in that file.
+; cl-repo: dependencies from cl-repo.lock (30 packages)
+This is SBCL 2.6.9, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+WARNING: System definition file #P"~/.local/share/cl-repository/systems/trivial-garbage/0.21/trivial-garbage.asd" contains definition for system "trivial-garbage-tests". Please only define "trivial-garbage" and secondary systems with a name starting with "trivial-garbage/" (e.g. "trivial-garbage/test") in that file.
+WARNING: redefining IRONCLAD:BLOCK-LENGTH in DEFGENERIC
+; compiling file "~/Projects/cl-workspace/.worktrees/u1p-cl-stack-demos/harness/ui-headless/src/demo.lisp" (written 28 NOV 2026 09:41:15 PM):
+
+; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/Projects/cl-workspace/.worktrees/u1p-cl-stack-demos/harness/ui-headless/src/demo-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.042
+ui-protocol 0.2.0 (ui-protocol/headless, ui-protocol/gallery), canvas-protocol 0.4.0
+(SBCL 2.6.9)
+
+==============================================================================
+== 1. Every gallery program through its script on the headless backend
+==============================================================================
+Each gallery program is mounted on a fresh headless backend, its script is
+applied (a :fire step is a native event then one batch, :advance moves the
+virtual clock), and its checks are compared with the native state.
+
+  counter      first mount   8 ops,  5 script steps,   5 ops after, 4 checks, failed NIL
+  form         first mount  16 ops,  5 script steps,   1 ops after, 4 checks, failed NIL
+  todo         first mount  10 ops,  8 script steps,  25 ops after, 5 checks, failed NIL
+  browser      first mount  12 ops,  6 script steps,  13 ops after, 8 checks, failed NIL
+  windows      first mount  20 ops, 10 script steps,  21 ops after, 8 checks, failed NIL
+  clock        first mount  10 ops,  5 script steps,   6 ops after, 4 checks, failed NIL
+  unlabelled   first mount  12 ops,  0 script steps,   0 ops after, 1 checks, failed NIL
+
+==============================================================================
+== 2. The op log of a first mount and an update (counter)
+==============================================================================
+The counter's first mount. Handle 0 is the app; each node is created with its
+props, its children are inserted, then the window goes under the app:
+
+    (:create 1 window
+     ((:title . "Counter") (:width) (:height) (:min-width) (:min-height) (:resizable . t)
+      (:on-close) (:on-resize) (:on-focus) (:on-drop) (:enabled . t) (:visible . t) (:a11y)))
+    (:create 2 text ((:string . "Count: 0") (:enabled . t) (:visible . t) (:a11y)))
+    (:insert 1 2 0)
+    (:create 3 button ((:label . "+") (:on-click . :inc) (:enabled . t) (:visible . t) (:a11y)))
+    (:insert 1 3 1)
+    (:create 4 button ((:label . "-") (:on-click . :dec) (:enabled) (:visible . t) (:a11y)))
+    (:insert 1 4 2)
+    (:insert 0 1 0)
+
+The native tree:
+    window "main"  (:title . "Counter")
+      text "count"  (:string . "Count: 0")
+      button "inc"  (:label . "+")
+      button "dec"  (:label . "-")
+
+"-" is disabled while the count is 0, so its click is dropped (UI-FIRE -> NIL);
+UI-STEP then processes 0 messages and applies no ops.
+
+Click "+": UI-FIRE queues :INC, UI-STEP processes 1 message. The update is
+two :set ops, the text and the "-" button's :enabled; nothing is re-created:
+
+    (:set 2 :string "Count: 1")
+    (:set 4 :enabled t)
+
+Three more clicks before the next step are one batch: UI-STEP processes 3
+messages, then one view and one reconcile. The text changes once:
+
+    (:set 2 :string "Count: 4")
+
+==============================================================================
+== 3. A keyed reorder (todo)
+==============================================================================
+Three items, keyed by their id (the row stack's :KEY):
+    window "main"  (:title . "Todo")
+      text-input "new"  (:label . "New item")
+      button "add"  (:label . "Add")
+      button "reverse"  (:label . "Reverse")
+      stack "items"
+        stack 1
+          text "title"  (:string . "write the brief")
+          button "remove"  (:label . "Remove")
+        stack 2
+          text "title"  (:string . "seal the contract")
+          button "remove"  (:label . "Remove")
+        stack 3
+          text "title"  (:string . "ship U0")
+          button "remove"  (:label . "Remove")
+
+  item keys (1 2 3), mounted at handles (6 9 12)
+
+Click "Reverse". The keys say these are the same rows, so the reconciler
+moves them (:remove + :insert on the same handles) and creates nothing:
+
+    (:remove 5 12)
+    (:insert 5 12 0)
+    (:remove 5 9)
+    (:insert 5 9 1)
+
+  item keys now (3 2 1), at handles (12 9 6)
+
+Remove the middle row (key 2): one :remove and one :destroy of its handle;
+the native subtree under it goes with it:
+
+    (:remove 5 9)
+    (:destroy 9)
+
+==============================================================================
+== 4. UI-CALL and UI-SEND from another thread (counter)
+==============================================================================
+A worker thread asks the UI thread for its model with (UI-CALL f :WAIT T),
+sends three :INC messages with UI-SEND, reads the model again with UI-MODEL,
+and makes a UI-CALL whose function signals. This thread runs batches meanwhile.
+
+  [demo worker] UI-CALL :WAIT T ran on main thread, model 0
+  [demo worker] sent :INC three times
+  [demo worker] UI-MODEL -> 3
+  [demo worker] UI-CALL re-signalled HARNESS-DEMOS-UI-HEADLESS::LOOKUP-FAILED here: the lookup failed on the UI thread
+
+  this thread: main thread (the UI thread)
+  the counter's text: "Count: 3"
+
+A UI-thread operation called from the worker signals UI-WRONG-THREAD:
+  UI-STEP from "demo worker 2" -> (ui-wrong-thread stack-ui-headless:ui-step)
+
+==============================================================================
+== 5. A restart used live: RETRY-MESSAGE after redefining UI-UPDATE
+==============================================================================
+The METER program logs 100 / reading. Its UI-UPDATE divides by zero on a
+reading of 0. Three readings are queued: 4, 0, 5.
+
+  signalled: ui-update-error
+  report:    ui-protocol: UI-UPDATE of #<harness-demos-ui-headless::meter {8008CA1D73}> on the message 0 failed: arithmetic error division-by-zero signalled
+Operation was (/ 100 0).
+  message 0, cause division-by-zero, program harness-demos-ui-headless::meter, model so far (25)
+  restarts:  (retry-message skip-message abort-run continue abort abort)
+
+  The live fix: redefine UI-UPDATE (a 0 reading is :OFF-SCALE),
+  then invoke RETRY-MESSAGE. The run is not restarted.
+
+  UI-STEP processed 3 messages in that batch; model (25 :off-scale 20)
+  the log text: "25 OFF-SCALE 20"
+  a later reading of 0, no handler needed now: "25 OFF-SCALE 20 OFF-SCALE"
+
+==============================================================================
+== 6. A11Y-VIOLATIONS of the unlabelled program
+==============================================================================
+The unlabelled gallery program's view. A11Y-VIOLATIONS scans a tree the way
+canvas's CSP-VIOLATIONS scans a page: an interactive node with no accessible
+name, or an image with neither label nor description, is a violation.
+
+    window "main"  (:title . "Unlabelled")
+      button "icon-button"  (:label . "")
+      text-input "search"
+      text-input "labelled-by-a11y"
+      drawing-view "canvas"
+      drawing-view "named-canvas"
+
+  (a11y-violations tree) ->
+    (:kind :unnamed :key-path ("main" "icon-button"))
+    (:kind :unnamed :key-path ("main" "search"))
+    (:kind :unnamed-image :key-path ("main" "canvas"))
+
+  "labelled-by-a11y" and "named-canvas" pass: their :A11Y :LABEL names them.
+  gallery programs with no violations in their first view: :counter :form :todo :browser :windows :clock
+
+==============================================================================
+== Summary
+==============================================================================
+29 checks, 0 mismatches, sections stopped: NIL
