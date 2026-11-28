@@ -94,7 +94,8 @@
 
 (defun demo-duckdb ()
   (banner "Demo 7 — DuckDB SQL Introduction (duckdb.org tutorial) on sql-query-duckdb + sql-backend-duckdb")
-  (say "cl-stack-duckdb ~A, DuckDB library ~A" "2.0.1.0" (ddb:library-version))
+  (say "cl-stack-duckdb ~A, DuckDB library ~A" (asdf:component-version (asdf:find-system "cl-stack-duckdb"))
+       (ddb:library-version))
   (sql:with-connection (c :driver :duckdb)
     (say "connection driver ~S → dialect ~A" (sql:connection-driver c)
          (class-name (class-of (q:dialect-for-connection c))))
@@ -336,7 +337,7 @@
           (check "IPC round trip keeps every column" (every (lambda (n) (equalp (arrow-col tb n) (arrow-col back n)))
                                                          '("city" "temp_lo" "temp_hi" "prcp" "date")))
           (dda:append-arrow-table native "weather_arrow" back :create t)
-          (check "append-arrow-table (appender) → the same rows back in DuckDB"
+          (check "append-arrow-table (C Data Interface) → the same rows back in DuckDB"
                  (same-rows (duck c (q:select (q:columns :*) (q:from :weather_arrow)) :show nil) +weather-3+))))
       (let* ((native (sql:raw-connection c))
              (nested (dda:query-arrow native "SELECT city, list(temp_hi ORDER BY date) AS highs, {'lo': min(temp_lo), 'hi': max(temp_hi)} AS range FROM weather_csv GROUP BY city ORDER BY city")))
@@ -344,8 +345,130 @@
              (arrow-type-text (arrow:arrow-field-type (second (arrow:arrow-schema-fields (arrow:arrow-table-schema nested)))))
              (arrow-type-text (arrow:arrow-field-type (third (arrow:arrow-schema-fields (arrow:arrow-table-schema nested))))))
         (dda:append-arrow-table native "weather_nested" nested :create t)
-        (check "nested table through arrow-protocol's Parquet writer, read by DuckDB"
+        (check "nested table back into DuckDB (C Data Interface: list and struct children)"
                (same-rows (duck c (q:select (q:columns :*) (q:from :weather_nested) (q:order-by :city)))
                           '(("Hayward" (54) (("lo" . 37) ("hi" . 54)))
                             ("San Francisco" (50 57) (("lo" . 43) ("hi" . 57))))
-                          :ordered t))))))
+                          :ordered t))))
+
+    (demo-step ("Phase 6: zero copy, the Arrow C Data Interface (arrow-protocol/c-data)")
+      (demo-duckdb-zero-copy c))))
+
+;;; Phase 6: zero copy through the Arrow C Data Interface.
+
+(defun measure (fn)
+  "(values result seconds megabytes-consed) of FN, after a full GC."
+  (trivial-garbage:gc :full t)
+  (let ((b0 #+sbcl (sb-ext:get-bytes-consed) #-sbcl 0)
+        (t0 (get-internal-real-time)))
+    (let ((result (funcall fn)))
+      (values result
+              (/ (- (get-internal-real-time) t0) (float internal-time-units-per-second))
+              (/ (- #+sbcl (sb-ext:get-bytes-consed) #-sbcl 0 b0) 1d6)))))
+
+(defun duckdb-arrow-pointer (native sql column)
+  "Run SQL, convert its first chunk with duckdb_data_chunk_to_arrow (DuckDB's
+   own call) and import it: (values address-duckdb-exposed column-of-the-import
+   import-release-count-inside-the-scope) — the low-level route, to show the
+   import keeps DuckDB's buffer."
+  (ddb:with-result (r (ddb:query native sql))
+    (let* ((chunk (ddb:fetch-chunk r))
+           (options (ddb::%result-arrow-options (ddb::%result r))))
+      (unwind-protect
+           (cffi:with-foreign-objects ((a '(:struct c:c-arrow-array))
+                                       (s '(:struct c:c-arrow-schema)))
+             (dda::%check-error-data (ddb::%chunk-to-arrow options (ddb::%handle chunk) a)
+                                     "duckdb_data_chunk_to_arrow")
+             (let* ((children (cffi:foreign-slot-value a '(:struct c:c-arrow-array) 'c::children))
+                    (child (cffi:mem-aref children :pointer column))
+                    (buffers (cffi:foreign-slot-value child '(:struct c:c-arrow-array) 'c::buffers))
+                    (duckdb-address (cffi:pointer-address (cffi:mem-aref buffers :pointer 1)))
+                    (schema (arrow:make-arrow-schema
+                             (loop for name in (ddb:result-column-names r)
+                                   for i from 0
+                                   collect (list name (ddb::with-logical-type
+                                                          (ty (ddb::%column-logical-type (ddb::%result r) i))
+                                                        (dda:arrow-type-of ty))))))
+                    (released (c:import-release-count)))
+               (ddb:destroy-chunk chunk)
+               (c:with-imported-arrow (batch (c:import-record-batch a schema))
+                 (let ((col (nth column (arrow:arrow-record-batch-columns batch))))
+                   (values duckdb-address
+                           (cffi:pointer-address (buf:buffer-pointer (arrow:arrow-array-data col)))
+                           (buf:buffer-kind (arrow:arrow-array-data col))
+                           (- (c:import-release-count) released)
+                           (arrow:array-ref col 1))))))
+        (cffi:with-foreign-object (box :pointer)
+          (setf (cffi:mem-ref box :pointer) options)
+          (ddb::%destroy-arrow-options box))))))
+
+(defun demo-duckdb-zero-copy (c)
+  (let* ((native (sql:raw-connection c))
+         (n 10000000)
+         (sql "SELECT i, d FROM big"))
+    (sql:execute c (format nil "CREATE TABLE big AS SELECT i, CASE WHEN i % 10 = 0 THEN NULL ELSE i * 0.5::DOUBLE END AS d FROM range(~D) t(i)" n))
+    (say "big: ~:D rows of BIGINT i, DOUBLE d (every 10th NULL)" n)
+    ;; 1. Import: the boxed decode, the 2.0.1.2 typed copy, the C Data import.
+    (multiple-value-bind (cells s1 m1)
+        (measure (lambda ()
+                   (let ((cells 0))
+                     (ddb:with-result (r (ddb:query native sql))
+                       (ddb:do-chunks (chunk r)
+                         (incf cells (length (ddb:chunk-column-values chunk 0)))
+                         (incf cells (length (ddb:chunk-column-values chunk 1)))))
+                     cells)))
+      (say "boxed decode (chunk-column-values):        ~6,3F s  ~8,1F MB consed  (~:D cells)" s1 m1 cells)
+      (multiple-value-bind (tb s2 m2) (measure (lambda () (let ((dda:*c-data* nil)) (dda:query-arrow native sql))))
+        (declare (ignore tb))
+        (say "query-arrow, 2.0.1.2 path (memcpy):        ~6,3F s  ~8,1F MB consed" s2 m2))
+      (let ((before (c:import-release-count)))
+        (multiple-value-bind (stats s3 m3)
+            (measure (lambda ()
+                       (dda:with-query-arrow (tb native sql)
+                         (list (arrow:arrow-table-num-rows tb) (length (arrow:arrow-table-batches tb))
+                               (- (c:import-release-count) before)))))
+          (destructuring-bind (rows batches inside) stats
+            (say "with-query-arrow, C Data (zero-copy):      ~6,3F s  ~8,1F MB consed  (~:D rows, ~:D batches)"
+                 s3 m3 rows batches)
+            (check "every row imported" (= rows n))
+            (say "  ~,2F bytes consed per row: per-batch headers only (the columns are 16 bytes per row)"
+                 (/ (* m3 1d6) rows))
+            (check "no per-value allocation (< 2 bytes consed per row)" (< (* m3 1d6) (* 2 rows)))
+            (check "no DuckDB release while the table is in scope" (= 0 inside))
+            (check "DuckDB's release ran once per batch, at scope exit"
+                   (= batches (- (c:import-release-count) before)))))))
+    ;; 2. Proof of sharing: the import's buffer is the one DuckDB's ArrowArray exposes.
+    (multiple-value-bind (duckdb-address our-address kind released-inside value)
+        (duckdb-arrow-pointer native "SELECT i * 0.5::DOUBLE AS d, 'r' || i AS s FROM range(4000) t(i)" 0)
+      (say "duckdb_data_chunk_to_arrow buffers[1] = #x~X; imported column data = #x~X (~(~S~))"
+           duckdb-address our-address kind)
+      (check "the imported column is a :foreign view of DuckDB's buffer" (and (eq kind :foreign) (= duckdb-address our-address)))
+      (check "value read in place" (= value 0.5d0))
+      (check "release not called inside with-imported-arrow" (= 0 released-inside)))
+    ;; 3. Export back: DuckDB's buffers go back to DuckDB, no Lisp copy.
+    (let ((live (c:export-live-count)))
+      (multiple-value-bind (rows s4 m4)
+          (measure (lambda ()
+                     (dda:with-query-arrow (tb native sql)
+                       (dda:append-arrow-table native "big_copy" tb :create t :via :c-data))))
+        (say "append-arrow-table :via :c-data of the zero-copy table: ~:D rows, ~,3F s, ~,1F MB consed" rows s4 m4)
+        (check "exported without a Lisp-side copy (< 4 bytes consed per row; the data is 16)" (< (* m4 1d6) (* 4 n)))
+        (check "DuckDB released every exported slice" (= live (c:export-live-count)))))
+    ;; 4. The aggregate, computed by DuckDB on the copy, and by Lisp on the foreign column.
+    (let ((src (first (row-values (duck c (q:select (q:columns (q:label (q:sql-func :count :d) :n)
+                                                               (q:label (q:sql-func :sum :i) :sum_i)
+                                                               (q:label (q:sql-func :sum :d) :sum_d))
+                                                    (q:from :big))))))
+          (copy (first (row-values (duck c (q:select (q:columns (q:label (q:sql-func :count :d) :n)
+                                                                (q:label (q:sql-func :sum :i) :sum_i)
+                                                                (q:label (q:sql-func :sum :d) :sum_d))
+                                                     (q:from :big_copy)))))))
+      (check "count / sum(i) / sum(d) on big_copy = on big" (equalp src copy))
+      (let ((sum 0d0) (nulls 0))
+        (dda:do-arrow-batches (b native "SELECT d FROM big")
+          (let ((col (first (arrow:arrow-record-batch-columns b))))
+            (incf nulls (arrow:arrow-array-null-count col))
+            (dotimes (k (arrow:arrow-array-length col))
+              (unless (arrow:array-null-p col k) (incf sum (arrow:array-ref col k))))))
+        (say "Lisp sum of the foreign DOUBLE column, batch by batch: ~,1F (~:D nulls)" sum nulls)
+        (check "Lisp's sum over DuckDB's buffers = DuckDB's sum(d)" (= sum (third copy)))))))

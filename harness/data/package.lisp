@@ -11,7 +11,9 @@
                     (#:qd #:sql-query-duckdb)
                     (#:ddb #:cl-stack-duckdb)
                     (#:dda #:cl-stack-duckdb/arrow)
-                    (#:arrow #:arrow-protocol))
+                    (#:arrow #:arrow-protocol)
+                    (#:c #:arrow-protocol/c-data)
+                    (#:buf #:buffer-protocol))
   (:export #:run-demos))
 
 (in-package #:harness-demos-data)

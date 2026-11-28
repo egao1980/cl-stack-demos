@@ -1,5 +1,5 @@
 (defsystem "harness-demos-data"
-  :version "0.3.1"
+  :version "0.4.0"
   :description "Live demos of the harness data layer: diff-protocol (and its engine API), diff-backend-lisp-source, revision-protocol, sql-orm schema diff, sql-migrate, DuckDB (sql-query-duckdb + sql-backend-duckdb)"
   :author "egao1980"
   :license "MIT"
@@ -11,8 +11,12 @@
                (:version "sql-migrate" "0.2.1")
                (:version "sql-query-sqlite3" "0.2.0")
                (:version "sql-backend-sqlite3" "0.2.0")
-               (:version "cl-stack-duckdb" "2.0.1.1")
+               (:version "cl-stack-duckdb" "2.0.1.3")
                "cl-stack-duckdb/arrow"
+               (:version "arrow-protocol" "0.3.0")
+               "arrow-protocol/c-data"
+               (:version "buffer-protocol" "0.2.0")
+               "trivial-garbage" "cffi"
                (:version "sql-backend-duckdb" "0.1.0")
                (:version "sql-query" "0.2.4")
                (:version "sql-query-duckdb" "0.2.0"))
