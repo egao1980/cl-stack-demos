@@ -1,0 +1,9 @@
+$ cl-repo test   # independent, after the run
+                  (PARSE-DURATION "one minute"))) to be true.
+  parse-durations policies
+    ✓ Expect (EQUAL '(60 3600) (PARSE-DURATIONS '("1m" "bad" "1h") :ON-ERROR :SKIP)) to be true.
+    ✓ Expect (EQUAL '(60 0 3600) (PARSE-DURATIONS '("1m" "bad" "1h") :ON-ERROR :ZERO)) to be true.
+    ✓ Expect (PARSE-DURATIONS '("1m" "bad")) to signal INVALID-DURATION.
+✓ 1 test completed
+Summary:
+  All 1 test passed.

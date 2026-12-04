@@ -14,6 +14,7 @@ export ZED_SAMPLE_REDACT="${ZED_SAMPLE_REDACT:-}"
 mark() {  # mark PREFIX: redact and prefix each line, unbuffered
   perl -ne 'BEGIN { $| = 1; $p = shift @ARGV; $r = $ENV{ZED_SAMPLE_REDACT}; $h = $ENV{HOME}; $u = $ENV{USER} // "" }
             s/\Q$r\E/<project>/g if length $r;
+            s{(?:/private)?/var/folders/[^"\\\s]*}{<tmp>}g;
             s/\Q$h\E/~/g if length $h;
             s/\b\Q$u\E\b/<user>/g if length $u;
             s/[\w.+-]+\@[\w-]+(\.[\w-]+)+/<email>/g;
