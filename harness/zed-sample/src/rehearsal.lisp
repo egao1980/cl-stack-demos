@@ -3,7 +3,7 @@
 ;;; The headless rehearsal of the Zed demo. harness/acp's scripted client
 ;;; (DEMO-CLIENT: real files, terminals that run their command, permission
 ;;; answered with a restart) plays Zed. It spawns cl-stack-code-logged.sh
-;;; --acp --model openai in ZED_SAMPLE_PROJECT (a cl-stack-sample clone at
+;;; --acp --model $ZED_SAMPLE_MODEL in ZED_SAMPLE_PROJECT (a cl-stack-sample clone at
 ;;; demo/zed-seeded-bug, synced), sends one prompt, approves every permission
 ;;; request (allow_once) and prints every client call and session/update
 ;;; with the seconds since the prompt. Then an independent `cl-repo test`
@@ -11,8 +11,10 @@
 ;;;
 ;;; Env: ZED_SAMPLE_PROJECT (required), ZED_SAMPLE_WIRE_LOG (default
 ;;; rehearsal/wire-log.txt here), ZED_SAMPLE_PROMPT, ZED_SAMPLE_LAUNCHER
-;;; (CL_STACK_CODE_LAUNCHER for the wrapper). The model comes from
-;;; OPENAI_BASE_URL / OPENAI_API_KEY / OPENAI_MODEL in the environment.
+;;; (CL_STACK_CODE_LAUNCHER for the wrapper), ZED_SAMPLE_MODEL (cl-stack-code's
+;;; --model, default openai). openai takes the model from OPENAI_BASE_URL /
+;;; OPENAI_API_KEY / OPENAI_MODEL in the environment; anthropic:<model> reads
+;;; ANTHROPIC_API_KEY.
 
 (defvar *here* (asdf:system-source-directory "harness-demos-zed-sample"))
 
@@ -110,17 +112,19 @@
          (wire-log (or (%env "ZED_SAMPLE_WIRE_LOG")
                        (uiop:native-namestring (merge-pathnames "rehearsal/wire-log.txt" *here*))))
          (prompt (%env "ZED_SAMPLE_PROMPT" +default-prompt+))
+         (model (%env "ZED_SAMPLE_MODEL" "openai"))
          (client (make-instance 'rehearsal-client :permission 'acp:allow-once :redact dir))
          (stop nil))
     (when (probe-file wire-log) (delete-file wire-log))
     (format t "harness-demos-zed-sample 0.1.0: acp-protocol ~A, acp-backend-stdio ~A~%"
             (asdf:component-version (asdf:find-system "acp-protocol"))
             (asdf:component-version (asdf:find-system "acp-backend-stdio")))
-    (format t "model ~A~%prompt ~S~%~72,,,'-A~%" (%env "OPENAI_MODEL") prompt "")
+    (format t "model ~A~@[ (~A)~]~%prompt ~S~%~72,,,'-A~%" model
+            (and (uiop:string-prefix-p "openai" model) (%env "OPENAI_MODEL")) prompt "")
     (multiple-value-bind (connection agent)
         (stdio:spawn-acp-agent
          (list (uiop:native-namestring (merge-pathnames "cl-stack-code-logged.sh" *here*))
-               "--acp" "--model" "openai")
+               "--acp" "--model" model)
          :client client :directory project
          :env (append (list (cons "ZED_SAMPLE_WIRE_LOG" wire-log)
                             (cons "ZED_SAMPLE_REDACT" dir))
@@ -163,7 +167,11 @@
       (format t "Message chunks: ~D, at ~D distinct seconds~%" (length chunks) (length distinct-times))
       (format t "~%Checks:~%")
       (check "stopReason end_turn" (equal stop "end_turn"))
-      (check "files read through the client (fs/read_text_file)" (%has client "fs/read_text_file"))
+      ;; Only the `read` tool goes through the client; a model may read with
+      ;; lisp-mcp's source-read alone.
+      (if (%has client "fs/read_text_file")
+          (check "files read through the client (fs/read_text_file)" t)
+          (format t "  [note] no fs/read_text_file: the model read with source-read only~%"))
       (check "lisp tools used (source-* / edit-* / repl-*)"
              (%titled client "source-" "edit-" "repl-" "debug-"))
       (check "the fix made with a lisp structural edit (edit-*)" (%titled client "edit-"))
@@ -173,11 +181,39 @@
              (%titled client "Rule loaded: .claude/rules/lisp.md"))
       (check "the skill tool used" (%titled client "skill" "Skill"))
       (check "the tests ran in a client terminal (terminal/create)" (%has client "terminal/create"))
-      (check "message text streamed (chunks at 3+ distinct seconds)" (>= (length distinct-times) 3))
-      (let ((asked (count-if (lambda (e) (search "session/request_permission" e))
-                             (demo::client-events client))))
-        (check (format nil "permission prompts answered (~D session/request_permission)" asked)
-               (plusp asked)))
+      ;; The Anthropic API answers gzip for text/event-stream, and a gzip
+      ;; body reaches the agent only at EOF (http-protocol#47): an expected
+      ;; failure there until #47 is fixed.
+      ;; Several steps with text give several distinct seconds even when each
+      ;; step's text comes in one burst, so also: no 0.1 s instant carries
+      ;; more than half of the chunks.
+      (let* ((tenths (mapcar (lambda (c) (round (* 10 (car c)))) chunks))
+             (burst (or (loop for tt in (remove-duplicates tenths)
+                              maximize (count tt tenths))
+                        0))
+             (label (format nil "message text streamed (chunks at 3+ distinct seconds, ~
+                                 at most half in one 0.1 s burst: largest ~D of ~D)"
+                            burst (length chunks)))
+             (ok (and (>= (length distinct-times) 3)
+                      (<= (* 2 burst) (length chunks)))))
+        (if (uiop:string-prefix-p "anthropic" model)
+            (format t "  [~:[xfail~;XPASS~]] ~A: ~:[gzip SSE held to EOF, http-protocol#47~;now passes, drop this xfail~]~%"
+                    ok label ok)
+            (check label ok)))
+      ;; A prompt comes only for a call the project settings don't allow
+      ;; (cl-repo, tail and grep are allowed), so a run may need none.
+      ;; ZED_SAMPLE_EXPECT_PERMISSION=1 requires at least one.
+      (let* ((events (remove-if-not (lambda (e) (search "session/request_permission" e))
+                                    (demo::client-events client)))
+             (asked (length events))
+             (answered (count-if (lambda (e)
+                                   (let ((arrow (search "→ " e :from-end t)))
+                                     (and arrow (< (+ arrow 2) (length e)))))
+                                 events)))
+        (check (format nil "every session/request_permission answered (~D of ~D)" answered asked)
+               (= answered asked))
+        (when (%env "ZED_SAMPLE_EXPECT_PERMISSION")
+          (check "at least one permission prompt (ZED_SAMPLE_EXPECT_PERMISSION)" (plusp asked))))
       (check "independent cl-repo test passes" (%independent-test dir)))
     (let ((lines (with-open-file (in wire-log :if-does-not-exist nil)
                    (if in (loop while (read-line in nil) count t) 0))))
