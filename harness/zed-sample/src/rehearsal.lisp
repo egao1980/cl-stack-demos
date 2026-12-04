@@ -30,6 +30,12 @@
 
 (defun %secs () (/ (- (get-internal-real-time) *t0*) (float internal-time-units-per-second)))
 
+(defun %epoch ()
+  "Unix time in seconds, to the microsecond: comparable with the wrapper's
+ZED_SAMPLE_WIRE_STAMPS (Perl's Time::HiRes::time)."
+  #+sbcl (multiple-value-bind (s us) (sb-ext:get-time-of-day) (+ s (/ us 1d6)))
+  #-sbcl (float (- (get-universal-time) 2208988800) 1d0))
+
 (defun %env (name &optional default)
   (let ((v (uiop:getenv name))) (if (and v (plusp (length v))) v default)))
 
@@ -42,6 +48,8 @@
 (defclass rehearsal-client (demo:demo-client)
   ((chunks :initform '() :accessor client-chunks
            :documentation "(seconds . text) of each agent_message_chunk, newest first.")
+   (epochs :initform '() :accessor client-epochs
+           :documentation "Unix time each agent_message_chunk reached the client, newest first.")
    (tools :initform '() :accessor client-tools
           :documentation "(id title kind) of each tool_call, newest first.")))
 
@@ -67,6 +75,7 @@
       (acp:update-agent-message-chunk
        (let ((text (acp:text (acp:content u))))
          (push (cons s text) (client-chunks client))
+         (push (%epoch) (client-epochs client))
          (demo::%event client "[~7,1F] message chunk ~S" s (%clip text 200))))
       (acp:update-agent-thought-chunk
        (demo::%event client "[~7,1F] thought chunk ~S" s (%clip (acp:text (acp:content u)) 120)))
@@ -111,11 +120,14 @@
          (dir (string-right-trim "/" (uiop:native-namestring project)))
          (wire-log (or (%env "ZED_SAMPLE_WIRE_LOG")
                        (uiop:native-namestring (merge-pathnames "rehearsal/wire-log.txt" *here*))))
+         ;; When the agent wrote each message chunk (cl-stack-code-logged.sh).
+         (stamps (concatenate 'string wire-log ".stamps"))
          (prompt (%env "ZED_SAMPLE_PROMPT" +default-prompt+))
          (model (%env "ZED_SAMPLE_MODEL" "openai"))
          (client (make-instance 'rehearsal-client :permission 'acp:allow-once :redact dir))
          (stop nil))
     (when (probe-file wire-log) (delete-file wire-log))
+    (when (probe-file stamps) (delete-file stamps))
     (format t "harness-demos-zed-sample 0.1.0: acp-protocol ~A, acp-backend-stdio ~A~%"
             (asdf:component-version (asdf:find-system "acp-protocol"))
             (asdf:component-version (asdf:find-system "acp-backend-stdio")))
@@ -127,6 +139,7 @@
                "--acp" "--model" model)
          :client client :directory project
          :env (append (list (cons "ZED_SAMPLE_WIRE_LOG" wire-log)
+                            (cons "ZED_SAMPLE_WIRE_STAMPS" stamps)
                             (cons "ZED_SAMPLE_REDACT" dir))
                       (let ((l (%env "ZED_SAMPLE_LAUNCHER")))
                         (and l (list (cons "CL_STACK_CODE_LAUNCHER" l))))))
@@ -181,22 +194,34 @@
              (%titled client "Rule loaded: .claude/rules/lisp.md"))
       (check "the skill tool used" (%titled client "skill" "Skill"))
       (check "the tests ran in a client terminal (terminal/create)" (%has client "terminal/create"))
-      ;; The Anthropic API answers gzip for text/event-stream; since
-      ;; http-protocol 0.5.0 (#47) that streams too, so this is a normal check
-      ;; for every model.
-      ;; Several steps with text give several distinct seconds even when each
-      ;; step's text comes in one burst, so also: no 0.1 s instant carries
-      ;; more than half of the chunks.
-      (let* ((tenths (mapcar (lambda (c) (round (* 10 (car c)))) chunks))
+      ;; Streaming: every message chunk reaches the client as the agent writes
+      ;; it (the wrapper stamps each one on the wire; at most 0.5 s later at
+      ;; the client, none lost). This is what the stack controls. How the
+      ;; chunks are spread in time is the model's: Claude Opus 5.5 and Sonnet
+      ;; 5.5 send the text that follows a tool result in one piece at the end
+      ;; of the step (the raw API does the same; #117), so that is a note.
+      (let* ((wire (with-open-file (in stamps :if-does-not-exist nil)
+                     (and in (loop for line = (read-line in nil)
+                                   while line
+                                   collect (with-standard-io-syntax
+                                             (let ((*read-eval* nil)
+                                                   (*read-default-float-format* 'double-float))
+                                               (read-from-string line)))))))
+             (seen (reverse (client-epochs client)))
+             (lags (mapcar #'- seen wire))
+             (lag (if lags (reduce #'max lags) 0))
+             (tenths (mapcar (lambda (c) (round (* 10 (car c)))) chunks))
              (burst (or (loop for tt in (remove-duplicates tenths)
                               maximize (count tt tenths))
-                        0))
-             (label (format nil "message text streamed (chunks at 3+ distinct seconds, ~
-                                 at most half in one 0.1 s burst: largest ~D of ~D)"
-                            burst (length chunks)))
-             (ok (and (>= (length distinct-times) 3)
-                      (<= (* 2 burst) (length chunks)))))
-        (check label ok))
+                        0)))
+        (check (format nil "message chunks reach the client as the agent writes them ~
+                            (~D at the client, ~D on the wire, largest lag ~,2F s)"
+                       (length seen) (length wire) lag)
+               (and seen (= (length seen) (length wire)) (<= lag 0.5)))
+        (format t "  [note] the agent's chunks came at ~D distinct seconds, largest 0.1 s burst ~D of ~D~
+                   ~:[~;: text after a tool result comes from the model in one piece (#117)~]~%"
+                (length distinct-times) burst (length chunks) (> (* 2 burst) (length chunks)))
+        (when (probe-file stamps) (delete-file stamps)))
       ;; A prompt comes only for a call the project settings don't allow
       ;; (cl-repo, tail and grep are allowed), so a run may need none.
       ;; ZED_SAMPLE_EXPECT_PERMISSION=1 requires at least one.
