@@ -3,6 +3,7 @@
 # a fresh directory, cl-repo sync it, then run the scripted ACP client
 # (harness-demos-zed-sample:rehearse) against cl-stack-code --acp.
 # Writes rehearsal/output.txt and rehearsal/wire-log.txt (paths redacted).
+#   ZED_SAMPLE_EXPECT_PERMISSION=1: require at least one permission prompt
 #   ZED_SAMPLE_MODEL: cl-stack-code's --model (default openai). openai takes the model from
 #     HARNESS_DEMOS_BASE_URL / HARNESS_DEMOS_API_KEY / HARNESS_DEMOS_MODEL (all required);
 #     anthropic or anthropic:<model> (e.g. anthropic:claude-opus-5-5) needs ANTHROPIC_API_KEY

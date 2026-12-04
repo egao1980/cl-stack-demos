@@ -184,19 +184,36 @@
       ;; The Anthropic API answers gzip for text/event-stream, and a gzip
       ;; body reaches the agent only at EOF (http-protocol#47): an expected
       ;; failure there until #47 is fixed.
-      (let ((label "message text streamed (chunks at 3+ distinct seconds)")
-            (ok (>= (length distinct-times) 3)))
+      ;; Several steps with text give several distinct seconds even when each
+      ;; step's text comes in one burst, so also: no 0.1 s instant carries
+      ;; more than half of the chunks.
+      (let* ((tenths (mapcar (lambda (c) (round (* 10 (car c)))) chunks))
+             (burst (or (loop for tt in (remove-duplicates tenths)
+                              maximize (count tt tenths))
+                        0))
+             (label (format nil "message text streamed (chunks at 3+ distinct seconds, ~
+                                 at most half in one 0.1 s burst: largest ~D of ~D)"
+                            burst (length chunks)))
+             (ok (and (>= (length distinct-times) 3)
+                      (<= (* 2 burst) (length chunks)))))
         (if (uiop:string-prefix-p "anthropic" model)
             (format t "  [~:[xfail~;XPASS~]] ~A: ~:[gzip SSE held to EOF, http-protocol#47~;now passes, drop this xfail~]~%"
                     ok label ok)
             (check label ok)))
-      ;; A prompt comes only for a call the project settings don't allow; a
-      ;; run may need none (Claude's runs use only allowed calls).
-      (let ((asked (count-if (lambda (e) (search "session/request_permission" e))
-                             (demo::client-events client))))
-        (if (plusp asked)
-            (check (format nil "permission prompts answered (~D session/request_permission)" asked) t)
-            (format t "  [note] no permission prompt: the project settings allowed every call~%")))
+      ;; A prompt comes only for a call the project settings don't allow
+      ;; (cl-repo, tail and grep are allowed), so a run may need none.
+      ;; ZED_SAMPLE_EXPECT_PERMISSION=1 requires at least one.
+      (let* ((events (remove-if-not (lambda (e) (search "session/request_permission" e))
+                                    (demo::client-events client)))
+             (asked (length events))
+             (answered (count-if (lambda (e)
+                                   (let ((arrow (search "→ " e :from-end t)))
+                                     (and arrow (< (+ arrow 2) (length e)))))
+                                 events)))
+        (check (format nil "every session/request_permission answered (~D of ~D)" answered asked)
+               (= answered asked))
+        (when (%env "ZED_SAMPLE_EXPECT_PERMISSION")
+          (check "at least one permission prompt (ZED_SAMPLE_EXPECT_PERMISSION)" (plusp asked))))
       (check "independent cl-repo test passes" (%independent-test dir)))
     (let ((lines (with-open-file (in wire-log :if-does-not-exist nil)
                    (if in (loop while (read-line in nil) count t) 0))))
