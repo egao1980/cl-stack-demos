@@ -181,9 +181,9 @@
              (%titled client "Rule loaded: .claude/rules/lisp.md"))
       (check "the skill tool used" (%titled client "skill" "Skill"))
       (check "the tests ran in a client terminal (terminal/create)" (%has client "terminal/create"))
-      ;; The Anthropic API answers gzip for text/event-stream, and a gzip
-      ;; body reaches the agent only at EOF (http-protocol#47): an expected
-      ;; failure there until #47 is fixed.
+      ;; The Anthropic API answers gzip for text/event-stream; since
+      ;; http-protocol 0.5.0 (#47) that streams too, so this is a normal check
+      ;; for every model.
       ;; Several steps with text give several distinct seconds even when each
       ;; step's text comes in one burst, so also: no 0.1 s instant carries
       ;; more than half of the chunks.
@@ -196,10 +196,7 @@
                             burst (length chunks)))
              (ok (and (>= (length distinct-times) 3)
                       (<= (* 2 burst) (length chunks)))))
-        (if (uiop:string-prefix-p "anthropic" model)
-            (format t "  [~:[xfail~;XPASS~]] ~A: ~:[gzip SSE held to EOF, http-protocol#47~;now passes, drop this xfail~]~%"
-                    ok label ok)
-            (check label ok)))
+        (check label ok))
       ;; A prompt comes only for a call the project settings don't allow
       ;; (cl-repo, tail and grep are allowed), so a run may need none.
       ;; ZED_SAMPLE_EXPECT_PERMISSION=1 requires at least one.
