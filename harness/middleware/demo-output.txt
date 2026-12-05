@@ -1,4 +1,5 @@
-middleware-cors 0.1.0 (cors-handler) on middleware-protocol 0.3.0, middleware-backend-clack 0.1.0,
+middleware-cors 0.2.0 (cors-handler) on middleware-protocol 0.3.0, middleware-backend-clack 0.1.0,
+policy-protocol 0.1.0, logic-backend-datalog 0.2.0,
 middleware-timing 0.1.0, middleware-headers 0.1.0, http-server-backend-hunchentoot 0.1.0,
 http-backend-async 0.2.38 on event-backend-libuv 0.2.5 (SBCL 2.6.11)
 serving on http://127.0.0.1:18473/ (Hunchentoot)
@@ -46,11 +47,38 @@ runs before the Clack app. A = https://a.example, B = https://b.example.
     app: sets its own Access-Control-Allow-Origin: https://app.example
 /pattern/hello
     :CORS-ORIGINS #'trusted-origins
+/put-only/hello
+    :CORS-ORIGINS ("https://a.example") :CORS-METHODS ("PUT")
+/layered/hello
+    :CORS-ORIGINS ("https://a.example" "https://b.example") :CORS-POLICY 'demo-cors-layer
+/layer-star/hello
+    :CORS-SEND-WILDCARD T :CORS-POLICY 'demo-cors-layer
 
 A default handler's options (the accessors):
   origins :ALL, methods ("GET" "HEAD" "POST" "OPTIONS" "PUT" "PATCH" "DELETE"),
   allow-headers :ALL, expose-headers NIL, credentials NIL,
-  max-age NIL, send-wildcard NIL
+  max-age NIL, send-wildcard NIL, policy NIL
+  (cors-policy handler request), the policy-protocol policy "cors-options" each request
+  is decided with, built from the options:
+    (FORBID :ID "origin-malformed" :ACTION "origin" :WHEN (MALFORMED-ORIGIN) :FEEDBACK "The Origin header is not a serialized origin or \"null\" (RFC 6454 7.1, 7.3).")
+    (PERMIT :ID "origin-any" :ACTION "origin" :RESOURCE "*" :WHEN (OR (CREDENTIALS) (NOT (SEND-WILDCARD))) :OBLIGATION (ALLOW-ORIGIN "echo"))
+    (PERMIT :ID "origin-any-wildcard" :ACTION "origin" :RESOURCE "*" :WHEN (AND (SEND-WILDCARD) (NOT (CREDENTIALS))) :OBLIGATION (ALLOW-ORIGIN "*"))
+    (PERMIT :ID "method-safelisted-get" :ACTION "method" :RESOURCE (:PATH "GET"))
+    (PERMIT :ID "method-safelisted-head" :ACTION "method" :RESOURCE (:PATH "HEAD"))
+    (PERMIT :ID "method-safelisted-post" :ACTION "method" :RESOURCE (:PATH "POST"))
+    (FORBID :ID "method-not-token" :ACTION "method" :RESOURCE "*/*" :FEEDBACK "Not an HTTP method token.")
+    (PERMIT :ID "method-0" :ACTION "method" :RESOURCE (:PATH "GET"))
+    (PERMIT :ID "method-1" :ACTION "method" :RESOURCE (:PATH "HEAD"))
+    (PERMIT :ID "method-2" :ACTION "method" :RESOURCE (:PATH "POST"))
+    (PERMIT :ID "method-3" :ACTION "method" :RESOURCE (:PATH "OPTIONS"))
+    (PERMIT :ID "method-4" :ACTION "method" :RESOURCE (:PATH "PUT"))
+    (PERMIT :ID "method-5" :ACTION "method" :RESOURCE (:PATH "PATCH"))
+    (PERMIT :ID "method-6" :ACTION "method" :RESOURCE (:PATH "DELETE"))
+    (FORBID :ID "header-not-token" :ACTION "header" :RESOURCE "*/*" :FEEDBACK "Not an HTTP header token.")
+    (PERMIT :ID "header-all" :ACTION "header" :RESOURCE "*")
+  the demo's :cors-policy layer (pp:defpolicy demo-cors-layer):
+    (FORBID :ID "suspend-b" :ACTION "origin" :RESOURCE "https://b.example" :FEEDBACK "Origin B is suspended (the demo's layer).")
+    (PERMIT :ID "permit-c" :ACTION "origin" :RESOURCE "https://c.example")
   its class: anonymous, from MAKE-HANDLER; mixins cors-handler > clack-handler > handler
 
 ==============================================================================
@@ -63,6 +91,8 @@ spec's CORS-preflight fetch (4.8 step 7) and CORS check (4.10) to the real
 response headers. "intent" is what the configuration means to allow. A case
 where the verdict and the intent differ, or a server-side rule fails, is a
 finding. Spec: https://fetch.spec.whatwg.org/ (read 2026-12-05).
+On middleware-cors 0.1.0, 12 of these cases were findings (issues #3-#6, now
+closed). They are marked and must now come out as meant.
 
  1. get-default (/default/)
     intent    allowed: origins :all
@@ -89,11 +119,9 @@ finding. Spec: https://fetch.spec.whatwg.org/ (read 2026-12-05).
     fetch     GET /listed/hello from https://evil.example, credentials same-origin
     request   Origin: https://evil.example
     answer    200, the app ran
-              (no CORS headers)
-    server    caches fails: Allow-Origin depends on Origin here, and this response has no Vary: Origin
+              vary: Origin
     oracle    a browser blocks this: 4.10 step 2 fails, no Access-Control-Allow-Origin
-    => FINDING, filed: https://github.com/egao1980/middleware-cors/issues/3
-       - Allow-Origin depends on Origin here, and this response has no Vary: Origin
+    => as meant (a finding on 0.1.0, fixed: https://github.com/egao1980/middleware-cors/issues/3)
 
  4. post-text (/listed/)
     intent    allowed: POST and text/plain are safelisted: no preflight
@@ -130,44 +158,36 @@ finding. Spec: https://fetch.spec.whatwg.org/ (read 2026-12-05).
     fetch     GET /one/hello from http://a.example, credentials same-origin
     request   Origin: http://a.example
     answer    200, the app ran
-              (no CORS headers)
-    server    caches fails: Allow-Origin depends on Origin here, and this response has no Vary: Origin
+              vary: Origin
     oracle    a browser blocks this: 4.10 step 2 fails, no Access-Control-Allow-Origin
-    => FINDING, filed: https://github.com/egao1980/middleware-cors/issues/3
-       - Allow-Origin depends on Origin here, and this response has no Vary: Origin
+    => as meant (a finding on 0.1.0, fixed: https://github.com/egao1980/middleware-cors/issues/3)
 
  8. get-other-port (/one/)
     intent    refused: port 8443 is another origin
     fetch     GET /one/hello from https://a.example:8443, credentials same-origin
     request   Origin: https://a.example:8443
     answer    200, the app ran
-              (no CORS headers)
-    server    caches fails: Allow-Origin depends on Origin here, and this response has no Vary: Origin
+              vary: Origin
     oracle    a browser blocks this: 4.10 step 2 fails, no Access-Control-Allow-Origin
-    => FINDING, filed: https://github.com/egao1980/middleware-cors/issues/3
-       - Allow-Origin depends on Origin here, and this response has no Vary: Origin
+    => as meant (a finding on 0.1.0, fixed: https://github.com/egao1980/middleware-cors/issues/3)
 
  9. get-slash-config (/slash/)
     intent    refused: the configured "https://a.example/" is no serialized origin
     fetch     GET /slash/hello from https://a.example, credentials same-origin
     request   Origin: https://a.example
     answer    200, the app ran
-              (no CORS headers)
-    server    caches fails: Allow-Origin depends on Origin here, and this response has no Vary: Origin
+              vary: Origin
     oracle    a browser blocks this: 4.10 step 2 fails, no Access-Control-Allow-Origin
-    => FINDING, filed: https://github.com/egao1980/middleware-cors/issues/3
-       - Allow-Origin depends on Origin here, and this response has no Vary: Origin
+    => as meant (a finding on 0.1.0, fixed: https://github.com/egao1980/middleware-cors/issues/3)
 
 10. get-null (/listed/)
     intent    refused: null is not listed
     fetch     GET /listed/hello from null, credentials same-origin
     request   Origin: null
     answer    200, the app ran
-              (no CORS headers)
-    server    caches fails: Allow-Origin depends on Origin here, and this response has no Vary: Origin
+              vary: Origin
     oracle    a browser blocks this: 4.10 step 2 fails, no Access-Control-Allow-Origin
-    => FINDING, filed: https://github.com/egao1980/middleware-cors/issues/3
-       - Allow-Origin depends on Origin here, and this response has no Vary: Origin
+    => as meant (a finding on 0.1.0, fixed: https://github.com/egao1980/middleware-cors/issues/3)
 
 11. get-null-creds-all (/creds-all/)
     intent    allowed: origins :all takes null too (sandboxed frames, data: URLs)
@@ -316,18 +336,33 @@ finding. Spec: https://fetch.spec.whatwg.org/ (read 2026-12-05).
     => as meant
 
 21. preflight-patch-lowercase (/default/)
-    intent    allowed: the library matches methods with STRING-EQUAL
+    intent    refused: methods compare byte for byte: "patch" is not the listed "PATCH"
     fetch     patch /default/hello from https://a.example, credentials same-origin
     preflight Origin: https://a.example | Accept: */* | Access-Control-Request-Method: patch
     answer    200, the app did not run
-              access-control-allow-methods: GET, HEAD, POST, OPTIONS, PUT, PATCH, DELETE
               access-control-allow-origin: https://a.example
               vary: Origin
-    oracle    a browser blocks this: 4.8 step 7.5 fails, method "patch" is not in Allow-Methods ("GET" "HEAD" "POST" "OPTIONS" "PUT" "PATCH" "DELETE")
-    => FINDING, filed: https://github.com/egao1980/middleware-cors/issues/4
-       - meant allowed, a browser blocks it
+    oracle    a browser blocks this: 4.8 step 7.5 fails, method "patch" is not in Allow-Methods (none)
+    => as meant (a finding on 0.1.0, fixed: https://github.com/egao1980/middleware-cors/issues/4)
 
-22. preflight-auth-all (/creds-all/)
+22. preflight-safelisted-method (/put-only/)
+    intent    allowed: only PUT is listed; POST is CORS-safelisted and needs no listing
+    fetch     POST /put-only/hello from https://a.example, headers Content-Type, credentials same-origin
+    preflight Origin: https://a.example | Accept: */* | Access-Control-Request-Method: POST | Access-Control-Request-Headers: content-type
+    answer    200, the app did not run
+              access-control-allow-headers: content-type
+              access-control-allow-methods: PUT
+              access-control-allow-origin: https://a.example
+              vary: Origin
+    oracle    preflight passes (4.8 step 7.16): methods and headers allowed, cached 5 s
+    request   Origin: https://a.example | Content-Type: application/json
+    answer    200, the app ran
+              access-control-allow-origin: https://a.example
+              vary: Origin
+    oracle    a browser allows this (4.10 step 5: the origin matches)
+    => as meant
+
+23. preflight-auth-all (/creds-all/)
     intent    allowed: allow-headers :all echoes the names, Authorization too
     fetch     GET /creds-all/hello from https://a.example, headers Authorization, credentials include
     preflight Origin: https://a.example | Accept: */* | Access-Control-Request-Method: GET | Access-Control-Request-Headers: authorization
@@ -346,7 +381,7 @@ finding. Spec: https://fetch.spec.whatwg.org/ (read 2026-12-05).
     oracle    a browser allows this (4.10 step 7: the origin matches, Allow-Credentials is true)
     => as meant
 
-23. get-creds (/creds/)
+24. get-creds (/creds/)
     intent    allowed: A is listed, credentials on
     fetch     GET /creds/hello from https://a.example, credentials include
     request   Origin: https://a.example
@@ -357,7 +392,7 @@ finding. Spec: https://fetch.spec.whatwg.org/ (read 2026-12-05).
     oracle    a browser allows this (4.10 step 7: the origin matches, Allow-Credentials is true)
     => as meant
 
-24. get-creds-all (/creds-all/)
+25. get-creds-all (/creds-all/)
     intent    allowed: origins :all with credentials: the origin is echoed
     fetch     GET /creds-all/hello from https://a.example, credentials include
     request   Origin: https://a.example
@@ -368,7 +403,7 @@ finding. Spec: https://fetch.spec.whatwg.org/ (read 2026-12-05).
     oracle    a browser allows this (4.10 step 7: the origin matches, Allow-Credentials is true)
     => as meant
 
-25. get-wildcard (/wildcard/)
+26. get-wildcard (/wildcard/)
     intent    allowed: send-wildcard: *
     fetch     GET /wildcard/hello from https://a.example, credentials same-origin
     request   Origin: https://a.example
@@ -377,7 +412,7 @@ finding. Spec: https://fetch.spec.whatwg.org/ (read 2026-12-05).
     oracle    a browser allows this (4.10 step 3: Access-Control-Allow-Origin is *)
     => as meant
 
-26. get-wildcard-include (/wildcard/)
+27. get-wildcard-include (/wildcard/)
     intent    refused: credentials are off in this configuration
     fetch     GET /wildcard/hello from https://a.example, credentials include
     request   Origin: https://a.example
@@ -386,7 +421,7 @@ finding. Spec: https://fetch.spec.whatwg.org/ (read 2026-12-05).
     oracle    a browser blocks this: 4.10 step 4 fails, * with credentials "include"
     => as meant
 
-27. get-wildcard-creds (/wildcard-creds/)
+28. get-wildcard-creds (/wildcard-creds/)
     intent    allowed: credentials win over send-wildcard: the origin is echoed
     fetch     GET /wildcard-creds/hello from https://a.example, credentials include
     request   Origin: https://a.example
@@ -397,19 +432,25 @@ finding. Spec: https://fetch.spec.whatwg.org/ (read 2026-12-05).
     oracle    a browser allows this (4.10 step 7: the origin matches, Allow-Credentials is true)
     => as meant
 
-28. preflight-star (/star/)
+29. preflight-star (/star/)
     intent    allowed: "*" is the spec's wildcard without credentials (3.3.4)
     fetch     PUT /star/hello from https://a.example, headers X-Token, credentials same-origin
     preflight Origin: https://a.example | Accept: */* | Access-Control-Request-Method: PUT | Access-Control-Request-Headers: x-token
     answer    200, the app did not run
+              access-control-allow-headers: x-token
+              access-control-allow-methods: *
               access-control-allow-origin: *
               access-control-expose-headers: *
     note      Access-Control-Expose-Headers on a preflight answer is unused (3.3.3 lists it for other responses)
-    oracle    a browser blocks this: 4.8 step 7.5 fails, method "PUT" is not in Allow-Methods (none)
-    => FINDING, filed: https://github.com/egao1980/middleware-cors/issues/5
-       - meant allowed, a browser blocks it
+    oracle    preflight passes (4.8 step 7.16): methods and headers allowed, cached 5 s
+    request   Origin: https://a.example | X-Token: t1
+    answer    200, the app ran
+              access-control-allow-origin: *
+              access-control-expose-headers: *
+    oracle    a browser allows this (4.10 step 3: Access-Control-Allow-Origin is *)
+    => as meant (a finding on 0.1.0, fixed: https://github.com/egao1980/middleware-cors/issues/5)
 
-29. preflight-star-creds (/star-creds/)
+30. preflight-star-creds (/star-creds/)
     intent    refused: with credentials "*" is a plain name (3.3.5)
     fetch     PUT /star-creds/hello from https://a.example, headers X-Token, credentials include
     preflight Origin: https://a.example | Accept: */* | Access-Control-Request-Method: PUT | Access-Control-Request-Headers: x-token
@@ -422,18 +463,33 @@ finding. Spec: https://fetch.spec.whatwg.org/ (read 2026-12-05).
     oracle    a browser blocks this: 4.8 step 7.5 fails, method "PUT" is not in Allow-Methods (none)
     => as meant
 
-30. preflight-star-auth (/star/)
+31. preflight-star-creds-header (/star-creds/)
+    intent    refused: with credentials an Allow-Headers "*" is a header named *, X-Token is not listed
+    fetch     GET /star-creds/hello from https://a.example, headers X-Token, credentials include
+    preflight Origin: https://a.example | Accept: */* | Access-Control-Request-Method: GET | Access-Control-Request-Headers: x-token
+    answer    200, the app did not run
+              access-control-allow-credentials: true
+              access-control-allow-methods: *
+              access-control-allow-origin: https://a.example
+              access-control-expose-headers: *
+              vary: Origin
+    note      Access-Control-Expose-Headers on a preflight answer is unused (3.3.3 lists it for other responses)
+    oracle    a browser blocks this: 4.8 step 7.7 fails, x-token is not in Allow-Headers (none)
+    => as meant
+
+32. preflight-star-auth (/star/)
     intent    refused: "*" never covers Authorization (2.2.2)
     fetch     GET /star/hello from https://a.example, headers Authorization, credentials same-origin
     preflight Origin: https://a.example | Accept: */* | Access-Control-Request-Method: GET | Access-Control-Request-Headers: authorization
     answer    200, the app did not run
+              access-control-allow-methods: *
               access-control-allow-origin: *
               access-control-expose-headers: *
     note      Access-Control-Expose-Headers on a preflight answer is unused (3.3.3 lists it for other responses)
     oracle    a browser blocks this: 4.8 step 7.6 fails, Authorization is not listed by name in Allow-Headers (none)
     => as meant
 
-31. get-star-expose (/star/)
+33. get-star-expose (/star/)
     intent    allowed: expose "*" without credentials: every header
     fetch     GET /star/hello from https://a.example, credentials same-origin
     request   Origin: https://a.example
@@ -445,7 +501,7 @@ finding. Spec: https://fetch.spec.whatwg.org/ (read 2026-12-05).
     reads     X-Secret: readable
     => as meant
 
-32. get-star-expose-creds (/star-creds/)
+34. get-star-expose-creds (/star-creds/)
     intent    allowed: expose "*" with credentials names a header called "*"
     fetch     GET /star-creds/hello from https://a.example, credentials include
     request   Origin: https://a.example
@@ -458,7 +514,7 @@ finding. Spec: https://fetch.spec.whatwg.org/ (read 2026-12-05).
     reads     X-Total: hidden
     => as meant
 
-33. get-vary (/vary/)
+35. get-vary (/vary/)
     intent    allowed: the app's Vary gets Origin added
     fetch     GET /vary/hello from https://a.example, credentials same-origin
     request   Origin: https://a.example
@@ -468,7 +524,7 @@ finding. Spec: https://fetch.spec.whatwg.org/ (read 2026-12-05).
     oracle    a browser allows this (4.10 step 5: the origin matches)
     => as meant
 
-34. get-own-acao (/own-acao/)
+36. get-own-acao (/own-acao/)
     intent    refused: the app's own Allow-Origin (app.example) is kept
     fetch     GET /own-acao/hello from https://a.example, credentials same-origin
     request   Origin: https://a.example
@@ -477,7 +533,7 @@ finding. Spec: https://fetch.spec.whatwg.org/ (read 2026-12-05).
     oracle    a browser blocks this: 4.10 step 4 fails, Access-Control-Allow-Origin "https://app.example" is not the origin "https://a.example"
     => as meant
 
-35. get-pattern (/pattern/)
+37. get-pattern (/pattern/)
     intent    allowed: the function trusts *.trusted.example
     fetch     GET /pattern/hello from https://api.trusted.example, credentials same-origin
     request   Origin: https://api.trusted.example
@@ -487,18 +543,16 @@ finding. Spec: https://fetch.spec.whatwg.org/ (read 2026-12-05).
     oracle    a browser allows this (4.10 step 5: the origin matches)
     => as meant
 
-36. get-pattern-refused (/pattern/)
+38. get-pattern-refused (/pattern/)
     intent    refused: not under .trusted.example
     fetch     GET /pattern/hello from https://trusted.example.evil, credentials same-origin
     request   Origin: https://trusted.example.evil
     answer    200, the app ran
-              (no CORS headers)
-    server    caches fails: Allow-Origin depends on Origin here, and this response has no Vary: Origin
+              vary: Origin
     oracle    a browser blocks this: 4.10 step 2 fails, no Access-Control-Allow-Origin
-    => FINDING, filed: https://github.com/egao1980/middleware-cors/issues/3
-       - Allow-Origin depends on Origin here, and this response has no Vary: Origin
+    => as meant (a finding on 0.1.0, fixed: https://github.com/egao1980/middleware-cors/issues/3)
 
-37. options-no-acrm (/preflight/)
+39. options-no-acrm (/preflight/)
     expect    no Access-Control-Request-Method: not a preflight (3.3.2), the app answers
     raw       OPTIONS /preflight/hello
     request   Origin: https://a.example
@@ -507,56 +561,219 @@ finding. Spec: https://fetch.spec.whatwg.org/ (read 2026-12-05).
               vary: Origin
     => as meant
 
-38. get-no-origin (/listed/)
-    expect    not a CORS request: no CORS headers
+40. get-no-origin (/listed/)
+    expect    not a CORS request: the app's answer plus Vary: Origin
     raw       GET /listed/hello
     request   (no headers)
     answer    200, the app ran
-              (no CORS headers)
-    server    caches fails: Allow-Origin depends on Origin here, and this response has no Vary: Origin
-    => FINDING, filed: https://github.com/egao1980/middleware-cors/issues/3
-       - Allow-Origin depends on Origin here, and this response has no Vary: Origin
+              vary: Origin
+    => as meant (a finding on 0.1.0, fixed: https://github.com/egao1980/middleware-cors/issues/3)
 
-39. get-no-origin-wildcard (/wildcard/)
+41. get-no-origin-wildcard (/wildcard/)
     expect    a static * is to be sent on every response
     raw       GET /wildcard/hello
     request   (no headers)
     answer    200, the app ran
-              (no CORS headers)
-    server    caches fails: Allow-Origin is a static * here, and this response lacks it
-    => FINDING, filed: https://github.com/egao1980/middleware-cors/issues/3
-       - Allow-Origin is a static * here, and this response lacks it
+              access-control-allow-origin: *
+    => as meant (a finding on 0.1.0, fixed: https://github.com/egao1980/middleware-cors/issues/3)
 
-40. two-origin-headers (/default/)
+42. two-origin-headers (/default/)
     expect    RFC 6454 7.3: a browser never sends two Origin headers
     raw       GET /default/hello
     request   Origin: https://a.example | Origin: https://b.example
     answer    200, the app ran
-              access-control-allow-origin: https://a.example,https://b.example
               vary: Origin
-    server    3.3.4 fails: Access-Control-Allow-Origin "https://a.example,https://b.example" is not one origin, null or *
-    => FINDING, filed: https://github.com/egao1980/middleware-cors/issues/6
-       - Access-Control-Allow-Origin "https://a.example,https://b.example" is not one origin, null or *
+    => as meant (a finding on 0.1.0, fixed: https://github.com/egao1980/middleware-cors/issues/6)
 
-41. origin-list (/default/)
+43. origin-list (/default/)
     expect    RFC 6454 7.1 origin-list; Fetch never sends one
     raw       GET /default/hello
     request   Origin: https://a.example https://b.example
     answer    200, the app ran
-              access-control-allow-origin: https://a.example https://b.example
               vary: Origin
-    server    3.3.4 fails: Access-Control-Allow-Origin "https://a.example https://b.example" is not one origin, null or *
-    => FINDING, filed: https://github.com/egao1980/middleware-cors/issues/6
-       - Access-Control-Allow-Origin "https://a.example https://b.example" is not one origin, null or *
+    => as meant (a finding on 0.1.0, fixed: https://github.com/egao1980/middleware-cors/issues/6)
 
-41 cases: 29 as meant, 12 findings (filed), 0 unexpected.
-  https://github.com/egao1980/middleware-cors/issues/3: get-refused, get-other-scheme, get-other-port, get-slash-config, get-null, get-pattern-refused, get-no-origin, get-no-origin-wildcard
-  https://github.com/egao1980/middleware-cors/issues/4: preflight-patch-lowercase
-  https://github.com/egao1980/middleware-cors/issues/5: preflight-star
-  https://github.com/egao1980/middleware-cors/issues/6: two-origin-headers, origin-list
+44. origin-with-path (/default/)
+    expect    a path is no serialized origin: refused, never echoed
+    raw       GET /default/hello
+    request   Origin: https://a.example/app
+    answer    200, the app ran
+              vary: Origin
+    => as meant
+
+44 cases: 44 as meant (12 of them findings on 0.1.0, now fixed), 0 findings on open issues, 0 unexpected.
+  https://github.com/egao1980/middleware-cors/issues/3 [closed]: get-refused (fixed), get-other-scheme (fixed), get-other-port (fixed), get-slash-config (fixed), get-null (fixed), get-pattern-refused (fixed), get-no-origin (fixed), get-no-origin-wildcard (fixed)
+  https://github.com/egao1980/middleware-cors/issues/4 [closed]: preflight-patch-lowercase (fixed)
+  https://github.com/egao1980/middleware-cors/issues/5 [closed]: preflight-star (fixed)
+  https://github.com/egao1980/middleware-cors/issues/6 [closed]: two-origin-headers (fixed), origin-list (fixed)
 
 ==============================================================================
-== 3. Option values that are functions of the request
+== 3. EXPLAIN-CORS: why a request is refused
+==============================================================================
+In process, on a handler built like /preflight/ (origins A and B, methods
+GET POST PUT, allow-headers Content-Type and X-Token). (cors-decision handler
+request) gives the decision with each check's policy-protocol decision;
+(explain-cors handler request) the text below, as the library returns it.
+
+  a refused origin: GET from evil.example
+    cors-decision: allowed-p NIL, refusal :ORIGIN, allow-origin NIL, vary-origin-p T,
+                   checks origin → :NO-DECISION
+    explain-cors:
+      CORS request refused: the origin check failed for origin "https://evil.example" (origin "https://evil.example").
+      Decision: no decision.
+      There is no rule that decides this request; the caller's default applies.
+
+  a refused method: preflight DELETE from A
+    cors-decision: allowed-p NIL, refusal :METHOD, allow-origin "https://a.example", vary-origin-p T,
+                   checks origin → :PERMIT, method → :NO-DECISION
+    explain-cors:
+      CORS preflight refused: the method check failed for method "DELETE" (origin "https://a.example").
+      Decision: no decision.
+      There is no rule that decides this request; the caller's default applies.
+
+  a refused header: preflight PUT from A with X-Token, X-Other
+    cors-decision: allowed-p NIL, refusal :HEADERS, allow-origin "https://a.example", vary-origin-p T,
+                   checks origin → :PERMIT, method → :PERMIT, headers → :NO-DECISION
+    explain-cors:
+      CORS preflight refused: the headers check failed for headers "x-token", "x-other" (origin "https://a.example").
+      Decision: no decision.
+      There is no rule that decides this request; the caller's default applies.
+
+  allowed: preflight PUT from A with X-Token
+    cors-decision: allowed-p T, refusal NIL, allow-origin "https://a.example", vary-origin-p T,
+                   checks origin → :PERMIT, method → :PERMIT, headers → :PERMIT
+    explain-cors:
+      CORS preflight allowed: origin "https://a.example".
+      Decision: permit.
+      Deciding layer: cors-options.
+      Deciding rule: header-1 (permit) on resource "x-token".
+      Resource pattern: (:PATH "x-token").
+
+Open: https://github.com/egao1980/middleware-cors/issues/12
+  - a refusal by the options layer explains only "no decision": no rule
+    matched, and the text does not say what is allowed;
+  - the header line names x-token too, though only x-other is refused.
+  The checks expect today's text until it is fixed.
+
+==============================================================================
+== 4. CORS-REQUEST-REFUSED: logging refusals
+==============================================================================
+Each refused request with Origin SIGNALs CORS-REQUEST-REFUSED (a condition,
+not an error) before the answer. /logged/ is the /preflight/ configuration in
+a Clack app that wraps the call in a HANDLER-BIND; the handler logs the
+decision and returns, so the request goes on. Over HTTP:
+    GET       Origin: https://a.example
+    answer    200, access-control-allow-origin: https://a.example, vary: Origin
+    GET       Origin: https://evil.example
+    answer    200, vary: Origin
+    OPTIONS   Origin: https://a.example | Access-Control-Request-Method: DELETE
+    answer    200, access-control-allow-origin: https://a.example, vary: Origin
+    OPTIONS   Origin: https://a.example | Access-Control-Request-Method: PUT | Access-Control-Request-Headers: x-token,x-other
+    answer    200, access-control-allow-headers: x-token, access-control-allow-methods: GET, POST, PUT, access-control-allow-origin: https://a.example, access-control-max-age: 600, vary: Origin
+    GET       (no headers)
+    answer    200, vary: Origin
+
+The log (3 lines):
+  GET /logged/hello, origin https://evil.example: CORS request refused (origin); rule none matched (the policy's default deny; #12)
+  OPTIONS /logged/hello, origin https://a.example: CORS request refused (method); rule none matched (the policy's default deny; #12)
+  OPTIONS /logged/hello, origin https://a.example: CORS request refused (headers); rule none matched (the policy's default deny; #12)
+
+Unhandled, nothing happens: no handler is bound for the other mounts.
+
+==============================================================================
+== 5. A :CORS-POLICY layer only tightens
+==============================================================================
+:cors-policy 'demo-cors-layer names the DEFPOLICY shown in section 1: a forbid on
+origin B and a permit on origin C. CORS-POLICY adds it as an INNER layer of
+a policy-protocol LAYERED-POLICY under the options layer: its forbid refuses,
+its permits change nothing. /layered/ lists A and B; /layer-star/ is origins
+:all with send-wildcard (a static *). The oracle judges each case.
+
+(cors-policy handler request) → layered-policy, layers "cors-options" > "demo-cors-layer"
+
+ 1. layer-a (/layered/)
+    intent    allowed: the options list A; the layer has no rule on A
+    fetch     GET /layered/hello from https://a.example, credentials same-origin
+    request   Origin: https://a.example
+    answer    200, the app ran
+              access-control-allow-origin: https://a.example
+              vary: Origin
+    oracle    a browser allows this (4.10 step 5: the origin matches)
+    => as meant
+
+ 2. layer-b (/layered/)
+    intent    refused: the options list B; the layer forbids B
+    fetch     GET /layered/hello from https://b.example, credentials same-origin
+    request   Origin: https://b.example
+    answer    200, the app ran
+              vary: Origin
+    oracle    a browser blocks this: 4.10 step 2 fails, no Access-Control-Allow-Origin
+    => as meant
+
+ 3. layer-b-preflight (/layered/)
+    intent    refused: the layer's forbid holds for preflights too
+    fetch     PUT /layered/hello from https://b.example, credentials same-origin
+    preflight Origin: https://b.example | Accept: */* | Access-Control-Request-Method: PUT
+    answer    200, the app did not run
+              (no CORS headers)
+    oracle    a browser blocks this: 4.8 step 8 (4.10 step 2) fails, no Access-Control-Allow-Origin
+    => as meant
+
+ 4. layer-c (/layered/)
+    intent    refused: the layer permits C; the options do not list C, and a layer permit cannot widen
+    fetch     GET /layered/hello from https://c.example, credentials same-origin
+    request   Origin: https://c.example
+    answer    200, the app ran
+              vary: Origin
+    oracle    a browser blocks this: 4.10 step 2 fails, no Access-Control-Allow-Origin
+    => as meant
+
+ 5. layer-star-a (/layer-star/)
+    intent    allowed: static *: origins :all, send-wildcard, no credentials
+    fetch     GET /layer-star/hello from https://a.example, credentials same-origin
+    request   Origin: https://a.example
+    answer    200, the app ran
+              access-control-allow-origin: *
+    oracle    a browser allows this (4.10 step 3: Access-Control-Allow-Origin is *)
+    => as meant
+
+ 6. layer-star-b-preflight (/layer-star/)
+    intent    refused: the layer forbids B; a preflight is decided by the policy
+    fetch     PUT /layer-star/hello from https://b.example, credentials same-origin
+    preflight Origin: https://b.example | Accept: */* | Access-Control-Request-Method: PUT
+    answer    200, the app did not run
+              (no CORS headers)
+    oracle    a browser blocks this: 4.8 step 8 (4.10 step 2) fails, no Access-Control-Allow-Origin
+    => as meant
+
+ 7. layer-star-b (/layer-star/)
+    intent    refused: the layer forbids B, but the static * skips the layer on simple requests
+    fetch     GET /layer-star/hello from https://b.example, credentials same-origin
+    request   Origin: https://b.example
+    answer    200, the app ran
+              access-control-allow-origin: *
+    oracle    a browser allows this (4.10 step 3: Access-Control-Allow-Origin is *)
+    => FINDING, open issue https://github.com/egao1980/middleware-cors/issues/8 (expected until it is fixed)
+       - meant refused, a browser allows it
+
+7 cases: 6 as meant, 1 finding on open issues, 0 unexpected.
+  https://github.com/egao1980/middleware-cors/issues/8 [open]: layer-star-b (known)
+
+explain-cors for GET from B on /layered/: the layer's feedback is in it.
+    CORS request refused: the origin check failed for origin "https://b.example" (origin "https://b.example").
+    Decision: forbid.
+    Deciding layer: demo-cors-layer.
+    Deciding rule: suspend-b (forbid) on resource "https://b.example".
+    Resource pattern: "https://b.example".
+    Feedback: Origin B is suspended (the demo's layer).
+
+Issue #8 in process: on /layer-star/, GET from B is refused by the policy,
+but the static * still goes out (expected today, until #8 is fixed: https://github.com/egao1980/middleware-cors/issues/8).
+    cors-decision: allowed-p NIL, refusal :ORIGIN, allow-origin "*", vary-origin-p NIL,
+                   checks origin → :FORBID
+
+==============================================================================
+== 6. Option values that are functions of the request
 ==============================================================================
 Any option may be a function of the CLACK-REQUEST. Here :cors-origins and
 :cors-credentials look the tenant up in the query string (an allow list
@@ -567,77 +784,100 @@ GET /tenant/hello?tenant=a, Origin https://a.example → 200, option calls 2
     access-control-allow-origin: https://a.example
     vary: Origin
 
-GET /tenant/hello?tenant=b, Origin https://a.example → 200, option calls 1
-    (no CORS headers)
+GET /tenant/hello?tenant=b, Origin https://a.example → 200, option calls 2
+    vary: Origin
 
 GET /tenant/hello?tenant=b, Origin https://b.example → 200, option calls 2
     access-control-allow-origin: https://b.example
     vary: Origin
 
-GET /tenant/hello?tenant=c, Origin https://a.example → 200, option calls 1
-    (no CORS headers)
+GET /tenant/hello?tenant=c, Origin https://a.example → 200, option calls 2
+    vary: Origin
 
 GET /tenant/hello?tenant=a, Origin (none) → 200, option calls 0
-    (no CORS headers)
+    vary: Origin
 
 ==============================================================================
-== 4. Bad option values signal TYPE-ERROR
+== 7. Bad option values signal CORS-OPTION-ERROR
 ==============================================================================
-A plain value of the wrong type is refused at MAKE-INSTANCE:
-  (:CORS-MAX-AGE -1)             → TYPE-ERROR, datum -1,
-                                   expected MIDDLEWARE-CORS::%CORS-MAX-AGE-VALUE
-  (:CORS-MAX-AGE "600")          → TYPE-ERROR, datum "600",
-                                   expected MIDDLEWARE-CORS::%CORS-MAX-AGE-VALUE
-  (:CORS-ORIGINS 42)             → TYPE-ERROR, datum 42,
-                                   expected MIDDLEWARE-CORS::%CORS-ORIGINS-VALUE
-  (:CORS-ORIGINS ("https://a.example" :B)) → TYPE-ERROR, datum ("https://a.example" :B),
-                                   expected MIDDLEWARE-CORS::%CORS-ORIGINS-VALUE
-  (:CORS-METHODS "GET")          → TYPE-ERROR, datum "GET",
-                                   expected MIDDLEWARE-CORS::%CORS-NAMES-VALUE
-  (:CORS-ALLOW-HEADERS :SOME)    → TYPE-ERROR, datum :SOME,
-                                   expected MIDDLEWARE-CORS::%CORS-ALLOW-HEADERS-VALUE
-  (:CORS-EXPOSE-HEADERS ("X-Total" 7)) → TYPE-ERROR, datum ("X-Total" 7),
-                                   expected MIDDLEWARE-CORS::%CORS-NAMES-VALUE
+CORS-OPTION-ERROR is a TYPE-ERROR that names the option. Its report and
+slots, for plain values refused at MAKE-INSTANCE:
+  (:CORS-MAX-AGE -1)
+    report  CORS option :CORS-MAX-AGE: -1 is not NIL or a non-negative integer
+    option :CORS-MAX-AGE, datum -1, expected-type (OR NULL (INTEGER 0))
+  (:CORS-MAX-AGE "600")
+    report  CORS option :CORS-MAX-AGE: "600" is not NIL or a non-negative integer
+    option :CORS-MAX-AGE, datum "600", expected-type (OR NULL (INTEGER 0))
+  (:CORS-ORIGINS 42)
+    report  CORS option :CORS-ORIGINS: 42 is not the keyword :ALL, a string, or a proper list of strings
+    option :CORS-ORIGINS, datum 42, expected-type (OR (EQL :ALL) STRING LIST)
+  (:CORS-ORIGINS ("https://a.example" :B))
+    report  CORS option :CORS-ORIGINS: ("https://a.example" :B) is not the keyword :ALL, a string, or a proper list of strings
+    option :CORS-ORIGINS, datum ("https://a.example" :B), expected-type (OR (EQL :ALL) STRING LIST)
+  (:CORS-METHODS "GET")
+    report  CORS option :CORS-METHODS: "GET" is not a proper list of strings or symbols
+    option :CORS-METHODS, datum "GET", expected-type LIST
+  (:CORS-ALLOW-HEADERS :SOME)
+    report  CORS option :CORS-ALLOW-HEADERS: :SOME is not the keyword :ALL or a proper list of strings or symbols
+    option :CORS-ALLOW-HEADERS, datum :SOME, expected-type (OR (EQL :ALL) LIST)
+  (:CORS-EXPOSE-HEADERS ("X-Total" 7))
+    report  CORS option :CORS-EXPOSE-HEADERS: ("X-Total" 7) is not a proper list of strings or symbols
+    option :CORS-EXPOSE-HEADERS, datum ("X-Total" 7), expected-type LIST
+  (:CORS-POLICY 42)
+    report  CORS option :CORS-POLICY: 42 is not NIL, a policy-protocol POLICY or LAYERED-POLICY, or a symbol naming one
+    option :CORS-POLICY, datum 42, expected-type (OR NULL SYMBOL POLICY-PROTOCOL:POLICY POLICY-PROTOCOL:LAYERED-POLICY)
 
-The library offers no restart for these: (compute-restarts) at the signal
-has only the caller's. Here: (HARNESS-DEMOS-MIDDLEWARE::DEMO-SKIP CONTINUE ABORT EXIT)
+A circular list is of the wrong type too: an option error, no hang.
+  :cors-methods #1=("GET" "PUT" . #1#)
+    report  CORS option :CORS-METHODS: #1=("GET" "PUT" . #1#) is not a proper list of strings or symbols
+
+STORE-VALUE at MAKE-INSTANCE: a HANDLER-BIND stores a good value; the new
+value is checked again and MAKE-INSTANCE goes on.
+  signalled: CORS option :CORS-MAX-AGE: "600" is not NIL or a non-negative integer
+  restarts: (STORE-VALUE CONTINUE ABORT EXIT)
+  invoking (store-value 600)
+  built; (cors-handler-max-age h) → 600; a preflight answers Access-Control-Max-Age "600"
 
 (:cors-origins nil) is an empty list of origins, valid: every origin refused.
-  GET with Origin A → (:CONTENT-TYPE "text/plain")
+  GET with Origin A → (:CONTENT-TYPE "text/plain" :VARY "Origin")
 
 A function's value is checked when a request with Origin is handled.
 The handler: (:cors-max-age (lambda (request) "600")), a string.
 
-a) In process: (handle handler preflight-request)
-   → TYPE-ERROR, datum "600", expected MIDDLEWARE-CORS::%CORS-MAX-AGE-VALUE
-   A simple GET does not read max-age, so it is not refused: (:CONTENT-TYPE "text/plain" :ACCESS-CONTROL-ALLOW-ORIGIN "https://a.example" :VARY "Origin")
+a) USE-VALUE for this request: a HANDLER-BIND gives 600 instead.
+   signalled: CORS option :CORS-MAX-AGE: "600" is not NIL or a non-negative integer (the value of its function)
+   function-p T, restarts (USE-VALUE CONTINUE ABORT EXIT)
+   invoking (use-value 600)
+   preflight → 200 (:ACCESS-CONTROL-ALLOW-ORIGIN "https://a.example" :VARY "Origin" :ACCESS-CONTROL-ALLOW-METHODS "GET, HEAD, POST, OPTIONS, PUT, PATCH, DELETE" :ACCESS-CONTROL-MAX-AGE "600")
+   The next request calls the function again (use-value is per request):
+   → CORS option :CORS-MAX-AGE: "600" is not NIL or a non-negative integer (the value of its function)
 
-b) Over HTTP with nothing to catch it: the error leaves the middleware and
+b) Every option value is read per request, so a simple GET signals it too:
+   GET → CORS option :CORS-MAX-AGE: "600" is not NIL or a non-negative integer (the value of its function)
+
+c) Over HTTP with nothing to catch it: the error leaves the middleware and
    Clack's Hunchentoot handler answers 500. It prints the error on stderr,
    the next lines (no newline at its end):
-The value
-  "600"
-is not of type
-  MIDDLEWARE-CORS::%CORS-MAX-AGE-VALUE
+CORS option :CORS-MAX-AGE: "600" is not NIL or a non-negative integer (the value of its function)
    OPTIONS /bad/hello (preflight) → 500 "Internal Server Error", CORS headers NIL
 
-c) ERROR-HANDLER (middleware-protocol) outside CORS-HANDLER maps the TYPE-ERROR to a response.
+d) ERROR-HANDLER (middleware-protocol) outside CORS-HANDLER maps the error to a response.
    (make-handler '(error-handler cors-handler clack-handler)
-                 :error-type 'type-error :error-function (lambda (request c) …))
-   OPTIONS /mapped/hello → 500, body "bad CORS option: \"600\" is not MIDDLEWARE-CORS::%CORS-MAX-AGE-VALUE", CORS headers NIL
-   restarts seen by the error function (before unwinding): (MIDDLEWARE-PROTOCOL:DECLINE ABORT)
+                 :error-type 'cors-option-error :error-function (lambda (request c) …))
+   OPTIONS /mapped/hello → 500, body "CORS option :CORS-MAX-AGE: \"600\" is not NIL or a non-negative integer (the value of its function)", CORS headers NIL
+   restarts seen by the error function (before unwinding): (MIDDLEWARE-PROTOCOL:DECLINE USE-VALUE ABORT)
 
-d) The DECLINE restart: an error function that calls (decline c) lets the
-   TYPE-ERROR go on to the caller, as if the ERROR-HANDLER were not there.
+e) The DECLINE restart: an error function that calls (decline c) lets the
+   error go on to the caller, as if the ERROR-HANDLER were not there.
    error function: invoking DECLINE
-   the caller's HANDLER-CASE got the same TYPE-ERROR: datum "600"
+   the caller's HANDLER-CASE got the same error: CORS option :CORS-MAX-AGE: "600" is not NIL or a non-negative integer (the value of its function)
 
-e) (setf cors-handler-max-age) is a plain accessor: it does not check, but
-   the value is checked when it is used.
-   preflight after (setf … -5) → TYPE-ERROR, datum -5, expected MIDDLEWARE-CORS::%CORS-MAX-AGE-VALUE
+f) (setf cors-handler-max-age) is a plain accessor: it does not check, but
+   the next request does.
+   preflight after (setf … -5) → CORS option :CORS-MAX-AGE: -5 is not NIL or a non-negative integer
 
 ==============================================================================
-== 5. Composing CORS-HANDLER with the other mixins
+== 8. Composing CORS-HANDLER with the other mixins
 ==============================================================================
 RESPONSE-HEADERS-HANDLER adds X-Content-Type-Options: nosniff. Its place in
 the mixin list decides whether a preflight answer gets it.
@@ -674,4 +914,4 @@ server stopped
 ==============================================================================
 == Summary
 ==============================================================================
-72 checks, 0 mismatches
+112 checks, 0 mismatches

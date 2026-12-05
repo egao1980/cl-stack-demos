@@ -3,6 +3,7 @@
   (:local-nicknames (#:mw #:middleware-protocol)
                     (#:mwc #:middleware-backend-clack)
                     (#:cors #:middleware-cors)
+                    (#:pp #:policy-protocol)
                     (#:mwt #:middleware-timing)
                     (#:mwh #:middleware-headers)
                     (#:srv #:http-server-protocol)
