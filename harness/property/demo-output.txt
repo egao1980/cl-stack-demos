@@ -1,4 +1,4 @@
-rove 0.12.0 with rove/property, process-protocol 0.4.1 (SBCL 2.6.11, Darwin)
+rove 0.12.1 with rove/property, process-protocol 0.4.1 (SBCL 2.6.11, Darwin)
 
 ==============================================================================
 == 1. Generators and combinators, sampled
@@ -108,20 +108,19 @@ With no seed (*PROPERTY-SEED* NIL) each run picks a fresh one and reports it.
 Rerunning with that seed, by :SEED or by binding *PROPERTY-SEED*, replays the
 same first failure and the same shrunk counterexample.
 
-  fresh seed:   3851262083740905828
-  first run        first failure ((4508425055200 16 6 101306383164058... (56 chars)  shrunk ((1000))
-  :seed seed       first failure ((4508425055200 16 6 101306383164058... (56 chars)  shrunk ((1000))
-  *property-seed*  first failure ((4508425055200 16 6 101306383164058... (56 chars)  shrunk ((1000))
+  fresh seed:   1267495332448011060
+  first run        first failure ((8146))  shrunk ((1000))
+  :seed seed       first failure ((8146))  shrunk ((1000))
+  *property-seed*  first failure ((8146))  shrunk ((1000))
 
-  The RLE property on other seeds: different first failures, mostly the same
-  minimum. A seed that finds no run of 10 in 1000 strings passes. With seed 5
-  the ten b's don't shrink to a's: lowering one b alone gives a passing string
-  (egao1980/cl-stack#606, see section 9b):
+  The RLE property on other seeds: different first failures, the same
+  minimum. A seed that finds no run of 10 in 1000 strings passes. Since
+  rove 0.12.1 a run of b's shrinks to a's too (egao1980/cl-stack#606, see 9b):
     seed 1  first failure "baaaaaaaaaaab"  shrunk "aaaaaaaaaa"
     seed 2  first failure "aaaaaaaaaabbbbbababaaabbbbababb... (41 chars)  shrunk "aaaaaaaaaa"
     seed 3  first failure "aaaaaaaaaaa"  shrunk "aaaaaaaaaa"
     seed 4  #<PROPERTY-RESULT PASSED seed=4 examples=1000>
-    seed 5  first failure "baabbababaaaaababbbbbbbbbbbbbba... (60 chars)  shrunk "bbbbbbbbbb"   <- not minimal (#606)
+    seed 5  first failure "baabbababaaaaababbbbbbbbbbbbbba... (60 chars)  shrunk "aaaaaaaaaa"
     seed 6  #<PROPERTY-RESULT PASSED seed=6 examples=1000>
 
 ==============================================================================
@@ -161,9 +160,9 @@ Options go to CHECK-PROPERTY as keywords, or before the FOR-ALL body; the specia
   result:          #<PROPERTY-RESULT FAILED seed=3 examples=2>
   first failure:   (9)
   shrunk to:       (5)   (2 shrinks)
-  condition:       DEADLINE-EXCEEDED: Example took 0.254s, deadline 0.225s
-  readers:         elapsed 0.254 s, deadline 0.225 s
-  the whole run, shrinking included, took 1.7 s
+  condition:       DEADLINE-EXCEEDED: Example took 0.255s, deadline 0.225s
+  readers:         elapsed 0.255 s, deadline 0.225 s
+  the whole run, shrinking included, took 1.8 s
 
   *property-deadline* 0.02, body sleeps 0.05 s when its boolean is T:
   result:          #<PROPERTY-RESULT FAILED seed=1 examples=1>
@@ -208,8 +207,7 @@ c. SAMPLE on a filter that never holds: after its retries GENERATOR-EXHAUSTED
 
 d. A filter that never holds inside CHECK-PROPERTY: every example skipped:
   PROPERTY-UNSATISFIABLE, a PROPERTY-ERROR: Property unsatisfiable: 10 examples skipped, none run
-  (the skipped count has a reader, PROPERTY-UNSATISFIABLE-SKIPPED, that
-  rove/property does not export: egao1980/cl-stack#607)
+  (property-unsatisfiable-skipped c) => 10   (exported since rove 0.12.1, cl-stack#607)
 
 e. The SKIP-EXAMPLE restart is live while the generators draw, so a GEN-MAP
    function can invoke it to reject a value (here: odd numbers):
@@ -219,6 +217,7 @@ e. The SKIP-EXAMPLE restart is live while the generators draw, so a GEN-MAP
 
   A GEN-MAP that always invokes it ends the same way as (d):
   PROPERTY-UNSATISFIABLE: Property unsatisfiable: 25 examples skipped, none run
+  skipped: 25
 
 ==============================================================================
 == 8. FOR-ALL and DEFPROPERTY in a Rove suite: Rove's report
@@ -233,9 +232,9 @@ off; its report follows unedited.
   | 
   | ;; testing 'harness-demos-property/suite'
   | reverse-twice
-  |   ✓ Property holds for 200 examples (seed 1937873980017295876)
+  |   ✓ Property holds for 200 examples (seed 4289079947228147111)
   | sort-is-idempotent-and-ordered
-  |   ✓ Property holds for 200 examples (seed 3984782824670868659)
+  |   ✓ Property holds for 200 examples (seed 4322050614300857845)
   | rle-round-trip
   |   × 0) Property failed for ("aaaaaaaaaa") (seed 20261205, 0 shrinks): The value
   |                                                                      NIL
@@ -296,18 +295,44 @@ case with seed 20261205 and 1000 examples.
   merge-sorted     ((0) (0))              ((0) (0))              yes
   error-above-10   11                     11                     yes
 
-  9 of 9 minima agree.
+  9 of 9 minima agree (seed 20261205).
 
-9b. Where they differ: values that must shrink together (egao1980/cl-stack#606).
-    A list of two equal naturals >= 5, and a string over "ab" with a run of 3.
-    Lowering one of the equal values alone makes the example pass, and rove has
-    no pass that lowers them together. Rove on seeds 1-20, against Hypothesis:
+9b. Values that must shrink together (egao1980/cl-stack#606, fixed in rove 0.12.1).
+    Two equal naturals >= 5, a run of 3 over "ab", and the RLE bug (a run of 10).
+    Lowering one of the equal values alone makes the example pass; rove 0.12.1
+    lowers equal choices together. Seeds 1-20, 1000 examples each:
 
-    equal-pair-ge-5  Hypothesis (5 5); rove passed x8, (5 5) x5, (88 88) x2, (71 71) x1, (85 85) x1, (51 51) x1, (46 46) x1, (96 96) x1
-    run-of-3         Hypothesis "aaa"; rove "aaa" x12, "bbb" x8
+    seed equal-pair-ge-5    run-of-3           rle-roundtrip     
+    Hyp. (5 5)              "aaa"              "aaaaaaaaaa"      
+       1 (5 5)              "aaa"              "aaaaaaaaaa"      
+       2 (5 5)              "aaa"              "aaaaaaaaaa"      
+       3 passed             "aaa"              "aaaaaaaaaa"      
+       4 (5 5)              "aaa"              passed            
+       5 (5 5)              "aaa"              "aaaaaaaaaa"      
+       6 passed             "aaa"              passed            
+       7 (5 5)              "aaa"              "aaaaaaaaaa"      
+       8 passed             "aaa"              passed            
+       9 passed             "aaa"              passed            
+      10 passed             "aaa"              passed            
+      11 (5 5)              "aaa"              "aaaaaaaaaa"      
+      12 passed             "aaa"              "aaaaaaaaaa"      
+      13 (5 5)              "aaa"              "aaaaaaaaaa"      
+      14 passed             "aaa"              "aaaaaaaaaa"      
+      15 (5 5)              "aaa"              "aaaaaaaaaa"      
+      16 (5 5)              "aaa"              "aaaaaaaaaa"      
+      17 (5 5)              "aaa"              "aaaaaaaaaa"      
+      18 passed             "aaa"              passed            
+      19 (5 5)              "aaa"              "aaaaaaaaaa"      
+      20 (5 5)              "aaa"              passed            
+
+    equal-pair-ge-5  12 of 12 failing seeds reach (5 5)
+    run-of-3         20 of 20 failing seeds reach "aaa"
+    rle-roundtrip    13 of 13 failing seeds reach "aaaaaaaaaa"
+
+  All minima: 11 of 11 match Python Hypothesis.
 
 ==============================================================================
 == Summary
 ==============================================================================
-97 results checked against their expected values: 0 mismatched.
+145 results checked against their expected values: 0 mismatched.
 Every section ran to the end.

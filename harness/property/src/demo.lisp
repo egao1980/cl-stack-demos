@@ -1,4 +1,4 @@
-;;;; A tour of rove 0.12.0's rove/property: property-based tests with
+;;;; A tour of rove 0.12.1's rove/property: property-based tests with
 ;;;; shrinking (egao1980/rove#9, cl-stack#589). Failing properties are the
 ;;;; point, so every run goes through CHECK-PROPERTY (a PROPERTY-RESULT) or a
 ;;;; Rove run whose report is captured: nothing here makes the demo exit
@@ -283,21 +283,18 @@
            "*property-seed* replays the first failure")
     (check (property-result-counterexample by-key) (property-result-counterexample first-run)
            "same shrunk counterexample"))
-  (out "~%  The RLE property on other seeds: different first failures, mostly the same~%~
-        ~2@Tminimum. A seed that finds no run of 10 in 1000 strings passes. With seed 5~%~
-        ~2@Tthe ten b's don't shrink to a's: lowering one b alone gives a passing string~%~
-        ~2@T(egao1980/cl-stack#606, see section 9b):~%")
+  (out "~%  The RLE property on other seeds: different first failures, the same~%~
+        ~2@Tminimum. A seed that finds no run of 10 in 1000 strings passes. Since~%~
+        ~2@Trove 0.12.1 a run of b's shrinks to a's too (egao1980/cl-stack#606, see 9b):~%")
   (dolist (seed '(1 2 3 4 5 6))
     (let* ((r (check-property (list (gen-string :alphabet "ab")) #'rle-ok-p :seed seed :examples 1000))
            (shrunk (first (property-result-counterexample r))))
       (if (property-result-passed-p r)
           (out "    seed ~d  ~a~%" seed r)
           (progn
-            (out "    seed ~d  first failure ~a  shrunk ~s~:[~;   <- not minimal (#606)~]~%" seed
-                 (show (first (property-result-original r)) 36) shrunk
-                 (not (equal shrunk "aaaaaaaaaa")))
-            (check (and (member shrunk '("aaaaaaaaaa" "bbbbbbbbbb") :test #'equal) t) t
-                   (format nil "seed ~d: one run of 10" seed)))))))
+            (out "    seed ~d  first failure ~a  shrunk ~s~%" seed
+                 (show (first (property-result-original r)) 36) shrunk)
+            (check shrunk "aaaaaaaaaa" (format nil "seed ~d: RLE minimum" seed)))))))
 
 ;;; 5. Errors and Rove assertions as failures ------------------------------------------
 
@@ -432,8 +429,9 @@
            (if (typep c 'property-error) "PROPERTY-ERROR" "?") c)
       (check (typep c 'property-error) t "unsatisfiable is a property-error")
       (check (princ-to-string c) "Property unsatisfiable: 10 examples skipped, none run" "report")
-      (out "  (the skipped count has a reader, PROPERTY-UNSATISFIABLE-SKIPPED, that~%~
-            ~2@Trove/property does not export: egao1980/cl-stack#607)~%")))
+      (out "  (property-unsatisfiable-skipped c) => ~d   (exported since rove 0.12.1, cl-stack#607)~%"
+           (property-unsatisfiable-skipped c))
+      (check (property-unsatisfiable-skipped c) 10 "skipped reader")))
   ;; e. Invoking SKIP-EXAMPLE ourselves.
   (out "~%e. The SKIP-EXAMPLE restart is live while the generators draw, so a GEN-MAP~%~
         ~3@Tfunction can invoke it to reject a value (here: odd numbers):~%")
@@ -468,8 +466,9 @@
                                      (gen-integer)))
                       (constantly t) :examples 25 :seed 1)
     (property-unsatisfiable (c)
-      (out "  ~a: ~a~%" (type-of c) c)
-      (check (princ-to-string c) "Property unsatisfiable: 25 examples skipped, none run" "always skipped"))))
+      (out "  ~a: ~a~%  skipped: ~d~%" (type-of c) c (property-unsatisfiable-skipped c))
+      (check (princ-to-string c) "Property unsatisfiable: 25 examples skipped, none run" "always skipped")
+      (check (property-unsatisfiable-skipped c) 25 "always skipped, reader"))))
 
 ;;; 8. FOR-ALL and DEFPROPERTY in a Rove suite ----------------------------------------------
 
@@ -516,32 +515,45 @@
             (values (first form) (rest form)))))))
 
 (defparameter *together-cases*
-  ;; 9b (egao1980/cl-stack#606): name, generators, property
+  ;; 9b (egao1980/cl-stack#606, fixed in rove 0.12.1): name, generators, property
   (list
    (list "equal-pair-ge-5" (lambda () (list (gen-list (gen-integer :min 0 :max 100))))
          (lambda (l) (not (and (= (length l) 2) (= (first l) (second l)) (>= (first l) 5)))))
    (list "run-of-3" (lambda () (list (gen-string :alphabet "ab")))
-         (lambda (s) (not (or (search "aaa" s) (search "bbb" s)))))))
+         (lambda (s) (not (or (search "aaa" s) (search "bbb" s)))))
+   (list "rle-roundtrip" (lambda () (list (gen-string :alphabet "ab"))) #'rle-ok-p)))
 
 (defun demo-together (rows)
-  (out "~%9b. Where they differ: values that must shrink together (egao1980/cl-stack#606).~%~
-        ~4@TA list of two equal naturals >= 5, and a string over \"ab\" with a run of 3.~%~
-        ~4@TLowering one of the equal values alone makes the example pass, and rove has~%~
-        ~4@Tno pass that lowers them together. Rove on seeds 1-20, against Hypothesis:~%~%")
-  (dolist (case *together-cases*)
-    (destructuring-bind (name gens fn) case
-      (let ((tally '()))
-        (loop for seed from 1 to 20
-              for r = (check-property (funcall gens) fn :seed seed :examples 1000)
-              for key = (if (property-result-passed-p r)
-                            "passed"
-                            (show (first (property-result-counterexample r)) 20))
-              do (let ((cell (assoc key tally :test #'string=)))
-                   (if cell (incf (cdr cell)) (push (cons key 1) tally))))
-        (setf tally (sort tally #'> :key #'cdr))
-        (out "    ~16a Hypothesis ~a; rove ~{~a~^, ~}~%" name
-             (show (second (assoc name rows :test #'string=)) 12)
-             (loop for (k . n) in tally collect (format nil "~a x~d" k n)))))))
+  "9b: the cases where equal values must shrink together, on seeds 1-20.
+Returns an alist (name . every-failing-seed-matched-p)."
+  (out "~%9b. Values that must shrink together (egao1980/cl-stack#606, fixed in rove 0.12.1).~%~
+        ~4@TTwo equal naturals >= 5, a run of 3 over \"ab\", and the RLE bug (a run of 10).~%~
+        ~4@TLowering one of the equal values alone makes the example pass; rove 0.12.1~%~
+        ~4@Tlowers equal choices together. Seeds 1-20, 1000 examples each:~%~%")
+  (let* ((names (mapcar #'first *together-cases*))
+         (theirs (mapcar (lambda (n) (second (assoc n rows :test #'string=))) names))
+         (hits (make-list (length names) :initial-element 0))
+         (fails (make-list (length names) :initial-element 0)))
+    (out "    ~4a~{ ~18a~}~%" "seed" names)
+    (out "    ~4a~{ ~18a~}~%" "Hyp." (mapcar (lambda (v) (show v 18)) theirs))
+    (loop for seed from 1 to 20
+          do (out "    ~4d" seed)
+             (loop for (name gens fn) in *together-cases*
+                   for want in theirs
+                   for i from 0
+                   do (let ((r (check-property (funcall gens) fn :seed seed :examples 1000)))
+                        (if (property-result-passed-p r)
+                            (out " ~18a" "passed")
+                            (let ((got (first (property-result-counterexample r))))
+                              (incf (nth i fails))
+                              (when (equal got want) (incf (nth i hits)))
+                              (out " ~18a" (show got 18))
+                              (check got want (format nil "~a seed ~d vs Hypothesis" name seed))))))
+             (out "~%"))
+    (out "~%")
+    (loop for name in names for want in theirs for h in hits for f in fails
+          do (out "    ~16a ~d of ~d failing seeds reach ~a~%" name h f (show want 18)))
+    (mapcar (lambda (name h f) (cons name (and (plusp f) (= h f)))) names hits fails)))
 
 (defun demo-hypothesis ()
   (out "python/xcheck.py has the same strategies and the same buggy RLE decoder and~%~
@@ -564,10 +576,15 @@
                       (when eq (incf same))
                       (out "  ~16a ~22a ~22a ~:[NO~;yes~]~%" name (show ours 22) (show theirs 22) eq)
                       (check ours theirs (format nil "~a: rove vs Hypothesis" name)))))))
-            (out "~%  ~d of ~d minima agree.~%" same n))
-          (check (second (assoc "equal-pair-ge-5" rows :test #'string=)) '(5 5) "Hypothesis pair")
-          (check (second (assoc "run-of-3" rows :test #'string=)) "aaa" "Hypothesis run of 3")
-          (demo-together rows)))))
+            (out "~%  ~d of ~d minima agree (seed ~d).~%" same n +seed+)
+            (check (second (assoc "equal-pair-ge-5" rows :test #'string=)) '(5 5) "Hypothesis pair")
+            (check (second (assoc "run-of-3" rows :test #'string=)) "aaa" "Hypothesis run of 3")
+            ;; 9b cases not already in the table above add to the count
+            (let ((new (remove-if (lambda (c) (assoc (car c) *cases* :test #'string=))
+                                  (demo-together rows))))
+              (out "~%  All minima: ~d of ~d match Python Hypothesis.~%"
+                   (+ same (count-if #'cdr new)) (+ n (length new)))
+              (check (+ same (count-if #'cdr new)) (+ n (length new)) "all minima match")))))))
 
 ;;; Entry point --------------------------------------------------------------------------------
 
