@@ -1,0 +1,390 @@
+middleware-protocol 0.2.0 (cors-handler), http-server-backend-hunchentoot 0.1.0,
+http-backend-async 0.2.38 on event-backend-libuv 0.2.5 (SBCL 2.6.11)
+serving on http://127.0.0.1:18473/ (Hunchentoot)
+
+==============================================================================
+== 1. The CORS stacks on a loopback Hunchentoot server
+==============================================================================
+Each configuration is one handler, mounted under /<name>/hello:
+  (make-handler '(cors-handler clack-handler) :app #'hello-app <initargs>)
+The leftmost mixin is the outermost layer, so CORS-HANDLER's HANDLE :AROUND
+runs before the Clack app. A = https://a.example, B = https://b.example.
+
+/default/hello
+    CL     (defaults)
+    Flask  CORS(app, {})
+/listed/hello
+    CL     :CORS-ORIGINS ("https://a.example" "https://b.example")
+    Flask  CORS(app, origins=[A, B])
+/one/hello
+    CL     :CORS-ORIGINS "https://a.example"
+    Flask  CORS(app, origins=A)
+/expose/hello
+    CL     :CORS-ORIGINS ("https://a.example" "https://b.example") :CORS-EXPOSE-HEADERS ("X-Total" "X-Page")
+    Flask  CORS(app, origins=[A, B], expose_headers=[X-Total, X-Page])
+/preflight/hello
+    CL     :CORS-ORIGINS ("https://a.example" "https://b.example") :CORS-METHODS ("GET" "POST" "PUT") :CORS-ALLOW-HEADERS ("Content-Type" "X-Token") :CORS-MAX-AGE 600
+    Flask  CORS(app, origins=[A, B], methods=[GET, POST, PUT], allow_headers=[Content-Type, X-Token], max_age=600)
+/creds/hello
+    CL     :CORS-ORIGINS ("https://a.example" "https://b.example") :CORS-CREDENTIALS T
+    Flask  CORS(app, origins=[A, B], supports_credentials=True)
+/creds-all/hello
+    CL     :CORS-CREDENTIALS T
+    Flask  CORS(app, supports_credentials=True)
+/wildcard/hello
+    CL     :CORS-SEND-WILDCARD T
+    Flask  CORS(app, send_wildcard=True)
+/wildcard-creds/hello
+    CL     :CORS-SEND-WILDCARD T :CORS-CREDENTIALS T
+    Flask  CORS(app, send_wildcard=True, supports_credentials=True)
+/vary/hello
+    CL     :CORS-ORIGINS ("https://a.example" "https://b.example")
+    Flask  CORS(app, origins=[A, B])
+    app    sets its own Vary: Accept-Encoding
+/own-acao/hello
+    CL     :CORS-ORIGINS ("https://a.example" "https://b.example")
+    Flask  CORS(app, origins=[A, B])
+    app    sets its own Access-Control-Allow-Origin: https://app.example
+/pattern/hello
+    CL     :CORS-ORIGINS #'trusted-origins
+    Flask  CORS(app, origins=[re.compile(r"https://[a-z]+\.trusted\.example")])
+
+A default handler's options (the accessors):
+  origins :ALL, methods ("GET" "HEAD" "POST" "OPTIONS" "PUT" "PATCH" "DELETE"),
+  allow-headers :ALL, expose-headers NIL, credentials NIL,
+  max-age NIL, send-wildcard NIL
+  its class: anonymous, from MAKE-HANDLER; mixins cors-handler > clack-handler > handler
+
+==============================================================================
+== 2. Real requests, next to Flask-CORS
+==============================================================================
+Flask-CORS 6.0.5 on Flask 3.1.3 (python/flask_cors_cases.py, Flask's test client).
+Only Access-Control-* and Vary are shown. List-valued headers are compared
+as sets (Flask-CORS sorts them), and a header sent twice counts as one
+comma-joined header, as an HTTP client sees it.
+
+ 1. get-default: GET /default/hello
+    request   Origin: https://a.example
+    CL        200, the app ran
+              access-control-allow-origin: https://a.example
+              vary: Origin
+    Flask     200, the same headers
+    => agree
+
+ 2. get-listed: GET /listed/hello
+    request   Origin: https://b.example
+    CL        200, the app ran
+              access-control-allow-origin: https://b.example
+              vary: Origin
+    Flask     200, the same headers
+    => agree
+
+ 3. get-refused: GET /listed/hello
+    request   Origin: https://evil.example
+    CL        200, the app ran
+              (no CORS headers)
+    Flask     200, the same headers
+    => agree
+
+ 4. get-no-origin: GET /listed/hello
+    request   (no headers)
+    CL        200, the app ran
+              (no CORS headers)
+    Flask     200
+              access-control-allow-origin: https://a.example
+              vary: Origin
+    => differs on purpose:
+       Flask-CORS's always_send adds the first configured origin to a request
+       without Origin; cors-handler leaves a request without Origin alone.
+
+ 5. post-listed: POST /listed/hello
+    request   Origin: https://a.example
+    CL        200, the app ran
+              access-control-allow-origin: https://a.example
+              vary: Origin
+    Flask     200, the same headers
+    => agree
+
+ 6. get-one-origin: GET /one/hello
+    request   Origin: https://a.example
+    CL        200, the app ran
+              access-control-allow-origin: https://a.example
+              vary: Origin
+    Flask     200
+              access-control-allow-origin: https://a.example
+    => differs on purpose:
+       Flask-CORS omits Vary: Origin for a single configured origin. cors-handler
+       sends it with every echoed origin: a refused origin gets no CORS headers,
+       so the answer does depend on Origin and a cache must key on it.
+
+ 7. get-expose: GET /expose/hello
+    request   Origin: https://a.example
+    CL        200, the app ran
+              access-control-allow-origin: https://a.example
+              access-control-expose-headers: X-Total, X-Page
+              vary: Origin
+    Flask     200, the same headers
+    => agree
+
+ 8. preflight-ok: OPTIONS /preflight/hello
+    request   Origin: https://a.example | Access-Control-Request-Method: PUT | Access-Control-Request-Headers: content-type, x-token
+    CL        200, the app did not run
+              access-control-allow-headers: content-type, x-token
+              access-control-allow-methods: GET, POST, PUT
+              access-control-allow-origin: https://a.example
+              access-control-max-age: 600
+              vary: Origin
+    Flask     200, the same headers
+    => agree
+
+ 9. preflight-bad-method: OPTIONS /preflight/hello
+    request   Origin: https://a.example | Access-Control-Request-Method: DELETE
+    CL        200, the app did not run
+              access-control-allow-origin: https://a.example
+              vary: Origin
+    Flask     200, the same headers
+    => agree
+
+10. preflight-bad-header: OPTIONS /preflight/hello
+    request   Origin: https://a.example | Access-Control-Request-Method: POST | Access-Control-Request-Headers: x-token, x-other
+    CL        200, the app did not run
+              access-control-allow-headers: x-token
+              access-control-allow-methods: GET, POST, PUT
+              access-control-allow-origin: https://a.example
+              access-control-max-age: 600
+              vary: Origin
+    Flask     200, the same headers
+    => agree
+
+11. preflight-refused: OPTIONS /preflight/hello
+    request   Origin: https://evil.example | Access-Control-Request-Method: GET
+    CL        200, the app did not run
+              (no CORS headers)
+    Flask     200, the same headers
+    => agree
+
+12. options-plain: OPTIONS /preflight/hello
+    request   Origin: https://a.example
+    CL        200, the app ran
+              access-control-allow-origin: https://a.example
+              vary: Origin
+    Flask     200, the same headers
+    => agree
+
+13. preflight-default: OPTIONS /default/hello
+    request   Origin: https://a.example | Access-Control-Request-Method: DELETE | Access-Control-Request-Headers: X-Custom
+    CL        200, the app did not run
+              access-control-allow-headers: X-Custom
+              access-control-allow-methods: GET, HEAD, POST, OPTIONS, PUT, PATCH, DELETE
+              access-control-allow-origin: https://a.example
+              vary: Origin
+    Flask     200, the same headers
+    => agree
+
+14. get-creds: GET /creds/hello
+    request   Origin: https://a.example
+    CL        200, the app ran
+              access-control-allow-credentials: true
+              access-control-allow-origin: https://a.example
+              vary: Origin
+    Flask     200, the same headers
+    => agree
+
+15. get-creds-all: GET /creds-all/hello
+    request   Origin: https://a.example
+    CL        200, the app ran
+              access-control-allow-credentials: true
+              access-control-allow-origin: https://a.example
+              vary: Origin
+    Flask     200, the same headers
+    => agree
+
+16. preflight-creds-all: OPTIONS /creds-all/hello
+    request   Origin: https://a.example | Access-Control-Request-Method: POST
+    CL        200, the app did not run
+              access-control-allow-credentials: true
+              access-control-allow-methods: GET, HEAD, POST, OPTIONS, PUT, PATCH, DELETE
+              access-control-allow-origin: https://a.example
+              vary: Origin
+    Flask     200, the same headers
+    => agree
+
+17. get-wildcard: GET /wildcard/hello
+    request   Origin: https://a.example
+    CL        200, the app ran
+              access-control-allow-origin: *
+    Flask     200, the same headers
+    => agree
+
+18. preflight-wildcard: OPTIONS /wildcard/hello
+    request   Origin: https://a.example | Access-Control-Request-Method: GET
+    CL        200, the app did not run
+              access-control-allow-methods: GET, HEAD, POST, OPTIONS, PUT, PATCH, DELETE
+              access-control-allow-origin: *
+    Flask     200, the same headers
+    => agree
+
+19. get-wildcard-creds: GET /wildcard-creds/hello
+    request   Origin: https://a.example
+    CL        200, the app ran
+              access-control-allow-credentials: true
+              access-control-allow-origin: https://a.example
+              vary: Origin
+    Flask     ValueError: Cannot use supports_credentials in conjunction withan origin string of '*'. See: http://www.w3.org/TR/cors/#resource-requests
+    => differs on purpose:
+       Flask-CORS refuses send_wildcard with supports_credentials when CORS() is
+       set up (ValueError). cors-handler accepts the pair and echoes the origin
+       with credentials, never "*" (the brief's rule).
+
+20. get-vary: GET /vary/hello
+    request   Origin: https://a.example
+    CL        200, the app ran
+              access-control-allow-origin: https://a.example
+              vary: Accept-Encoding, Origin
+    Flask     200, the same headers
+    => agree
+
+21. get-own-acao: GET /own-acao/hello
+    request   Origin: https://a.example
+    CL        200, the app ran
+              access-control-allow-origin: https://app.example
+    Flask     200, the same headers
+    => agree
+
+22. get-pattern: GET /pattern/hello
+    request   Origin: https://api.trusted.example
+    CL        200, the app ran
+              access-control-allow-origin: https://api.trusted.example
+              vary: Origin
+    Flask     200, the same headers
+    => agree
+
+23. get-pattern-refused: GET /pattern/hello
+    request   Origin: https://trusted.example.evil
+    CL        200, the app ran
+              (no CORS headers)
+    Flask     200, the same headers
+    => agree
+
+23 cases: 20 agree, 3 differ on purpose, 0 differ unexpectedly.
+
+==============================================================================
+== 3. Option values that are functions of the request
+==============================================================================
+Any option may be a function of the CLACK-REQUEST. Here :cors-origins and
+:cors-credentials look the tenant up in the query string (an allow list
+from configuration), mounted at /tenant/hello. *OPTION-CALLS* counts the calls.
+
+GET /tenant/hello?tenant=a, Origin https://a.example → 200, option calls 2
+    access-control-allow-credentials: true
+    access-control-allow-origin: https://a.example
+    vary: Origin
+
+GET /tenant/hello?tenant=b, Origin https://a.example → 200, option calls 1
+    (no CORS headers)
+
+GET /tenant/hello?tenant=b, Origin https://b.example → 200, option calls 2
+    access-control-allow-origin: https://b.example
+    vary: Origin
+
+GET /tenant/hello?tenant=c, Origin https://a.example → 200, option calls 1
+    (no CORS headers)
+
+GET /tenant/hello?tenant=a, Origin (none) → 200, option calls 0
+    (no CORS headers)
+
+==============================================================================
+== 4. Bad option values signal TYPE-ERROR
+==============================================================================
+A plain value of the wrong type is refused at MAKE-INSTANCE:
+  (:CORS-MAX-AGE -1)             → TYPE-ERROR, datum -1,
+                                   expected MIDDLEWARE-PROTOCOL/CLACK::%CORS-MAX-AGE-VALUE
+  (:CORS-MAX-AGE "600")          → TYPE-ERROR, datum "600",
+                                   expected MIDDLEWARE-PROTOCOL/CLACK::%CORS-MAX-AGE-VALUE
+  (:CORS-ORIGINS 42)             → TYPE-ERROR, datum 42,
+                                   expected MIDDLEWARE-PROTOCOL/CLACK::%CORS-ORIGINS-VALUE
+  (:CORS-ORIGINS ("https://a.example" :B)) → TYPE-ERROR, datum ("https://a.example" :B),
+                                   expected MIDDLEWARE-PROTOCOL/CLACK::%CORS-ORIGINS-VALUE
+  (:CORS-METHODS "GET")          → TYPE-ERROR, datum "GET",
+                                   expected MIDDLEWARE-PROTOCOL/CLACK::%CORS-NAMES-VALUE
+  (:CORS-ALLOW-HEADERS :SOME)    → TYPE-ERROR, datum :SOME,
+                                   expected MIDDLEWARE-PROTOCOL/CLACK::%CORS-ALLOW-HEADERS-VALUE
+  (:CORS-EXPOSE-HEADERS ("X-Total" 7)) → TYPE-ERROR, datum ("X-Total" 7),
+                                   expected MIDDLEWARE-PROTOCOL/CLACK::%CORS-NAMES-VALUE
+
+The library offers no restart for these: (compute-restarts) at the signal
+has only the caller's. Here: (HARNESS-DEMOS-MIDDLEWARE::DEMO-SKIP CONTINUE ABORT EXIT)
+
+(:cors-origins nil) is an empty list of origins, valid: every origin refused.
+  GET with Origin A → (:CONTENT-TYPE "text/plain")
+
+A function's value is checked when a request with Origin is handled.
+The handler: (:cors-max-age (lambda (request) "600")), a string.
+
+a) In process: (handle handler preflight-request)
+   → TYPE-ERROR, datum "600", expected MIDDLEWARE-PROTOCOL/CLACK::%CORS-MAX-AGE-VALUE
+   A simple GET does not read max-age, so it is not refused: (:CONTENT-TYPE "text/plain" :ACCESS-CONTROL-ALLOW-ORIGIN "https://a.example" :VARY "Origin")
+
+b) Over HTTP with nothing to catch it: the error leaves the middleware and
+   Clack's Hunchentoot handler answers 500. It prints the error on stderr,
+   the next lines (no newline at its end):
+The value
+  "600"
+is not of type
+  MIDDLEWARE-PROTOCOL/CLACK::%CORS-MAX-AGE-VALUE
+   OPTIONS /bad/hello (preflight) → 500 "Internal Server Error", CORS headers NIL
+
+c) ERROR-HANDLER (0.1.x) outside CORS-HANDLER maps the TYPE-ERROR to a response.
+   (make-handler '(error-handler cors-handler clack-handler)
+                 :error-type 'type-error :error-function (lambda (request c) …))
+   OPTIONS /mapped/hello → 500, body "bad CORS option: \"600\" is not MIDDLEWARE-PROTOCOL/CLACK::%CORS-MAX-AGE-VALUE", CORS headers NIL
+   restarts seen by the error function (before unwinding): (MIDDLEWARE-PROTOCOL:DECLINE ABORT)
+
+d) The DECLINE restart: an error function that calls (decline c) lets the
+   TYPE-ERROR go on to the caller, as if the ERROR-HANDLER were not there.
+   error function: invoking DECLINE
+   the caller's HANDLER-CASE got the same TYPE-ERROR: datum "600"
+
+e) (setf cors-handler-max-age) is a plain accessor: it does not check, but
+   the value is checked when it is used.
+   preflight after (setf … -5) → TYPE-ERROR, datum -5, expected MIDDLEWARE-PROTOCOL/CLACK::%CORS-MAX-AGE-VALUE
+
+==============================================================================
+== 5. Composing CORS-HANDLER with the 0.1.x mixins
+==============================================================================
+RESPONSE-HEADERS-HANDLER adds X-Content-Type-Options: nosniff. Its place in
+the mixin list decides whether a preflight answer gets it.
+
+/outside/hello: response-headers-handler > cors-handler > clack-handler
+  OPTIONS → 200, app not run, x-content-type-options nosniff, allow-origin https://a.example
+  GET     → 200, app ran, x-content-type-options nosniff, allow-origin https://a.example
+
+/inside/hello: cors-handler > response-headers-handler > clack-handler
+  OPTIONS → 200, app not run, x-content-type-options (none), allow-origin https://a.example
+  GET     → 200, app ran, x-content-type-options nosniff, allow-origin https://a.example
+
+TIMING-HANDLER outermost reports preflights too (they are answered inside it).
+  reports (method, status, seconds is a real): ((:OPTIONS 200 T) (:GET 200 T))
+
+A Clack streaming response: the CORS headers go into the streamed head
+through MAP-RESPONSE, before the first chunk.
+  GET /stream/hello → 200, body "streamed hi"
+    access-control-allow-origin: https://a.example
+    access-control-expose-headers: X-Total
+    vary: Origin
+
+Vary that already names Origin is not doubled (in process):
+  app's Vary "Accept, origin" → headers (:VARY "Accept, origin" :ACCESS-CONTROL-ALLOW-ORIGIN "https://a.example")
+
+INVALID-MIXINS and its USE-VALUE restart (0.1.1): listing CORS-HANDLER twice
+is refused; a HANDLER-BIND supplies the corrected list and MAKE-HANDLER goes on.
+  signalled: Cannot build a handler class from the mixins (MIDDLEWARE-PROTOCOL/CLACK:CORS-HANDLER MIDDLEWARE-PROTOCOL/CLACK:CORS-HANDLER MIDDLEWARE-PROTOCOL/CLACK:CLACK-HANDLER): MIDDLEWARE-PROTOCOL/CLACK:CORS-HANDLER appears more than once: a mixin is in a class once
+  invoking USE-VALUE with (cors-handler clack-handler)
+  built: cors-handler > clack-handler; GET with Origin A → (:CONTENT-TYPE "text/plain" :ACCESS-CONTROL-ALLOW-ORIGIN "https://a.example" :VARY "Origin")
+
+server stopped
+
+==============================================================================
+== Summary
+==============================================================================
+57 checks, 0 mismatches
