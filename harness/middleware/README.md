@@ -1,6 +1,6 @@
 # Middleware demo: the CORS mixin, checked against the Fetch Standard
 
-`harness-demos-middleware` shows **middleware-cors 0.1.0**'s CORS mixin, `cors-handler` (moved from middleware-protocol 0.2.0 with no behaviour change; it runs on middleware-protocol 0.3.0 and middleware-backend-clack 0.1.0) ([middleware-protocol#4](https://github.com/egao1980/middleware-protocol/issues/4), [PR #9](https://github.com/egao1980/middleware-protocol/pull/9)), from GHCR. Each CORS configuration is one handler:
+`harness-demos-middleware` shows **middleware-cors 0.2.0**'s CORS mixin, `cors-handler`, from GHCR. Since 0.2.0 every allow / deny decision and the `Access-Control-Allow-Origin` form come from policy-protocol 0.1.0's `evaluate-policy` ([middleware-cors PR #7](https://github.com/egao1980/middleware-cors/pull/7)). It runs on middleware-protocol 0.3.0 and middleware-backend-clack 0.1.0. Each CORS configuration is one handler:
 
 ```lisp
 (make-handler '(cors-handler clack-handler) :app #'hello-app :cors-origins '("https://a.example" …))
@@ -8,7 +8,7 @@
 
 `clack-app` turns it into a Clack app, mounted under `/<config>/` on one Hunchentoot server (http-server-protocol 0.1.0, http-server-backend-hunchentoot 0.1.0, 127.0.0.1:18473). Requests go over real HTTP through http-backend-async on libuv.
 
-The CORS protocol is defined by the [WHATWG Fetch Standard](https://fetch.spec.whatwg.org/) (read 2026-12-05). The demo plays the browser: for each case it sends what `fetch()` would send, and a small test oracle, [`src/oracle.lisp`](src/oracle.lisp), runs the spec's browser-side steps on the real response headers. Each step carries its section number in a comment.
+The CORS protocol is defined by the [WHATWG Fetch Standard](https://fetch.spec.whatwg.org/) (read 2026-12-05). The demo plays the browser: for each case it sends what `fetch()` would send, and a small test oracle, [`src/oracle.lisp`](src/oracle.lisp), runs the spec's browser-side steps on the real response headers. Each step carries its section number in a comment. The oracle is the same as for 0.1.0.
 
 [`demo-output.txt`](demo-output.txt) is the last run, from the version line on. The cl-repo sync and compile output before it is cut.
 
@@ -25,8 +25,8 @@ A run takes a few seconds once the packages are in place. The network is 127.0.0
 
 ## What each section shows
 
-1. **The stacks.** The 15 configurations and their initargs, and a default handler's options through the accessors: origins `:all`, the seven methods, allow-headers `:all`, no credentials, no max-age, no wildcard.
-2. **Real requests, checked against the spec.** 41 cases. Each is a `fetch()` call (origin, method, headers, credentials mode) or a raw request no browser makes. For each one the output shows:
+1. **The stacks.** The 18 configurations and their initargs. A default handler's options through the accessors (origins `:all`, the seven methods, allow-headers `:all`, no credentials, no max-age, no wildcard, no policy). Then `(cors-policy handler request)`: the policy-protocol rules the options turn into, and the demo's `:cors-policy` layer, written with `defpolicy`.
+2. **Real requests, checked against the spec.** 44 cases. Each is a `fetch()` call (origin, method, headers, credentials mode) or a raw request no browser makes. For each one the output shows:
    - the intent: what the configuration means to allow;
    - the preflight, when [4.1 step 12](https://fetch.spec.whatwg.org/#main-fetch) asks for one, built as [4.8 steps 1-5](https://fetch.spec.whatwg.org/#cors-preflight-fetch) say, and its real answer;
    - the request and its real answer;
@@ -34,35 +34,32 @@ A run takes a few seconds once the packages are in place. The network is 127.0.0
    - which response headers a script can read, for the expose cases;
    - server-side rules that fail (header grammar, the cache advice).
 
-   A case where the verdict and the intent differ, or a server-side rule fails, is a finding. Result: **29 as meant, 12 findings, all filed, 0 unexpected.**
-   - [middleware-cors#3](https://github.com/egao1980/middleware-cors/issues/3): refused and no-`Origin` responses have no `Vary: Origin`; a static `*` is sent only when the request has `Origin` (8 cases).
-   - [middleware-cors#4](https://github.com/egao1980/middleware-cors/issues/4): `fetch(url, {method: "patch"})` sends `Access-Control-Request-Method: patch`. The library matches it with `STRING-EQUAL` and answers `Allow-Methods: …, PATCH, …`. A browser compares methods byte for byte, so it blocks.
-   - [middleware-cors#5](https://github.com/egao1980/middleware-cors/issues/5): `"*"` in `:cors-methods` / `:cors-allow-headers` is matched as a name. Nothing goes out, so a preflight the spec's wildcard would allow is blocked.
-   - [middleware-cors#6](https://github.com/egao1980/middleware-cors/issues/6): with origins `:all`, two `Origin` headers or a space-separated origin list are echoed into `Access-Control-Allow-Origin`, which breaks its grammar. No browser sends these.
-   - The capability brief says a request without `Origin` goes out unchanged: [cl-stack#608](https://github.com/egao1980/cl-stack/issues/608).
-3. **Option functions.** `:cors-origins` and `:cors-credentials` look a tenant up in the query string. Tenant a allows A with credentials, tenant b allows B, others nothing. The calls are counted: 2 for an allowed origin, 1 for a refused one, and 0 without `Origin`.
-4. **`type-error`.**
-   - Seven bad plain values are refused at `make-instance`: `max-age -1` and `"600"`, origins `42` and a list with a keyword, methods `"GET"`, allow-headers `:some`, expose-headers with a number. The library offers no restart for these.
-   - `(:cors-origins nil)` is valid: every origin is refused.
-   - A function that returns `"600"` for max-age:
-     - in process, a preflight signals `type-error`, while a simple GET doesn't read max-age and passes;
-     - over HTTP with nothing to catch it, Clack's Hunchentoot handler answers 500 and prints the error on stderr (it shows in the output);
-     - with `error-handler` (middleware-protocol) outside `cors-handler`, the error function makes its own 500 body; the `decline` restart is there before unwinding;
-     - an error function that invokes `decline` hands the same `type-error` on to the caller.
-   - `(setf cors-handler-max-age)` does not check, but the next preflight does.
-   - The reports name an internal deftype (`%CORS-MAX-AGE-VALUE`) and not the option: filed as [middleware-cors#2](https://github.com/egao1980/middleware-cors/issues/2).
-5. **Composition with the other mixins** (middleware-headers, middleware-timing).
+   A case where the verdict and the intent differ, or a server-side rule fails, is a finding. Result: **44 as meant, 0 findings, 0 unexpected.**
+   - The 12 cases that were findings on 0.1.0 are marked with their closed issue and now pass: [#3](https://github.com/egao1980/middleware-cors/issues/3) `Vary: Origin` on refused and no-`Origin` responses, static `*` on every response (8 cases); [#4](https://github.com/egao1980/middleware-cors/issues/4) `patch` is refused, byte for byte; [#5](https://github.com/egao1980/middleware-cors/issues/5) `"*"` is the spec wildcard; [#6](https://github.com/egao1980/middleware-cors/issues/6) two `Origin` headers and an origin list are refused, never echoed (2 cases).
+   - A marked case that shows a finding again counts as a mismatch.
+   - New cases: a preflight for POST where only PUT is listed (safelisted methods need no listing), a credentialed `Allow-Headers: *` (a plain name, so X-Token is blocked), an `Origin` with a path (refused, never echoed).
+3. **`explain-cors`.** For a refused origin, a refused method and a refused header, and one allowed preflight: the `cors-decision` (refusal, allow-origin, each check's policy effect) and the text `explain-cors` returns, as is. Refusals by the options layer say only "no decision", and the header line names the allowed X-Token too: filed as [middleware-cors#12](https://github.com/egao1980/middleware-cors/issues/12). The checks expect today's text.
+4. **`cors-request-refused`.** `/logged/` wraps the Clack app in a `handler-bind` that logs each refusal. Over HTTP: an allowed GET, a refused origin, a refused method, a refused header, a GET without `Origin`. The log has three lines, one per refusal; the request goes on.
+5. **A `:cors-policy` layer only tightens.** `'demo-cors-layer` forbids origin B and permits origin C. `/layered/` lists A and B: A passes, B is refused (GET and preflight), C stays refused (a layer permit cannot widen). `explain-cors` for B names the layer, the rule and its feedback. `/layer-star/` is origins `:all` with send-wildcard: A gets `*`, B's preflight is refused, but a simple GET from B still gets `*`. That is [middleware-cors#8](https://github.com/egao1980/middleware-cors/issues/8), open; the check expects today's behaviour and says so.
+6. **Option functions.** `:cors-origins` and `:cors-credentials` look a tenant up in the query string. Tenant a allows A with credentials, tenant b allows B, others nothing. Each function runs once per request with `Origin` (2 calls), and 0 times without.
+7. **`cors-option-error`.**
+   - Eight bad plain values at `make-instance`: the report names the option and what it wants, e.g. `CORS option :CORS-MAX-AGE: "600" is not NIL or a non-negative integer` (was an internal deftype: [#2](https://github.com/egao1980/middleware-cors/issues/2), closed).
+   - A circular `:cors-methods` list gives an option error, no hang ([#1](https://github.com/egao1980/middleware-cors/issues/1), closed).
+   - `store-value` at `make-instance`: the handler is built with the stored 600.
+   - A max-age function that returns `"600"`: `use-value 600` fixes one request; the next one signals again. A simple GET signals too (every option is read per request).
+   - Over HTTP with nothing to catch it, Clack's Hunchentoot handler answers 500 and prints the report on stderr (it shows in the output). `error-handler` outside `cors-handler` makes its own 500 body; `decline` hands the error to the caller. `(setf cors-handler-max-age)` does not check, the next request does.
+8. **Composition with the other mixins** (middleware-headers, middleware-timing).
    - `response-headers-handler` (`X-Content-Type-Options: nosniff`) outside `cors-handler` adds it to preflight answers too. Inside, the preflight never reaches it, so only the GET gets it.
    - `timing-handler` outermost reports the preflight and the GET.
    - A Clack streaming response gets the CORS headers in its streamed head.
    - An app `Vary` that already names `origin` is not doubled.
    - `invalid-mixins` (cors-handler listed twice) is fixed through its `use-value` restart with the corrected list, and `make-handler` goes on.
 
-The summary line counts the self-checks: 72 checks, 0 mismatches. A filed finding counts as a passing check; a new one would count as a mismatch.
+The summary line counts the self-checks: 112 checks, 0 mismatches. A case on an open issue counts as passing while its finding shows; once fixed, it shows up as a mismatch, so the demo gets updated.
 
 ## The spec checklist
 
-What the spec asks, and how `cors-handler` (middleware-cors 0.1.0) does. "Pass" means every case on that line ends as the configuration meant.
+What the spec asks, and how `cors-handler` (middleware-cors 0.2.0) does. "Pass" means every case on that line ends as the configuration meant. On 0.1.0 rows 7, 8, 14 and 19 failed.
 
 | # | Requirement | Where | Result | Cases |
 |---|---|---|---|---|
@@ -72,23 +69,24 @@ What the spec asks, and how `cors-handler` (middleware-cors 0.1.0) does. "Pass" 
 | 4 | Credentials support shows on the preflight answer too | [3.3.3](https://fetch.spec.whatwg.org/#http-responses) | pass | preflight-auth-all |
 | 5 | A preflight answer has an ok status (200-299) | [4.8](https://fetch.spec.whatwg.org/#cors-preflight-fetch) step 7, [2.2.3](https://fetch.spec.whatwg.org/#ok-status) | pass: 200 | all preflights |
 | 6 | Allow-Methods / Allow-Headers parse as `#method` / `#field-name` lists | [4.8](https://fetch.spec.whatwg.org/#cors-preflight-fetch) steps 7.1-7.3 | pass | all preflights |
-| 7 | The method is in Allow-Methods, compared byte for byte; GET, HEAD, POST need no listing | [4.8](https://fetch.spec.whatwg.org/#cors-preflight-fetch) step 7.5, [2.2.1](https://fetch.spec.whatwg.org/#concept-method-normalize) | **fail** for a method in another case: [middleware-cors#4](https://github.com/egao1980/middleware-cors/issues/4) | preflight-patch, preflight-patch-lowercase, preflight-bad-method |
-| 8 | `*` is a wildcard for methods and headers only without credentials | [3.3.4](https://fetch.spec.whatwg.org/#http-new-header-syntax), [3.3.5](https://fetch.spec.whatwg.org/#cors-protocol-and-credentials) | **fail**: `"*"` is never sent: [middleware-cors#5](https://github.com/egao1980/middleware-cors/issues/5) | preflight-star, preflight-star-creds |
+| 7 | The method is in Allow-Methods, compared byte for byte; GET, HEAD, POST need no listing | [4.8](https://fetch.spec.whatwg.org/#cors-preflight-fetch) step 7.5, [2.2.1](https://fetch.spec.whatwg.org/#concept-method-normalize) | pass: `patch` is refused when `PATCH` is listed; POST passes where only PUT is listed (was [#4](https://github.com/egao1980/middleware-cors/issues/4)) | preflight-patch, preflight-patch-lowercase, preflight-bad-method, preflight-safelisted-method |
+| 8 | `*` is a wildcard for methods and headers only without credentials | [3.3.4](https://fetch.spec.whatwg.org/#http-new-header-syntax), [3.3.5](https://fetch.spec.whatwg.org/#cors-protocol-and-credentials) | pass: `Allow-Methods: *` without credentials; with credentials `*` is a plain name (was [#5](https://github.com/egao1980/middleware-cors/issues/5)) | preflight-star, preflight-star-creds, preflight-star-creds-header |
 | 9 | Authorization is never covered by `*`; it is listed by name | [4.8](https://fetch.spec.whatwg.org/#cors-preflight-fetch) step 7.6, [2.2.2](https://fetch.spec.whatwg.org/#cors-non-wildcard-request-header-name) | pass: `:all` echoes `authorization` by name | preflight-auth-all, preflight-star-auth |
 | 10 | Each CORS-unsafe header name is in Allow-Headers, in any case | [4.8](https://fetch.spec.whatwg.org/#cors-preflight-fetch) step 7.7 | pass | preflight-ok, preflight-header-case, preflight-bad-header, post-json |
 | 11 | Safelisted request-headers and `text/plain` need no preflight | [2.2.2](https://fetch.spec.whatwg.org/#cors-safelisted-request-header), [4.1](https://fetch.spec.whatwg.org/#main-fetch) step 12 | pass | get-safelisted-headers, post-text |
 | 12 | `Access-Control-Max-Age` is `delta-seconds`, on preflight answers | [3.3.3](https://fetch.spec.whatwg.org/#http-responses), [3.3.4](https://fetch.spec.whatwg.org/#http-new-header-syntax), [4.8](https://fetch.spec.whatwg.org/#cors-preflight-fetch) step 7.8 | pass: 600 on the preflight, none on the request | preflight-ok |
 | 13 | `Access-Control-Expose-Headers` on the actual response; `*` means all only without credentials | [3.3.3](https://fetch.spec.whatwg.org/#http-responses), [4.1](https://fetch.spec.whatwg.org/#main-fetch) step 14.1 | pass (it also goes on preflight answers, where it is unused) | get-expose, put-expose, get-star-expose, get-star-expose-creds |
-| 14 | `Vary: Origin` when Allow-Origin depends on the request; a static `*` on every response | [CORS protocol and HTTP caches](https://fetch.spec.whatwg.org/#cors-protocol-and-http-caches) | **fail** on refused and no-`Origin` responses: [middleware-cors#3](https://github.com/egao1980/middleware-cors/issues/3) | get-refused, get-no-origin, get-no-origin-wildcard, … |
+| 14 | `Vary: Origin` when Allow-Origin depends on the request; a static `*` on every response | [CORS protocol and HTTP caches](https://fetch.spec.whatwg.org/#cors-protocol-and-http-caches) | pass: `Vary: Origin` on refused and no-`Origin` responses; static `*` without `Origin` too (was [#3](https://github.com/egao1980/middleware-cors/issues/3)) | get-refused, get-no-origin, get-no-origin-wildcard, … |
 | 15 | `OPTIONS` without `Access-Control-Request-Method` is not a preflight | [3.3.2](https://fetch.spec.whatwg.org/#http-requests) | pass: it reaches the app | options-no-acrm |
 | 16 | A refused origin's preflight fails (no Allow-Origin); 403 is optional | [4.8](https://fetch.spec.whatwg.org/#cors-preflight-fetch) step 8, [3.3.3](https://fetch.spec.whatwg.org/#http-responses) | pass: 200, no CORS headers, the app does not run | preflight-refused-origin |
 | 17 | The `null` origin is an origin like any other | [3.3.3](https://fetch.spec.whatwg.org/#http-responses), [RFC 6454 6.1](https://www.rfc-editor.org/rfc/rfc6454#section-6.1) | pass: refused when not listed, echoed for `:all` | get-null, get-null-creds-all |
 | 18 | Another scheme or port is another origin; a serialized origin has no trailing slash | [3.3.5](https://fetch.spec.whatwg.org/#cors-protocol-and-credentials) table, RFC 6454 | pass (a configured `"https://a.example/"` matches nothing, silently) | get-other-scheme, get-other-port, get-slash-config |
-| 19 | `Access-Control-Allow-Origin = origin-or-null / wildcard` | [3.3.4](https://fetch.spec.whatwg.org/#http-new-header-syntax), [RFC 6454 7.3](https://www.rfc-editor.org/rfc/rfc6454#section-7.3) | **fail** for malformed `Origin` with `:all`: [middleware-cors#6](https://github.com/egao1980/middleware-cors/issues/6) | two-origin-headers, origin-list |
+| 19 | `Access-Control-Allow-Origin = origin-or-null / wildcard` | [3.3.4](https://fetch.spec.whatwg.org/#http-new-header-syntax), [RFC 6454 7.3](https://www.rfc-editor.org/rfc/rfc6454#section-7.3) | pass: a malformed `Origin` is refused, never echoed (was [#6](https://github.com/egao1980/middleware-cors/issues/6)) | two-origin-headers, origin-list, origin-with-path |
 
 ## Notes
 
 - The oracle covers fetch() from a page: no redirects, no CORS-preflight cache between cases, no use-CORS-preflight flag. The MIME parse for `Content-Type` is cut down to the type and subtype.
 - The cache advice (row 14) is in the spec's background part, written for server developers. The demo checks it on every response that is not a preflight answer.
 - The http client joins a repeated response header with `", "`, as the spec's "get" does.
-- Not shown: [middleware-cors#1](https://github.com/egao1980/middleware-cors/issues/1). A circular option list hangs the type check.
+- Open library issues, not spec rows: [#8](https://github.com/egao1980/middleware-cors/issues/8) (static `*` skips the `:cors-policy` layer on simple requests; shown in section 5), [#9](https://github.com/egao1980/middleware-cors/issues/9) (policy cache key shares option lists), [#10](https://github.com/egao1980/middleware-cors/issues/10) (one global lock), [#12](https://github.com/egao1980/middleware-cors/issues/12) (`explain-cors` text; shown in section 3).
+- `Access-Control-Expose-Headers` still goes on preflight answers too, where a browser ignores it (a note in the output, not a failure).
