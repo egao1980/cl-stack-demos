@@ -1,4 +1,4 @@
-;;;; harness-demos-middleware: middleware-protocol 0.2.0's CORS mixin,
+;;;; harness-demos-middleware: middleware-cors 0.1.0's CORS mixin,
 ;;;; CORS-HANDLER (middleware-protocol#4), on a real loopback server, checked
 ;;;; against the CORS protocol of the WHATWG Fetch Standard.
 ;;;;
@@ -138,7 +138,7 @@ own Access-Control-Allow-Origin, :TOTAL the headers X-Total and X-Secret,
 
 (defun cors-stack (initargs variant)
   "The handler of one configuration: (cors-handler clack-handler)."
-  (apply #'mw:make-handler '(mwc:cors-handler mwc:clack-handler)
+  (apply #'mw:make-handler '(cors:cors-handler mwc:clack-handler)
          :app (hello-app variant) initargs))
 
 (defvar *mounts* (make-hash-table :test 'equal) "First path segment → Clack app.")
@@ -220,21 +220,21 @@ HEADERS alist. Returns (values status cors-headers body app-ran-p response all-h
     (let ((handler (cors-stack '() nil)))
       (out "~%A default handler's options (the accessors):~%")
       (out "  origins ~s, methods ~s,~%  allow-headers ~s, expose-headers ~s, credentials ~s,~%  max-age ~s, send-wildcard ~s~%"
-           (mwc:cors-handler-origins handler) (mwc:cors-handler-methods handler)
-           (mwc:cors-handler-allow-headers handler) (mwc:cors-handler-expose-headers handler)
-           (mwc:cors-handler-credentials handler) (mwc:cors-handler-max-age handler)
-           (mwc:cors-handler-send-wildcard handler))
+           (cors:cors-handler-origins handler) (cors:cors-handler-methods handler)
+           (cors:cors-handler-allow-headers handler) (cors:cors-handler-expose-headers handler)
+           (cors:cors-handler-credentials handler) (cors:cors-handler-max-age handler)
+           (cors:cors-handler-send-wildcard handler))
       (out "  its class: anonymous, from MAKE-HANDLER; mixins ~{~a~^ > ~} > handler~%"
            (class-names handler)))))
 
 ;;; Section 2 ------------------------------------------------------------------------
 
 (defparameter +issues+
-  '((:vary . "https://github.com/egao1980/middleware-protocol/issues/12")
-    (:method-case . "https://github.com/egao1980/middleware-protocol/issues/13")
-    (:star . "https://github.com/egao1980/middleware-protocol/issues/14")
-    (:bad-origin . "https://github.com/egao1980/middleware-protocol/issues/15"))
-  "Departures from the spec, filed on middleware-protocol.")
+  '((:vary . "https://github.com/egao1980/middleware-cors/issues/3")
+    (:method-case . "https://github.com/egao1980/middleware-cors/issues/4")
+    (:star . "https://github.com/egao1980/middleware-cors/issues/5")
+    (:bad-origin . "https://github.com/egao1980/middleware-cors/issues/6"))
+  "Departures from the spec, filed on middleware-cors.")
 
 (defparameter +cases+
   `(;; Simple requests: no preflight (4.1 step 12).
@@ -566,11 +566,11 @@ FINDINGS lists strings."
         (out "~%   OPTIONS /bad/hello (preflight) → ~d ~s, CORS headers ~s~%" status body headers)
         (check status 500 "bad option over HTTP")))
 
-    (out "~%c) ERROR-HANDLER (0.1.x) outside CORS-HANDLER maps the TYPE-ERROR to a response.~%")
+    (out "~%c) ERROR-HANDLER (middleware-protocol) outside CORS-HANDLER maps the TYPE-ERROR to a response.~%")
     (out "   (make-handler '(error-handler cors-handler clack-handler)~%")
     (out "                 :error-type 'type-error :error-function (lambda (request c) …))~%")
     (let ((seen '()))
-      (mount "mapped" (mw:make-handler '(mw:error-handler mwc:cors-handler mwc:clack-handler)
+      (mount "mapped" (mw:make-handler '(mw:error-handler cors:cors-handler mwc:clack-handler)
                                        :app (hello-app)
                                        :cors-max-age (constantly "600")
                                        :error-type 'type-error
@@ -589,7 +589,7 @@ FINDINGS lists strings."
 
     (out "~%d) The DECLINE restart: an error function that calls (decline c) lets the~%")
     (out "   TYPE-ERROR go on to the caller, as if the ERROR-HANDLER were not there.~%")
-    (let ((handler (mw:make-handler '(mw:error-handler mwc:cors-handler mwc:clack-handler)
+    (let ((handler (mw:make-handler '(mw:error-handler cors:cors-handler mwc:clack-handler)
                                     :app (hello-app)
                                     :cors-max-age (constantly "600")
                                     :error-type 'type-error
@@ -609,7 +609,7 @@ FINDINGS lists strings."
     (out "~%e) (setf cors-handler-max-age) is a plain accessor: it does not check, but~%")
     (out "   the value is checked when it is used.~%")
     (let ((h (cors-stack '(:cors-max-age 600) nil)))
-      (setf (mwc:cors-handler-max-age h) -5)
+      (setf (cors:cors-handler-max-age h) -5)
       (handler-case (progn (mw:handle h (make-instance 'mwc:clack-request
                                                       :env (env :options "origin" +a+
                                                                 "access-control-request-method" "GET")))
@@ -628,13 +628,13 @@ FINDINGS lists strings."
         when (and name (symbol-package name)) collect (string-downcase (symbol-name name))))
 
 (defun demo-composition ()
-  (section "5. Composing CORS-HANDLER with the 0.1.x mixins"
+  (section "5. Composing CORS-HANDLER with the other mixins"
     (out "RESPONSE-HEADERS-HANDLER adds X-Content-Type-Options: nosniff. Its place in~%")
     (out "the mixin list decides whether a preflight answer gets it.~%")
-    (let ((outside (mw:make-handler '(mwc:response-headers-handler mwc:cors-handler mwc:clack-handler)
+    (let ((outside (mw:make-handler '(mwh:response-headers-handler cors:cors-handler mwc:clack-handler)
                                     :app (hello-app) :cors-origins (list +a+)
                                     :response-headers '(:x-content-type-options "nosniff")))
-          (inside (mw:make-handler '(mwc:cors-handler mwc:response-headers-handler mwc:clack-handler)
+          (inside (mw:make-handler '(cors:cors-handler mwh:response-headers-handler mwc:clack-handler)
                                    :app (hello-app) :cors-origins (list +a+)
                                    :response-headers '(:x-content-type-options "nosniff"))))
       (mount "outside" outside)
@@ -659,7 +659,7 @@ FINDINGS lists strings."
 
     (out "~%TIMING-HANDLER outermost reports preflights too (they are answered inside it).~%")
     (let* ((reports '())
-           (timed (mw:make-handler '(mw:timing-handler mwc:cors-handler mwc:clack-handler)
+           (timed (mw:make-handler '(mwt:timing-handler cors:cors-handler mwc:clack-handler)
                                    :app (hello-app) :cors-origins (list +a+)
                                    :timing-report (lambda (request response seconds)
                                                     (push (list (getf (mwc:clack-request-env request)
@@ -683,7 +683,7 @@ FINDINGS lists strings."
       (check (cdr (assoc "access-control-allow-origin" cors :test #'string=)) +a+ "streamed head"))
 
     (out "~%Vary that already names Origin is not doubled (in process):~%")
-    (let* ((h (mw:make-handler '(mwc:cors-handler mwc:clack-handler)
+    (let* ((h (mw:make-handler '(cors:cors-handler mwc:clack-handler)
                                :app (lambda (env) (declare (ignore env))
                                       (list 200 (list :vary "Accept, origin") (list "hi")))))
            (r (mw:handle h (make-instance 'mwc:clack-request :env (env :get "origin" +a+)))))
@@ -696,8 +696,8 @@ FINDINGS lists strings."
                               (lambda (c)
                                 (out "  signalled: ~a~%" c)
                                 (out "  invoking USE-VALUE with (cors-handler clack-handler)~%")
-                                (invoke-restart 'use-value '(mwc:cors-handler mwc:clack-handler)))))
-               (mw:make-handler '(mwc:cors-handler mwc:cors-handler mwc:clack-handler)
+                                (invoke-restart 'use-value '(cors:cors-handler mwc:clack-handler)))))
+               (mw:make-handler '(cors:cors-handler cors:cors-handler mwc:clack-handler)
                                 :app (hello-app) :cors-origins (list +a+)))))
       (out "  built: ~{~a~^ > ~}; GET with Origin A → ~s~%" (class-names h)
            (second (mw:handle h (make-instance 'mwc:clack-request :env (env :get "origin" +a+))))))))
@@ -715,8 +715,10 @@ FINDINGS lists strings."
          (hp:*http-backend* (http-backend-async:make-async-backend))
          (hp:*http-client* (hp:make-http-client hp:*http-backend*)))
     (clrhash *mounts*)
-    (out "middleware-protocol ~a (cors-handler), http-server-backend-hunchentoot ~a,~%"
-         (version-of "middleware-protocol") (version-of "http-server-backend-hunchentoot"))
+    (out "middleware-cors ~a (cors-handler) on middleware-protocol ~a, middleware-backend-clack ~a,~%"
+         (version-of "middleware-cors") (version-of "middleware-protocol") (version-of "middleware-backend-clack"))
+    (out "middleware-timing ~a, middleware-headers ~a, http-server-backend-hunchentoot ~a,~%"
+         (version-of "middleware-timing") (version-of "middleware-headers") (version-of "http-server-backend-hunchentoot"))
     (out "http-backend-async ~a on event-backend-libuv ~a (~a ~a)~%"
          (version-of "http-backend-async") (version-of "event-backend-libuv")
          (lisp-implementation-type) (lisp-implementation-version))

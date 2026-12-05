@@ -1,4 +1,5 @@
-middleware-protocol 0.2.0 (cors-handler), http-server-backend-hunchentoot 0.1.0,
+middleware-cors 0.1.0 (cors-handler) on middleware-protocol 0.3.0, middleware-backend-clack 0.1.0,
+middleware-timing 0.1.0, middleware-headers 0.1.0, http-server-backend-hunchentoot 0.1.0,
 http-backend-async 0.2.38 on event-backend-libuv 0.2.5 (SBCL 2.6.11)
 serving on http://127.0.0.1:18473/ (Hunchentoot)
 
@@ -91,7 +92,7 @@ finding. Spec: https://fetch.spec.whatwg.org/ (read 2026-12-05).
               (no CORS headers)
     server    caches fails: Allow-Origin depends on Origin here, and this response has no Vary: Origin
     oracle    a browser blocks this: 4.10 step 2 fails, no Access-Control-Allow-Origin
-    => FINDING, filed: https://github.com/egao1980/middleware-protocol/issues/12
+    => FINDING, filed: https://github.com/egao1980/middleware-cors/issues/3
        - Allow-Origin depends on Origin here, and this response has no Vary: Origin
 
  4. post-text (/listed/)
@@ -132,7 +133,7 @@ finding. Spec: https://fetch.spec.whatwg.org/ (read 2026-12-05).
               (no CORS headers)
     server    caches fails: Allow-Origin depends on Origin here, and this response has no Vary: Origin
     oracle    a browser blocks this: 4.10 step 2 fails, no Access-Control-Allow-Origin
-    => FINDING, filed: https://github.com/egao1980/middleware-protocol/issues/12
+    => FINDING, filed: https://github.com/egao1980/middleware-cors/issues/3
        - Allow-Origin depends on Origin here, and this response has no Vary: Origin
 
  8. get-other-port (/one/)
@@ -143,7 +144,7 @@ finding. Spec: https://fetch.spec.whatwg.org/ (read 2026-12-05).
               (no CORS headers)
     server    caches fails: Allow-Origin depends on Origin here, and this response has no Vary: Origin
     oracle    a browser blocks this: 4.10 step 2 fails, no Access-Control-Allow-Origin
-    => FINDING, filed: https://github.com/egao1980/middleware-protocol/issues/12
+    => FINDING, filed: https://github.com/egao1980/middleware-cors/issues/3
        - Allow-Origin depends on Origin here, and this response has no Vary: Origin
 
  9. get-slash-config (/slash/)
@@ -154,7 +155,7 @@ finding. Spec: https://fetch.spec.whatwg.org/ (read 2026-12-05).
               (no CORS headers)
     server    caches fails: Allow-Origin depends on Origin here, and this response has no Vary: Origin
     oracle    a browser blocks this: 4.10 step 2 fails, no Access-Control-Allow-Origin
-    => FINDING, filed: https://github.com/egao1980/middleware-protocol/issues/12
+    => FINDING, filed: https://github.com/egao1980/middleware-cors/issues/3
        - Allow-Origin depends on Origin here, and this response has no Vary: Origin
 
 10. get-null (/listed/)
@@ -165,7 +166,7 @@ finding. Spec: https://fetch.spec.whatwg.org/ (read 2026-12-05).
               (no CORS headers)
     server    caches fails: Allow-Origin depends on Origin here, and this response has no Vary: Origin
     oracle    a browser blocks this: 4.10 step 2 fails, no Access-Control-Allow-Origin
-    => FINDING, filed: https://github.com/egao1980/middleware-protocol/issues/12
+    => FINDING, filed: https://github.com/egao1980/middleware-cors/issues/3
        - Allow-Origin depends on Origin here, and this response has no Vary: Origin
 
 11. get-null-creds-all (/creds-all/)
@@ -323,7 +324,7 @@ finding. Spec: https://fetch.spec.whatwg.org/ (read 2026-12-05).
               access-control-allow-origin: https://a.example
               vary: Origin
     oracle    a browser blocks this: 4.8 step 7.5 fails, method "patch" is not in Allow-Methods ("GET" "HEAD" "POST" "OPTIONS" "PUT" "PATCH" "DELETE")
-    => FINDING, filed: https://github.com/egao1980/middleware-protocol/issues/13
+    => FINDING, filed: https://github.com/egao1980/middleware-cors/issues/4
        - meant allowed, a browser blocks it
 
 22. preflight-auth-all (/creds-all/)
@@ -405,7 +406,7 @@ finding. Spec: https://fetch.spec.whatwg.org/ (read 2026-12-05).
               access-control-expose-headers: *
     note      Access-Control-Expose-Headers on a preflight answer is unused (3.3.3 lists it for other responses)
     oracle    a browser blocks this: 4.8 step 7.5 fails, method "PUT" is not in Allow-Methods (none)
-    => FINDING, filed: https://github.com/egao1980/middleware-protocol/issues/14
+    => FINDING, filed: https://github.com/egao1980/middleware-cors/issues/5
        - meant allowed, a browser blocks it
 
 29. preflight-star-creds (/star-creds/)
@@ -494,7 +495,7 @@ finding. Spec: https://fetch.spec.whatwg.org/ (read 2026-12-05).
               (no CORS headers)
     server    caches fails: Allow-Origin depends on Origin here, and this response has no Vary: Origin
     oracle    a browser blocks this: 4.10 step 2 fails, no Access-Control-Allow-Origin
-    => FINDING, filed: https://github.com/egao1980/middleware-protocol/issues/12
+    => FINDING, filed: https://github.com/egao1980/middleware-cors/issues/3
        - Allow-Origin depends on Origin here, and this response has no Vary: Origin
 
 37. options-no-acrm (/preflight/)
@@ -513,7 +514,7 @@ finding. Spec: https://fetch.spec.whatwg.org/ (read 2026-12-05).
     answer    200, the app ran
               (no CORS headers)
     server    caches fails: Allow-Origin depends on Origin here, and this response has no Vary: Origin
-    => FINDING, filed: https://github.com/egao1980/middleware-protocol/issues/12
+    => FINDING, filed: https://github.com/egao1980/middleware-cors/issues/3
        - Allow-Origin depends on Origin here, and this response has no Vary: Origin
 
 39. get-no-origin-wildcard (/wildcard/)
@@ -523,7 +524,7 @@ finding. Spec: https://fetch.spec.whatwg.org/ (read 2026-12-05).
     answer    200, the app ran
               (no CORS headers)
     server    caches fails: Allow-Origin is a static * here, and this response lacks it
-    => FINDING, filed: https://github.com/egao1980/middleware-protocol/issues/12
+    => FINDING, filed: https://github.com/egao1980/middleware-cors/issues/3
        - Allow-Origin is a static * here, and this response lacks it
 
 40. two-origin-headers (/default/)
@@ -534,7 +535,7 @@ finding. Spec: https://fetch.spec.whatwg.org/ (read 2026-12-05).
               access-control-allow-origin: https://a.example,https://b.example
               vary: Origin
     server    3.3.4 fails: Access-Control-Allow-Origin "https://a.example,https://b.example" is not one origin, null or *
-    => FINDING, filed: https://github.com/egao1980/middleware-protocol/issues/15
+    => FINDING, filed: https://github.com/egao1980/middleware-cors/issues/6
        - Access-Control-Allow-Origin "https://a.example,https://b.example" is not one origin, null or *
 
 41. origin-list (/default/)
@@ -545,14 +546,14 @@ finding. Spec: https://fetch.spec.whatwg.org/ (read 2026-12-05).
               access-control-allow-origin: https://a.example https://b.example
               vary: Origin
     server    3.3.4 fails: Access-Control-Allow-Origin "https://a.example https://b.example" is not one origin, null or *
-    => FINDING, filed: https://github.com/egao1980/middleware-protocol/issues/15
+    => FINDING, filed: https://github.com/egao1980/middleware-cors/issues/6
        - Access-Control-Allow-Origin "https://a.example https://b.example" is not one origin, null or *
 
 41 cases: 29 as meant, 12 findings (filed), 0 unexpected.
-  https://github.com/egao1980/middleware-protocol/issues/12: get-refused, get-other-scheme, get-other-port, get-slash-config, get-null, get-pattern-refused, get-no-origin, get-no-origin-wildcard
-  https://github.com/egao1980/middleware-protocol/issues/13: preflight-patch-lowercase
-  https://github.com/egao1980/middleware-protocol/issues/14: preflight-star
-  https://github.com/egao1980/middleware-protocol/issues/15: two-origin-headers, origin-list
+  https://github.com/egao1980/middleware-cors/issues/3: get-refused, get-other-scheme, get-other-port, get-slash-config, get-null, get-pattern-refused, get-no-origin, get-no-origin-wildcard
+  https://github.com/egao1980/middleware-cors/issues/4: preflight-patch-lowercase
+  https://github.com/egao1980/middleware-cors/issues/5: preflight-star
+  https://github.com/egao1980/middleware-cors/issues/6: two-origin-headers, origin-list
 
 ==============================================================================
 == 3. Option values that are functions of the request
@@ -584,19 +585,19 @@ GET /tenant/hello?tenant=a, Origin (none) → 200, option calls 0
 ==============================================================================
 A plain value of the wrong type is refused at MAKE-INSTANCE:
   (:CORS-MAX-AGE -1)             → TYPE-ERROR, datum -1,
-                                   expected MIDDLEWARE-PROTOCOL/CLACK::%CORS-MAX-AGE-VALUE
+                                   expected MIDDLEWARE-CORS::%CORS-MAX-AGE-VALUE
   (:CORS-MAX-AGE "600")          → TYPE-ERROR, datum "600",
-                                   expected MIDDLEWARE-PROTOCOL/CLACK::%CORS-MAX-AGE-VALUE
+                                   expected MIDDLEWARE-CORS::%CORS-MAX-AGE-VALUE
   (:CORS-ORIGINS 42)             → TYPE-ERROR, datum 42,
-                                   expected MIDDLEWARE-PROTOCOL/CLACK::%CORS-ORIGINS-VALUE
+                                   expected MIDDLEWARE-CORS::%CORS-ORIGINS-VALUE
   (:CORS-ORIGINS ("https://a.example" :B)) → TYPE-ERROR, datum ("https://a.example" :B),
-                                   expected MIDDLEWARE-PROTOCOL/CLACK::%CORS-ORIGINS-VALUE
+                                   expected MIDDLEWARE-CORS::%CORS-ORIGINS-VALUE
   (:CORS-METHODS "GET")          → TYPE-ERROR, datum "GET",
-                                   expected MIDDLEWARE-PROTOCOL/CLACK::%CORS-NAMES-VALUE
+                                   expected MIDDLEWARE-CORS::%CORS-NAMES-VALUE
   (:CORS-ALLOW-HEADERS :SOME)    → TYPE-ERROR, datum :SOME,
-                                   expected MIDDLEWARE-PROTOCOL/CLACK::%CORS-ALLOW-HEADERS-VALUE
+                                   expected MIDDLEWARE-CORS::%CORS-ALLOW-HEADERS-VALUE
   (:CORS-EXPOSE-HEADERS ("X-Total" 7)) → TYPE-ERROR, datum ("X-Total" 7),
-                                   expected MIDDLEWARE-PROTOCOL/CLACK::%CORS-NAMES-VALUE
+                                   expected MIDDLEWARE-CORS::%CORS-NAMES-VALUE
 
 The library offers no restart for these: (compute-restarts) at the signal
 has only the caller's. Here: (HARNESS-DEMOS-MIDDLEWARE::DEMO-SKIP CONTINUE ABORT EXIT)
@@ -608,7 +609,7 @@ A function's value is checked when a request with Origin is handled.
 The handler: (:cors-max-age (lambda (request) "600")), a string.
 
 a) In process: (handle handler preflight-request)
-   → TYPE-ERROR, datum "600", expected MIDDLEWARE-PROTOCOL/CLACK::%CORS-MAX-AGE-VALUE
+   → TYPE-ERROR, datum "600", expected MIDDLEWARE-CORS::%CORS-MAX-AGE-VALUE
    A simple GET does not read max-age, so it is not refused: (:CONTENT-TYPE "text/plain" :ACCESS-CONTROL-ALLOW-ORIGIN "https://a.example" :VARY "Origin")
 
 b) Over HTTP with nothing to catch it: the error leaves the middleware and
@@ -617,13 +618,13 @@ b) Over HTTP with nothing to catch it: the error leaves the middleware and
 The value
   "600"
 is not of type
-  MIDDLEWARE-PROTOCOL/CLACK::%CORS-MAX-AGE-VALUE
+  MIDDLEWARE-CORS::%CORS-MAX-AGE-VALUE
    OPTIONS /bad/hello (preflight) → 500 "Internal Server Error", CORS headers NIL
 
-c) ERROR-HANDLER (0.1.x) outside CORS-HANDLER maps the TYPE-ERROR to a response.
+c) ERROR-HANDLER (middleware-protocol) outside CORS-HANDLER maps the TYPE-ERROR to a response.
    (make-handler '(error-handler cors-handler clack-handler)
                  :error-type 'type-error :error-function (lambda (request c) …))
-   OPTIONS /mapped/hello → 500, body "bad CORS option: \"600\" is not MIDDLEWARE-PROTOCOL/CLACK::%CORS-MAX-AGE-VALUE", CORS headers NIL
+   OPTIONS /mapped/hello → 500, body "bad CORS option: \"600\" is not MIDDLEWARE-CORS::%CORS-MAX-AGE-VALUE", CORS headers NIL
    restarts seen by the error function (before unwinding): (MIDDLEWARE-PROTOCOL:DECLINE ABORT)
 
 d) The DECLINE restart: an error function that calls (decline c) lets the
@@ -633,10 +634,10 @@ d) The DECLINE restart: an error function that calls (decline c) lets the
 
 e) (setf cors-handler-max-age) is a plain accessor: it does not check, but
    the value is checked when it is used.
-   preflight after (setf … -5) → TYPE-ERROR, datum -5, expected MIDDLEWARE-PROTOCOL/CLACK::%CORS-MAX-AGE-VALUE
+   preflight after (setf … -5) → TYPE-ERROR, datum -5, expected MIDDLEWARE-CORS::%CORS-MAX-AGE-VALUE
 
 ==============================================================================
-== 5. Composing CORS-HANDLER with the 0.1.x mixins
+== 5. Composing CORS-HANDLER with the other mixins
 ==============================================================================
 RESPONSE-HEADERS-HANDLER adds X-Content-Type-Options: nosniff. Its place in
 the mixin list decides whether a preflight answer gets it.
@@ -664,7 +665,7 @@ Vary that already names Origin is not doubled (in process):
 
 INVALID-MIXINS and its USE-VALUE restart (0.1.1): listing CORS-HANDLER twice
 is refused; a HANDLER-BIND supplies the corrected list and MAKE-HANDLER goes on.
-  signalled: Cannot build a handler class from the mixins (MIDDLEWARE-PROTOCOL/CLACK:CORS-HANDLER MIDDLEWARE-PROTOCOL/CLACK:CORS-HANDLER MIDDLEWARE-PROTOCOL/CLACK:CLACK-HANDLER): MIDDLEWARE-PROTOCOL/CLACK:CORS-HANDLER appears more than once: a mixin is in a class once
+  signalled: Cannot build a handler class from the mixins (MIDDLEWARE-CORS:CORS-HANDLER MIDDLEWARE-CORS:CORS-HANDLER MIDDLEWARE-BACKEND-CLACK:CLACK-HANDLER): MIDDLEWARE-CORS:CORS-HANDLER appears more than once: a mixin is in a class once
   invoking USE-VALUE with (cors-handler clack-handler)
   built: cors-handler > clack-handler; GET with Origin A → (:CONTENT-TYPE "text/plain" :ACCESS-CONTROL-ALLOW-ORIGIN "https://a.example" :VARY "Origin")
 
