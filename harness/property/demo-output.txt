@@ -1,0 +1,313 @@
+rove 0.12.0 with rove/property, process-protocol 0.4.1 (SBCL 2.6.11, Darwin)
+
+==============================================================================
+== 1. Generators and combinators, sampled
+==============================================================================
+SAMPLE draws COUNT values from a generator; the same :SEED gives the same list.
+Eight values from each, seed 7:
+
+  (gen-integer)                          (-2 5090404651254 12980714219 464358 1882425321627189 ... (95 chars)
+  (gen-integer :min -5 :max 5)           (-3 -5 -5 -5 2 2 -4 4)
+  (gen-integer :min 10)                  (12 209486153165339 107 236908798774 464368 11 3290882... (73 chars)
+  (gen-integer :max -100)                (-102 -209486153165429 -197 -236908798864 -464458 -101... (83 chars)
+  (gen-float :min 0 :max 1)              (0.017 0.583 0.249 0.328 0.413 0.96 0.0 0.864)
+  (gen-float)                            (-0.9 -1.7124143e16 0.92 -0.88 -0.67 -3.430488e13 6.38... (77 chars)
+  (gen-boolean)                          (T NIL NIL T NIL T NIL NIL)
+  (gen-character :alphabet "xyz")        (#\x #\x #\x #\x #\y #\x #\y #\x)
+  (gen-string :alphabet "ab" :max-length 5) ("a" "aa" "ba" "a" "babbb" "" "baa" "bbbba")
+  (gen-string :max-length 4)             ("gB7U" "" "4Zfy" "3G:g" "76ka" "QTfm" "" "|To7")
+  (gen-list (gen-integer :min 0 :max 9)  ((4) (4 8) (5 6) (0) (1 0 9 5) (5) (5 2 2) (1 9 1 5))
+             :max-length 4)             
+  (gen-alist (gen-element '(:a :b :c))   (((:A . 6) (:B . 5)) ((:A . 5) (:B . 6)) NIL ((:A . 0)... (145 chars)
+             (gen-integer :min 0 :max 9) ...)
+  (gen-instance 'point :x .. :y ..)      ((7 4) (6 3) (4 5) (8 2) (5 5) (3 6) (0 4) (0 0))
+  (gen-element '(:red :green :blue))     (:RED :RED :RED :RED :GREEN :RED :GREEN :RED)
+  (gen-constant :k)                      (:K :K :K :K :K :K :K :K)
+  (gen-one-of int-0-9 (gen-string ..))   ("" 3 5 2 "yxx" 7 "xyy" 5)
+  (gen-tuple (gen-boolean) int-0-9)      ((T 4) (NIL 3) (NIL 5) (NIL 2) (T 5) (T 6) (NIL 4) (NI... (59 chars)
+  (gen-map #'* die die)                  (4 4 20 5 36 10 5 1)
+  (gen-such-that #'evenp int-0-99)       (4 46 74 98 82 16 90 44)
+  (gen-bind int-0-4 (n -> n copies of n)) ((2 2) (4 4 4 4) (1) (3 3 3) (4 4 4 4) NIL (3 3 3) (2 2))
+
+  gen-frequency weights 9 : 1 : 0 over 2000 draws: :common 1796, :rare 204, :never 0
+
+  seed 42 twice: the same 20 lists; seed 43: different lists
+  Bounds, alphabets, lengths, such-that and bind checked over 200-500 draws each.
+
+==============================================================================
+== 2. Properties that hold
+==============================================================================
+CHECK-PROPERTY runs a function on values drawn from its generators and returns
+a PROPERTY-RESULT. These hold, so every example passes.
+
+  reverse of reverse is the list               #<PROPERTY-RESULT PASSED seed=20261205 examples=100>
+  sort is idempotent                           #<PROPERTY-RESULT PASSED seed=20261205 examples=100>
+  sort keeps elements, ascending               #<PROPERTY-RESULT PASSED seed=20261205 examples=100>
+  x + y = y + x (floats, :examples 500)        #<PROPERTY-RESULT PASSED seed=20261205 examples=500>
+  rle-decode undoes rle-encode (correct)       #<PROPERTY-RESULT PASSED seed=20261205 examples=1000>
+  merge-sorted = sort of append (correct)      #<PROPERTY-RESULT PASSED seed=20261205 examples=1000>
+  assoc finds each key's first entry (alist)   #<PROPERTY-RESULT PASSED seed=20261205 examples=100>
+
+==============================================================================
+== 3. Real bugs, shrunk to a minimal counterexample
+==============================================================================
+Each property is false. The first failing example is random and often large;
+shrinking replays the generators on smaller choices until no smaller example
+fails. Seed 20261205, up to 1000 examples.
+
+  (< x 1000), x from (gen-integer)
+  result:          #<PROPERTY-RESULT FAILED seed=20261205 examples=4>
+  first failure:   (5255128610297)
+  shrunk to:       (1000)   (58 shrinks)
+
+  sum of a list of naturals < 1000
+  result:          #<PROPERTY-RESULT FAILED seed=20261205 examples=1>
+  first failure:   ((6778963212 14664 63771631324 12 702732 4 175811533 2051607... (162 chars)
+  shrunk to:       ((1000))   (33 shrinks)
+
+  a string has no #\a
+  result:          #<PROPERTY-RESULT FAILED seed=20261205 examples=10>
+  first failure:   ("apCE")
+  shrunk to:       ("a")   (3 shrinks)
+
+  (< x 1.5d0), x from (gen-float)
+  result:          #<PROPERTY-RESULT FAILED seed=20261205 examples=8>
+  first failure:   (1.9181165762630426d18)
+  shrunk to:       (2.0d0)   (89 shrinks)
+
+  a list has fewer than 3 elements
+  result:          #<PROPERTY-RESULT FAILED seed=20261205 examples=1>
+  first failure:   ((6778963212 -18046444603803549797 -12321940898 614339501472... (140 chars)
+  shrunk to:       ((0 0 0))   (6 shrinks)
+
+  (gen-tuple int int) is ordered: x <= y
+  result:          #<PROPERTY-RESULT FAILED seed=20261205 examples=1>
+  first failure:   ((42 7))
+  shrunk to:       ((0 -1))   (6 shrinks)
+
+  BUG: decode(encode(s)) = s, one-digit decoder
+  result:          #<PROPERTY-RESULT FAILED seed=20261205 examples=349>
+  first failure:   ("aaaaaaaaaa")
+  shrunk to:       ("aaaaaaaaaa")   (0 shrinks)
+  condition:       TYPE-ERROR: The value NIL is not of type REAL
+
+  BUG: merge of sorted a, b = sort (a ++ b), ties drop
+  result:          #<PROPERTY-RESULT FAILED seed=20261205 examples=1>
+  first failure:   ((6778963212 -18046444603803549797 -12321940898 614339501472... (230 chars)
+  shrunk to:       ((0) (0))   (11 shrinks)
+
+  The RLE bug, on the shrunk string: (rle-encode "aaaaaaaaaa") = "10a". The buggy decoder
+  reads the count 1, writes #\0, then reads #\a as a count:
+  (rle-decode-buggy "10a") signals TYPE-ERROR: The value NIL is not of type REAL
+  The merge bug, on the shrunk lists: (merge-sorted-buggy (0) (0)) = (0)
+
+==============================================================================
+== 4. Seed replay
+==============================================================================
+With no seed (*PROPERTY-SEED* NIL) each run picks a fresh one and reports it.
+Rerunning with that seed, by :SEED or by binding *PROPERTY-SEED*, replays the
+same first failure and the same shrunk counterexample.
+
+  fresh seed:   3851262083740905828
+  first run        first failure ((4508425055200 16 6 101306383164058... (56 chars)  shrunk ((1000))
+  :seed seed       first failure ((4508425055200 16 6 101306383164058... (56 chars)  shrunk ((1000))
+  *property-seed*  first failure ((4508425055200 16 6 101306383164058... (56 chars)  shrunk ((1000))
+
+  The RLE property on other seeds: different first failures, mostly the same
+  minimum. A seed that finds no run of 10 in 1000 strings passes. With seed 5
+  the ten b's don't shrink to a's: lowering one b alone gives a passing string
+  (egao1980/cl-stack#606, see section 9b):
+    seed 1  first failure "baaaaaaaaaaab"  shrunk "aaaaaaaaaa"
+    seed 2  first failure "aaaaaaaaaabbbbbababaaabbbbababb... (41 chars)  shrunk "aaaaaaaaaa"
+    seed 3  first failure "aaaaaaaaaaa"  shrunk "aaaaaaaaaa"
+    seed 4  #<PROPERTY-RESULT PASSED seed=4 examples=1000>
+    seed 5  first failure "baabbababaaaaababbbbbbbbbbbbbba... (60 chars)  shrunk "bbbbbbbbbb"   <- not minimal (#606)
+    seed 6  #<PROPERTY-RESULT PASSED seed=6 examples=1000>
+
+==============================================================================
+== 5. Errors and Rove assertions count as failures
+==============================================================================
+An example fails when the function returns NIL, signals an ERROR, or a Rove
+assertion inside it fails. The condition of the shrunk example is kept.
+
+  (lambda (x) (when (> x 10) (error "boom at ~d" x)) t)
+  result:          #<PROPERTY-RESULT FAILED seed=20261205 examples=1>
+  first failure:   (42)
+  shrunk to:       (11)   (5 shrinks)
+  condition:       SIMPLE-ERROR: boom at 11
+
+  (lambda (s) (rove:ok (not (find #\a s))) t): the body returns T, the OK fails
+  result:          #<PROPERTY-RESULT FAILED seed=20261205 examples=10>
+  first failure:   ("apCE")
+  shrunk to:       ("a")   (3 shrinks)
+
+  (lambda (v) (/ 10 v)) on (gen-integer :min -3 :max 3): DIVISION-BY-ZERO
+  result:          #<PROPERTY-RESULT FAILED seed=20261205 examples=4>
+  first failure:   (0)
+  shrunk to:       (0)   (0 shrinks)
+  condition:       DIVISION-BY-ZERO: arithmetic error DIVISION-BY-ZERO signalled Operation was (/ 10 0).
+
+==============================================================================
+== 6. :examples, :deadline, :max-shrinks
+==============================================================================
+Options go to CHECK-PROPERTY as keywords, or before the FOR-ALL body; the specials
+*PROPERTY-EXAMPLES* *PROPERTY-DEADLINE* *PROPERTY-MAX-SHRINKS* are the defaults.
+
+  :examples 37                  -> the function ran 37 times
+  *property-examples* 5         -> 5 times
+
+  :deadline 0.225 s per example; the body sleeps 0.05 s per unit of x, x in 0..10.
+  So x >= 5 is too slow, and the slow example shrinks like any failure:
+  result:          #<PROPERTY-RESULT FAILED seed=3 examples=2>
+  first failure:   (9)
+  shrunk to:       (5)   (2 shrinks)
+  condition:       DEADLINE-EXCEEDED: Example took 0.254s, deadline 0.225s
+  readers:         elapsed 0.254 s, deadline 0.225 s
+  the whole run, shrinking included, took 1.7 s
+
+  *property-deadline* 0.02, body sleeps 0.05 s when its boolean is T:
+  result:          #<PROPERTY-RESULT FAILED seed=1 examples=1>
+  first failure:   (T)
+  shrunk to:       (T)   (0 shrinks)
+  condition:       DEADLINE-EXCEEDED: Example took 0.060s, deadline 0.020s
+
+  :max-shrinks caps the shrink steps (sum of naturals < 1000, seed 20261205):
+    :max-shrinks    0  shrinks   0  counterexample ((6778963212 14664 63771631324 12 702732 4 175... (162 chars)
+    :max-shrinks    1  shrinks   1  counterexample ((6778963212 14664 63771631324 12 702732 4 175... (109 chars)
+    :max-shrinks    3  shrinks   3  counterexample ((6778963212 14664 63771631324 12 702732 4 0))
+    :max-shrinks   10  shrinks  10  counterexample ((847370401))
+    :max-shrinks 1000  shrinks  33  counterexample ((1000))
+    *property-max-shrinks* 2  on (< x 1000): 2 shrinks, (4762460303081)
+
+==============================================================================
+== 7. Filters: GENERATOR-EXHAUSTED, SKIP-EXAMPLE, PROPERTY-UNSATISFIABLE
+==============================================================================
+GEN-SUCH-THAT redraws until its predicate holds. After :MAX-TRIES misses it
+signals GENERATOR-EXHAUSTED; the runner invokes its SKIP-EXAMPLE restart and
+the example is dropped. If every example is dropped, CHECK-PROPERTY signals
+PROPERTY-UNSATISFIABLE.
+
+a. Multiples of 50 from 1..1000 (2% of draws), :max-tries 3, 100 examples:
+  #<PROPERTY-RESULT PASSED seed=20261205 examples=4>
+  examples run 4 of 100, the rest skipped; values seen: (650 700 800 850)
+  a HANDLER-BIND around CHECK-PROPERTY saw GENERATOR-EXHAUSTED 0 times: the
+  runner's own handler is inner, so it takes the condition first.
+
+b. Shrunk values still satisfy the filter: even x, property (< x 100):
+  result:          #<PROPERTY-RESULT FAILED seed=20261205 examples=6>
+  first failure:   (2397555382162904)
+  shrunk to:       (100)   (74 shrinks)
+
+c. SAMPLE on a filter that never holds: after its retries GENERATOR-EXHAUSTED
+   reaches the caller, with no SKIP-EXAMPLE restart there:
+  handler-bind saw GENERATOR-EXHAUSTED
+  report:  Generator #<ROVE/PROPERTY::DRAWING-GENERATOR (ROVE/PROPERTY:GEN-SUCH-THAT #<FUNCTION (LAMBDA (&REST #:REST20) :IN HARNESS-DEMOS-PROPERTY::DEMO-FILTERS) >) > found no value after 5 tries
+  readers: generator #<DRAWING-GENERATOR (ROVE/PROPERTY:GEN-SUCH-THAT #<FUNCTION (LAMBDA (&REST #:REST20) :IN HARNESS-DEMOS-PROPERTY::DEMO-FILTERS) >) >, tries 5
+  skip-example restart: NIL
+  handler-case returned it: GENERATOR-EXHAUSTED
+
+d. A filter that never holds inside CHECK-PROPERTY: every example skipped:
+  PROPERTY-UNSATISFIABLE, a PROPERTY-ERROR: Property unsatisfiable: 10 examples skipped, none run
+  (the skipped count has a reader, PROPERTY-UNSATISFIABLE-SKIPPED, that
+  rove/property does not export: egao1980/cl-stack#607)
+
+e. The SKIP-EXAMPLE restart is live while the generators draw, so a GEN-MAP
+   function can invoke it to reject a value (here: odd numbers):
+  restart report:  "Discard this example and go on with the next one."
+  #<PROPERTY-RESULT PASSED seed=20261205 examples=49>: 49 of 100 examples ran, 0 odd values reached the body
+  (find-restart 'skip-example) in the property body: NIL (no `assume`; v1 scope)
+
+  A GEN-MAP that always invokes it ends the same way as (d):
+  PROPERTY-UNSATISFIABLE: Property unsatisfiable: 25 examples skipped, none run
+
+==============================================================================
+== 8. FOR-ALL and DEFPROPERTY in a Rove suite: Rove's report
+==============================================================================
+src/suite.lisp is an ordinary Rove test package: REVERSE-TWICE (DEFPROPERTY) and
+SORT-IS-IDEMPOTENT-AND-ORDERED (DEFTEST + FOR-ALL) hold; RLE-ROUND-TRIP and
+MERGE-KEEPS-EVERY-ELEMENT find the bugs of section 3. Each FOR-ALL is one Rove
+assertion. On failure it reruns the shrunk example with its assertions shown,
+and names the counterexample and the seed. ROVE:RUN-SUITE, :style :spec, colors
+off; its report follows unedited.
+
+  | 
+  | ;; testing 'harness-demos-property/suite'
+  | reverse-twice
+  |   ✓ Property holds for 200 examples (seed 1937873980017295876)
+  | sort-is-idempotent-and-ordered
+  |   ✓ Property holds for 200 examples (seed 3984782824670868659)
+  | rle-round-trip
+  |   × 0) Property failed for ("aaaaaaaaaa") (seed 20261205, 0 shrinks): The value
+  |                                                                      NIL
+  |                                                                    is not of type
+  |                                                                      REAL
+  | merge-keeps-every-element
+  |   × 1) Expect (EQUAL (MERGE-SORTED-BUGGY A B) (SORT (APPEND (COPY-LIST A) (COPY-LIST B)) #'<)) to be true.
+  |   × 2) Property failed for ((0) (0)) (seed 20261205, 11 shrinks)
+  | 
+  | × 2 of 4 tests failed
+  | 
+  | 0) Property failed for ("aaaaaaaaaa") (seed 20261205, 0 shrinks): The value
+  |                                                                  NIL
+  |                                                                is not of type
+  |                                                                  REAL
+  | 
+  | 1) MERGE-KEEPS-EVERY-ELEMENT
+  |    Expect (EQUAL (MERGE-SORTED-BUGGY A B) (SORT (APPEND (COPY-LIST A) (COPY-LIST B)) #'<)) to be true.
+  |        at ./src/suite.lisp:28:6
+  |      (EQUAL #1=(MERGE-SORTED-BUGGY A . #2=(B)) #3=(SORT #4=(APPEND #5=(COPY-LIST A) #6=(COPY-LIST . #2#)) #7=#'<))
+  |          A = #8=(0)
+  |          B = #9=(0)
+  |          #1# = (0)
+  |          A = #8#
+  |          #5# = (0)
+  |          B = #9#
+  |          #6# = #10=(0)
+  |          #4# = #11=(0 . #10#)
+  |          #7# = #<FUNCTION <>
+  |          #3# = #11#
+  | 
+  | 2) Property failed for ((0) (0)) (seed 20261205, 11 shrinks)
+  | 
+  | Summary:
+  |   2 tests failed.
+  |     - RLE-ROUND-TRIP
+  |     - MERGE-KEEPS-EVERY-ELEMENT
+
+  ROVE:RUN-SUITE returned NIL (two of the four tests fail, as intended).
+
+==============================================================================
+== 9. Minimal counterexamples: rove/property against Python Hypothesis
+==============================================================================
+python/xcheck.py has the same strategies and the same buggy RLE decoder and
+merge, and asks hypothesis.find for the minimal failing value. Rove runs each
+case with seed 20261205 and 1000 examples.
+
+  Hypothesis 6.170.29 (uv run --with hypothesis)
+
+  case             rove/property          Hypothesis             same
+  int-lt-1000      1000                   1000                   yes
+  sum-lt-1000      (1000)                 (1000)                 yes
+  string-no-a      "a"                    "a"                    yes
+  float-lt-1.5     2.0d0                  2.0d0                  yes
+  list-len-lt-3    (0 0 0)                (0 0 0)                yes
+  pair-ordered     (0 -1)                 (0 -1)                 yes
+  rle-roundtrip    "aaaaaaaaaa"           "aaaaaaaaaa"           yes
+  merge-sorted     ((0) (0))              ((0) (0))              yes
+  error-above-10   11                     11                     yes
+
+  9 of 9 minima agree.
+
+9b. Where they differ: values that must shrink together (egao1980/cl-stack#606).
+    A list of two equal naturals >= 5, and a string over "ab" with a run of 3.
+    Lowering one of the equal values alone makes the example pass, and rove has
+    no pass that lowers them together. Rove on seeds 1-20, against Hypothesis:
+
+    equal-pair-ge-5  Hypothesis (5 5); rove passed x8, (5 5) x5, (88 88) x2, (71 71) x1, (85 85) x1, (51 51) x1, (46 46) x1, (96 96) x1
+    run-of-3         Hypothesis "aaa"; rove "aaa" x12, "bbb" x8
+
+==============================================================================
+== Summary
+==============================================================================
+97 results checked against their expected values: 0 mismatched.
+Every section ran to the end.
