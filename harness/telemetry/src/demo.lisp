@@ -1,4 +1,4 @@
-;;;; telemetry-protocol 0.3.0: Prometheus text 0.0.4 and OpenMetrics 1.0
+;;;; telemetry-protocol 0.3.1: Prometheus text 0.0.4 and OpenMetrics 1.0
 ;;;; exposition (telemetry-protocol#5), end to end: record, render, serve on
 ;;;; loopback, scrape, and check against prometheus_client.
 
@@ -262,14 +262,16 @@
     (let ((h (tel:get-instrument b "nan.obs" :histogram :boundaries '(1 2))))
       (dolist (v (list 0.5d0 (nan) 1.5d0)) (tel:record h v))
       (let ((text (tel:render-prometheus b)))
-        (out "~%A NaN observation (0.5 NaN 1.5 on bounds 1 2) is in no finite bucket, but it is~%")
-        (out "in +Inf and _count (as Go's client_golang does). prometheus_client leaves it out of both:~%")
+        (out "~%A NaN observation (0.5 NaN 1.5 on bounds 1 2) adds to _sum only: it is in no bucket,~%")
+        (out "not even +Inf, and not in _count, as in prometheus_client:~%")
         (let ((py (python-lines '("nan-histogram"))))
           (out "  ~31a ~a~%" "telemetry-protocol" (if py "prometheus_client" ""))
           (loop for l in (prefixed "nan_obs" text)
                 for i from 0
-                do (out "  ~31a ~a~%" l (or (nth i py) ""))))
-        (out "(telemetry-protocol#11)~%")))))
+                do (out "  ~31a ~a~%" l (or (nth i py) "")))
+          (when py
+            (check (equal (prefixed "nan_obs" text) py) "NaN histogram lines equal prometheus_client's")))
+        (out "(telemetry-protocol#11, fixed in 0.3.1)~%")))))
 
 ;;; 4. Names and labels -------------------------------------------------------------
 
@@ -314,8 +316,9 @@
             for line in (prefixed "label_demo{" text)
             do (out "  ~a~%    → ~a~%" attrs line))
       (check (search "_1st_label=\"1\"" text) "leading digit gets a _ prefix")
-      (check (search "http_method=\"first\"" text) "first key wins"))
-    (out "~%A single-float attribute prints as 0.5f0 (telemetry-protocol#10); prometheus_client's str(0.5) is 0.5.~%")
+      (check (search "http_method=\"first\"" text) "first key wins")
+      (check (search "float_single=\"0.5\"" text) "a single-float label prints like str(0.5)"))
+    (out "~%A single-float attribute prints as 0.5, like prometheus_client's str(0.5) (telemetry-protocol#10, fixed in 0.3.1).~%")
     (out "~%Labels go through *redaction-policy* first, as span attributes do. It is NIL by default,~%")
     (out "so auth.token above is kept. With the default policy bound, the key is dropped:~%")
     (let* ((b (tel:make-aggregating-telemetry-backend))

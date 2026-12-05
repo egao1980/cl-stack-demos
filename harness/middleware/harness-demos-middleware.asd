@@ -1,10 +1,13 @@
 (defsystem "harness-demos-middleware"
-  :version "0.2.0"
-  :description "Demo of middleware-protocol 0.2.0's CORS mixin CORS-HANDLER (middleware-protocol#4, PR #9) on a loopback Hunchentoot server through http-server-protocol, driven by http-backend-async over real HTTP and checked against the WHATWG Fetch Standard: a test oracle (src/oracle.lisp) runs the spec's CORS-preflight fetch and CORS check on the real responses and says whether a browser allows each case, next to what the configuration means; server-side header rules (3.3.3, 3.3.4, the HTTP cache advice); option functions of the request, TYPE-ERROR for bad option values, ERROR-HANDLER and DECLINE, INVALID-MIXINS and USE-VALUE, composition with RESPONSE-HEADERS-HANDLER and TIMING-HANDLER, a streamed head"
+  :version "0.3.0"
+  :description "Demo of middleware-cors 0.1.0's CORS mixin CORS-HANDLER (middleware-protocol#4, PR #9; moved from middleware-protocol 0.2.0) on a loopback Hunchentoot server through http-server-protocol, driven by http-backend-async over real HTTP and checked against the WHATWG Fetch Standard: a test oracle (src/oracle.lisp) runs the spec's CORS-preflight fetch and CORS check on the real responses and says whether a browser allows each case, next to what the configuration means; server-side header rules (3.3.3, 3.3.4, the HTTP cache advice); option functions of the request, TYPE-ERROR for bad option values, ERROR-HANDLER and DECLINE, INVALID-MIXINS and USE-VALUE, composition with RESPONSE-HEADERS-HANDLER and TIMING-HANDLER, a streamed head"
   :author "egao1980"
   :license "MIT"
-  :depends-on ((:version "middleware-protocol" "0.2.0")
-               (:version "middleware-protocol/clack" "0.2.0")
+  :depends-on ((:version "middleware-protocol" "0.3.0")
+               (:version "middleware-backend-clack" "0.1.0")
+               (:version "middleware-cors" "0.1.0")
+               (:version "middleware-timing" "0.1.0")
+               (:version "middleware-headers" "0.1.0")
                (:version "http-server-protocol" "0.1.0")
                (:version "http-server-backend-hunchentoot" "0.1.0")
                (:version "http-protocol" "0.5.0")

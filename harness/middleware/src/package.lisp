@@ -1,7 +1,10 @@
 (defpackage #:harness-demos-middleware
   (:use #:cl)
   (:local-nicknames (#:mw #:middleware-protocol)
-                    (#:mwc #:middleware-protocol/clack)
+                    (#:mwc #:middleware-backend-clack)
+                    (#:cors #:middleware-cors)
+                    (#:mwt #:middleware-timing)
+                    (#:mwh #:middleware-headers)
                     (#:srv #:http-server-protocol)
                     (#:hp #:http-protocol))
   (:export #:run-demos))

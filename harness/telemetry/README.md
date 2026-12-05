@@ -1,6 +1,6 @@
 # Telemetry demo: Prometheus text 0.0.4 and OpenMetrics 1.0
 
-`harness-demos-telemetry` shows **telemetry-protocol 0.3.0** (telemetry-protocol#5, PR #7): metrics recorded on the new `aggregating-telemetry-backend`, rendered by `render-prometheus` in both formats, served on a loopback `/metrics` endpoint and checked by prometheus_client.
+`harness-demos-telemetry` shows **telemetry-protocol 0.3.1** (telemetry-protocol#5, PR #7; 0.3.1 fixes #10 and #11, PR #12): metrics recorded on the new `aggregating-telemetry-backend`, rendered by `render-prometheus` in both formats, served on a loopback `/metrics` endpoint and checked by prometheus_client.
 
 - Every package comes from GHCR through `cl-repo`.
 - The server is http-server-protocol on Hunchentoot, and the Lisp client is http-backend-async on libuv.
@@ -45,7 +45,7 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
 3. **Histogram boundaries.**
    - With no `:boundaries`, the OTel defaults apply.
    - `(10 1 5 5.0 +Inf NaN 1/4)` is sorted, and the duplicates and non-finite values are dropped.
-   - A NaN observation goes into `+Inf` and `_count`, but prometheus_client counts it in neither. Both outputs are printed side by side (telemetry-protocol#11).
+   - A NaN observation adds to `_sum` only, not to `+Inf` or `_count`, as in prometheus_client. Both outputs are printed side by side and match (telemetry-protocol#11, fixed in 0.3.1).
 4. **Names and labels.** `prometheus-name` on 15 inputs:
    - dots, dashes, `/` and non-ASCII characters become `_`, and a leading digit gets a `_` prefix
    - a counter's `_total` is dropped
@@ -58,7 +58,7 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
    - the first of two keys that map to one label wins
    - integer and ratio values
    - the default `*redaction-policy*` is NIL. Bound to `make-default-redaction-policy`, it drops `auth.token`.
-   - a single-float value prints as `0.5f0` (telemetry-protocol#10).
+   - a single-float value prints as `0.5`, like Python `str()` (telemetry-protocol#10, fixed in 0.3.1).
 5. **Numbers.** 24 values are rendered by telemetry-protocol and passed through prometheus_client's own `floatToGoString`. The values include -0.0, 1/3, 1e+07, the Go quirk for 7 to 16 integer digits, 2^60, 10^400 (+Inf), ±Inf and NaN. All 24 match.
 6. **Conditions and restarts.** Each bad value signals `invalid-metric-value`. A `handler-bind` prints the instrument, the value and the restarts, then invokes one:
    - `use-value 3` for a counter's -3
@@ -81,7 +81,7 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
 
 ## Issues found
 
-- [telemetry-protocol#10](https://github.com/egao1980/telemetry-protocol/issues/10): a single-float attribute value prints as `0.5f0` in its label. `0.5` read with the default reader is a single-float, so this is the common case.
-- [telemetry-protocol#11](https://github.com/egao1980/telemetry-protocol/issues/11): a NaN histogram observation counts in `+Inf` and `_count`, which matches Go's client_golang but not prometheus_client. It needs a decision in the brief.
+- [telemetry-protocol#10](https://github.com/egao1980/telemetry-protocol/issues/10): a single-float label value printed as `0.5f0`. Fixed in 0.3.1.
+- [telemetry-protocol#11](https://github.com/egao1980/telemetry-protocol/issues/11): a NaN histogram observation counted in `+Inf` and `_count`. Fixed in 0.3.1: it adds to `_sum` only, as in prometheus_client.
 
-Everything else matched: both formats are byte-for-byte equal to prometheus_client's for the same operations, and all 24 numbers format the same way.
+Everything matches now: both formats are byte-for-byte equal to prometheus_client's for the same operations, and all 24 numbers format the same way.
