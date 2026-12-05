@@ -1,0 +1,11 @@
+(defpackage #:harness-demos-executors
+  (:use #:cl)
+  (:local-nicknames (#:ex #:cl-stack-executors)
+                    (#:exp #:cl-stack-executors/promises)
+                    (#:ev #:event-protocol)
+                    (#:evp #:event-protocol/promises)
+                    (#:uv #:event-backend-libuv)
+                    (#:bb #:blackbird)
+                    (#:bt #:bordeaux-threads)
+                    (#:proc #:process-protocol))
+  (:export #:run-demos))

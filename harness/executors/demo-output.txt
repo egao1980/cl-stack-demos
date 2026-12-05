@@ -1,0 +1,243 @@
+cl-stack-executors 0.2.0 (+ /promises) on event-backend-libuv 0.2.5, event-protocol 0.3.1 (SBCL 2.6.11)
+
+==============================================================================
+== 1. Real threads: 8 jobs of 0.2 s on a 4-worker pool, then inline
+==============================================================================
+Each job records when it started and on which thread, sleeps 0.2 s and
+returns i*i. EXECUTOR-SUBMIT returns a future; FUTURE-VALUE waits for it.
+
+  job 0  started at 0.00 s on pool-1
+  job 1  started at 0.00 s on pool-3
+  job 2  started at 0.00 s on pool-4
+  job 3  started at 0.00 s on pool-2
+  job 4  started at 0.20 s on pool-3
+  job 5  started at 0.21 s on pool-2
+  job 6  started at 0.21 s on pool-4
+  job 7  started at 0.21 s on pool-1
+
+  values (0 1 4 9 16 25 36 49)
+  start waves (0.0 0.2), wall 0.42 s (serial would be 1.6 s)
+
+The inline executor runs each task on the caller's thread, inside
+EXECUTOR-SUBMIT. The future it returns is already final.
+  states right after submit (:DONE)
+  threads ("main thread"), wall 1.63 s
+  values (0 1 4 9 16 25 36 49)
+
+==============================================================================
+== 2. Future states: :pending :running :done :failed :cancelled
+==============================================================================
+One worker. Task A blocks on a gate, so B and C wait in the queue.
+
+A started, B and C queued (EXECUTOR-LENGTH 2):
+  A                state :RUNNING   done-p NIL cancelled-p NIL
+  B                state :PENDING   done-p NIL cancelled-p NIL
+  C                state :PENDING   done-p NIL cancelled-p NIL
+
+(FUTURE-CANCEL C) => T; then the gate opens and A and B finish.
+  (FUTURE-VALUE A) => (1 2 3)  (all of A's values)
+  (FUTURE-CONDITION B) => boom B  (BOOM)
+  A                state :DONE      done-p T   cancelled-p NIL
+  B                state :FAILED    done-p T   cancelled-p NIL
+  C                state :CANCELLED done-p T   cancelled-p T
+
+==============================================================================
+== 3. A task's error is stored, then re-signalled as the same object
+==============================================================================
+The task signals a BOOM made before it was submitted. EXECUTOR-SUBMIT
+did not signal; the worker stored the condition.
+  (FUTURE-VALUE f) signalled boom task-7
+  (EQ signalled original) => T
+  (EQ (FUTURE-CONDITION f) original) => T
+
+The same wait with a HANDLER-BIND that picks USE-VALUE:
+  restarts offered (USE-VALUE)
+  (FUTURE-VALUE f) => :RECOVERED
+  the future stays :FAILED after the restart: :FAILED
+
+Inline executor: the error is stored in the future too, not signalled
+by EXECUTOR-SUBMIT.
+  (EXECUTOR-SUBMIT inline <error>) => future in state :FAILED, condition boom inline
+
+Only ERROR is caught. A WARNING inside the task reaches the caller's
+handlers (inline, same thread), and the task still finishes:
+  caller's handler saw "disk almost full"; future :DONE with value :WRITTEN
+
+==============================================================================
+== 4. FUTURE-TIMEOUT and its restarts: KEEP-WAITING, GIVE-UP, USE-VALUE
+==============================================================================
+Each case waits with :TIMEOUT 0.1 on a fresh task that sleeps 0.5 s.
+
+a. HANDLER-CASE: EX:FUTURE-TIMEOUT
+   message "future not finished after 0.1 s"
+   seconds 0.1, (EQ future f) T, f is still :RUNNING
+b. KEEP-WAITING 0.1 each time: 5 signals, value :SLOW after 0.51 s
+c. KEEP-WAITING NIL (no limit): 1 signal, value :SLOW
+d. GIVE-UP: returns NIL after 0.10 s; f is :RUNNING; a later (FUTURE-VALUE f) => :SLOW
+e. USE-VALUE :FALLBACK: returns :FALLBACK
+f. FUTURE-CONDITION :TIMEOUT 0.1 + GIVE-UP: NIL; after the task: NIL
+g. :TIMEOUT 0 on a running task signals at once: EX:FUTURE-TIMEOUT
+   and on the finished task returns its value: :SLOW
+h. :TIMEOUT -1 => SIMPLE-TYPE-ERROR
+
+==============================================================================
+== 5. Cancelling queued work
+==============================================================================
+One worker, blocked on a gate. Q1 Q2 Q3 queue behind it; each records
+that it ran.
+
+  queued: EXECUTOR-LENGTH 3
+  (FUTURE-CANCEL Q2)      => T
+  (FUTURE-CANCEL Q2) again => T (already cancelled)
+  (FUTURE-CANCEL running) => NIL (running tasks are never interrupted)
+  EXECUTOR-LENGTH 3 (a cancelled future counts until a worker skips it)
+  (FUTURE-VALUE Q2) signals EX:FUTURE-CANCELLED, (EQ future Q2) T
+  (FUTURE-CONDITION Q2) signals EX:FUTURE-CANCELLED too
+  with USE-VALUE :SKIPPED => :SKIPPED
+
+Gate open: running => :FIRST, Q1 and Q3 => (Q1 Q3)
+  tasks that ran (Q1 Q3)
+  (FUTURE-CANCEL running) after it finished => NIL, state :DONE
+
+==============================================================================
+== 6. Done callbacks
+==============================================================================
+Three callbacks on F (running), one on Q (queued). Cancel Q:
+  ((:CANCEL "main thread" :CANCELLED))
+Gate open; F's callbacks ran in order, on the worker:
+  (:BEFORE 1 "solo-1" 5)
+  (:BEFORE 2 "solo-1" 5)
+  (:BEFORE 3 "solo-1" 5)
+Added after F finished: runs at once on "main thread": (:AFTER "main thread" 5)
+  returns F: T
+A callback that signals an error is WARNed and ignored:
+  cl-stack-executors: done callback <the lambda> failed: callback bug
+
+==============================================================================
+== 7. AS-COMPLETED: completion order against submit order
+==============================================================================
+submit order     (A B C D) (sleeping 0.3 0.1 0.4 0.2 s)
+as-completed     (B D A C)
+delivered at     0.11 0.21 0.31 0.41 s
+
+Nine entries naming four futures: FUNCTION ran 4 times (duplicates dropped)
+All four already finished: delivered at once, 4 calls
+
+:TIMEOUT 0.15 for the whole call; the handler picks a restart:
+  GIVE-UP       delivered (B), returned NIL (the condition named D)
+  USE-VALUE     delivered (B), returned :PARTIAL (the condition named D)
+  KEEP-WAITING  delivered (B D A C), returned NIL (the condition named D)
+
+==============================================================================
+== 8. WAIT-ALL: return-when modes and a timeout that never signals
+==============================================================================
+:all-completed     done/not-done (3 0) after 0.31 s
+:first-completed   done/not-done (1 1) after 0.11 s, done = (:FAST)
+:first-exception   done/not-done (1 1) after 0.11 s, done = (:FAILED)
+:first-exception, no failure: done/not-done (2 0) after 0.21 s (waits for all)
+:timeout 0.1       done/not-done (0 1) after 0.10 s, no condition
+the same future three times: done/not-done (1 0)
+
+==============================================================================
+== 9. PMAP: input order, one deadline, the first failure cancels the rest
+==============================================================================
+delays           (0.3 0.2 0.1 0.0)
+finished in      (0.0 0.1 0.2 0.3)
+PMAP result      (0.3 0.2 0.1 0.0) after 0.31 s (input order)
+same on inline   (0.3 0.2 0.1 0.0) after 0.63 s (serial)
+PMAP over NIL    NIL
+
+One worker, items 1..6; item 3 signals BOOM, the others sleep 0.1 s.
+  no handler: boom item 3; (EQ task's condition) T
+  items that ran (1 2 3 4); 5 and 6 were cancelled
+  USE-VALUE :REPLACED on BOOM, USE-VALUE :CANCELLED on FUTURE-CANCELLED:
+    => (1 2 :REPLACED 4 :CANCELLED :CANCELLED), ran (1 2 3 4)
+
+Two workers, delays (0.1 0.1 0.5 0.5), :TIMEOUT 0.3 for the whole call:
+  GIVE-UP       => NIL after 0.30 s, 1 signal
+  USE-VALUE     => (0.1 0.1 :LATE :LATE) after 0.30 s, 2 signals
+  KEEP-WAITING  => (0.1 0.1 0.5 0.5) after 0.62 s, 1 signal
+
+==============================================================================
+== 10. EXECUTOR-SHUTDOWN: drain, :CANCEL-FUTURES, :WAIT NIL, submit after
+==============================================================================
+drain (default): 4 queued jobs of 0.05 s; shutdown returned after 0.24 s
+  ran (0 1 2 3), states (:DONE :DONE :DONE :DONE), running-p NIL
+  submit after shutdown: EX:EXECUTOR-SHUTDOWN-ERROR (thread pool is shut down)
+  a second shutdown is a no-op
+
+:cancel-futures t: one running (0.2 s), three queued; returned after 0.21 s
+  running => :FIRST; queued (:CANCELLED :CANCELLED :CANCELLED); their callbacks saw (:CANCELLED :CANCELLED :CANCELLED)
+
+:wait nil: returned after 0.02 s with the task :RUNNING
+  a later :wait t joined the workers after 0.31 s; task :DONE => :DONE-LATER
+
+inline executor after shutdown: EX:EXECUTOR-SHUTDOWN-ERROR
+EXECUTOR-RUNNER (event-protocol's :executor shape) returns the future: EX:FUTURE => :VIA-RUNNER
+
+==============================================================================
+== 11. cl-stack-executors/promises: futures awaited on a libuv loop
+==============================================================================
+backend UV:LIBUV-BACKEND, loop UV:LIBUV-LOOP
+
+a. FUTURE-PROMISE + AWAIT => 42
+   ((:TASK "pool-1") (:THEN "main thread"))
+b. multiple values: (1 2 3)
+c. a failing task: AWAIT signalled boom on the pool, (EQ original) T
+d. a cancelled future: AWAIT signalled EX:FUTURE-CANCELLED
+e. GATHER of 4 SUBMIT-PROMISEs (0.2 s each): (10 20 30 40) after 0.21 s
+f. BB:CHAIN :THEN on a pool result: 42
+g. AWAIT :TIMEOUT 0.1 on a 0.5 s task: EVP:AWAIT-TIMEOUT
+h. EVENT-PROTOCOL/PROMISES:SUBMIT-PROMISE :EXECUTOR (EXECUTOR-RUNNER pool): "pool-4"
+i. EVENT-PROTOCOL/PROMISES:SUBMIT-PROMISE on libuv's own pool: "event-submit-libuv-1"
+   and a failing thunk there: boom libuv pool, (EQ original) T
+
+==============================================================================
+== 12. Cross-check: the same scenarios on Python concurrent.futures
+==============================================================================
+python/futures_scenarios.py runs each scenario on ThreadPoolExecutor
+(uv run --no-project python -I, standard library only); the Lisp side runs
+it on cl-stack-executors. Timings are rounded to 0.1 s.
+
+Python 3.13.18
+
+fact                         cl-stack-executors             concurrent.futures            
+parallel.results             (0 1 4 9 16 25 36 49)          (0 1 4 9 16 25 36 49)         
+parallel.waves               2                              2                             
+parallel.wall                0.4                            0.4                           
+as-completed.submit-order    (a b c d)                      (a b c d)                     
+as-completed.order           (b d a c)                      (b d a c)                     
+error.state-failed           t                              t                             
+error.same-object            t                              t                             
+error.exception-same         t                              t                             
+timeout.signalled            t                              t                             
+timeout.still-running        t                              t                             
+timeout.then-value           7                              7                             
+cancel.queued                t                              t                             
+cancel.running               nil                            nil                           
+cancel.queued-cancelled-p    t                              t                             
+cancel.wait-on-cancelled     cancelled-error                cancelled-error               
+cancel.running-value         r                              r                             
+cancel.done                  nil                            nil                           
+callbacks.seen               (cancelled:t before:5 after:5) (cancelled:t before:5 after:5)
+map.order                    (0.3 0.1 0.2 0.0)              (0.3 0.1 0.2 0.0)             
+map.error                    item 3                         item 3                        
+map.ran                      (1 2 3 4)                      (1 2 3 4)                     
+map.timeout                  t                              t                             
+map.timeout-after            0.3                            0.3                           
+wait.first-completed         (1 1)                          (1 1)                         
+wait.first-exception         (1 1)                          (1 1)                         
+wait.timeout                 (0 1)                          (0 1)                         
+wait.all                     (5 0)                          (5 0)                         
+shutdown.drain-ran           (0 1 2 3)                      (0 1 2 3)                     
+shutdown.drain-states        (done done done done)          (done done done done)         
+shutdown.cancel-first        first                          first                         
+shutdown.cancel-rest         (cancelled cancelled cancelled) (cancelled cancelled cancelled)
+shutdown.submit-after        refused                        refused                       
+
+32 of 32 facts agree; Python printed 32 facts.
+
+==============================================================================
+== Summary
+==============================================================================
+78 checks, 0 mismatches
