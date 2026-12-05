@@ -11,43 +11,40 @@ The leftmost mixin is the outermost layer, so CORS-HANDLER's HANDLE :AROUND
 runs before the Clack app. A = https://a.example, B = https://b.example.
 
 /default/hello
-    CL     (defaults)
-    Flask  CORS(app, {})
+    (defaults)
 /listed/hello
-    CL     :CORS-ORIGINS ("https://a.example" "https://b.example")
-    Flask  CORS(app, origins=[A, B])
+    :CORS-ORIGINS ("https://a.example" "https://b.example")
 /one/hello
-    CL     :CORS-ORIGINS "https://a.example"
-    Flask  CORS(app, origins=A)
+    :CORS-ORIGINS "https://a.example"
 /expose/hello
-    CL     :CORS-ORIGINS ("https://a.example" "https://b.example") :CORS-EXPOSE-HEADERS ("X-Total" "X-Page")
-    Flask  CORS(app, origins=[A, B], expose_headers=[X-Total, X-Page])
+    :CORS-ORIGINS ("https://a.example" "https://b.example") :CORS-EXPOSE-HEADERS ("X-Total")
+    app: sets X-Total: 42 and X-Secret: s3
 /preflight/hello
-    CL     :CORS-ORIGINS ("https://a.example" "https://b.example") :CORS-METHODS ("GET" "POST" "PUT") :CORS-ALLOW-HEADERS ("Content-Type" "X-Token") :CORS-MAX-AGE 600
-    Flask  CORS(app, origins=[A, B], methods=[GET, POST, PUT], allow_headers=[Content-Type, X-Token], max_age=600)
+    :CORS-ORIGINS ("https://a.example" "https://b.example") :CORS-METHODS ("GET" "POST" "PUT") :CORS-ALLOW-HEADERS ("Content-Type" "X-Token") :CORS-MAX-AGE 600
 /creds/hello
-    CL     :CORS-ORIGINS ("https://a.example" "https://b.example") :CORS-CREDENTIALS T
-    Flask  CORS(app, origins=[A, B], supports_credentials=True)
+    :CORS-ORIGINS ("https://a.example" "https://b.example") :CORS-CREDENTIALS T
 /creds-all/hello
-    CL     :CORS-CREDENTIALS T
-    Flask  CORS(app, supports_credentials=True)
+    :CORS-CREDENTIALS T
 /wildcard/hello
-    CL     :CORS-SEND-WILDCARD T
-    Flask  CORS(app, send_wildcard=True)
+    :CORS-SEND-WILDCARD T
 /wildcard-creds/hello
-    CL     :CORS-SEND-WILDCARD T :CORS-CREDENTIALS T
-    Flask  CORS(app, send_wildcard=True, supports_credentials=True)
+    :CORS-SEND-WILDCARD T :CORS-CREDENTIALS T
+/star/hello
+    :CORS-METHODS ("*") :CORS-ALLOW-HEADERS ("*") :CORS-EXPOSE-HEADERS ("*") :CORS-SEND-WILDCARD T
+    app: sets X-Total: 42 and X-Secret: s3
+/star-creds/hello
+    :CORS-METHODS ("*") :CORS-ALLOW-HEADERS ("*") :CORS-EXPOSE-HEADERS ("*") :CORS-CREDENTIALS T
+    app: sets X-Total: 42 and X-Secret: s3
+/slash/hello
+    :CORS-ORIGINS ("https://a.example/")
 /vary/hello
-    CL     :CORS-ORIGINS ("https://a.example" "https://b.example")
-    Flask  CORS(app, origins=[A, B])
-    app    sets its own Vary: Accept-Encoding
+    :CORS-ORIGINS ("https://a.example" "https://b.example")
+    app: sets its own Vary: Accept-Encoding
 /own-acao/hello
-    CL     :CORS-ORIGINS ("https://a.example" "https://b.example")
-    Flask  CORS(app, origins=[A, B])
-    app    sets its own Access-Control-Allow-Origin: https://app.example
+    :CORS-ORIGINS ("https://a.example" "https://b.example")
+    app: sets its own Access-Control-Allow-Origin: https://app.example
 /pattern/hello
-    CL     :CORS-ORIGINS #'trusted-origins
-    Flask  CORS(app, origins=[re.compile(r"https://[a-z]+\.trusted\.example")])
+    :CORS-ORIGINS #'trusted-origins
 
 A default handler's options (the accessors):
   origins :ALL, methods ("GET" "HEAD" "POST" "OPTIONS" "PUT" "PATCH" "DELETE"),
@@ -56,217 +53,506 @@ A default handler's options (the accessors):
   its class: anonymous, from MAKE-HANDLER; mixins cors-handler > clack-handler > handler
 
 ==============================================================================
-== 2. Real requests, next to Flask-CORS
+== 2. Real requests, checked against the Fetch Standard
 ==============================================================================
-Flask-CORS 6.0.5 on Flask 3.1.3 (python/flask_cors_cases.py, Flask's test client).
-Only Access-Control-* and Vary are shown. List-valued headers are compared
-as sets (Flask-CORS sorts them), and a header sent twice counts as one
-comma-joined header, as an HTTP client sees it.
+Each case is a fetch() call from a page at the given origin (or a raw request).
+The demo builds what a browser sends: a CORS-preflight first when 4.1 step 12
+asks for one (4.8 steps 1-5), then the request. src/oracle.lisp applies the
+spec's CORS-preflight fetch (4.8 step 7) and CORS check (4.10) to the real
+response headers. "intent" is what the configuration means to allow. A case
+where the verdict and the intent differ, or a server-side rule fails, is a
+finding. Spec: https://fetch.spec.whatwg.org/ (read 2026-12-05).
 
- 1. get-default: GET /default/hello
+ 1. get-default (/default/)
+    intent    allowed: origins :all
+    fetch     GET /default/hello from https://a.example, credentials same-origin
     request   Origin: https://a.example
-    CL        200, the app ran
+    answer    200, the app ran
               access-control-allow-origin: https://a.example
               vary: Origin
-    Flask     200, the same headers
-    => agree
+    oracle    a browser allows this (4.10 step 5: the origin matches)
+    => as meant
 
- 2. get-listed: GET /listed/hello
+ 2. get-listed (/listed/)
+    intent    allowed: B is listed
+    fetch     GET /listed/hello from https://b.example, credentials same-origin
     request   Origin: https://b.example
-    CL        200, the app ran
+    answer    200, the app ran
               access-control-allow-origin: https://b.example
               vary: Origin
-    Flask     200, the same headers
-    => agree
+    oracle    a browser allows this (4.10 step 5: the origin matches)
+    => as meant
 
- 3. get-refused: GET /listed/hello
+ 3. get-refused (/listed/)
+    intent    refused: evil is not listed
+    fetch     GET /listed/hello from https://evil.example, credentials same-origin
     request   Origin: https://evil.example
-    CL        200, the app ran
+    answer    200, the app ran
               (no CORS headers)
-    Flask     200, the same headers
-    => agree
+    server    caches fails: Allow-Origin depends on Origin here, and this response has no Vary: Origin
+    oracle    a browser blocks this: 4.10 step 2 fails, no Access-Control-Allow-Origin
+    => FINDING, filed: https://github.com/egao1980/middleware-protocol/issues/12
+       - Allow-Origin depends on Origin here, and this response has no Vary: Origin
 
- 4. get-no-origin: GET /listed/hello
-    request   (no headers)
-    CL        200, the app ran
+ 4. post-text (/listed/)
+    intent    allowed: POST and text/plain are safelisted: no preflight
+    fetch     POST /listed/hello from https://a.example, headers Content-Type, credentials same-origin
+    request   Origin: https://a.example | Content-Type: text/plain;charset=UTF-8
+    answer    200, the app ran
+              access-control-allow-origin: https://a.example
+              vary: Origin
+    oracle    a browser allows this (4.10 step 5: the origin matches)
+    => as meant
+
+ 5. get-safelisted-headers (/preflight/)
+    intent    allowed: safelisted request-headers need no listing
+    fetch     GET /preflight/hello from https://a.example, headers Accept, Accept-Language, Content-Language, credentials same-origin
+    request   Origin: https://a.example | Accept: application/json | Accept-Language: en-GB,en;q=0.8 | Content-Language: de
+    answer    200, the app ran
+              access-control-allow-origin: https://a.example
+              vary: Origin
+    oracle    a browser allows this (4.10 step 5: the origin matches)
+    => as meant
+
+ 6. get-one-origin (/one/)
+    intent    allowed: A is the one origin
+    fetch     GET /one/hello from https://a.example, credentials same-origin
+    request   Origin: https://a.example
+    answer    200, the app ran
+              access-control-allow-origin: https://a.example
+              vary: Origin
+    oracle    a browser allows this (4.10 step 5: the origin matches)
+    => as meant
+
+ 7. get-other-scheme (/one/)
+    intent    refused: http is another origin
+    fetch     GET /one/hello from http://a.example, credentials same-origin
+    request   Origin: http://a.example
+    answer    200, the app ran
               (no CORS headers)
-    Flask     200
-              access-control-allow-origin: https://a.example
-              vary: Origin
-    => differs on purpose:
-       Flask-CORS's always_send adds the first configured origin to a request
-       without Origin; cors-handler leaves a request without Origin alone.
+    server    caches fails: Allow-Origin depends on Origin here, and this response has no Vary: Origin
+    oracle    a browser blocks this: 4.10 step 2 fails, no Access-Control-Allow-Origin
+    => FINDING, filed: https://github.com/egao1980/middleware-protocol/issues/12
+       - Allow-Origin depends on Origin here, and this response has no Vary: Origin
 
- 5. post-listed: POST /listed/hello
+ 8. get-other-port (/one/)
+    intent    refused: port 8443 is another origin
+    fetch     GET /one/hello from https://a.example:8443, credentials same-origin
+    request   Origin: https://a.example:8443
+    answer    200, the app ran
+              (no CORS headers)
+    server    caches fails: Allow-Origin depends on Origin here, and this response has no Vary: Origin
+    oracle    a browser blocks this: 4.10 step 2 fails, no Access-Control-Allow-Origin
+    => FINDING, filed: https://github.com/egao1980/middleware-protocol/issues/12
+       - Allow-Origin depends on Origin here, and this response has no Vary: Origin
+
+ 9. get-slash-config (/slash/)
+    intent    refused: the configured "https://a.example/" is no serialized origin
+    fetch     GET /slash/hello from https://a.example, credentials same-origin
     request   Origin: https://a.example
-    CL        200, the app ran
-              access-control-allow-origin: https://a.example
-              vary: Origin
-    Flask     200, the same headers
-    => agree
+    answer    200, the app ran
+              (no CORS headers)
+    server    caches fails: Allow-Origin depends on Origin here, and this response has no Vary: Origin
+    oracle    a browser blocks this: 4.10 step 2 fails, no Access-Control-Allow-Origin
+    => FINDING, filed: https://github.com/egao1980/middleware-protocol/issues/12
+       - Allow-Origin depends on Origin here, and this response has no Vary: Origin
 
- 6. get-one-origin: GET /one/hello
+10. get-null (/listed/)
+    intent    refused: null is not listed
+    fetch     GET /listed/hello from null, credentials same-origin
+    request   Origin: null
+    answer    200, the app ran
+              (no CORS headers)
+    server    caches fails: Allow-Origin depends on Origin here, and this response has no Vary: Origin
+    oracle    a browser blocks this: 4.10 step 2 fails, no Access-Control-Allow-Origin
+    => FINDING, filed: https://github.com/egao1980/middleware-protocol/issues/12
+       - Allow-Origin depends on Origin here, and this response has no Vary: Origin
+
+11. get-null-creds-all (/creds-all/)
+    intent    allowed: origins :all takes null too (sandboxed frames, data: URLs)
+    fetch     GET /creds-all/hello from null, credentials include
+    request   Origin: null
+    answer    200, the app ran
+              access-control-allow-credentials: true
+              access-control-allow-origin: null
+              vary: Origin
+    oracle    a browser allows this (4.10 step 7: the origin matches, Allow-Credentials is true)
+    => as meant
+
+12. get-expose (/expose/)
+    intent    allowed: X-Total is exposed; X-Secret is not
+    fetch     GET /expose/hello from https://a.example, credentials same-origin
     request   Origin: https://a.example
-    CL        200, the app ran
+    answer    200, the app ran
               access-control-allow-origin: https://a.example
+              access-control-expose-headers: X-Total
               vary: Origin
-    Flask     200
-              access-control-allow-origin: https://a.example
-    => differs on purpose:
-       Flask-CORS omits Vary: Origin for a single configured origin. cors-handler
-       sends it with every echoed origin: a refused origin gets no CORS headers,
-       so the answer does depend on Origin and a cache must key on it.
+    oracle    a browser allows this (4.10 step 5: the origin matches)
+    reads     X-Total: readable
+    reads     X-Secret: hidden
+    reads     Content-Type: readable
+    => as meant
 
- 7. get-expose: GET /expose/hello
+13. put-expose (/expose/)
+    intent    allowed: default methods; expose-headers on the actual response
+    fetch     PUT /expose/hello from https://a.example, credentials same-origin
+    preflight Origin: https://a.example | Accept: */* | Access-Control-Request-Method: PUT
+    answer    200, the app did not run
+              access-control-allow-methods: GET, HEAD, POST, OPTIONS, PUT, PATCH, DELETE
+              access-control-allow-origin: https://a.example
+              access-control-expose-headers: X-Total
+              vary: Origin
+    note      Access-Control-Expose-Headers on a preflight answer is unused (3.3.3 lists it for other responses)
+    oracle    preflight passes (4.8 step 7.16): methods and headers allowed, cached 5 s
     request   Origin: https://a.example
-    CL        200, the app ran
+    answer    200, the app ran
               access-control-allow-origin: https://a.example
-              access-control-expose-headers: X-Total, X-Page
+              access-control-expose-headers: X-Total
               vary: Origin
-    Flask     200, the same headers
-    => agree
+    oracle    a browser allows this (4.10 step 5: the origin matches)
+    reads     X-Total: readable
+    => as meant
 
- 8. preflight-ok: OPTIONS /preflight/hello
-    request   Origin: https://a.example | Access-Control-Request-Method: PUT | Access-Control-Request-Headers: content-type, x-token
-    CL        200, the app did not run
+14. preflight-ok (/preflight/)
+    intent    allowed: PUT, Content-Type and X-Token are listed
+    fetch     PUT /preflight/hello from https://a.example, headers Content-Type, X-Token, credentials same-origin
+    preflight Origin: https://a.example | Accept: */* | Access-Control-Request-Method: PUT | Access-Control-Request-Headers: content-type,x-token
+    answer    200, the app did not run
               access-control-allow-headers: content-type, x-token
               access-control-allow-methods: GET, POST, PUT
               access-control-allow-origin: https://a.example
               access-control-max-age: 600
               vary: Origin
-    Flask     200, the same headers
-    => agree
-
- 9. preflight-bad-method: OPTIONS /preflight/hello
-    request   Origin: https://a.example | Access-Control-Request-Method: DELETE
-    CL        200, the app did not run
+    oracle    preflight passes (4.8 step 7.16): methods and headers allowed, cached 600 s
+    request   Origin: https://a.example | Content-Type: application/json | X-Token: t1
+    answer    200, the app ran
               access-control-allow-origin: https://a.example
               vary: Origin
-    Flask     200, the same headers
-    => agree
+    oracle    a browser allows this (4.10 step 5: the origin matches)
+    => as meant
 
-10. preflight-bad-header: OPTIONS /preflight/hello
-    request   Origin: https://a.example | Access-Control-Request-Method: POST | Access-Control-Request-Headers: x-token, x-other
-    CL        200, the app did not run
+15. preflight-header-case (/preflight/)
+    intent    allowed: header names match in any case
+    fetch     PUT /preflight/hello from https://a.example, headers x-TOKEN, credentials same-origin
+    preflight Origin: https://a.example | Accept: */* | Access-Control-Request-Method: PUT | Access-Control-Request-Headers: x-token
+    answer    200, the app did not run
               access-control-allow-headers: x-token
               access-control-allow-methods: GET, POST, PUT
               access-control-allow-origin: https://a.example
               access-control-max-age: 600
               vary: Origin
-    Flask     200, the same headers
-    => agree
+    oracle    preflight passes (4.8 step 7.16): methods and headers allowed, cached 600 s
+    request   Origin: https://a.example | x-TOKEN: t1
+    answer    200, the app ran
+              access-control-allow-origin: https://a.example
+              vary: Origin
+    oracle    a browser allows this (4.10 step 5: the origin matches)
+    => as meant
 
-11. preflight-refused: OPTIONS /preflight/hello
-    request   Origin: https://evil.example | Access-Control-Request-Method: GET
-    CL        200, the app did not run
+16. post-json (/listed/)
+    intent    allowed: application/json is not safelisted: a preflight; allow-headers :all
+    fetch     POST /listed/hello from https://a.example, headers Content-Type, credentials same-origin
+    preflight Origin: https://a.example | Accept: */* | Access-Control-Request-Method: POST | Access-Control-Request-Headers: content-type
+    answer    200, the app did not run
+              access-control-allow-headers: content-type
+              access-control-allow-methods: GET, HEAD, POST, OPTIONS, PUT, PATCH, DELETE
+              access-control-allow-origin: https://a.example
+              vary: Origin
+    oracle    preflight passes (4.8 step 7.16): methods and headers allowed, cached 5 s
+    request   Origin: https://a.example | Content-Type: application/json
+    answer    200, the app ran
+              access-control-allow-origin: https://a.example
+              vary: Origin
+    oracle    a browser allows this (4.10 step 5: the origin matches)
+    => as meant
+
+17. preflight-bad-method (/preflight/)
+    intent    refused: DELETE is not listed
+    fetch     DELETE /preflight/hello from https://a.example, credentials same-origin
+    preflight Origin: https://a.example | Accept: */* | Access-Control-Request-Method: DELETE
+    answer    200, the app did not run
+              access-control-allow-origin: https://a.example
+              vary: Origin
+    oracle    a browser blocks this: 4.8 step 7.5 fails, method "DELETE" is not in Allow-Methods (none)
+    => as meant
+
+18. preflight-bad-header (/preflight/)
+    intent    refused: X-Other is not listed
+    fetch     POST /preflight/hello from https://a.example, headers X-Token, X-Other, credentials same-origin
+    preflight Origin: https://a.example | Accept: */* | Access-Control-Request-Method: POST | Access-Control-Request-Headers: x-other,x-token
+    answer    200, the app did not run
+              access-control-allow-headers: x-token
+              access-control-allow-methods: GET, POST, PUT
+              access-control-allow-origin: https://a.example
+              access-control-max-age: 600
+              vary: Origin
+    oracle    a browser blocks this: 4.8 step 7.7 fails, x-other is not in Allow-Headers ("x-token")
+    => as meant
+
+19. preflight-refused-origin (/preflight/)
+    intent    refused: evil is not listed
+    fetch     PUT /preflight/hello from https://evil.example, credentials same-origin
+    preflight Origin: https://evil.example | Accept: */* | Access-Control-Request-Method: PUT
+    answer    200, the app did not run
               (no CORS headers)
-    Flask     200, the same headers
-    => agree
+    oracle    a browser blocks this: 4.8 step 8 (4.10 step 2) fails, no Access-Control-Allow-Origin
+    => as meant
 
-12. options-plain: OPTIONS /preflight/hello
-    request   Origin: https://a.example
-    CL        200, the app ran
-              access-control-allow-origin: https://a.example
-              vary: Origin
-    Flask     200, the same headers
-    => agree
-
-13. preflight-default: OPTIONS /default/hello
-    request   Origin: https://a.example | Access-Control-Request-Method: DELETE | Access-Control-Request-Headers: X-Custom
-    CL        200, the app did not run
-              access-control-allow-headers: X-Custom
+20. preflight-patch (/default/)
+    intent    allowed: PATCH is a default method
+    fetch     PATCH /default/hello from https://a.example, credentials same-origin
+    preflight Origin: https://a.example | Accept: */* | Access-Control-Request-Method: PATCH
+    answer    200, the app did not run
               access-control-allow-methods: GET, HEAD, POST, OPTIONS, PUT, PATCH, DELETE
               access-control-allow-origin: https://a.example
               vary: Origin
-    Flask     200, the same headers
-    => agree
-
-14. get-creds: GET /creds/hello
+    oracle    preflight passes (4.8 step 7.16): methods and headers allowed, cached 5 s
     request   Origin: https://a.example
-    CL        200, the app ran
-              access-control-allow-credentials: true
+    answer    200, the app ran
               access-control-allow-origin: https://a.example
               vary: Origin
-    Flask     200, the same headers
-    => agree
+    oracle    a browser allows this (4.10 step 5: the origin matches)
+    => as meant
 
-15. get-creds-all: GET /creds-all/hello
-    request   Origin: https://a.example
-    CL        200, the app ran
-              access-control-allow-credentials: true
-              access-control-allow-origin: https://a.example
-              vary: Origin
-    Flask     200, the same headers
-    => agree
-
-16. preflight-creds-all: OPTIONS /creds-all/hello
-    request   Origin: https://a.example | Access-Control-Request-Method: POST
-    CL        200, the app did not run
-              access-control-allow-credentials: true
+21. preflight-patch-lowercase (/default/)
+    intent    allowed: the library matches methods with STRING-EQUAL
+    fetch     patch /default/hello from https://a.example, credentials same-origin
+    preflight Origin: https://a.example | Accept: */* | Access-Control-Request-Method: patch
+    answer    200, the app did not run
               access-control-allow-methods: GET, HEAD, POST, OPTIONS, PUT, PATCH, DELETE
               access-control-allow-origin: https://a.example
               vary: Origin
-    Flask     200, the same headers
-    => agree
+    oracle    a browser blocks this: 4.8 step 7.5 fails, method "patch" is not in Allow-Methods ("GET" "HEAD" "POST" "OPTIONS" "PUT" "PATCH" "DELETE")
+    => FINDING, filed: https://github.com/egao1980/middleware-protocol/issues/13
+       - meant allowed, a browser blocks it
 
-17. get-wildcard: GET /wildcard/hello
+22. preflight-auth-all (/creds-all/)
+    intent    allowed: allow-headers :all echoes the names, Authorization too
+    fetch     GET /creds-all/hello from https://a.example, headers Authorization, credentials include
+    preflight Origin: https://a.example | Accept: */* | Access-Control-Request-Method: GET | Access-Control-Request-Headers: authorization
+    answer    200, the app did not run
+              access-control-allow-credentials: true
+              access-control-allow-headers: authorization
+              access-control-allow-methods: GET, HEAD, POST, OPTIONS, PUT, PATCH, DELETE
+              access-control-allow-origin: https://a.example
+              vary: Origin
+    oracle    preflight passes (4.8 step 7.16): methods and headers allowed, cached 5 s
+    request   Origin: https://a.example | Authorization: Bearer t
+    answer    200, the app ran
+              access-control-allow-credentials: true
+              access-control-allow-origin: https://a.example
+              vary: Origin
+    oracle    a browser allows this (4.10 step 7: the origin matches, Allow-Credentials is true)
+    => as meant
+
+23. get-creds (/creds/)
+    intent    allowed: A is listed, credentials on
+    fetch     GET /creds/hello from https://a.example, credentials include
     request   Origin: https://a.example
-    CL        200, the app ran
+    answer    200, the app ran
+              access-control-allow-credentials: true
+              access-control-allow-origin: https://a.example
+              vary: Origin
+    oracle    a browser allows this (4.10 step 7: the origin matches, Allow-Credentials is true)
+    => as meant
+
+24. get-creds-all (/creds-all/)
+    intent    allowed: origins :all with credentials: the origin is echoed
+    fetch     GET /creds-all/hello from https://a.example, credentials include
+    request   Origin: https://a.example
+    answer    200, the app ran
+              access-control-allow-credentials: true
+              access-control-allow-origin: https://a.example
+              vary: Origin
+    oracle    a browser allows this (4.10 step 7: the origin matches, Allow-Credentials is true)
+    => as meant
+
+25. get-wildcard (/wildcard/)
+    intent    allowed: send-wildcard: *
+    fetch     GET /wildcard/hello from https://a.example, credentials same-origin
+    request   Origin: https://a.example
+    answer    200, the app ran
               access-control-allow-origin: *
-    Flask     200, the same headers
-    => agree
+    oracle    a browser allows this (4.10 step 3: Access-Control-Allow-Origin is *)
+    => as meant
 
-18. preflight-wildcard: OPTIONS /wildcard/hello
-    request   Origin: https://a.example | Access-Control-Request-Method: GET
-    CL        200, the app did not run
-              access-control-allow-methods: GET, HEAD, POST, OPTIONS, PUT, PATCH, DELETE
-              access-control-allow-origin: *
-    Flask     200, the same headers
-    => agree
-
-19. get-wildcard-creds: GET /wildcard-creds/hello
+26. get-wildcard-include (/wildcard/)
+    intent    refused: credentials are off in this configuration
+    fetch     GET /wildcard/hello from https://a.example, credentials include
     request   Origin: https://a.example
-    CL        200, the app ran
+    answer    200, the app ran
+              access-control-allow-origin: *
+    oracle    a browser blocks this: 4.10 step 4 fails, * with credentials "include"
+    => as meant
+
+27. get-wildcard-creds (/wildcard-creds/)
+    intent    allowed: credentials win over send-wildcard: the origin is echoed
+    fetch     GET /wildcard-creds/hello from https://a.example, credentials include
+    request   Origin: https://a.example
+    answer    200, the app ran
               access-control-allow-credentials: true
               access-control-allow-origin: https://a.example
               vary: Origin
-    Flask     ValueError: Cannot use supports_credentials in conjunction withan origin string of '*'. See: http://www.w3.org/TR/cors/#resource-requests
-    => differs on purpose:
-       Flask-CORS refuses send_wildcard with supports_credentials when CORS() is
-       set up (ValueError). cors-handler accepts the pair and echoes the origin
-       with credentials, never "*" (the brief's rule).
+    oracle    a browser allows this (4.10 step 7: the origin matches, Allow-Credentials is true)
+    => as meant
 
-20. get-vary: GET /vary/hello
+28. preflight-star (/star/)
+    intent    allowed: "*" is the spec's wildcard without credentials (3.3.4)
+    fetch     PUT /star/hello from https://a.example, headers X-Token, credentials same-origin
+    preflight Origin: https://a.example | Accept: */* | Access-Control-Request-Method: PUT | Access-Control-Request-Headers: x-token
+    answer    200, the app did not run
+              access-control-allow-origin: *
+              access-control-expose-headers: *
+    note      Access-Control-Expose-Headers on a preflight answer is unused (3.3.3 lists it for other responses)
+    oracle    a browser blocks this: 4.8 step 7.5 fails, method "PUT" is not in Allow-Methods (none)
+    => FINDING, filed: https://github.com/egao1980/middleware-protocol/issues/14
+       - meant allowed, a browser blocks it
+
+29. preflight-star-creds (/star-creds/)
+    intent    refused: with credentials "*" is a plain name (3.3.5)
+    fetch     PUT /star-creds/hello from https://a.example, headers X-Token, credentials include
+    preflight Origin: https://a.example | Accept: */* | Access-Control-Request-Method: PUT | Access-Control-Request-Headers: x-token
+    answer    200, the app did not run
+              access-control-allow-credentials: true
+              access-control-allow-origin: https://a.example
+              access-control-expose-headers: *
+              vary: Origin
+    note      Access-Control-Expose-Headers on a preflight answer is unused (3.3.3 lists it for other responses)
+    oracle    a browser blocks this: 4.8 step 7.5 fails, method "PUT" is not in Allow-Methods (none)
+    => as meant
+
+30. preflight-star-auth (/star/)
+    intent    refused: "*" never covers Authorization (2.2.2)
+    fetch     GET /star/hello from https://a.example, headers Authorization, credentials same-origin
+    preflight Origin: https://a.example | Accept: */* | Access-Control-Request-Method: GET | Access-Control-Request-Headers: authorization
+    answer    200, the app did not run
+              access-control-allow-origin: *
+              access-control-expose-headers: *
+    note      Access-Control-Expose-Headers on a preflight answer is unused (3.3.3 lists it for other responses)
+    oracle    a browser blocks this: 4.8 step 7.6 fails, Authorization is not listed by name in Allow-Headers (none)
+    => as meant
+
+31. get-star-expose (/star/)
+    intent    allowed: expose "*" without credentials: every header
+    fetch     GET /star/hello from https://a.example, credentials same-origin
     request   Origin: https://a.example
-    CL        200, the app ran
+    answer    200, the app ran
+              access-control-allow-origin: *
+              access-control-expose-headers: *
+    oracle    a browser allows this (4.10 step 3: Access-Control-Allow-Origin is *)
+    reads     X-Total: readable
+    reads     X-Secret: readable
+    => as meant
+
+32. get-star-expose-creds (/star-creds/)
+    intent    allowed: expose "*" with credentials names a header called "*"
+    fetch     GET /star-creds/hello from https://a.example, credentials include
+    request   Origin: https://a.example
+    answer    200, the app ran
+              access-control-allow-credentials: true
+              access-control-allow-origin: https://a.example
+              access-control-expose-headers: *
+              vary: Origin
+    oracle    a browser allows this (4.10 step 7: the origin matches, Allow-Credentials is true)
+    reads     X-Total: hidden
+    => as meant
+
+33. get-vary (/vary/)
+    intent    allowed: the app's Vary gets Origin added
+    fetch     GET /vary/hello from https://a.example, credentials same-origin
+    request   Origin: https://a.example
+    answer    200, the app ran
               access-control-allow-origin: https://a.example
               vary: Accept-Encoding, Origin
-    Flask     200, the same headers
-    => agree
+    oracle    a browser allows this (4.10 step 5: the origin matches)
+    => as meant
 
-21. get-own-acao: GET /own-acao/hello
+34. get-own-acao (/own-acao/)
+    intent    refused: the app's own Allow-Origin (app.example) is kept
+    fetch     GET /own-acao/hello from https://a.example, credentials same-origin
     request   Origin: https://a.example
-    CL        200, the app ran
+    answer    200, the app ran
               access-control-allow-origin: https://app.example
-    Flask     200, the same headers
-    => agree
+    oracle    a browser blocks this: 4.10 step 4 fails, Access-Control-Allow-Origin "https://app.example" is not the origin "https://a.example"
+    => as meant
 
-22. get-pattern: GET /pattern/hello
+35. get-pattern (/pattern/)
+    intent    allowed: the function trusts *.trusted.example
+    fetch     GET /pattern/hello from https://api.trusted.example, credentials same-origin
     request   Origin: https://api.trusted.example
-    CL        200, the app ran
+    answer    200, the app ran
               access-control-allow-origin: https://api.trusted.example
               vary: Origin
-    Flask     200, the same headers
-    => agree
+    oracle    a browser allows this (4.10 step 5: the origin matches)
+    => as meant
 
-23. get-pattern-refused: GET /pattern/hello
+36. get-pattern-refused (/pattern/)
+    intent    refused: not under .trusted.example
+    fetch     GET /pattern/hello from https://trusted.example.evil, credentials same-origin
     request   Origin: https://trusted.example.evil
-    CL        200, the app ran
+    answer    200, the app ran
               (no CORS headers)
-    Flask     200, the same headers
-    => agree
+    server    caches fails: Allow-Origin depends on Origin here, and this response has no Vary: Origin
+    oracle    a browser blocks this: 4.10 step 2 fails, no Access-Control-Allow-Origin
+    => FINDING, filed: https://github.com/egao1980/middleware-protocol/issues/12
+       - Allow-Origin depends on Origin here, and this response has no Vary: Origin
 
-23 cases: 20 agree, 3 differ on purpose, 0 differ unexpectedly.
+37. options-no-acrm (/preflight/)
+    expect    no Access-Control-Request-Method: not a preflight (3.3.2), the app answers
+    raw       OPTIONS /preflight/hello
+    request   Origin: https://a.example
+    answer    200, the app ran
+              access-control-allow-origin: https://a.example
+              vary: Origin
+    => as meant
+
+38. get-no-origin (/listed/)
+    expect    not a CORS request: no CORS headers
+    raw       GET /listed/hello
+    request   (no headers)
+    answer    200, the app ran
+              (no CORS headers)
+    server    caches fails: Allow-Origin depends on Origin here, and this response has no Vary: Origin
+    => FINDING, filed: https://github.com/egao1980/middleware-protocol/issues/12
+       - Allow-Origin depends on Origin here, and this response has no Vary: Origin
+
+39. get-no-origin-wildcard (/wildcard/)
+    expect    a static * is to be sent on every response
+    raw       GET /wildcard/hello
+    request   (no headers)
+    answer    200, the app ran
+              (no CORS headers)
+    server    caches fails: Allow-Origin is a static * here, and this response lacks it
+    => FINDING, filed: https://github.com/egao1980/middleware-protocol/issues/12
+       - Allow-Origin is a static * here, and this response lacks it
+
+40. two-origin-headers (/default/)
+    expect    RFC 6454 7.3: a browser never sends two Origin headers
+    raw       GET /default/hello
+    request   Origin: https://a.example | Origin: https://b.example
+    answer    200, the app ran
+              access-control-allow-origin: https://a.example,https://b.example
+              vary: Origin
+    server    3.3.4 fails: Access-Control-Allow-Origin "https://a.example,https://b.example" is not one origin, null or *
+    => FINDING, filed: https://github.com/egao1980/middleware-protocol/issues/15
+       - Access-Control-Allow-Origin "https://a.example,https://b.example" is not one origin, null or *
+
+41. origin-list (/default/)
+    expect    RFC 6454 7.1 origin-list; Fetch never sends one
+    raw       GET /default/hello
+    request   Origin: https://a.example https://b.example
+    answer    200, the app ran
+              access-control-allow-origin: https://a.example https://b.example
+              vary: Origin
+    server    3.3.4 fails: Access-Control-Allow-Origin "https://a.example https://b.example" is not one origin, null or *
+    => FINDING, filed: https://github.com/egao1980/middleware-protocol/issues/15
+       - Access-Control-Allow-Origin "https://a.example https://b.example" is not one origin, null or *
+
+41 cases: 29 as meant, 12 findings (filed), 0 unexpected.
+  https://github.com/egao1980/middleware-protocol/issues/12: get-refused, get-other-scheme, get-other-port, get-slash-config, get-null, get-pattern-refused, get-no-origin, get-no-origin-wildcard
+  https://github.com/egao1980/middleware-protocol/issues/13: preflight-patch-lowercase
+  https://github.com/egao1980/middleware-protocol/issues/14: preflight-star
+  https://github.com/egao1980/middleware-protocol/issues/15: two-origin-headers, origin-list
 
 ==============================================================================
 == 3. Option values that are functions of the request
@@ -387,4 +673,4 @@ server stopped
 ==============================================================================
 == Summary
 ==============================================================================
-57 checks, 0 mismatches
+72 checks, 0 mismatches
