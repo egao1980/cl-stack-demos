@@ -1,4 +1,4 @@
-;;;; harness-demos-middleware: middleware-cors 0.2.0's CORS mixin,
+;;;; harness-demos-middleware: middleware-cors 0.2.2's CORS mixin,
 ;;;; CORS-HANDLER (decisions on policy-protocol), on a real loopback server,
 ;;;; checked against the CORS protocol of the WHATWG Fetch Standard.
 ;;;;
@@ -141,7 +141,7 @@ own Access-Control-Allow-Origin, :TOTAL the headers X-Total and X-Secret,
     ("pattern" (:cors-origins ,#'trusted-origins) nil :varies)
     ("put-only" (:cors-origins (,+a+) :cors-methods ("PUT")) nil :varies)
     ("layered" (:cors-origins (,+a+ ,+b+) :cors-policy demo-cors-layer) nil :varies)
-    ("layer-star" (:cors-send-wildcard t :cors-policy demo-cors-layer) nil :star)))
+    ("layer-star" (:cors-send-wildcard t :cors-policy demo-cors-layer) nil :varies)))
 
 (defun config-cache-kind (name)
   (fourth (assoc name +configs+ :test #'string=)))
@@ -252,17 +252,20 @@ HEADERS alist. Returns (values status cors-headers body app-ran-p response all-h
 ;;; Section 2 ------------------------------------------------------------------------
 
 (defparameter +issues+
-  '((:vary "https://github.com/egao1980/middleware-cors/issues/3" :closed)
-    (:method-case "https://github.com/egao1980/middleware-cors/issues/4" :closed)
-    (:star "https://github.com/egao1980/middleware-cors/issues/5" :closed)
-    (:bad-origin "https://github.com/egao1980/middleware-cors/issues/6" :closed)
-    (:layer-static "https://github.com/egao1980/middleware-cors/issues/8" :open)
-    (:explain "https://github.com/egao1980/middleware-cors/issues/12" :open))
-  "Departures from the spec filed on middleware-cors: key, URL, state. A case
-with :FIXED names a closed one (it was a finding on 0.1.0 and must now come out
-as meant); a case with :ISSUE names an open one (its finding is expected).")
+  '((:vary "https://github.com/egao1980/middleware-cors/issues/3" :closed "0.2.0")
+    (:method-case "https://github.com/egao1980/middleware-cors/issues/4" :closed "0.2.0")
+    (:star "https://github.com/egao1980/middleware-cors/issues/5" :closed "0.2.0")
+    (:bad-origin "https://github.com/egao1980/middleware-cors/issues/6" :closed "0.2.0")
+    (:layer-static "https://github.com/egao1980/middleware-cors/issues/8" :closed "0.2.1")
+    (:rebuild "https://github.com/egao1980/middleware-cors/issues/9" :closed "0.2.1")
+    (:explain "https://github.com/egao1980/middleware-cors/issues/12" :closed "0.2.2"))
+  "Departures filed on middleware-cors: key, URL, state, the version that fixed
+it. A case with :FIXED names a closed one (it was a finding before that version
+and must now come out as meant); a case with :ISSUE names an open one (its
+finding is expected).")
 
 (defun issue-url (key) (second (assoc key +issues+)))
+(defun issue-fixed-in (key) (fourth (assoc key +issues+)))
 
 (defparameter +cases+
   `(;; Simple requests: no preflight (4.1 step 12).
@@ -473,7 +476,7 @@ FINDINGS lists strings."
 
 (defun run-case (case n)
   "Run CASE (number N), print it and its result. Returns :MATCHED (as meant),
-:FIXED (as meant, and a finding on 0.1.0 whose issue is closed), :KNOWN (a
+:FIXED (as meant, and a finding before its issue was closed), :KNOWN (a
 finding on an open issue) or :UNEXPECTED (a mismatch: a new finding, a closed
 issue's finding back, or an open issue's case without its finding)."
   (destructuring-bind (&key id config raw intent why issue fixed &allow-other-keys) case
@@ -507,7 +510,7 @@ issue's finding back, or an open issue's case without its finding)."
                   (issue-url issue))
              :unexpected)
             (fixed
-             (out "~&    => as meant (a finding on 0.1.0, fixed: ~a)~%" (issue-url fixed))
+             (out "~&    => as meant (fixed in ~a: ~a)~%" (issue-fixed-in fixed) (issue-url fixed))
              :fixed)
             (t (out "~&    => as meant~%") :matched)))))
 
@@ -518,7 +521,7 @@ tally plist."
                        for n from 1
                        collect (cons (getf case :id) (run-case case n)))))
     (flet ((count-of (kind) (count kind results :key #'cdr)))
-      (out "~&~%~d cases: ~d as meant~[~:;~:* (~d of them findings on 0.1.0, now fixed)~], ~d finding~:p on open issues, ~d unexpected.~%"
+      (out "~&~%~d cases: ~d as meant~[~:;~:* (~d of them on fixed issues)~], ~d finding~:p on open issues, ~d unexpected.~%"
            (length cases) (+ (count-of :matched) (count-of :fixed)) (count-of :fixed)
            (count-of :known) (count-of :unexpected))
       (loop for (key url state) in +issues+
@@ -541,8 +544,8 @@ tally plist."
     (out "response headers. \"intent\" is what the configuration means to allow. A case~%")
     (out "where the verdict and the intent differ, or a server-side rule fails, is a~%")
     (out "finding. Spec: ~a (read 2026-12-05).~%" +fetch-url+)
-    (out "On middleware-cors 0.1.0, 12 of these cases were findings (issues #3-#6, now~%")
-    (out "closed). They are marked and must now come out as meant.~%")
+    (out "On middleware-cors 0.1.0, 12 of these cases were findings (issues #3-#6, fixed~%")
+    (out "in 0.2.0). They are marked and must come out as meant.~%")
     (run-cases +cases+)))
 
 ;;; Sections 3-5: the decision, the refusal signal, the policy layer -------------------
@@ -577,45 +580,64 @@ tally plist."
     (out "GET POST PUT, allow-headers Content-Type and X-Token). (cors-decision handler~%")
     (out "request) gives the decision with each check's policy-protocol decision;~%")
     (out "(explain-cors handler request) the text below, as the library returns it.~%")
-    (let ((handler (config-handler "preflight")))
-      (loop for (label request refusal subject)
-              in (list (list "a refused origin: GET from evil.example"
-                             (clack-request :get "origin" +evil+) :origin +evil+)
-                       (list "a refused method: preflight DELETE from A"
+    (out "Since 0.2.2 every refusal names a rule and says what is allowed; a header~%")
+    (out "refusal names only the refused names, then a line \"Allowed request headers:~%")
+    (out "...\" (~a). Two cases use /default/ and~%" (issue-url :explain))
+    (out "/layered/ handlers, as their labels say.~%")
+    (let ((handler (config-handler "preflight"))
+          (default (config-handler "default"))
+          (layered (config-handler "layered")))
+      ;; label, handler, request, refusal, the rule id, text that must be in it,
+      ;; text that must not be in it.
+      (loop for (label h request refusal rule must must-not)
+              in (list (list "a refused origin: GET from evil.example" handler
+                             (clack-request :get "origin" +evil+) :origin "origin-not-allowed"
+                             '("\"https://evil.example\"" "allowed origins (https://a.example, https://b.example)")
+                             nil)
+                       (list "a refused method: preflight DELETE from A" handler
                              (clack-request :options "origin" +a+
                                             "access-control-request-method" "DELETE")
-                             :method "DELETE")
-                       (list "a refused header: preflight PUT from A with X-Token, X-Other"
+                             :method "method-not-allowed"
+                             '("\"DELETE\"" "allowed methods (GET, POST, PUT)") nil)
+                       (list "a refused method: preflight PATCH from A" handler
+                             (clack-request :options "origin" +a+
+                                            "access-control-request-method" "PATCH")
+                             :method "method-not-allowed" '("\"PATCH\"") nil)
+                       (list "lowercase patch on /default/ (PATCH is listed)" default
+                             (clack-request :options "origin" +a+
+                                            "access-control-request-method" "patch")
+                             :method "method-not-allowed"
+                             '("\"patch\"" "PATCH, DELETE" "byte for byte") nil)
+                       (list "a refused header: preflight PUT from A with X-Token, X-Other" handler
                              (clack-request :options "origin" +a+
                                             "access-control-request-method" "PUT"
                                             "access-control-request-headers" "x-token,x-other")
-                             :headers "x-other")
-                       (list "allowed: preflight PUT from A with X-Token"
+                             :headers "header-not-allowed"
+                             '("header \"x-other\" (" "Allowed request headers: x-token.")
+                             '("\"x-token\""))
+                       (list "a layer refusal: GET from B on /layered/" layered
+                             (clack-request :get "origin" +b+) :origin "suspend-b"
+                             '("layer demo-cors-layer" "Origin B is suspended") nil)
+                       (list "allowed: preflight PUT from A with X-Token" handler
                              (clack-request :options "origin" +a+
                                             "access-control-request-method" "PUT"
                                             "access-control-request-headers" "x-token")
-                             nil nil))
-            do (let ((d (cors:cors-decision handler request))
-                     (text (cors:explain-cors handler request)))
+                             nil nil '("allowed") nil))
+            do (let ((d (cors:cors-decision h request))
+                     (text (cors:explain-cors h request)))
                  (out "~&~%  ~a~%" label)
                  (show-decision d)
                  (out "~&    explain-cors:~%")
                  (show-text text)
                  (check (cors:cors-decision-refusal d) refusal (format nil "~a: refusal" label))
-                 (check (and subject (search subject text :test #'char-equal) t)
-                        (and subject t) (format nil "~a: names ~a" label subject))))
-      (out "~%Open: ~a~%" (issue-url :explain))
-      (out "  - a refusal by the options layer explains only \"no decision\": no rule~%")
-      (out "    matched, and the text does not say what is allowed;~%")
-      (out "  - the header line names x-token too, though only x-other is refused.~%")
-      (out "  The checks expect today's text until it is fixed.~%")
-      (let ((origin-text (cors:explain-cors handler (clack-request :get "origin" +evil+)))
-            (header-text (cors:explain-cors
-                          handler (clack-request :options "origin" +a+
-                                                 "access-control-request-method" "PUT"
-                                                 "access-control-request-headers" "x-token,x-other"))))
-        (check (and (search "no decision" origin-text) t) t "#12: no decision for evil")
-        (check (and (search "\"x-token\"" header-text) t) t "#12: x-token named")))))
+                 (when rule
+                   (check (and (search (format nil "rule ~a" rule) text) t) t
+                          (format nil "~a: names rule ~a" label rule)))
+                 (dolist (s must)
+                   (check (and (search s text) t) t (format nil "~a: says ~s" label s)))
+                 (dolist (s must-not)
+                   (check (search s (subseq text 0 (position #\Newline text))) nil
+                          (format nil "~a: first line leaves out ~s" label s))))))))
 
 (defvar *refusal-log* '() "Lines logged by section 4's handler (server thread).")
 
@@ -625,17 +647,10 @@ tally plist."
     (lambda (env)
       (handler-bind ((cors:cors-request-refused
                        (lambda (c)
-                         (let* ((d (cors:cors-refused-decision c))
-                                (pd (cdr (assoc (cors:cors-decision-refusal d)
-                                                (cors:cors-decision-policy-decisions d)))))
-                           (push (format nil "~a ~a, origin ~a: ~a; rule ~a"
-                                         (getf env :request-method) (getf env :path-info)
-                                         (cors:cors-decision-origin d) c
-                                         (let ((rule (and pd (pp:decision-rule pd))))
-                                           (if rule
-                                               (pp:policy-rule-id rule)
-                                               "none matched (the policy's default deny; #12)")))
-                                 *refusal-log*)))))
+                         (push (format nil "~a ~a: ~a"
+                                       (getf env :request-method) (getf env :path-info)
+                                       (cors:cors-refused-reason c))
+                               *refusal-log*))))
         (funcall app env)))))
 
 (defun demo-refused ()
@@ -643,7 +658,8 @@ tally plist."
     (out "Each refused request with Origin SIGNALs CORS-REQUEST-REFUSED (a condition,~%")
     (out "not an error) before the answer. /logged/ is the /preflight/ configuration in~%")
     (out "a Clack app that wraps the call in a HANDLER-BIND; the handler logs the~%")
-    (out "decision and returns, so the request goes on. Over HTTP:~%")
+    (out "reason (CORS-REFUSED-REASON, 0.2.2: the first line of EXPLAIN-CORS) and~%")
+    (out "returns, so the request goes on. Over HTTP:~%")
     (setf *refusal-log* '())
     (setf (gethash "logged" *mounts*) (logging-app (config-handler "preflight")))
     (loop for (method headers) in
@@ -659,6 +675,12 @@ tally plist."
                     (loop for (name . value) in cors collect (format nil "~a: ~a" name value)))))
     (out "~&~%The log (~d lines):~%~{  ~a~%~}" (length *refusal-log*) (reverse *refusal-log*))
     (check (length *refusal-log*) 3 "three refusals logged; the allowed and no-Origin ones are not")
+    (check (loop for line in (reverse *refusal-log*)
+                 collect (loop for rule in '("origin-not-allowed" "method-not-allowed"
+                                             "header-not-allowed")
+                               thereis (and (search (format nil "rule ~a" rule) line) rule)))
+           '("origin-not-allowed" "method-not-allowed" "header-not-allowed")
+           "each logged reason names its rule")
     (out "~%Unhandled, nothing happens: no handler is bound for the other mounts.~%")))
 
 (defparameter +layer-cases+
@@ -671,12 +693,12 @@ tally plist."
     (:id "layer-c" :config "layered" :origin "https://c.example" :method "GET"
      :intent :refuse :why "the layer permits C; the options do not list C, and a layer permit cannot widen")
     (:id "layer-star-a" :config "layer-star" :origin ,+a+ :method "GET"
-     :intent :allow :why "static *: origins :all, send-wildcard, no credentials")
+     :intent :allow :why "origins :all, send-wildcard, no credentials: * (decided per request, a layer is set)")
     (:id "layer-star-b-preflight" :config "layer-star" :origin ,+b+ :method "PUT"
      :intent :refuse :why "the layer forbids B; a preflight is decided by the policy")
     (:id "layer-star-b" :config "layer-star" :origin ,+b+ :method "GET"
-     :intent :refuse :why "the layer forbids B, but the static * skips the layer on simple requests"
-     :issue :layer-static))
+     :intent :refuse :why "the layer forbids B: no Allow-Origin, and Vary: Origin (a layer turns off the static *)"
+     :fixed :layer-static))
   "Section 5's cases, run like section 2's.")
 
 (defun demo-layer ()
@@ -685,33 +707,127 @@ tally plist."
     (out "origin B and a permit on origin C. CORS-POLICY adds it as an INNER layer of~%")
     (out "a policy-protocol LAYERED-POLICY under the options layer: its forbid refuses,~%")
     (out "its permits change nothing. /layered/ lists A and B; /layer-star/ is origins~%")
-    (out ":all with send-wildcard (a static *). The oracle judges each case.~%")
+    (out ":all with send-wildcard. Since 0.2.1 a layer turns off the static *: each~%")
+    (out "request is decided by the policy, a refused origin gets no Allow-Origin, and~%")
+    (out "every response that is not a preflight answer gets Vary: Origin (~a).~%"
+         (issue-url :layer-static))
+    (out "The oracle judges each case.~%")
     (let ((handler (config-handler "layered")))
       (out "~%(cors-policy handler request) → ~(~a~), layers ~{~s~^ > ~}~%"
            (type-of (cors:cors-policy handler (clack-request :get "origin" +b+)))
            (mapcar #'pp:policy-name
                    (pp:layered-policy-layers (cors:cors-policy handler (clack-request :get "origin" +b+))))))
     (run-cases +layer-cases+)
-    (let ((handler (config-handler "layered"))
-          (request (clack-request :get "origin" +b+)))
-      (out "~%explain-cors for GET from B on /layered/: the layer's feedback is in it.~%")
-      (let ((text (cors:explain-cors handler request)))
-        (show-text text :indent 4)
-        (check (and (search "suspended" text) t) t "the layer's feedback in the explanation")))
-    (out "~%Issue #8 in process: on /layer-star/, GET from B is refused by the policy,~%")
-    (out "but the static * still goes out (expected today, until #8 is fixed: ~a).~%"
-         (issue-url :layer-static))
+    (out "~%#8 in process: on /layer-star/, GET from B.~%")
     (let* ((handler (config-handler "layer-star"))
            (d (cors:cors-decision handler (clack-request :get "origin" +b+))))
       (show-decision d)
       (check (list (cors:cors-decision-allowed-p d) (cors:cors-decision-refusal d)
-                   (cors:cors-decision-allow-origin d))
-             '(nil :origin "*") "#8: refused, and still *"))))
+                   (cors:cors-decision-allow-origin d) (cors:cors-decision-vary-origin-p d))
+             '(nil :origin nil t) "#8: refused, no Allow-Origin, Vary: Origin"))
+    (demo-rebuild)))
 
-;;; Section 6 ------------------------------------------------------------------------
+(defun demo-rebuild ()
+  "#9: an option list changed in place between two requests; the decision follows."
+  (out "~%#9: an option list changed in place (fixed in ~a: ~a).~%"
+       (issue-fixed-in :rebuild) (issue-url :rebuild))
+  (out "/inplace/ is built with :cors-origins ORIGINS, a list holding A. Between two~%")
+  (out "GETs from B, (nconc origins (list B)) adds B to that same list. The handler~%")
+  (out "keeps a copy of the key it built the policy for, sees the change, and rebuilds.~%")
+  (let ((origins (list +a+)))
+    (mount "inplace" (cors-stack (list :cors-origins origins) nil))
+    (flet ((get-b (label)
+             (multiple-value-bind (status cors) (send :get "/inplace/hello" `(("Origin" . ,+b+)))
+               (let ((acao (cdr (assoc "access-control-allow-origin" cors :test #'string=))))
+                 (out "  ~a origins ~s: GET from B → ~d, ~:[no CORS headers~;~:*~{~a~^, ~}~]~%"
+                      label origins status
+                      (loop for (name . value) in cors collect (format nil "~a: ~a" name value)))
+                 acao))))
+      (check (get-b "before:") nil "#9: B refused before the change")
+      (nconc origins (list +b+))
+      (check (get-b "after: ") +b+ "#9: B allowed after the change in place"))))
+
+;;; Section 6: the options layer's rule order ------------------------------------------
+
+(defun rule-group (rule)
+  "1 fallback forbid (\"<action>-not-allowed\"), 2 permit, 3 hard forbid."
+  (let ((id (pp:policy-rule-id rule)))
+    (cond ((eq (pp:policy-rule-effect rule) :permit) 2)
+          ((let ((tail "-not-allowed"))
+             (and (> (length id) (length tail))
+                  (string= tail id :start2 (- (length id) (length tail)))))
+           1)
+          (t 3))))
+
+(defun show-options-rules (name)
+  "Print the options layer of configuration NAME, rule by rule, in its three groups."
+  (let* ((policy (cors:cors-policy (config-handler name) (clack-request :get "origin" +a+)))
+         (rules (pp:policy-rules policy))
+         (*package* (find-package :middleware-cors)))
+    (out "~%/~a/: ~s, combining ~s, ~d rules in order:~%"
+         name (pp:policy-name policy) (pp:policy-combining policy) (length rules))
+    (loop for rule in rules
+          for n from 1
+          for group = (rule-group rule)
+          for last = nil then prev
+          for prev = group
+          do (unless (eql group last)
+               (out "  ~[~;1. fallback forbids (a default deny that names a rule)~;2. permits (the configured values)~;3. hard forbids (beat every permit)~]~%"
+                    group))
+             (out "    ~2d ~a~%" n (prin1-to-string (pp:policy-rule-form rule))))
+    (check (apply #'<= (mapcar #'rule-group rules))
+           t (format nil "/~a/: the groups are in order" name))))
+
+(defun demo-rule-order ()
+  (section "6. Rule order: the options layer is :LAST-MATCH since 0.2.2"
+    (out "0.2.2 builds the options layer (\"cors-options\") as a :LAST-MATCH policy in~%")
+    (out "three groups: fallback forbids, then permits, then hard forbids. The last rule~%")
+    (out "that applies wins, so a hard forbid still beats every permit, and a permit beats~%")
+    (out "the fallback. The fallbacks are what give each refusal a rule name and its~%")
+    (out "feedback (section 3). See the code comment in middleware-cors's cors.lisp,~%")
+    (out "which points to policy-protocol#7 (a named default under :FORBID-OVERRIDES).~%")
+    (show-options-rules "preflight")
+    (show-options-rules "star")
+    (out "~%A hard forbid wins over a permit that also matches (in process):~%")
+    (loop for (name request rule)
+            in (list (list "star" (clack-request :options "origin" +a+
+                                                 "access-control-request-method" "GET"
+                                                 "access-control-request-headers" "authorization")
+                           "header-any-authorization")
+                     (list "default" (clack-request :get "origin" "https://a.example/app")
+                           "origin-malformed"))
+          do (let* ((d (cors:cors-decision (config-handler name) request))
+                    (pd (cdr (assoc (cors:cors-decision-refusal d)
+                                    (cors:cors-decision-policy-decisions d))))
+                    (id (and pd (pp:decision-rule pd) (pp:policy-rule-id (pp:decision-rule pd)))))
+               (out "  /~a/ ~a: refusal ~s, deciding rule ~a~%" name
+                    (cors:cors-decision-origin d) (cors:cors-decision-refusal d) id)
+               (check id rule (format nil "/~a/: ~a decides" name rule))))
+    (out "~%Every case again, output hidden: sections 2 and 5, run once more over HTTP.~%")
+    (out "The intents are the same as in the 0.2.0 run; the oracle compares each verdict~%")
+    (out "to its intent (raw cases: the server-side rules), as it did there.~%")
+    (let* ((cases (append +cases+ +layer-cases+))
+           (results (let ((*standard-output* (make-broadcast-stream)))
+                      (loop for case in cases for n from 1 collect (run-case case n))))
+           (meant (count-if (lambda (r) (member r '(:matched :fixed))) results)))
+      (loop for case in cases
+            for r in results
+            for i from 0
+            do (out "~:[~;~%~]  ~28a ~8a"
+                    (zerop (mod i 2)) (getf case :id)
+                    (cond ((not (member r '(:matched :fixed))) (format nil "!! ~(~a~)" r))
+                          ((getf case :raw) "rules ok")
+                          ((eq (getf case :intent) :allow) "allowed")
+                          (t "refused"))))
+      (out "~%~%~d cases: ~d as meant, ~d not. layer-star-b was the one finding on 0.2.0 (#8,~%"
+           (length cases) meant (- (length cases) meant))
+      (out "fixed in 0.2.1); every other verdict is the same as on 0.2.0.~%")
+      (check meant (length cases) "every verdict matches its intent under :last-match"))))
+
+;;; Section 7 ------------------------------------------------------------------------
 
 (defun demo-functions ()
-  (section "6. Option values that are functions of the request"
+  (section "7. Option values that are functions of the request"
     (out "Any option may be a function of the CLACK-REQUEST. Here :cors-origins and~%")
     (out ":cors-credentials look the tenant up in the query string (an allow list~%")
     (out "from configuration), mounted at /tenant/hello. *OPTION-CALLS* counts the calls.~%")
@@ -739,7 +855,7 @@ tally plist."
           :server-name "127.0.0.1" :server-port *port* :remote-addr "127.0.0.1"
           :headers table)))
 
-;;; Section 7 ------------------------------------------------------------------------
+;;; Section 8 ------------------------------------------------------------------------
 
 (defun restart-names (condition)
   (remove-duplicates (mapcar #'restart-name (compute-restarts condition)) :from-end t))
@@ -748,7 +864,7 @@ tally plist."
   (clack-request :options "origin" origin "access-control-request-method" "GET"))
 
 (defun demo-option-errors ()
-  (section "7. Bad option values signal CORS-OPTION-ERROR"
+  (section "8. Bad option values signal CORS-OPTION-ERROR"
     (out "CORS-OPTION-ERROR is a TYPE-ERROR that names the option. Its report and~%")
     (out "slots, for plain values refused at MAKE-INSTANCE:~%")
     (loop for initargs in '((:cors-max-age -1) (:cors-max-age "600") (:cors-origins 42)
@@ -878,7 +994,7 @@ tally plist."
           (incf *checks*)
           (out "   preflight after (setf … -5) → ~a~%" c))))))
 
-;;; Section 8 ------------------------------------------------------------------------
+;;; Section 9 ------------------------------------------------------------------------
 
 (defun class-names (handler)
   (loop for c in (closer-mop:class-precedence-list (class-of handler))
@@ -887,7 +1003,7 @@ tally plist."
         when (and name (symbol-package name)) collect (string-downcase (symbol-name name))))
 
 (defun demo-composition ()
-  (section "8. Composing CORS-HANDLER with the other mixins"
+  (section "9. Composing CORS-HANDLER with the other mixins"
     (out "RESPONSE-HEADERS-HANDLER adds X-Content-Type-Options: nosniff. Its place in~%")
     (out "the mixin list decides whether a preflight answer gets it.~%")
     (let ((outside (mw:make-handler '(mwh:response-headers-handler cors:cors-handler mwc:clack-handler)
@@ -990,6 +1106,7 @@ tally plist."
       (demo-explain)
       (demo-refused)
       (demo-layer)
+      (demo-rule-order)
       (demo-functions)
       (demo-option-errors)
       (demo-composition))
