@@ -1,0 +1,170 @@
+# REPL demo: one API over Lisp, Python, JavaScript, shells and PowerShell
+
+`harness-demos-repl` shows **repl-protocol 0.4** with its new backends. Until this week the protocol had Lisp backends only (Swank, Slynk). Now the same generic functions drive:
+
+- a Lisp image: repl-backend-swank 0.3.0
+- Python: repl-backend-python 0.1.0
+- Node.js and a browser page: repl-backend-cdp 0.1.0 (Chrome DevTools Protocol)
+- bash 5, bash 3.2, zsh and a plain sh: repl-backend-shell 0.2.0
+- PowerShell 7: repl-backend-powershell 0.1.0
+
+Every step prints the Lisp call and then the real result, so the output reads as a transcript. No model. No network beyond loopback.
+
+- Code: [`src/`](src/). `support.lisp` has `show` (print the form, run it, print the result), scenes and sections. `sessions.lisp` has the table of runtimes. One file per language after that.
+- Fixtures: [`fixtures/orders.py`](fixtures/orders.py), [`fixtures/lib.sh`](fixtures/lib.sh). Each run copies them to a fresh directory, printed as `<work>`.
+- [`demo-output.txt`](demo-output.txt) is the last run, from the version line on. Home and temp paths are printed as `~` and `<tmp>`.
+
+## Run
+
+```bash
+cd harness/repl
+cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
+  --eval '(asdf:load-system "harness-demos-repl")' \
+  --eval '(harness-demos-repl:run-demos)' > demo-output.txt 2>&1
+```
+
+- Takes about 8 seconds once the packages are compiled.
+- `(run-demos :only '(3 4))` runs chosen sections. A section opens the sessions it needs.
+- `(run-demos :pace 1.2)` waits between steps, for a screen recording.
+- The exit status is 1 when a scene stopped on an error or a check did not match. The summary lists each one.
+- A runtime that is not installed is skipped with a line saying so: `python3`, `node`, Chrome / Chromium / Edge (or `CHROME_PATH`), `bash`, a second bash in `/bin`, `zsh`, `dash` (else `sh`), `pwsh`.
+- PowerShell is optional. The project loads without repl-backend-powershell. Section 7 runs when ASDF finds the system and `pwsh` is on PATH.
+- Chrome starts headless on a fresh profile inside `<work>`, with a mock keychain and without updater, sync and extensions. The demo stops it and removes the profile at the end.
+
+This run used the shell, CDP and PowerShell backends from their checkouts, since they were not on GHCR yet:
+
+```bash
+W=~/Projects/cl-workspace
+CL_SOURCE_REGISTRY="$W/repl-backend-shell//:$W/repl-backend-cdp//:$W/repl-backend-powershell//:" cl-repo run -- sbcl …
+```
+
+## What each section shows
+
+1. **One API, many runtimes.** `repl-spawn` (or `repl-connect` for the browser page) of each backend, then `repl-eval` of 1 + 2 and `repl-connection-info`: language, implementation, version, pid, context. A short scene in the Lisp image follows: an error is a `debugger-state` with Lisp's own restarts.
+2. **The capability matrix, measured.** Rows are `(repl-protocol:known-capabilities)` in the groups of the repl-protocol README. Each cell is `repl-capability-p` of a live connection. Nothing in the table is typed by hand. Under it:
+   - what each column is (implementation, version, features)
+   - the 29 operations that refuse on dash, and four of them called: each signals `repl-not-supported`
+3. **Python: fix and retry.**
+   - `repl-load-system` of `orders.py`, then a batch whose third record is bad. The eval returns a `debugger-state`. The frames stay alive.
+   - `repl-backtrace`, `repl-frame-locals` of two frames, `repl-frame-source`, `repl-eval-in-frame` reading the bad record, `repl-inspect-condition`.
+   - `repl-compile-string … :context "orders"` defines a fixed `parse_record` while the stop is open. Restart 1, `RETRY`, finishes the batch: 38.99.
+   - Look-up: documentation, arglist, completions, `repl-find-definitions` with file and line, apropos, describe.
+   - The inspector on a dict, into a part and back.
+   - `repl-trace` of one function (arguments and return values as `:trace` events), then `:all`.
+   - A class compiled twice: the existing instance gets the new methods, and the class object is the same.
+   - `breakpoint()` as a live stop: `repl-step` `:into`, `:next`, `:out`, then `CONTINUE`.
+4. **Node.js: pause, live edit, restart the frame.**
+   - A `debugger` statement stops the eval: frames, scope variables, source line, eval in frame, a step.
+   - `:patch-live-frame` is claimed, so `repl-compile-string` with the same `:filename` replaces the code of the paused function (`Debugger.setScriptSource`). `repl-restart-frame` runs it again, and `CONTINUE` returns `'total: 10.00'`.
+   - An uncaught exception stops the same way. `repl-restart-frame` there is refused with V8's reason. `ABORT` gives an aborted result.
+   - Stepping into and out of a call.
+   - Top-level `await`, console output during and between evals, `let` declared twice.
+   - Completions on `process.ver`, arglist, describe, find-definitions, apropos, the inspector on an array, trace events, a `vm` context as `:context`.
+5. **A browser page.** Headless Chrome started by the demo. `document.title` read and set, the DOM changed and read back, `console.log` output, completions on `document.querySel`. A `TypeError` in page code stops with frames and locals. After `ABORT` the function is defined again and the page gets its third list item.
+6. **Shell: a persistent session.**
+   - bash 5: variables, functions and the directory stay between evals. The value is the exit status.
+   - `:context` is a directory for one call. The session's directory comes back.
+   - `repl-load-system` sources `lib.sh`. `repl-find-definitions` gives file and line. `repl-compile-string` redefines a function. Code that does not parse runs nothing and comes back with a located note.
+   - `repl-describe` is `type -a`: an alias shadowing a function. Documentation and arglist of builtins, completions, apropos.
+   - `repl-macroexpand` as a dry run of `rm -v *.bak ~/{a,b}.tmp "$name".log`: the words after expansion, nothing run. A command substitution and a redirection are refused with `shell-refused`.
+   - `repl-trace` of a function, then `:all`: the `set -x` lines arrive as `:trace` events with file, line and function.
+   - The inspector on an indexed array, an associative array and an integer.
+   - Jobs as threads, a job's later output, `repl-kill-thread`, and the `interrupt` restart of a `repl-timeout` stopping `sleep 30`.
+   - The same short tour on bash 3.2 (no associative arrays), zsh and dash. dash has 11 capabilities: find-definitions, macroexpand and inspect refuse there, and `repl-trace :all` still works.
+7. **PowerShell.** Objects printed as values, the pipeline and host streams, an error stop with the call stack, frame locals, eval in frame, the inspector on the `ErrorRecord`, look-up (comment-based help, syntax, completions, apropos), the inspector on an array, trace of one function and `:all`.
+8. **Summary.** Backend versions, each session with its capability count and start time, each section with its status and time, skipped scenes with the reason, failed scenes and mismatches.
+
+## The matrix of this run
+
+```
+capability                  Lisp  Python  Node  page  bash  bash3  zsh  sh   pwsh
+--------------------------  ----  ------  ----  ----  ----  -----  ---  ---  ----
+Eval
+  :eval                     yes    yes    yes   yes   yes    yes   yes  yes  yes
+  :output                   yes    yes    yes   yes   yes    yes   yes  yes  yes
+  :interrupt                yes    yes    yes   yes   yes    yes   yes   ·   yes
+  :eval-context             yes    yes    yes   yes   yes    yes   yes  yes  yes
+  :namespaces               yes    yes    yes    ·     ·      ·     ·    ·   yes
+Load
+  :load-unit                yes    yes    yes   yes   yes    yes   yes  yes  yes
+  :reload-unit              yes    yes    yes    ·    yes    yes   yes  yes  yes
+Redefine
+  :compile-string           yes    yes    yes   yes   yes    yes   yes  yes  yes
+  :compile-file             yes    yes    yes   yes   yes    yes   yes  yes  yes
+  :compiler-notes           yes    yes    yes   yes   yes    yes   yes  yes  yes
+  :redefine-function        yes    yes    yes   yes   yes    yes   yes  yes  yes
+  :redefine-class-in-place  yes    yes     ·     ·     ·      ·     ·    ·    ·
+  :patch-live-frame         yes     ·     yes    ·     ·      ·     ·    ·    ·
+Debug
+  :break-on-error           yes    yes    yes   yes    ·      ·     ·    ·   yes
+  :backtrace                yes    yes    yes   yes    ·      ·     ·    ·   yes
+  :frame-locals             yes    yes    yes   yes    ·      ·     ·    ·   yes
+  :frame-source             yes    yes    yes   yes    ·      ·     ·    ·   yes
+  :eval-in-frame            yes    yes    yes   yes    ·      ·     ·    ·   yes
+  :step                     yes    yes    yes   yes    ·      ·     ·    ·   yes
+Resume
+  :restarts                 yes     ·      ·     ·     ·      ·     ·    ·    ·
+  :restart-frame            yes     ·     yes   yes    ·      ·     ·    ·    ·
+  :return-from-frame        yes     ·      ·     ·     ·      ·     ·    ·    ·
+Inspect
+  :inspect                  yes    yes    yes   yes   yes    yes   yes   ·   yes
+  :inspect-actions          yes     ·      ·     ·     ·      ·     ·    ·    ·
+  :inspect-frame-var        yes    yes    yes   yes    ·      ·     ·    ·   yes
+  :inspect-condition        yes    yes    yes   yes    ·      ·     ·    ·   yes
+Look-up
+  :describe                 yes    yes    yes   yes   yes    yes   yes  yes  yes
+  :documentation            yes    yes     ·     ·    yes    yes    ·    ·   yes
+  :arglist                  yes    yes    yes   yes   yes    yes    ·    ·   yes
+  :completions              yes    yes    yes   yes   yes    yes   yes   ·   yes
+  :apropos                  yes    yes    yes   yes   yes    yes   yes   ·   yes
+  :find-definitions         yes    yes    yes   yes   yes    yes   yes   ·   yes
+  :xref                     yes     ·      ·     ·     ·      ·     ·    ·    ·
+  :macroexpand              yes     ·      ·     ·    yes    yes   yes   ·   yes
+Trace
+  :trace-function           yes    yes    yes   yes   yes    yes   yes   ·   yes
+  :trace-all                 ·     yes     ·     ·    yes    yes   yes  yes  yes
+  :trace-values              ·     yes    yes   yes   yes    yes   yes   ·   yes
+Runtime
+  :threads                  yes    yes    yes   yes   yes    yes   yes   ·   yes
+  :kill-thread              yes     ·      ·     ·    yes    yes   yes   ·   yes
+  :channels                  ·      ·      ·     ·     ·      ·     ·    ·    ·
+of 40                        37     31     30    27    23    23    21   11    32
+```
+
+Lisp = SBCL 2.6.11, Python = CPython 3.13.7, Node = Node.js v26.12.1 (live edit on), page = Chrome 158, bash = 5.3.20, bash3 = 3.2.57, zsh = 5.9, sh = dash, pwsh = PowerShell 7.7.0.
+
+## Recording
+
+[`record.sh`](record.sh) makes the take, in the way of [`../mcp-terminal/record.sh`](../mcp-terminal/record.sh):
+
+- It compiles the system once, starts ffmpeg (AVFoundation, cropped to 1600×900) and opens its own iTerm2 window.
+- It types the run command into that window's session (`write text`). It sends no global keystrokes.
+- It waits for the `repl-demo finished` line, stops ffmpeg and closes the window by its id.
+- It writes `recording/repl-demo.mp4`, `recording/events.tsv` (one line per section heading) and `recording/final-screen.txt`.
+- Settings: `PACE` (default 1.2), `ONLY` (for example `"3 4"`), `PROFILE` (an iTerm2 profile; the lines are up to 150 columns wide), `MAXTIME`.
+- A full run at pace 1.2 takes about ten minutes. `ONLY` makes shorter takes.
+
+Not recorded yet. The take waits until all backends are on GHCR.
+
+## Findings
+
+This run ends with exit status 1: two checks in section 1 do not match (the first finding).
+
+- **repl-backend-python 0.1.0 redefines `repl-protocol:parse-location`.** Its package uses `repl-protocol` and `src/wire.lisp` has its own `(defun parse-location (object) …)`. That is the exported function of `repl-protocol/swank-family`. Loading prints `WARNING: redefining REPL-PROTOCOL:PARSE-LOCATION in DEFUN`. With both backends in one image, every Swank (and Slynk) source location comes back without file, position or line: compiler notes, `repl-find-definitions`, `repl-xref`, `repl-frame-source`. Section 1 shows it. Short form:
+
+  ```lisp
+  (asdf:load-system "repl-backend-swank")
+  (repl-protocol:source-location-file
+   (repl-protocol:parse-location '(:location (:file "/x/y.lisp") (:position 10))))   ; → "/x/y.lisp"
+  (asdf:load-system "repl-backend-python")
+  (repl-protocol:source-location-file
+   (repl-protocol:parse-location '(:location (:file "/x/y.lisp") (:position 10))))   ; → NIL
+  ```
+
+- **Python, `repl-trace :all`: a call that raises is reported as a return.** `(repl-trace py :all)`, then `(repl-eval py "orders.process(['nut,two,0.25'])")` with the unfixed parser gives the events `1: orders.parse_record returned None` and `0: orders.process returned None`, while both calls ended with `ValueError`. A single traced function says that it raised.
+- **PowerShell, `repl-apropos`:** `(repl-apropos pwsh "Ratio")` returns `Get-Ratio`, and also `New-PSSessionConfigurationFile`, two `.dll` file names from the PowerShell home and two variables. Substring matching over commands, files and variables is wider than in the other backends.
+- **dash has no version.** `connection-info-version` is `NIL` for dash (it has no version variable).
+- **A browser page** has `connection-info-pid` `NIL` and the empty string as its context.
+- **zsh** claims no `:documentation` and no `:arglist` (21 capabilities against 23 for bash).
+- **bash 5 and bash 3.2 claim the same 23 capabilities.** They differ in features only: `associative-arrays` and `xtrace-fd`.
+- A library prints `;;; Computing Hangul syllable names` to standard output at load time without a newline. The demo starts its first line with `fresh-line`.
