@@ -1,0 +1,204 @@
+http-backend-async 0.3.2, http-protocol 0.5.2, event-protocol 0.4.0, event-backend-libuv 0.2.7
+http-server-protocol 0.4.0, http-server-backend-hunchentoot 0.3.0 (SBCL 2.6.11, Darwin)
+defaults: *max-in-flight* 64, *max-in-flight-per-host* 16
+serving on http://127.0.0.1:18491/ (Hunchentoot)
+
+==============================================================================
+== 1. 8 threads, one I/O loop (#105)
+==============================================================================
+8 threads x 25 blocking GET /ok each. "loops made" counts every
+MAKE-EVENT-LOOP in the image; "group loops" is IO-GROUP-LOOPS-CREATED of
+the group the requests ran on; "conns" is the number of client connections
+(remote address:port) the server saw.
+
+warm-up: the first request in the image took 0.198 s (1 loop, closed again);
+a second one, on another new :own client, 0.022 s. Without this warm-up,
+row a pays the first-request cost: ~800 req/s and 14 connections in an
+earlier run.
+
+                                         reqs ok   loops  group    conns   req/s  
+                                                   made   loops    (server)        
+  one client, :io-loop :own               200  200      1 1              8   12606
+  fresh client per call (http:request)    200  200      1 1              8   13420
+  per-thread bound loops (old shape)      200  200      8 -              8   40568
+
+  (row c binds a libuv loop per thread around the requests: see
+  WITH-BOUND-LOOP; 8 loops, so 8 connections at least.)
+  shared group: #<ASYNC-IO-GROUP libuv-backend in-flight 0 {800B8829D3}>
+  I/O threads now: http-backend-async io libuv-backend/0
+
+==============================================================================
+== 2. 60 threads at once, :max-in-flight-per-host 8
+==============================================================================
+60 threads each send one GET /ok?ms=50 at the same moment. Requests past
+the limit wait for a slot on the caller's thread; none fails for it.
+
+  own client, :max-in-flight-per-host 8
+    limit per host 8 (total 64); 60 threads, 60 requests reached the server
+    io-group-peak-in-flight 8, server peak 8 at once, 8 connections
+    failed 0, 0.47 s (60 x 50 ms / limit = 0.38 s at best), in flight after: 0
+
+  default client on the shared group (*max-in-flight-per-host* 16)
+    limit per host 16 (total 64); 60 threads, 60 requests reached the server
+    io-group-peak-in-flight 16, server peak 16 at once, 16 connections
+    failed 0, 0.23 s (60 x 50 ms / limit = 0.19 s at best), in flight after: 0
+
+==============================================================================
+== 3. :want-stream bodies read from 4 threads at once
+==============================================================================
+4 threads GET /stream?n=5&gap=150 (5 lines, 150 ms apart) with :want-stream t
+on one client. SEND returns at the headers; each thread reads its body stream,
+which the I/O loop feeds. Times are seconds since the threads started.
+
+  reader-0  headers 0.02 | data: 0 @0.17 | data: 1 @0.33 | data: 2 @0.49 | data: 3 @0.65 | data: 4 @0.80
+  reader-1  headers 0.02 | data: 0 @0.17 | data: 1 @0.32 | data: 2 @0.48 | data: 3 @0.64 | data: 4 @0.79
+  reader-2  headers 0.02 | data: 0 @0.17 | data: 1 @0.33 | data: 2 @0.48 | data: 3 @0.64 | data: 4 @0.79
+  reader-3  headers 0.02 | data: 0 @0.17 | data: 1 @0.32 | data: 2 @0.47 | data: 3 @0.63 | data: 4 @0.78
+
+  at 0.4 s: in flight 4 (a streamed body holds its slot), I/O threads: http-backend-async io client/0, http-backend-async io libuv-backend/0
+  pump threads: none
+  after: in flight 0; the server saw 4 requests on 4 connections
+
+==============================================================================
+== 4. First HTTPS requests from 8 threads: http2 loads once (#107, 0.3.2)
+==============================================================================
+No HTTPS request has run in this image yet, and http2/client is installed
+but not loaded. 8 threads send their first HTTPS GET at the same moment. A
+blocking HTTPS send loads http2 on the caller's thread before it submits, so
+the I/O thread never waits on ASDF; one caller loads, the others wait on the
+soft-load lock.
+ASDF:FIND-SYSTEM, ASDF:COMPONENT-LOADED-P and ASDF:LOAD-SYSTEM are wrapped
+(SB-INT:ENCAPSULATE) to count the threads inside ASDF at once. The WARNING
+lines are http2's own load output.
+
+WARNING: redefining HTTP2/CORE::GET-STATE in DEFGENERIC
+STYLE-WARNING:
+   Generic function HTTP2/CORE:GET-MAX-PEER-FRAME-SIZE clobbers an earlier
+   FTYPE proclamation (FUNCTION (T) (VALUES (UNSIGNED-BYTE 24) &REST T)) for
+   the same name with (FUNCTION (T) *).
+STYLE-WARNING:
+   Generic function HTTP2/CORE:GET-PEER-WINDOW-SIZE clobbers an earlier FTYPE
+   proclamation
+   (FUNCTION (HTTP2/CORE:FLOW-CONTROL-MIXIN) (VALUES (SIGNED-BYTE 32) &REST T))
+   for the same name with (FUNCTION (T) *).
+STYLE-WARNING:
+   Generic function HTTP2/CORE::GET-OUTPUT-BUFFER clobbers an earlier FTYPE
+   proclamation (FUNCTION (T) (VALUES (VECTOR (UNSIGNED-BYTE 8)) &REST T)) for
+   the same name with (FUNCTION (T) *).
+STYLE-WARNING:
+   Generic function HTTP2/CORE::GET-FLUSH-MARK clobbers an earlier FTYPE
+   proclamation (FUNCTION (T) (VALUES (MOD 35184372088833) &REST T)) for the
+   same name with (FUNCTION (T) *).
+WARNING: redefining HTTP2/CORE:DO-PONG in DEFGENERIC
+
+  http2/client loaded before: NIL, after: T
+  ASDF:LOAD-SYSTEM calls (thread, system, times):
+    first-https-1  asdf x2
+    first-https-1  cffi-grovel x2
+    first-https-1  http2/client x1
+    first-https-1  autoload x8
+  threads that called ASDF:LOAD-SYSTEM: first-https-1
+  threads inside ASDF at once, at most: 1
+  8 of 8 requests answered 200 in 0.25 s
+
+==============================================================================
+== 5. Errors arrive on the caller's thread
+==============================================================================
+a) A timeout and an interrupted caller, while another thread keeps going.
+  caller-timeout:     HTTP-PROTOCOL:HTTP-TIMEOUT-ERROR after 1.00 s, signalled on thread "caller-timeout"
+    request timed out after 1.0 s (127.0.0.1)
+  caller-interrupted: interrupted at 0.5 s with THROW → :CANCELED
+  caller-others:      20 of 20 GET /ok?ms=20 answered ok
+  in flight after: 0 (the timed-out and the canceled request gave their slots back)
+
+b) CLOSE-ASYNC-CLIENT with 3 requests in flight.
+  at 0.5 s: in flight 3, I/O threads 2 (before: 1); closing the client
+  caller-0: HTTP-BACKEND-ASYNC:HTTP-CLIENT-CLOSED-ERROR at 0.51 s
+  caller-1: HTTP-BACKEND-ASYNC:HTTP-CLIENT-CLOSED-ERROR at 0.51 s
+  caller-2: HTTP-BACKEND-ASYNC:HTTP-CLIENT-CLOSED-ERROR at 0.51 s
+    HTTP client closed
+  a send after the close: HTTP-BACKEND-ASYNC:HTTP-CLIENT-CLOSED-ERROR
+  I/O threads after: 1
+
+c) TLS-RAGGED-EOF-ERROR and its CONTINUE restart on the caller's thread.
+  The TLS origin answers HTTP/1.0 200 with no Content-Length (a close-delimited
+  body) and drops the TCP connection without close_notify. Clients use
+  :verify nil (a throwaway loopback certificate).
+  :strict-tls-eof t, no handler: HTTP-BACKEND-ASYNC:TLS-RAGGED-EOF-ERROR
+    TLS connection closed without close_notify before the end of a close-delimited body after 87 response octets
+    octets read 87; the response in the condition has 35 body octets
+  :strict-tls-eof t, HANDLER-BIND invokes CONTINUE:
+    handler ran on thread "caller-tls-0"; restarts: CONTINUE ABORT
+    result: HTTP-PROTOCOL:HTTP-RESPONSE 200, body "data: one
+
+data: two
+
+data: three
+
+"
+  default client (:strict-tls-eof nil): HTTP-PROTOCOL:HTTP-RESPONSE 200, 35 body octets
+
+==============================================================================
+== 6. Requests per second, 1 and 8 threads
+==============================================================================
+GET /ok against the loopback Hunchentoot server; each row is the best of
+3 runs (all rows print). 1 thread x 400, 8 threads x 100. Hunchentoot answers
+on a thread per connection, so the server is part of every number.
+
+                                         reqs ok   loops  group    conns   req/s  
+                                                   made   loops    (server)        
+  fresh client per call                   400  400      0 -              1    7303
+  fresh client per call                   400  400      0 -              1   10940
+  fresh client per call                   400  400      0 -              1   11617
+  one client, shared group                400  400      0 1              1   12317
+  one client, shared group                400  400      0 1              1   12161
+  one client, shared group                400  400      0 1              1   12534
+  one client, :io-loop :own               400  400      1 1              1   12182
+  one client, :io-loop :own               400  400      0 1              1   11850
+  one client, :io-loop :own               400  400      0 1              1   12439
+  a bound loop per thread (old shape)     400  400      1 -              1   13022
+  a bound loop per thread (old shape)     400  400      1 -              1   13700
+  a bound loop per thread (old shape)     400  400      1 -              1   13151
+  fresh client per call                   800  800      0 -              8   23388
+  fresh client per call                   800  800      0 -              8   26567
+  fresh client per call                   800  800      0 -              8   24246
+  one client, shared group                800  800      0 1              8   26767
+  one client, shared group                800  800      0 1              8   26435
+  one client, shared group                800  800      0 1              8   20220
+  one client, :io-loop :own               800  800      1 1              8   24628
+  one client, :io-loop :own               800  800      0 1              8   24192
+  one client, :io-loop :own               800  800      0 1              8   24651
+  a bound loop per thread (old shape)     800  800      8 -              8   18611
+  a bound loop per thread (old shape)     800  800      8 -              8   34041
+  a bound loop per thread (old shape)     800  800      8 -              8   30463
+
+  Best of 3, req/s:
+                                         1 thread  8 threads
+  fresh client per call                      11617     26567
+  one client, shared group                   12534     26767
+  one client, :io-loop :own                  12439     24651
+  a bound loop per thread (old shape)        13700     34041
+
+  On the shared and own groups every request goes through one I/O thread;
+  with a bound loop per thread 8 loops run in parallel. A group of several
+  loops is http-backend-async#108 (open).
+
+==============================================================================
+== 7. An IPv6 literal keeps its brackets in Host (#104, 0.3.1)
+==============================================================================
+Through a recording HTTP proxy on 127.0.0.1, so no IPv6 socket is needed:
+the request goes out in absolute-form with its Host header.
+
+  GET http://[::1]/h HTTP/1.1          Host: [::1]
+  GET http://[::1]:8080/h HTTP/1.1     Host: [::1]:8080
+  GET http://127.0.0.1:8080/h HTTP/1.1 Host: 127.0.0.1:8080
+
+Direct, to a listener on ::1 (http-backend-async#109, open on macOS):
+  GET http://[::1]:51005/ → HTTP-PROTOCOL:HTTP-CONNECTION-ERROR
+    connect ::1:51005 failed: Socket error in "connect": 49 (Can't assign requested address)
+
+==============================================================================
+== Summary
+==============================================================================
+44 checks, 0 mismatches
+I/O threads at the end: http-backend-async io libuv-backend/0
