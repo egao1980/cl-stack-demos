@@ -1,0 +1,13 @@
+(defpackage #:harness-demos-middleware-ops
+  (:use #:cl)
+  (:local-nicknames (#:mw #:middleware-protocol)
+                    (#:mwc #:middleware-backend-clack)
+                    (#:mm #:middleware-metrics)
+                    (#:rl #:middleware-rate-limit)
+                    (#:tel #:telemetry-protocol)
+                    (#:pp #:policy-protocol)
+                    (#:cache #:cache-protocol)
+                    (#:srv #:http-server-protocol)
+                    (#:hp #:http-protocol)
+                    (#:proc #:process-protocol))
+  (:export #:run-demos))

@@ -1,0 +1,279 @@
+middleware-metrics 0.1.0, middleware-rate-limit 0.1.0 on middleware-protocol 0.4.0,
+middleware-backend-clack 0.2.0, telemetry-protocol 0.3.2, policy-protocol 0.4.1, cache-protocol 0.2.0,
+http-server-protocol 0.4.0 + hunchentoot backend 0.3.0, http-backend-async 0.4.0 on event-backend-libuv 0.2.7
+(SBCL 2.6.11)
+serving: ops 127.0.0.1:18521, rate 127.0.0.1:18522 (Hunchentoot)
+
+==============================================================================
+== 1. Two stacks on two loopback Hunchentoot servers
+==============================================================================
+ops server  http://127.0.0.1:18521/
+  (make-handler '(health-handler metrics-handler error-handler demo-router clack-handler)
+                :metrics-backend B :error-function #'map-error
+                :health-checks (("event-loop" . ...)) :ready-checks (("db" . ...)))
+rate server http://127.0.0.1:18522/
+  (make-handler '(metrics-handler demo-router rate-limit-handler clack-handler)
+                :metrics-backend B :metrics-path nil
+                :rate-limit '(3 2) :rate-limit-key #'api-key :rate-limit-policy 'demo-limits)
+B is one aggregating telemetry backend: /metrics on the ops server shows both.
+health-handler is outermost, so probes are not recorded as requests.
+demo-router sets :route to the matched template of /users/{id} /items/{id} /api/{name} /login /slow /boom.
+metrics-handler: path "/metrics", buckets 0.005d0 0.01d0 0.025d0 0.05d0 0.075d0 0.1d0 0.25d0 0.5d0 0.75d0 1 2.5d0 5 7.5d0 10
+health-handler: "/healthz" "/readyz"; live checks event-loop; ready checks db
+rate-limit-handler: limit (3 2), store IN-MEMORY-TTL-CACHE, prefix "rate-limit:"
+
+==============================================================================
+== 2. /metrics: request durations by method, status and route
+==============================================================================
+Requests on the ops server (status as the client saw it):
+  GET   /users/1        → 200  ok /users/1
+  GET   /users/2        → 200  ok /users/2
+  GET   /users/42       → 200  ok /users/42
+  GET   /items/7        → 200  ok /items/7
+  POST  /items/7        → 200  ok /items/7
+  GET   /slow           → 200  slow ok
+  GET   /boom           → 500  mapped: database on fire
+  GET   /no/such/page   → 404  not found
+Three /users/N paths are one route, /users/{id}: the path is never a label.
+/boom raised "database on fire"; error-handler (inside metrics-handler) mapped it to 500.
+/no/such/page matched no route: its series has no http_route label.
+The app's own counter app.orders (3, region eu) recorded on the same backend B.
+
+GET /metrics (no Accept):
+  200  Content-Type: text/plain; version=0.0.4; charset=utf-8  Cache-Control: no-store
+  the family's header and every _count line (the request counts):
+    # HELP http_server_request_duration_seconds Duration of HTTP server requests.
+    # TYPE http_server_request_duration_seconds histogram
+    http_server_request_duration_seconds_count{http_request_method="GET",http_response_status_code="200",http_route="/users/{id}"} 3.0
+    http_server_request_duration_seconds_count{http_request_method="GET",http_response_status_code="200",http_route="/items/{id}"} 1.0
+    http_server_request_duration_seconds_count{http_request_method="POST",http_response_status_code="200",http_route="/items/{id}"} 1.0
+    http_server_request_duration_seconds_count{http_request_method="GET",http_response_status_code="200",http_route="/slow"} 1.0
+    http_server_request_duration_seconds_count{http_request_method="GET",http_response_status_code="500",http_route="/boom"} 1.0
+    http_server_request_duration_seconds_count{http_request_method="GET",http_response_status_code="404"} 1.0
+  /slow slept 0.15 s; its buckets around that:
+    http_server_request_duration_seconds_bucket{http_request_method="GET",http_response_status_code="200",http_route="/slow",le="0.1"} 0.0
+    http_server_request_duration_seconds_bucket{http_request_method="GET",http_response_status_code="200",http_route="/slow",le="0.25"} 1.0
+    http_server_request_duration_seconds_sum{http_request_method="GET",http_response_status_code="200",http_route="/slow"} 0.152484
+  the app's own counter on the same page:
+    # HELP app_orders_total Orders placed.
+    # TYPE app_orders_total counter
+    app_orders_total{region="eu"} 3.0
+
+GET /metrics with Accept: application/openmetrics-text; version=1.0.0:
+  200  Content-Type: application/openmetrics-text; version=1.0.0; charset=utf-8
+    # TYPE http_server_request_duration_seconds histogram
+    # UNIT http_server_request_duration_seconds seconds
+    http_server_request_duration_seconds_count{http_request_method="GET",http_response_status_code="200",http_route="/users/{id}"} 3.0
+    ... last line: # EOF
+
+The /metrics requests themselves are not recorded (no series for them above).
+
+==============================================================================
+== 3. /healthz and /readyz: 200 → 503 → 200, HEALTH-CHECK-FAILED
+==============================================================================
+a) Everything up:
+  GET /healthz → 200 (no-store)
+      [+]event-loop ok
+      healthz check passed
+  GET /readyz → 200 (no-store)
+      [+]event-loop ok
+      [+]db ok
+      readyz check passed
+
+b) The db readiness check returns NIL (*db-up* := NIL):
+  GET /readyz → 503 (no-store)
+      [+]event-loop ok
+      [-]db failed
+      readyz check failed
+  handler-bind saw: HEALTH-CHECK-FAILED name "db" kind :READY cause NIL
+  GET /healthz → 200 (no-store)
+      [+]event-loop ok
+      healthz check passed
+
+c) A liveness check that signals an error, added with REGISTER-HEALTH-CHECK:
+  GET /healthz → 503 (no-store)
+      [+]event-loop ok
+      [-]disk failed: disk /var is full
+      healthz check failed
+  handler-bind saw: HEALTH-CHECK-FAILED name "disk" kind :LIVE cause "disk /var is full" (SIMPLE-ERROR)
+  GET /readyz → 503 (no-store)
+      [+]event-loop ok
+      [-]disk failed: disk /var is full
+      [-]db failed
+      readyz check failed
+  handler-bind saw: HEALTH-CHECK-FAILED name "disk" kind :LIVE cause "disk /var is full" (SIMPLE-ERROR)
+  handler-bind saw: HEALTH-CHECK-FAILED name "db" kind :READY cause NIL
+  The error stays inside the check: a 503, never a debugger or a 500.
+
+d) RUN-HEALTH-CHECKS in process, :READY (no handler-bind here: the signal goes nowhere):
+  passed-p NIL
+  event-loop ok
+  disk       failed cause SIMPLE-ERROR
+  db         failed
+
+e) Recovered: db back up, the disk check replaced in place, then removed:
+  live checks now event-loop, disk
+  GET /healthz → 200 (no-store)
+      [+]event-loop ok
+      [+]disk ok
+      healthz check passed
+  UNREGISTER-HEALTH-CHECK "disk" → T
+  GET /readyz → 200 (no-store)
+      [+]event-loop ok
+      [+]db ok
+      readyz check passed
+
+==============================================================================
+== 4. Rate limits: burst, 429 + Retry-After + RateLimit-*, two keys, refill
+==============================================================================
+a) Burst: :rate-limit '(3 2) is 3 requests per 2 s, one token back every 2/3 s.
+   Four quick requests with X-Api-Key alice:
+  alice    GET /api/x  → 200  Limit 3 Remaining 2 Reset 1 Policy "3;w=2"
+  alice    GET /api/x  → 200  Limit 3 Remaining 1 Reset 2 Policy "3;w=2"
+  alice    GET /api/x  → 200  Limit 3 Remaining 0 Reset 2 Policy "3;w=2"
+  alice    GET /api/x  → 429  Limit 3 Remaining 0 Reset 2 Policy "3;w=2" Retry-After 1
+  handler-bind saw: RATE-LIMITED: Rate limit refused: key "alice" (rule rate-limit-exceeded, layer rate-limit-options). Limit 3 per 2 s exceeded; retry after 1 s. Too many requests for this key.
+
+b) Two keys: bob has his own bucket; a request with no key uses the client address:
+  bob      GET /api/x  → 200  Limit 3 Remaining 2 Reset 1 Policy "3;w=2"
+  (none)   GET /api/x  → 200  Limit 3 Remaining 2 Reset 1 Policy "3;w=2"
+  alice    GET /api/x  → 429  Limit 3 Remaining 0 Reset 2 Policy "3;w=2" Retry-After 1
+  handler-bind saw: RATE-LIMITED: Rate limit refused: key "alice" (rule rate-limit-exceeded, layer rate-limit-options). Limit 3 per 2 s exceeded; retry after 1 s. Too many requests for this key.
+
+c) Refill on the real clock: sleep 0.7 s, one token is back for alice:
+  alice    GET /api/x  → 200  Limit 3 Remaining 0 Reset 2 Policy "3;w=2"
+  alice    GET /api/x  → 429  Limit 3 Remaining 0 Reset 2 Policy "3;w=2" Retry-After 1
+  handler-bind saw: RATE-LIMITED: Rate limit refused: key "alice" (rule rate-limit-exceeded, layer rate-limit-options). Limit 3 per 2 s exceeded; retry after 1 s. Too many requests for this key.
+   sleep 2.1 s, the bucket is full again:
+  alice    GET /api/x  → 200  Limit 3 Remaining 2 Reset 1 Policy "3;w=2"
+  alice    GET /api/x  → 200  Limit 3 Remaining 1 Reset 2 Policy "3;w=2"
+  alice    GET /api/x  → 200  Limit 3 Remaining 0 Reset 2 Policy "3;w=2"
+  alice    GET /api/x  → 429  Limit 3 Remaining 0 Reset 2 Policy "3;w=2" Retry-After 1
+  handler-bind saw: RATE-LIMITED: Rate limit refused: key "alice" (rule rate-limit-exceeded, layer rate-limit-options). Limit 3 per 2 s exceeded; retry after 1 s. Too many requests for this key.
+
+==============================================================================
+== 5. A policy layer: a stricter route limit, a banned key, EXPLAIN-RATE-LIMIT
+==============================================================================
+The :rate-limit-policy layer DEMO-LIMITS (policy-protocol DEFPOLICY):
+  (permit :id "login-limit" :action "limit" :resource "/login" :obligation (limit 1 5))
+  (forbid :id "banned-key" :action "request" :when (key "mallory")
+          :feedback "Key mallory is banned.")
+It is an inner layer: it adds a limit and refuses, it cannot loosen.
+
+a) /login has both limits, 3 per 2 s and 1 per 5 s:
+  carol    GET /login  → 200  Limit 1 Remaining 0 Reset 5 Policy "3;w=2, 1;w=5"
+  carol    GET /login  → 429  Limit 1 Remaining 0 Reset 5 Policy "3;w=2, 1;w=5" Retry-After 5
+  handler-bind saw: RATE-LIMITED: Rate limit refused: key "carol" (rule rate-limit-exceeded, layer rate-limit-options). Limit 1 per 5 s exceeded; retry after 5 s. Too many requests for this key.
+   EXPLAIN-RATE-LIMIT of that refusal:
+     Rate limit refused: key "carol" (rule rate-limit-exceeded, layer rate-limit-options). Limit 1 per 5 s exceeded; retry after 5 s. Too many requests for this key.
+     Decision: forbid.
+     Deciding layer: rate-limit-options.
+     Deciding rule: rate-limit-exceeded (forbid) on resource "carol".
+     Condition: (over-limit).
+     Feedback: Too many requests for this key.
+   buckets taken: 3/2s allowed, 1 left; 1/5s empty, retry after 5 s
+   carol on /api/x after the two /login calls:
+  carol    GET /api/x  → 200  Limit 3 Remaining 0 Reset 2 Policy "3;w=2"
+   Remaining 0: the refused /login still took a token from the 3/2 s bucket
+   (buckets are taken in order up to the first empty one, as the spec says).
+
+b) The banned key: a forbid in step 2, no bucket was empty, so no Retry-After:
+  mallory  GET /api/x  → 429  Limit 3 Remaining 2 Reset 1 Policy "3;w=2"
+  handler-bind saw: RATE-LIMITED: Rate limit refused: key "mallory" (rule banned-key, layer demo-limits). Key mallory is banned.
+   EXPLAIN-RATE-LIMIT:
+     Rate limit refused: key "mallory" (rule banned-key, layer demo-limits). Key mallory is banned.
+     Decision: forbid.
+     Deciding layer: demo-limits.
+     Deciding rule: banned-key (forbid) on resource "mallory".
+     Condition: (key mallory).
+     Feedback: Key mallory is banned.
+
+c) CHECK-RATE-LIMIT in process on a fresh request (key erin, path /api/y), allowed:
+   allowed-p T, key "erin", headers (:RATELIMIT-LIMIT "3" :RATELIMIT-REMAINING "2" :RATELIMIT-RESET "1" :RATELIMIT-POLICY "3;w=2")
+     Rate limit allows key "erin".
+     Decision: permit.
+     Deciding layer: rate-limit-options.
+     Deciding rule: within-limits (permit) on resource "erin".
+
+==============================================================================
+== 6. RATE-LIMIT-STATE-ERROR and its CONTINUE restart
+==============================================================================
+The store is a cache-protocol backend (IN-MEMORY-TTL-CACHE). Put junk under "rate-limit:dave:3/2":
+  dave     GET /api/x  → 200  Limit 3 Remaining 2 Reset 1 Policy "3;w=2"
+  handler-bind saw: RATE-LIMIT-STATE-ERROR: Rate-limit state under "rate-limit:dave:3/2" is not an integer: "garbage"; invoking CONTINUE
+The rate server's HANDLER-BIND invoked CONTINUE: dave starts from a full bucket.
+The stored value now: 1796582235792329
+
+==============================================================================
+== 7. One instant, then 8 client threads against one bucket
+==============================================================================
+a) One thread, in process, a fixed clock: a full bucket should admit N at once.
+   (3 2), 4 calls at t=1000: (T T NIL NIL)
+   (4 2), 5 calls at t=1000: (T T T T NIL)
+   BUG: (3 2) admits only 2. The TAT is stored rounded up to a whole us, and
+   2 s / 3 is not a whole number of us, so the third token is lost by 1 us.
+   (4 2) is fine: 2 s / 4 is whole. Filed: https://github.com/egao1980/middleware-rate-limit/issues/2
+
+b) Over HTTP, 8 client threads against one bucket. The rate server's clock is
+   frozen (setf RATE-LIMIT-HANDLER-CLOCK), so no token comes back. Each thread has
+   its own http-backend-async client on its own libuv loop and sends 5 requests
+   with X-Api-Key burst; Hunchentoot answers on its worker threads; the bucket
+   goes through CACHE-CAS. The count admitted must equal the one-thread count
+   above (2): no over-admission under contention.
+   40 requests: 2 × 200, 38 × 429; all 8 threads joined
+   handler-bind saw 38 RATE-LIMITED signals (one per refusal)
+
+==============================================================================
+== 8. 429s on /metrics
+==============================================================================
+The rate server's metrics-handler records into B; the ops server's /metrics:
+  http_server_request_duration_seconds_count{http_request_method="GET",http_response_status_code="200",http_route="/api/{name}"} 13.0
+  http_server_request_duration_seconds_count{http_request_method="GET",http_response_status_code="429",http_route="/api/{name}"} 43.0
+  http_server_request_duration_seconds_count{http_request_method="GET",http_response_status_code="200",http_route="/login"} 1.0
+  http_server_request_duration_seconds_count{http_request_method="GET",http_response_status_code="429",http_route="/login"} 1.0
+demo-router is outside rate-limit-handler, so 429s carry the route too.
+
+==============================================================================
+== 9. prometheus_client reads the scrape
+==============================================================================
+uv run --no-project --with prometheus-client==0.26.0 python -I python/prom_check.py <url>
+scrapes /metrics in both formats, parses them with prometheus_client's parsers
+(OpenMetrics strict) and prints the request counts it reads:
+
+  py| prometheus-client 0.26.0
+  py| GET /metrics                      -> 200 text/plain; version=0.0.4; charset=utf-8
+  py| GET /metrics Accept: openmetrics  -> 200 application/openmetrics-text; version=1.0.0; charset=utf-8
+  py| parser.text_string_to_metric_families: 2 families, 171 samples
+  py| openmetrics parser (strict):           2 families, 171 samples
+  py| http_server_request_duration_seconds: 10 series, the same in both formats; every series cumulative with +Inf == _count
+  py| count GET 200 /api/{name} 13
+  py| count GET 200 /items/{id} 1
+  py| count GET 200 /login 1
+  py| count GET 200 /slow 1
+  py| count GET 200 /users/{id} 3
+  py| count GET 404 - 1
+  py| count GET 429 /api/{name} 43
+  py| count GET 429 /login 1
+  py| count GET 500 /boom 1
+  py| count POST 200 /items/{id} 1
+  py| RESULT ok
+
+The client's own tally (method, status it saw, route it asked for):
+  count GET 200 /api/{name} 13
+  count GET 200 /items/{id} 1
+  count GET 200 /login 1
+  count GET 200 /slow 1
+  count GET 200 /users/{id} 3
+  count GET 404 - 1
+  count GET 429 /api/{name} 43
+  count GET 429 /login 1
+  count GET 500 /boom 1
+  count POST 200 /items/{id} 1
+prometheus_client's counts match the client's tally line for line (10 series).
+
+servers stopped
+
+==============================================================================
+== Summary
+==============================================================================
+42 checks, 0 mismatches
