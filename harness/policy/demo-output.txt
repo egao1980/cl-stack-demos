@@ -1,4 +1,4 @@
-policy-protocol 0.3.0, logic-protocol 0.4.0, logic-backend-datalog 0.4.0, bordeaux-threads 0.9.4
+policy-protocol 0.4.1, logic-protocol 0.4.1, logic-backend-datalog 0.4.1, bordeaux-threads 0.9.4
 
 ========================================================================
 == 1. A layered agent-permission policy, loaded from text
@@ -45,9 +45,9 @@ Resource pattern: "make *".
     session  permit by sess-make-confined
   policy-proof-text (0.2.0: rule ids and request values, no internal relations):
     rule user-make (permit) applies to resource "make test"
+      action "Bash" matches rule user-make's action "Bash"
+        request action "Bash"
       resource "make test" matches rule user-make's resource pattern "make *"
-        action "Bash" matches rule user-make's action "Bash"
-          request action "Bash"
         request resource "make test"
         check (glob "make *" "make test")
   the raw logic-protocol proof behind it, root and first premises:
@@ -92,7 +92,7 @@ Restarts visible to that handler, innermost first: skip-rule, use-value, continu
 Every layer compiles once to a logic-protocol program (stratified Datalog with
 glob, prefix, =, /=, < built-ins); each request is evaluated with :assume on it.
 Backend: datalog (logic-backend-datalog)
-Compiled programs (rules per layer): 46 / 37 / 28.
+Compiled programs (rules per layer): 47 / 37 / 28.
 
 ========================================================================
 == 7. Threads: one shared policy, 8 threads x 200 requests
@@ -112,10 +112,10 @@ Plain requests (forbid-overrides, no default):
     WebFetch(example.org)              no-decision  
     Read(docs/x.md) mode:plan          permit       s-read
     Task(fix) in-progress:client:3     forbid       s-busy
-  plain policy  : 8 threads x 200 requests = 1600 evaluations in 43.8 ms
+  plain policy  : 8 threads x 200 requests = 1600 evaluations in 39.2 ms
     wrong answers 0, errors 0; effects seen: ask, forbid, no-decision, permit
     every thread saw the same compiled program: yes
-  layered policy: 8 threads x 200 requests = 1600 evaluations in 80.8 ms
+  layered policy: 8 threads x 200 requests = 1600 evaluations in 92.2 ms
     wrong answers 0, errors 0; effects seen: ask, forbid, permit
     every thread saw the same compiled programs: yes
 
@@ -124,13 +124,7 @@ logic-protocol: one program, 8 threads x 200 QUERY calls with :assume
   base: start -> n1 -> ... -> n5, nodes x0..x9 (all cut off)
   call: :assume ((edge n5 xJ)) -> expect 9 cut-off nodes, xJ not among them
   one thread first, each xJ once: 0 wrong
-  8 threads x 200 calls (a QUERY and a HOLDS-P each) in 18.1 ms: wrong 6, errors 0
-    e.g. thread 1 call 16 x7: cut-off (x0 x1 x2 x3 x4 x5 x6 x7 x8 x9), reach T
-    e.g. thread 1 call 65 x6: cut-off (x0 x1 x2 x3 x4 x5 x6 x7 x8 x9), reach T
-    e.g. thread 0 call 65 x5: cut-off (x0 x1 x2 x3 x4 x5 x6 x7 x8 x9), reach T
-    e.g. thread 4 call 21 x5: cut-off (x0 x1 x2 x3 x4 x5 x6 x7 x8 x9), reach T
-    e.g. thread 5 call 22 x7: cut-off (x0 x1 x2 x3 x4 x5 x6 x7 x8 x9), reach T
-    e.g. thread 6 call 0 x6: cut-off (x0 x1 x2 x3 x4 x5 x6 x7 x8 x9), reach T
+  8 threads x 200 calls (a QUERY and a HOLDS-P each) in 18.4 ms: wrong 0, errors 0
   one thread again, each xJ once: 0 wrong
   afterwards: base facts unchanged yes (15), model unchanged yes (40 facts)
   leaked request facts (edge n5 ?x) in the program: 0; cut-off still 10
@@ -180,7 +174,8 @@ Origin(api.app.example)
 
 policy-proof-text of the default decision:
     no rule decided; default origin-not-allowed (forbid) applies
-      request action "Origin"
+      action "Origin" matches default origin-not-allowed's action "*"
+        request action "Origin"
       no rule decided the request
 
 ========================================================================
@@ -203,15 +198,13 @@ NIL                                  permit   spawn
 
 policy-proof-text for (in-progress client 4):
     rule busy (ask) applies to resource "job"
+      action "Task" matches rule busy's action "Task"
+        request action "Task"
       resource "job" matches rule busy's resource pattern "*"
-        action "Task" matches rule busy's action "Task"
-          request action "Task"
         request resource "job"
       rule busy's condition holds: (>= (in-progress client) 3)
-        (>= (in-progress client) 3) holds
-          (>= (in-progress client) 3) holds
-            context fact (in-progress client 4)
-            check (>= 4 3)
+        context fact (in-progress client 4)
+        check (>= 4 3)
 why not flood? -> :CONDITION, literal (:> ("in-progress" "client") 5)
 
 ========================================================================
@@ -244,11 +237,11 @@ query (weak ?x)
   LOGIC-SYNTAX-ERROR: Malformed logic form (WEAK ?X): a pattern is an atom, a built-in, (not …) or (and LIT...) (WEAK is a reserved name, for weak-constraint heads: (rule (weak COST TERM…) :- …); a relation needs another name)
 
 add-rules on a chain r(i) :- r(i-1), one batch per program:
-   250 rules: 0.6 ms (one stratification)
-  1000 rules: 4.5 ms (one stratification)
-  1000 rules one add-rule call at a time: 828.3 ms (a stratification per call)
+   250 rules: 0.7 ms (one stratification)
+  1000 rules: 4.6 ms (one stratification)
+  1000 rules one add-rule call at a time: 845.6 ms (a stratification per call)
 
-explain (r1000 a) on the 1000-rule chain (33.5 ms):
+explain (r1000 a) on the 1000-rule chain (29.9 ms):
   full proof: height 1000, proof-rules 1000, base facts ((R0 A))
   :depth 3: height 4, proof-rules 4, root first:
     (rule (r1000 ?x) :- (r999 ?x))
@@ -261,3 +254,52 @@ explain (r1000 a) on the 1000-rule chain (33.5 ms):
         (R998 A)
           (R997 A) (truncated)
   proof-truncated-p: root NIL, depth-3 node T; the full proof is unchanged: yes (height 1000)
+
+========================================================================
+== 13. Scoped named defaults: (default (forbid :id ... :for-action GLOB ...))
+========================================================================
+policy-defaults (tried in order): origin-not-allowed for "Origin", method-not-allowed for "Method", header-not-allowed for "Header"
+policy-default NIL, policy-default-rule NIL (no default for every action)
+
+request                  effect       decision-rule       default-p why-not origin / method / header default
+Origin(evil.example)     forbid       origin-not-allowed  T         nil / action / action
+Method(DELETE)           forbid       method-not-allowed  T         action / nil / action
+Header(x-other)          forbid       header-not-allowed  T         action / action / nil
+Origin(api.app.example)  permit       allow-app           NIL       overridden / action / action
+Method(GET)              permit       allow-get           NIL       action / overridden / action
+Cookie(session)          no-decision  -                   NIL       action / action / action
+  (nil = it decided; :action = a default for another action; :overridden = a rule decided)
+
+Method(DELETE):
+  decision-feedback "Only GET is allowed."
+  policy-explain:
+    Decision: forbid.
+    Deciding layer: cors.
+    No rule decided; the layer's default method-not-allowed (forbid) for action "Method" applies.
+    Feedback: Only GET is allowed.
+  policy-proof-text:
+    no rule decided; default method-not-allowed (forbid) applies
+      action "Method" matches default method-not-allowed's action "Method"
+        request action "Method"
+      no rule decided the request
+      action "Method" does not match default origin-not-allowed's action "Origin"
+
+A default for every other action comes after the scoped ones:
+  policy-defaults ("method-not-allowed" "anything-else"); policy-default :ask, policy-default-rule anything-else
+  Method(DELETE)   -> forbid by method-not-allowed
+  Cookie(session)  -> ask by anything-else
+
+Two defaults for every action, USE-VALUE :ask:
+  text: (defpolicy two () (default (forbid :id "a")) (default (ask :id "b")))
+  policy-syntax-error: more than one default for every action
+  restarts: use-value, continue, abort, abort, exit
+  -> invoking USE-VALUE with :ASK
+  load-policy returned two: policy-default :ask, policy-defaults NIL
+
+The same glob twice, USE-VALUE with one scoped default:
+  text: (defpolicy dup () (default (forbid :id "m1" :for-action "Method")) (default (ask :id "m2" :for-action "Method")))
+  policy-syntax-error: two defaults for action "Method"
+  restarts: use-value, continue, abort, abort, exit
+  -> invoking USE-VALUE with ((FORBID :ID "m1" :FOR-ACTION "Method"))
+  load-policy returned dup: policy-default nil, policy-defaults ("m1")
+  Method(DELETE) -> forbid; Cookie(x) -> no-decision

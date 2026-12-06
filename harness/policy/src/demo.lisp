@@ -178,6 +178,7 @@
       (section-thresholds)
       (section-loading)
       (section-logic)
+      (section-scoped-defaults)
       (finish-output)
       t)))
 
@@ -519,3 +520,81 @@ shared policy is unused before the threads start: its first compile races too."
             (logic:proof-truncated-p cut)
             (logic:proof-truncated-p (first (logic:proof-premises (first (logic:proof-premises (first (logic:proof-premises cut)))))))
             (= 1000 (logic:proof-height full)) (logic:proof-height full))))
+
+;;; ---------------------------------------------------------------------------
+;;; 13. Action-scoped named defaults (policy-protocol 0.4.0)
+
+(defparameter *scoped-text* "
+(defpolicy cors (:combining :forbid-overrides)
+  (permit :id \"allow-app\"   :action \"Origin\" :resource (:host \"app.example\"))
+  (permit :id \"allow-get\"   :action \"Method\" :resource (:exact \"GET\"))
+  (permit :id \"allow-token\" :action \"Header\" :resource (:exact \"x-token\"))
+  (default (forbid :id \"origin-not-allowed\" :for-action \"Origin\"
+                   :feedback \"This origin is not on the allow list.\"))
+  (default (forbid :id \"method-not-allowed\" :for-action \"Method\"
+                   :feedback \"Only GET is allowed.\"))
+  (default (forbid :id \"header-not-allowed\" :for-action \"Header\"
+                   :feedback \"Only x-token may be sent.\")))")
+
+(defun use-value-load (label text value)
+  "Load TEXT; on POLICY-SYNTAX-ERROR print it and invoke USE-VALUE with VALUE."
+  (format t "~%~a:~%  text: ~a~%" label (string-trim '(#\Newline #\Space) text))
+  (let ((p (handler-bind ((pol:policy-syntax-error
+                            (lambda (c)
+                              (format t "  policy-syntax-error: ~a~%" (pol:policy-error-reason c))
+                              (format t "  restarts: ~{~(~a~)~^, ~}~%  -> invoking USE-VALUE with ~s~%"
+                                      (remove nil (mapcar #'restart-name (compute-restarts c))) value)
+                              (use-value value c))))
+             (pol:load-policy text))))
+    (format t "  load-policy returned ~a: policy-default ~(~s~), policy-defaults ~s~%"
+            (pol:policy-name p) (pol:policy-default p)
+            (mapcar #'pol:policy-rule-id (pol:policy-defaults p)))
+    p))
+
+(defun section-scoped-defaults ()
+  (banner "13. Scoped named defaults: (default (forbid :id ... :for-action GLOB ...))")
+  (let ((p (pol:load-policy *scoped-text*))
+        (ids '("origin-not-allowed" "method-not-allowed" "header-not-allowed")))
+    (format t "policy-defaults (tried in order): ~{~a~^, ~}~%"
+            (mapcar (lambda (r) (format nil "~a for ~s" (pol:policy-rule-id r) (pol:policy-rule-action r)))
+                    (pol:policy-defaults p)))
+    (format t "policy-default ~s, policy-default-rule ~s (no default for every action)~%"
+            (pol:policy-default p) (pol:policy-default-rule p))
+    (format t "~%~24a ~12a ~19a ~9a ~a~%" "request" "effect" "decision-rule" "default-p" "why-not origin / method / header default")
+    (dolist (spec '(("Origin" "evil.example" ()) ("Method" "DELETE" ()) ("Header" "x-other" ())
+                    ("Origin" "api.app.example" ()) ("Method" "GET" ()) ("Cookie" "session" ())))
+      (let ((d (pol:evaluate-policy p (req spec))))
+        (format t "~24a ~12a ~19a ~9a ~{~(~a~)~^ / ~}~%"
+                (call-text spec) (string-downcase (pol:decision-effect d))
+                (if (pol:decision-rule d) (pol:policy-rule-id (pol:decision-rule d)) "-")
+                (pol:decision-default-p d)
+                (mapcar (lambda (id) (let ((w (pol:decision-why-not d id)))
+                                       (if w (pol:policy-why-not-reason w) "nil")))
+                        ids))))
+    (format t "  (nil = it decided; :action = a default for another action; :overridden = a rule decided)~%")
+    (let ((d (pol:evaluate-policy p (req '("Method" "DELETE" ())))))
+      (format t "~%Method(DELETE):~%  decision-feedback ~s~%  policy-explain:~%" (pol:decision-feedback d))
+      (print-indented (pol:policy-explain d) 4)
+      (format t "  policy-proof-text:~%")
+      (print-indented (pol:policy-proof-text d) 4)))
+  (format t "~%A default for every other action comes after the scoped ones:~%")
+  (let ((p (pol:load-policy "(defpolicy m ()
+  (permit :id \"allow-get\" :action \"Method\" :resource (:exact \"GET\"))
+  (default (forbid :id \"method-not-allowed\" :for-action \"Method\"))
+  (default (ask :id \"anything-else\" :feedback \"Not listed: ask.\")))")))
+    (format t "  policy-defaults ~s; policy-default ~(~s~), policy-default-rule ~a~%"
+            (mapcar #'pol:policy-rule-id (pol:policy-defaults p)) (pol:policy-default p)
+            (pol:policy-rule-id (pol:policy-default-rule p)))
+    (dolist (spec '(("Method" "DELETE" ()) ("Cookie" "session" ())))
+      (let ((d (pol:evaluate-policy p (req spec))))
+        (format t "  ~16a -> ~(~a~) by ~a~%" (call-text spec) (pol:decision-effect d)
+                (pol:policy-rule-id (pol:decision-rule d))))))
+  (use-value-load "Two defaults for every action, USE-VALUE :ask"
+                  "(defpolicy two () (default (forbid :id \"a\")) (default (ask :id \"b\")))"
+                  :ask)
+  (let ((p (use-value-load "The same glob twice, USE-VALUE with one scoped default"
+                           "(defpolicy dup () (default (forbid :id \"m1\" :for-action \"Method\")) (default (ask :id \"m2\" :for-action \"Method\")))"
+                           '((forbid :id "m1" :for-action "Method")))))
+    (format t "  Method(DELETE) -> ~(~a~); Cookie(x) -> ~(~a~)~%"
+            (pol:decision-effect (pol:evaluate-policy p (req '("Method" "DELETE" ()))))
+            (pol:decision-effect (pol:evaluate-policy p (req '("Cookie" "x" ())))))))
