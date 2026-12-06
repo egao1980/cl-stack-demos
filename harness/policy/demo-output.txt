@@ -1,21 +1,10 @@
-WARNING: System definition file #P"~/.cl-repository-client/trivial-garbage-0.21/trivial-garbage.asd" contains definition for system "trivial-garbage-tests". Please only define "trivial-garbage" and secondary systems with a name starting with "trivial-garbage/" (e.g. "trivial-garbage/test") in that file.
-;;; Computing Hangul syllable namesThis is SBCL 2.6.9, an implementation of ANSI Common Lisp.
-More information about SBCL is available at <http://www.sbcl.org/>.
-
-SBCL is free software, provided as is, with absolutely no warranty.
-It is mostly in the public domain; some portions are provided under
-BSD-style licenses.  See the CREDITS and COPYING files in the
-distribution for more information.
-; compiling file "<tmp>/harness/policy/src/demo.lisp" (written 22 NOV 2026 04:49:47 PM):
-
-; wrote ~/.cache/common-lisp/sbcl-2.6.9-macosx-arm64<tmp>/harness/policy/src/demo-tmpGHU3ALSV.fasl
-; compilation finished in 0:00:00.014
+policy-protocol 0.3.0, logic-protocol 0.4.0, logic-backend-datalog 0.4.0, bordeaux-threads 0.9.4
 
 ========================================================================
 == 1. A layered agent-permission policy, loaded from text
 ========================================================================
 Loading user / project / session text (project has a rule with :resource 42):
-  policy-syntax-error: Invalid policy form (#:PERMIT :ID "proj-typo" :ACTION "Bash" :RESOURCE 42): 42 is not a resource pattern
+  policy-syntax-error: Invalid policy form (POL::PERMIT :ID "proj-typo" :ACTION "Bash" :RESOURCE 42): 42 is not a resource pattern
   -> invoking SKIP-RULE
   user: :last-match, default ask, rules user-bash user-git user-git-push user-make user-read user-edit user-github
   project: :forbid-overrides, rules proj-src proj-secrets proj-rm proj-plan-edit
@@ -54,23 +43,16 @@ Resource pattern: "make *".
     user     permit by user-make
     project  no-decision
     session  permit by sess-make-confined
-  logic-protocol proof (deciding layer):
-    (POLICY-PROTOCOL::%APPLIES 3 :PERMIT 0)
-      (POLICY-PROTOCOL::%RESOURCE 3 0)
-        (POLICY-PROTOCOL::%ACTION 3)
-          (POLICY-PROTOCOL::%REQ-ACTION "Bash" "Bash") (base fact)
-        (POLICY-PROTOCOL::%REQ-RESOURCE 0 "make test" "make test") (base fact)
-  session layer's proof (sess-make-confined, its condition used the context):
-    (POLICY-PROTOCOL::%APPLIES 1 :PERMIT 0)
-      (POLICY-PROTOCOL::%RESOURCE 1 0)
-        (POLICY-PROTOCOL::%ACTION 1)
-          (POLICY-PROTOCOL::%REQ-ACTION "Bash" "Bash") (base fact)
-        (POLICY-PROTOCOL::%REQ-RESOURCE 0 "make test" "make test") (base fact)
-      (POLICY-PROTOCOL::%HOLDS 1 0)
-        (POLICY-PROTOCOL::%HOLDS 1 1)
-          (POLICY-PROTOCOL::%ACTION 1)
-            (POLICY-PROTOCOL::%REQ-ACTION "Bash" "Bash") (base fact)
-          (POLICY-PROTOCOL::%CTX "sandbox" "confined") (base fact)
+  policy-proof-text (0.2.0: rule ids and request values, no internal relations):
+    rule user-make (permit) applies to resource "make test"
+      resource "make test" matches rule user-make's resource pattern "make *"
+        action "Bash" matches rule user-make's action "Bash"
+          request action "Bash"
+        request resource "make test"
+        check (glob "make *" "make test")
+  the raw logic-protocol proof behind it, root and first premises:
+    (POL::%APPLIES 3 :PERMIT 0)
+      (POL::%RESOURCE 3 0) (truncated)
 
 Read(.env):
 Decision: forbid.
@@ -80,7 +62,7 @@ Resource pattern: ".env*".
 Feedback: Secrets stay out of the context.
 
 Read(.env) is forbid; why not proj-src? -> :RESOURCE
-Edit(src/main.lisp) is permit; why not proj-plan-edit? -> :CONDITION, literal (#:MODE :PLAN)
+Edit(src/main.lisp) is permit; why not proj-plan-edit? -> :CONDITION, literal ("mode" "plan")
 Bash(git status) is permit; why not user-bash? -> :OVERRIDDEN
 Edit(src/main.lisp) mode:plan is forbid; why not user-edit? -> NIL: it decided its own layer (an inner layer tightened)
 
@@ -99,9 +81,9 @@ Restarts visible to that handler, innermost first: skip-rule, use-value, continu
 ========================================================================
 == 5. A budget: 4 logic steps per request (CONTINUE grants 4 more each time)
 ========================================================================
-  signalled LOGIC-PROTOCOL:LOGIC-BUDGET-EXCEEDED:
-    Logic budget #<LOGIC-PROTOCOL:LOGIC-BUDGET steps 4 seconds NIL> exceeded after 5 steps in :QUERY
-  handler invoked CONTINUE 17 times
+  signalled LOGIC:LOGIC-BUDGET-EXCEEDED:
+    Logic budget #<LOGIC:LOGIC-BUDGET steps 4 seconds NIL> exceeded after 5 steps in :QUERY
+  handler invoked CONTINUE 15 times
   finished: permit by user-make, obligations (("run" "confined")) (same as the unbudgeted decision)
 
 ========================================================================
@@ -111,3 +93,171 @@ Every layer compiles once to a logic-protocol program (stratified Datalog with
 glob, prefix, =, /=, < built-ins); each request is evaluated with :assume on it.
 Backend: datalog (logic-backend-datalog)
 Compiled programs (rules per layer): 46 / 37 / 28.
+
+========================================================================
+== 7. Threads: one shared policy, 8 threads x 200 requests
+========================================================================
+Each thread runs the same requests in a different order; every answer
+(effect, rule, obligations, feedback, default-p) is compared with the
+one computed on a single thread first. The policies are fresh, so the
+first compile races too.
+Plain requests (forbid-overrides, no default):
+    Read(src/a.lisp)                   permit       s-read
+    Read(.env.local)                   forbid       s-env
+    Bash(ls)                           ask          s-bash
+    Make(test) sandbox:confined        permit       s-make
+    Make(test)                         no-decision  
+    Task(review) in-progress:client:4  forbid       s-busy
+    Task(review) in-progress:client:1  no-decision  
+    WebFetch(example.org)              no-decision  
+    Read(docs/x.md) mode:plan          permit       s-read
+    Task(fix) in-progress:client:3     forbid       s-busy
+  plain policy  : 8 threads x 200 requests = 1600 evaluations in 43.8 ms
+    wrong answers 0, errors 0; effects seen: ask, forbid, no-decision, permit
+    every thread saw the same compiled program: yes
+  layered policy: 8 threads x 200 requests = 1600 evaluations in 80.8 ms
+    wrong answers 0, errors 0; effects seen: ask, forbid, permit
+    every thread saw the same compiled programs: yes
+
+logic-protocol: one program, 8 threads x 200 QUERY calls with :assume
+  rules: reach = transitive edge; cut-off(x) :- node(x), not reach(start, x)
+  base: start -> n1 -> ... -> n5, nodes x0..x9 (all cut off)
+  call: :assume ((edge n5 xJ)) -> expect 9 cut-off nodes, xJ not among them
+  one thread first, each xJ once: 0 wrong
+  8 threads x 200 calls (a QUERY and a HOLDS-P each) in 18.1 ms: wrong 6, errors 0
+    e.g. thread 1 call 16 x7: cut-off (x0 x1 x2 x3 x4 x5 x6 x7 x8 x9), reach T
+    e.g. thread 1 call 65 x6: cut-off (x0 x1 x2 x3 x4 x5 x6 x7 x8 x9), reach T
+    e.g. thread 0 call 65 x5: cut-off (x0 x1 x2 x3 x4 x5 x6 x7 x8 x9), reach T
+    e.g. thread 4 call 21 x5: cut-off (x0 x1 x2 x3 x4 x5 x6 x7 x8 x9), reach T
+    e.g. thread 5 call 22 x7: cut-off (x0 x1 x2 x3 x4 x5 x6 x7 x8 x9), reach T
+    e.g. thread 6 call 0 x6: cut-off (x0 x1 x2 x3 x4 x5 x6 x7 x8 x9), reach T
+  one thread again, each xJ once: 0 wrong
+  afterwards: base facts unchanged yes (15), model unchanged yes (40 facts)
+  leaked request facts (edge n5 ?x) in the program: 0; cut-off still 10
+
+========================================================================
+== 8. (:exact "X-*") against the glob "X-*"
+========================================================================
+Rule forms: (POL::PERMIT :ID "exact" :ACTION "Header" :RESOURCE (:EXACT "X-*"))
+            (POL::PERMIT :ID "glob" :ACTION "Header" :RESOURCE "X-*")
+resource         (:exact "X-*") glob "X-*"    
+"X-*"            permit         permit        
+"X-Trace"        no-decision    permit        
+"X-"             no-decision    permit        
+"X-?"            no-decision    permit        
+"X-a/b"          no-decision    permit        
+"X-*/?"          no-decision    permit        
+"x-*"            no-decision    no-decision   
+"X-\\*"          no-decision    permit        
+"Y-*"            no-decision    no-decision   
+
+========================================================================
+== 9. A named default: :default (forbid :id ... :feedback ...)
+========================================================================
+policy-default :forbid, policy-default-rule origin-not-allowed (forbid), not in policy-rules: yes
+
+Origin(evil.example)
+  decision-effect forbid, decision-rule origin-not-allowed, decision-default-p T
+  decision-feedback "This origin is not on the allow list."
+  policy-explain:
+    Decision: forbid.
+    Deciding layer: origins.
+    No rule decided; the layer's default origin-not-allowed (forbid) applies.
+    Feedback: This origin is not on the allow list.
+  why not origin-not-allowed? -> NIL (it decided)
+  why not allow-app? -> :RESOURCE
+
+Origin(api.app.example)
+  decision-effect permit, decision-rule allow-app, decision-default-p NIL
+  decision-feedback NIL
+  policy-explain:
+    Decision: permit.
+    Deciding layer: origins.
+    Deciding rule: allow-app (permit) on resource "api.app.example".
+    Resource pattern: (:HOST "app.example").
+  why not origin-not-allowed? -> :OVERRIDDEN
+  why not allow-app? -> NIL (it decided)
+
+policy-proof-text of the default decision:
+    no rule decided; default origin-not-allowed (forbid) applies
+      request action "Origin"
+      no rule decided the request
+
+========================================================================
+== 10. Numeric thresholds: (>= (in-progress client) 3), (> (in-progress client) 5)
+========================================================================
+Conditions as stored: (:>= ("in-progress" "client") 3), (:> ("in-progress" "client") 5)
+context                              effect   rule
+NIL                                  permit   spawn
+((IN-PROGRESS CLIENT 2))             permit   spawn
+((IN-PROGRESS CLIENT 3))             ask      busy
+((IN-PROGRESS CLIENT 4))             ask      busy
+((IN-PROGRESS CLIENT 5))             ask      busy
+((IN-PROGRESS CLIENT 6))             forbid   flood
+((IN-PROGRESS CLIENT 40))            forbid   flood
+((IN-PROGRESS SERVER 9))             permit   spawn
+((IN-PROGRESS CLIENT "4"))           permit   spawn
+((IN-PROGRESS CLIENT FOUR))          permit   spawn
+((IN-PROGRESS CLIENT 3.5))           policy-request-error: Invalid policy request (IN-PROGRESS CLIENT 3.5): a context fact is a ground atom (REL ARG...) of names and integers
+((IN-PROGRESS CLIENT 7/2))           policy-request-error: Invalid policy request (IN-PROGRESS CLIENT 7/2): a context fact is a ground atom (REL ARG...) of names and integers
+
+policy-proof-text for (in-progress client 4):
+    rule busy (ask) applies to resource "job"
+      resource "job" matches rule busy's resource pattern "*"
+        action "Task" matches rule busy's action "Task"
+          request action "Task"
+        request resource "job"
+      rule busy's condition holds: (>= (in-progress client) 3)
+        (>= (in-progress client) 3) holds
+          (>= (in-progress client) 3) holds
+            context fact (in-progress client 4)
+            check (>= 4 3)
+why not flood? -> :CONDITION, literal (:> ("in-progress" "client") 5)
+
+========================================================================
+== 11. load-policy on sexp text: canonical forms, circular input refused
+========================================================================
+rule form:  (POL::FORBID :ID "plan-edit" :ACTION "Edit" :WHEN (AND ("mode" :PLAN) (NOT ("approved" :PLAN)))
+             :FEEDBACK "Plan mode: propose the change, do not edit.")
+condition:  (:AND ("mode" "plan") (:NOT ("approved" "plan")))
+Edit(a.lisp) outside plan mode is permit; why not plan-edit? -> :CONDITION, literal ("mode" "plan")
+uninterned symbols anywhere in the rule form: none
+
+Circular text (#1= ... #1#), loaded inside a USE-VALUE handler:
+  policy-syntax-error: shared or circular structure (#n=)
+  restarts: use-value, continue, abort, abort, exit
+  -> invoking USE-VALUE with the deny-all policy
+  text: (defpolicy loop () . #1=((permit :action "Read") . #1#))
+  load-policy returned deny-all (default forbid); Read(x) -> forbid
+
+========================================================================
+== 12. logic-protocol 0.4.0: reserved names, batch add-rules, explain :depth
+========================================================================
++reserved-relation-names+: not next choice weak and rule = /= < <= > >= glob prefix
+(RULE (NEXT ?D ?E) :- (EDGE ?D ?E))
+  LOGIC-SYNTAX-ERROR: Malformed logic form (RULE (NEXT ?D ?E) :- (EDGE ?D ?E)): (next ATOM) takes exactly one atom (NEXT is a reserved name, for time-step heads: (rule (next ATOM) :- …); a relation needs another name)
+(RULE (P ?X) :- (CHOICE ?X))
+  LOGIC-SYNTAX-ERROR: Malformed logic form (RULE (P ?X) :- (CHOICE ?X)): (CHOICE ?X) is not a body literal (atom, built-in or (not …)) (CHOICE is a reserved name, for choice heads: (rule (choice LO HI ATOM…) :- …); a relation needs another name)
+(RULE (GLOB ?X) :- (EDGE ?X ?Y))
+  LOGIC-SYNTAX-ERROR: Malformed logic form (RULE (GLOB ?X) :- (EDGE ?X ?Y)): (GLOB ?X) is not a rule head (GLOB is a reserved name, for the built-in (GLOB A B); a relation needs another name)
+query (weak ?x)
+  LOGIC-SYNTAX-ERROR: Malformed logic form (WEAK ?X): a pattern is an atom, a built-in, (not …) or (and LIT...) (WEAK is a reserved name, for weak-constraint heads: (rule (weak COST TERM…) :- …); a relation needs another name)
+
+add-rules on a chain r(i) :- r(i-1), one batch per program:
+   250 rules: 0.6 ms (one stratification)
+  1000 rules: 4.5 ms (one stratification)
+  1000 rules one add-rule call at a time: 828.3 ms (a stratification per call)
+
+explain (r1000 a) on the 1000-rule chain (33.5 ms):
+  full proof: height 1000, proof-rules 1000, base facts ((R0 A))
+  :depth 3: height 4, proof-rules 4, root first:
+    (rule (r1000 ?x) :- (r999 ?x))
+    (rule (r999 ?x) :- (r998 ?x))
+    (rule (r998 ?x) :- (r997 ?x))
+    (rule (r997 ?x) :- (r996 ?x))
+  the cut tree:
+    (R1000 A)
+      (R999 A)
+        (R998 A)
+          (R997 A) (truncated)
+  proof-truncated-p: root NIL, depth-3 node T; the full proof is unchanged: yes (height 1000)
