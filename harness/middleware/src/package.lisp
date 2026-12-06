@@ -7,5 +7,6 @@
                     (#:mwt #:middleware-timing)
                     (#:mwh #:middleware-headers)
                     (#:srv #:http-server-protocol)
-                    (#:hp #:http-protocol))
+                    (#:hp #:http-protocol)
+                    (#:bench #:middleware-protocol/bench))
   (:export #:run-demos))

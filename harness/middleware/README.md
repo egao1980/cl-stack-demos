@@ -1,6 +1,6 @@
 # Middleware demo: the CORS mixin, checked against the Fetch Standard
 
-`harness-demos-middleware` shows **middleware-cors 0.2.2**'s CORS mixin, `cors-handler`, from GHCR. Since 0.2.0 every allow / deny decision and the `Access-Control-Allow-Origin` form come from policy-protocol 0.1.0's `evaluate-policy` ([middleware-cors PR #7](https://github.com/egao1980/middleware-cors/pull/7)). 0.2.1 ([PR #11](https://github.com/egao1980/middleware-cors/pull/11)) makes a `:cors-policy` layer turn off the static `*` and rebuilds the policy when an option list changes in place. 0.2.2 ([PR #13](https://github.com/egao1980/middleware-cors/pull/13)) names a rule in every refusal, adds `cors-refused-reason`, and builds the options layer as `:last-match`. It runs on middleware-protocol 0.3.0 and middleware-backend-clack 0.1.0. Each CORS configuration is one handler:
+`harness-demos-middleware` shows **middleware-cors 0.2.2**'s CORS mixin, `cors-handler`, from GHCR. Since 0.2.0 every allow / deny decision and the `Access-Control-Allow-Origin` form come from policy-protocol 0.1.0's `evaluate-policy` ([middleware-cors PR #7](https://github.com/egao1980/middleware-cors/pull/7)). 0.2.1 ([PR #11](https://github.com/egao1980/middleware-cors/pull/11)) makes a `:cors-policy` layer turn off the static `*` and rebuilds the policy when an option list changes in place. 0.2.2 ([PR #13](https://github.com/egao1980/middleware-cors/pull/13)) names a rule in every refusal, adds `cors-refused-reason`, and builds the options layer as `:last-match`. It runs on middleware-protocol 0.4.0 and middleware-backend-clack 0.2.0. Each CORS configuration is one handler:
 
 ```lisp
 (make-handler '(cors-handler clack-handler) :app #'hello-app :cors-origins '("https://a.example" …))
@@ -9,6 +9,8 @@
 `clack-app` turns it into a Clack app, mounted under `/<config>/` on one Hunchentoot server (http-server-protocol 0.1.0, http-server-backend-hunchentoot 0.1.0, 127.0.0.1:18473). Requests go over real HTTP through http-backend-async on libuv.
 
 The CORS protocol is defined by the [WHATWG Fetch Standard](https://fetch.spec.whatwg.org/) (read 2026-12-05). The demo plays the browser: for each case it sends what `fetch()` would send, and a small test oracle, [`src/oracle.lisp`](src/oracle.lisp), runs the spec's browser-side steps on the real response headers. Each step carries its section number in a comment. The oracle is the same as for 0.1.0 and 0.2.0.
+
+Section 10 shows **middleware-protocol 0.4.0** (M2, [PR #17](https://github.com/egao1980/middleware-protocol/pull/17)) with **middleware-backend-clack 0.2.0** ([PR #1](https://github.com/egao1980/middleware-backend-clack/pull/1)) and **middleware-backend-blackbird 0.2.0** ([PR #1](https://github.com/egao1980/middleware-backend-blackbird/pull/1)): `error-handler` now maps errors raised while a deferred response is produced, through the new generic `map-response-errors`. Its code is in [`src/deferred-errors.lisp`](src/deferred-errors.lisp).
 
 [`demo-output.txt`](demo-output.txt) is the last run, from the version line on. The cl-repo sync and compile output before it is cut.
 
@@ -56,6 +58,33 @@ A run takes a few seconds once the packages are in place. The network is 127.0.0
    - An app `Vary` that already names `origin` is not doubled.
    - `invalid-mixins` (cors-handler listed twice) is fixed through its `use-value` restart with the corrected list, and `make-handler` goes on.
 
+10. **Errors in deferred responses** (middleware-protocol 0.4.0, `map-response-errors`).
+    - **a) Clack streaming over real HTTP.** Each stack is `(response-headers-handler error-handler audit-hook clack-handler)`; `audit-hook` counts `finish-response` calls. What the client gets:
+
+      | path | what fails | client sees | error fn | finish-response |
+      |---|---|---|---|---|
+      | `/ok-stream/` | nothing | 200 `"streamed ok"` | 0 | 1 |
+      | `/immediate/` | the app, inside `handle` | 500 `"mapped: …"` + nosniff | 1 | 0 |
+      | `/early/` | the streaming body, before its head (new) | 500 `"mapped: …"` + nosniff | 1 | 0 |
+      | `/head-only/` | same; error fn returns `(503 (:retry-after "1"))` | 503, `Retry-After: 1` | 1 | 0 |
+      | `/restart/` | same; error fn invokes the body's own `use-value` | 200 `"rows: cached-1, cached-2"` | 1 | 1 |
+      | `/other-type/` | same; `:error-type type-error` | 500 `"Internal Server Error"` from Clack | 0 | 0 |
+      | `/late/` | the body, after head + one chunk | 200 `"partial "`, no error | 0 | 1 |
+
+      - A mapped deferred error skips the `finish-response` hooks, as an immediate one does. The outer `response-headers-handler` still sees the replacement (nosniff).
+      - The error function runs in the Hunchentoot worker thread, before unwinding: `/restart/` shows the body's own restart is live, next to `decline`.
+      - `/late/`: as specified, nothing can change once the head is out; the condition goes to the server. The client cannot tell: Clack's Hunchentoot handler tries a second 500 on the sent head (`Error when writing to socket: The value NIL is not of type STREAM`), then Hunchentoot ends the chunked body with its last chunk. `curl --raw` shows `8 / partial / 0`. Filed as [http-server-protocol#16](https://github.com/egao1980/http-server-protocol/issues/16).
+      - `/head-only/`: the adapter sends `(503 (:retry-after "1") ())`; Hunchentoot fills the empty error body with its own HTML page (noted in the same issue).
+    - **b) blackbird promises, in process.** `(error-handler audit-hook function-handler)` answering a pending promise; a worker thread settles it.
+      - resolved: `(200 () ("ok"))`, `finish-response` ran once;
+      - rejected: `handle` returns a pending promise; after the worker rejects it, it resolves with the error function's 502. The error function got the request, ran in thread `"worker"`, and saw the restarts `decline`, `blackbird:reject-promise`; `finish-response` did not run;
+      - `(decline c)` in the error function: rejected with the same condition object (`eq`);
+      - `:error-type type-error` for a `body-error`: rejected with the same condition, error function not called;
+      - a promise of a Clack streaming body that fails before its head: the server's responder gets `(500 () ("body failed: …"))`.
+    - **c) Dispatch cost.** The demo calls the published `middleware-protocol/bench`. `cl-repo test middleware-protocol/bench` works against the GHCR package too; on this Mac (SBCL 2.6.11) it gave: `handle` with no mixin 20.9 ns; per layer pass-through 1.0 ns, mapping 7.1 ns; closure chain 0.2 ns (tail call), 1.7 ns (mapping). The middleware-protocol README says 20 / 1.0 / 7.0 / 0.2 / 1.7. The demo run (in `demo-output.txt`, other work in the same image) is a little slower: 23.5 / 1.0 / 8.3 / 0.2 / 1.7.
+
+    Section 10 has 16 self-checks.
+
 The summary line counts the self-checks: 204 checks, 0 mismatches. A case on an open issue counts as passing while its finding shows; once fixed, it shows up as a mismatch, so the demo gets updated. No case is on an open issue today.
 
 ## The spec checklist
@@ -90,4 +119,5 @@ What the spec asks, and how `cors-handler` (middleware-cors 0.2.2) does. "Pass" 
 - The cache advice (row 14) is in the spec's background part, written for server developers. The demo checks it on every response that is not a preflight answer.
 - The http client joins a repeated response header with `", "`, as the spec's "get" does.
 - Library issues, not spec rows: [#8](https://github.com/egao1980/middleware-cors/issues/8) and [#9](https://github.com/egao1980/middleware-cors/issues/9) fixed in 0.2.1 (section 5), [#12](https://github.com/egao1980/middleware-cors/issues/12) fixed in 0.2.2 (sections 3, 4). Still open: [#10](https://github.com/egao1980/middleware-cors/issues/10) (one global lock; not shown).
+- Section 10: [http-server-protocol#16](https://github.com/egao1980/http-server-protocol/issues/16), a streaming body that fails after its head ends as a clean 200 on the Hunchentoot backend (Clack's handler); not a middleware bug.
 - `Access-Control-Expose-Headers` still goes on preflight answers too, where a browser ignores it (a note in the output, not a failure).

@@ -1094,6 +1094,7 @@ tally plist."
          (version-of "middleware-cors") (version-of "middleware-protocol") (version-of "middleware-backend-clack"))
     (out "policy-protocol ~a, logic-backend-datalog ~a,~%"
          (version-of "policy-protocol") (version-of "logic-backend-datalog"))
+    (out "middleware-backend-blackbird ~a,~%" (version-of "middleware-backend-blackbird"))
     (out "middleware-timing ~a, middleware-headers ~a, http-server-backend-hunchentoot ~a,~%"
          (version-of "middleware-timing") (version-of "middleware-headers") (version-of "http-server-backend-hunchentoot"))
     (out "http-backend-async ~a on event-backend-libuv ~a (~a ~a)~%"
@@ -1109,7 +1110,8 @@ tally plist."
       (demo-rule-order)
       (demo-functions)
       (demo-option-errors)
-      (demo-composition))
+      (demo-composition)
+      (demo-deferred-errors))
     (out "~&~%server stopped~%")
     (banner "Summary")
     (out "~d checks, ~d mismatches~:[~;, sections stopped: ~:*~{~a~^; ~}~]~%"
