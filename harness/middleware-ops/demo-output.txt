@@ -1,4 +1,4 @@
-middleware-metrics 0.1.0, middleware-rate-limit 0.1.0 on middleware-protocol 0.4.0,
+middleware-metrics 0.1.1, middleware-rate-limit 0.1.1 on middleware-protocol 0.4.0,
 middleware-backend-clack 0.2.0, telemetry-protocol 0.3.2, policy-protocol 0.4.1, cache-protocol 0.2.0,
 http-server-protocol 0.4.0 + hunchentoot backend 0.3.0, http-backend-async 0.4.0 on event-backend-libuv 0.2.7
 (SBCL 2.6.11)
@@ -53,7 +53,7 @@ GET /metrics (no Accept):
   /slow slept 0.15 s; its buckets around that:
     http_server_request_duration_seconds_bucket{http_request_method="GET",http_response_status_code="200",http_route="/slow",le="0.1"} 0.0
     http_server_request_duration_seconds_bucket{http_request_method="GET",http_response_status_code="200",http_route="/slow",le="0.25"} 1.0
-    http_server_request_duration_seconds_sum{http_request_method="GET",http_response_status_code="200",http_route="/slow"} 0.152484
+    http_server_request_duration_seconds_sum{http_request_method="GET",http_response_status_code="200",http_route="/slow"} 0.16004
   the app's own counter on the same page:
     # HELP app_orders_total Orders placed.
     # TYPE app_orders_total counter
@@ -122,6 +122,10 @@ e) Recovered: db back up, the disk check replaced in place, then removed:
       [+]event-loop ok
       [+]db ok
       readyz check passed
+
+f) The probes above on /metrics: health-handler sits outside metrics-handler,
+   the order middleware-metrics 0.1.1's README now gives (middleware-metrics#2).
+  requests recorded: 8 before, 8 after 8 probes
 
 ==============================================================================
 == 4. Rate limits: burst, 429 + Retry-After + RateLimit-*, two keys, refill
@@ -202,33 +206,33 @@ The store is a cache-protocol backend (IN-MEMORY-TTL-CACHE). Put junk under "rat
   dave     GET /api/x  → 200  Limit 3 Remaining 2 Reset 1 Policy "3;w=2"
   handler-bind saw: RATE-LIMIT-STATE-ERROR: Rate-limit state under "rate-limit:dave:3/2" is not an integer: "garbage"; invoking CONTINUE
 The rate server's HANDLER-BIND invoked CONTINUE: dave starts from a full bucket.
-The stored value now: 1796582235792329
+The stored value now: 5389756107164969
 
 ==============================================================================
 == 7. One instant, then 8 client threads against one bucket
 ==============================================================================
-a) One thread, in process, a fixed clock: a full bucket should admit N at once.
-   (3 2), 4 calls at t=1000: (T T NIL NIL)
+a) One thread, in process, a fixed clock: a full bucket admits N at once.
+   (3 2), 4 calls at t=1000: (T T T NIL)
    (4 2), 5 calls at t=1000: (T T T T NIL)
-   BUG: (3 2) admits only 2. The TAT is stored rounded up to a whole us, and
-   2 s / 3 is not a whole number of us, so the third token is lost by 1 us.
-   (4 2) is fine: 2 s / 4 is whole. Filed: https://github.com/egao1980/middleware-rate-limit/issues/2
+   (7 3), 8 calls at t=1000: (T T T T T T T NIL)
+   2 s / 3 and 3 s / 7 are not whole us: 0.1.0 admitted N-1 here. Fixed in 0.1.1,
+   the TAT is kept in 1/N us ticks (https://github.com/egao1980/middleware-rate-limit/issues/2).
 
 b) Over HTTP, 8 client threads against one bucket. The rate server's clock is
    frozen (setf RATE-LIMIT-HANDLER-CLOCK), so no token comes back. Each thread has
    its own http-backend-async client on its own libuv loop and sends 5 requests
    with X-Api-Key burst; Hunchentoot answers on its worker threads; the bucket
    goes through CACHE-CAS. The count admitted must equal the one-thread count
-   above (2): no over-admission under contention.
-   40 requests: 2 × 200, 38 × 429; all 8 threads joined
-   handler-bind saw 38 RATE-LIMITED signals (one per refusal)
+   above (3): no over-admission under contention.
+   40 requests: 3 × 200, 37 × 429; all 8 threads joined
+   handler-bind saw 37 RATE-LIMITED signals (one per refusal)
 
 ==============================================================================
 == 8. 429s on /metrics
 ==============================================================================
 The rate server's metrics-handler records into B; the ops server's /metrics:
-  http_server_request_duration_seconds_count{http_request_method="GET",http_response_status_code="200",http_route="/api/{name}"} 13.0
-  http_server_request_duration_seconds_count{http_request_method="GET",http_response_status_code="429",http_route="/api/{name}"} 43.0
+  http_server_request_duration_seconds_count{http_request_method="GET",http_response_status_code="200",http_route="/api/{name}"} 14.0
+  http_server_request_duration_seconds_count{http_request_method="GET",http_response_status_code="429",http_route="/api/{name}"} 42.0
   http_server_request_duration_seconds_count{http_request_method="GET",http_response_status_code="200",http_route="/login"} 1.0
   http_server_request_duration_seconds_count{http_request_method="GET",http_response_status_code="429",http_route="/login"} 1.0
 demo-router is outside rate-limit-handler, so 429s carry the route too.
@@ -246,26 +250,26 @@ scrapes /metrics in both formats, parses them with prometheus_client's parsers
   py| parser.text_string_to_metric_families: 2 families, 171 samples
   py| openmetrics parser (strict):           2 families, 171 samples
   py| http_server_request_duration_seconds: 10 series, the same in both formats; every series cumulative with +Inf == _count
-  py| count GET 200 /api/{name} 13
+  py| count GET 200 /api/{name} 14
   py| count GET 200 /items/{id} 1
   py| count GET 200 /login 1
   py| count GET 200 /slow 1
   py| count GET 200 /users/{id} 3
   py| count GET 404 - 1
-  py| count GET 429 /api/{name} 43
+  py| count GET 429 /api/{name} 42
   py| count GET 429 /login 1
   py| count GET 500 /boom 1
   py| count POST 200 /items/{id} 1
   py| RESULT ok
 
 The client's own tally (method, status it saw, route it asked for):
-  count GET 200 /api/{name} 13
+  count GET 200 /api/{name} 14
   count GET 200 /items/{id} 1
   count GET 200 /login 1
   count GET 200 /slow 1
   count GET 200 /users/{id} 3
   count GET 404 - 1
-  count GET 429 /api/{name} 43
+  count GET 429 /api/{name} 42
   count GET 429 /login 1
   count GET 500 /boom 1
   count POST 200 /items/{id} 1
@@ -276,4 +280,4 @@ servers stopped
 ==============================================================================
 == Summary
 ==============================================================================
-42 checks, 0 mismatches
+44 checks, 0 mismatches
