@@ -1,5 +1,5 @@
-;;;; harness-demos-middleware-ops: middleware-metrics 0.1.0 (METRICS-HANDLER,
-;;;; HEALTH-HANDLER) and middleware-rate-limit 0.1.0 (RATE-LIMIT-HANDLER) on two
+;;;; harness-demos-middleware-ops: middleware-metrics 0.1.1 (METRICS-HANDLER,
+;;;; HEALTH-HANDLER) and middleware-rate-limit 0.1.1 (RATE-LIMIT-HANDLER) on two
 ;;;; loopback Hunchentoot servers (http-server-protocol), hit over real HTTP by
 ;;;; http-backend-async on libuv.
 ;;;;
@@ -317,13 +317,22 @@ EXPLAIN-RATE-LIMIT) and RATE-LIMIT-STATE-ERROR (CONTINUE)."
 
 ;;; 3. Health ------------------------------------------------------------------------------
 
+(defvar *probes* 0 "Health probes sent in section 3.")
+
 (defun probe (path)
+  (incf *probes*)
   (multiple-value-bind (status r body) (send *ops-port* :get path :recorded nil)
     (out "  GET ~a → ~d (~a)~%" path status (header r "cache-control"))
     (dolist (l (lines body)) (out "      ~a~%" l))
     status))
 
-(defun demo-health ()
+(defun total-requests ()
+  "The sum of every request-duration _count on the ops server's /metrics."
+  (loop for l in (count-lines (nth-value 4 (scrape)))
+        sum (parse-integer l :start (1+ (position #\Space l :from-end t)) :junk-allowed t)))
+
+(defun demo-health (&aux (before (total-requests)))
+  (setf *probes* 0)
   (out "a) Everything up:~%")
   (check (probe "/healthz") 200 "healthz up")
   (check (probe "/readyz") 200 "readyz up")
@@ -356,7 +365,12 @@ EXPLAIN-RATE-LIMIT) and RATE-LIMIT-STATE-ERROR (CONTINUE)."
   (check (probe "/healthz") 200 "healthz recovered")
   (out "  UNREGISTER-HEALTH-CHECK \"disk\" → ~s~%" (mm:unregister-health-check *ops* "disk"))
   (check (probe "/readyz") 200 "readyz recovered")
-  (check (show-events) nil "no failures after recovery"))
+  (check (show-events) nil "no failures after recovery")
+  (out "~%f) The probes above on /metrics: health-handler sits outside metrics-handler,~%")
+  (out "   the order middleware-metrics 0.1.1's README now gives (middleware-metrics#2).~%")
+  (let ((after (total-requests)))
+    (out "  requests recorded: ~d before, ~d after ~d probes~%" before after *probes*)
+    (check after before "probes not recorded as requests")))
 
 ;;; 4. Rate limits ----------------------------------------------------------------------------
 
@@ -566,19 +580,18 @@ EXPLAIN-RATE-LIMIT) and RATE-LIMIT-STATE-ERROR (CONTINUE)."
           collect (rl:rate-limit-decision-allowed-p (rl:check-rate-limit h (plain-request "k"))))))
 
 (defun demo-same-instant ()
-  (out "a) One thread, in process, a fixed clock: a full bucket should admit N at once.~%")
+  (out "a) One thread, in process, a fixed clock: a full bucket admits N at once.~%")
   (let ((three (same-instant '(3 2) 4))
-        (four (same-instant '(4 2) 5)))
+        (four (same-instant '(4 2) 5))
+        (seven (same-instant '(7 3) 8)))
     (out "   (3 2), 4 calls at t=1000: ~s~%" three)
     (out "   (4 2), 5 calls at t=1000: ~s~%" four)
+    (out "   (7 3), 8 calls at t=1000: ~s~%" seven)
     (check four '(t t t t nil) "(4 2) admits 4 at one instant")
-    (if (equal three '(t t t nil))
-        (out "   (3 2) admits 3: fixed.~%")
-        (progn
-          (out "   BUG: (3 2) admits only 2. The TAT is stored rounded up to a whole us, and~%")
-          (out "   2 s / 3 is not a whole number of us, so the third token is lost by 1 us.~%")
-          (out "   (4 2) is fine: 2 s / 4 is whole. Filed: ~a~%" +issue-2+)))
-    (check (count t three) (if (equal three '(t t t nil)) 3 2) "(3 2) at one instant: as observed")
+    (check three '(t t t nil) "(3 2) admits 3 at one instant")
+    (check (count t seven) 7 "(7 3) admits 7 at one instant")
+    (out "   2 s / 3 and 3 s / 7 are not whole us: 0.1.0 admitted N-1 here. Fixed in 0.1.1,~%")
+    (out "   the TAT is kept in 1/N us ticks (~a).~%" +issue-2+)
     (setf *same-instant-admits* (count t three))))
 
 (defun demo-client-threads ()
