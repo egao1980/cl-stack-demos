@@ -1,0 +1,23 @@
+clingo 5.8.3: 1 stable model, 87 atoms
+  reach (17)
+      admin: logs
+      app: app db logs web
+      gw: admin app db logs vpn web
+      vpn: admin logs
+      web: app db logs web
+  can-reach (18)
+      alice: app db logs web
+      bob: app db logs web
+      carol: admin logs vpn
+      dave: app db logs web
+      erin: admin logs vpn
+  allowed (10)
+      alice: app db logs web
+      bob: app logs web
+      carol: logs vpn
+      dave: web
+  denied (8)
+      bob: db
+      carol: admin
+      dave: app db logs
+      erin: admin logs vpn

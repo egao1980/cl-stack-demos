@@ -1,0 +1,383 @@
+logic-protocol 0.5.0 (check-model in logic-protocol/conformance) on logic-backend-datalog 0.4.2
+(SBCL 2.6.11); backend features (:stratified-negation :time-step :incremental)
+
+==============================================================================
+== 1. An access policy over a network, and CHECK-MODEL on its model
+==============================================================================
+Rules (logic-protocol rule DSL):
+  (rule (reach ?x ?y) :- (link ?x ?y))
+  (rule (reach ?x ?z) :- (link ?x ?y) (reach ?y ?z))
+  (rule (entry ?u ?h) :- (member ?u ?g) (grants ?g ?h))
+  (rule (can-reach ?u ?h) :- (entry ?u ?h))
+  (rule (can-reach ?u ?h) :- (entry ?u ?e) (reach ?e ?h))
+  (rule (allowed ?u ?h) :- (can-reach ?u ?h) (clearance ?u ?c) (sensitivity ?h ?s) (>= ?c ?s) (not (suspended ?u)))
+  (rule (denied ?u ?h) :- (can-reach ?u ?h) (not (allowed ?u ?h)))
+
+STRATIFY puts them in 3 strata:
+  0: can-reach clearance entry grants link member reach sensitivity suspended
+  1: allowed
+  2: denied
+
+29 base facts: 8 links, 7 hosts with a sensitivity 0..3, 3 groups, 5 people
+(clearance alice 3, bob 2, carol 2, dave 1, erin 3; erin is suspended).
+
+The model has 87 facts. Derived relations:
+  reach (17)
+      admin: logs
+      app: app db logs web
+      gw: admin app db logs vpn web
+      vpn: admin logs
+      web: app db logs web
+  can-reach (18)
+      alice: app db logs web
+      bob: app db logs web
+      carol: admin logs vpn
+      dave: app db logs web
+      erin: admin logs vpn
+  allowed (10)
+      alice: app db logs web
+      bob: app logs web
+      carol: logs vpn
+      dave: web
+  denied (8)
+      bob: db
+      carol: admin
+      dave: app db logs
+      erin: admin logs vpn
+
+CHECK-MODEL evaluates every rule body itself (naive nested loop, its own
+built-ins, no backend code), stratum by stratum:
+- closed: no rule instance with a true body has its head outside the model;
+- supported: every fact has an EXPLAIN proof that is a valid, finite, acyclic
+  derivation;
+- why-not: for a sample of absent facts (up to 6 per head relation), each
+  reason names the first body literal whose prefix has no solution.
+
+  (check-model policy)
+    accepted (T)
+    in 0.002 s
+
+  (check-model policy :why-not <12 absent facts named here>)
+    accepted (T)
+
+  (check-model (make-program)) -- the empty program
+    accepted (T)
+
+==============================================================================
+== 2. EXPLAIN: proofs and why-nots, validated by CHECK-PROOF and CHECK-WHY-NOT
+==============================================================================
+EXPLAIN returns a PROOF for a model fact. The demo prints each node with its
+rule number, the negations it read and the built-ins it tested.
+
+  (explain policy '(allowed alice db)): height 4
+    (allowed alice db)  [rule 6, not (suspended alice), (>= 3 3)]
+      (can-reach alice db)  [rule 5]
+        (entry alice web)  [rule 3]
+          (member alice dev)  [base]
+          (grants dev web)  [base]
+        (reach web db)  [rule 2]
+          (link web app)  [base]
+          (reach app db)  [rule 1]
+            (link app db)  [base]
+      (clearance alice 3)  [base]
+      (sensitivity db 3)  [base]
+
+  (check-proof <proof of (allowed alice db)> :model .. :base .. :rules ..)
+    accepted (T)
+
+  (explain policy '(denied bob db)): height 4
+    (denied bob db)  [rule 7, not (allowed bob db)]
+      (can-reach bob db)  [rule 5]
+        (entry bob web)  [rule 3]
+          (member bob dev)  [base]
+          (grants dev web)  [base]
+        (reach web db)  [rule 2]
+          (link web app)  [base]
+          (reach app db)  [rule 1]
+            (link app db)  [base]
+
+  (check-proof <proof of (denied bob db)> :model .. :base .. :rules ..)
+    accepted (T)
+
+  (explain policy '(reach web web)): height 2
+    (reach web web)  [rule 2]
+      (link web app)  [base]
+      (reach app web)  [rule 1]
+        (link app web)  [base]
+
+  (check-proof <proof of (reach web web)> :model .. :base .. :rules ..)
+    accepted (T)
+
+For an absent fact EXPLAIN returns a WHY-NOT: one reason per rule whose
+head matches, each naming the first literal that fails.
+
+    (allowed carol admin) is not in the model:
+      rule 6 fails at literal 3: (>= ?c ?s)
+
+  (check-why-not <that why-not> :model .. :rules ..)
+    accepted (T)
+
+    (allowed dave db) is not in the model:
+      rule 6 fails at literal 3: (>= ?c ?s)
+
+  (check-why-not <that why-not> :model .. :rules ..)
+    accepted (T)
+
+    (allowed erin vpn) is not in the model:
+      rule 6 fails at literal 4: (not (suspended erin))
+
+  (check-why-not <that why-not> :model .. :rules ..)
+    accepted (T)
+
+    (allowed alice admin) is not in the model:
+      rule 6 fails at literal 0: (can-reach alice admin)
+
+  (check-why-not <that why-not> :model .. :rules ..)
+    accepted (T)
+
+    (can-reach dave admin) is not in the model:
+      rule 4 fails at literal 0: (entry dave admin)
+      rule 5 fails at literal 1: (reach ?e admin)
+
+  (check-why-not <that why-not> ...)
+    accepted (T)
+
+==============================================================================
+== 3. Planted wrong models, proofs and reasons: MODEL-CHECK-FAILURE
+==============================================================================
+Each check gets a model, proof or why-not that is wrong in one known way.
+The checker signals MODEL-CHECK-FAILURE; MODEL-CHECK-PROBLEMS is a list of
+(KIND . PLIST). It has no restarts: it is a verdict for a test, the caller
+handles it (here HANDLER-CASE).
+
+-- 3a. An extra fact
+
+  (check-model policy :model (cons '(allowed carol admin) model))
+    refused: 2 problems, kinds (:unsupported :negated-atom-holds)
+      (:unsupported :fact (allowed carol admin) :explain #<logic:why-not (allowed carol admin) (1 reason)>)
+      (:negated-atom-holds :fact (denied carol admin) :atom (allowed carol admin))
+    (EXPLAIN has no proof of it, and the proof of (denied carol admin) now
+    reads (not (allowed carol admin)), which no longer holds.)
+
+  (check-model policy :model (cons '(link db gw) model) :base (cons '(link db gw) base))
+    refused: 7 problems, kinds (:not-closed)
+      (:not-closed :stratum 0 :fact (reach db gw) :rule (rule (reach ?x ?y) :- (link ?x ?y)) :bindings ((?y . gw) (?x . db)))
+      (:not-closed :stratum 0 :fact (reach db web) :rule (rule (reach ?x ?z) :- (link ?x ?y) (reach ?y ?z)) :bindings ((?z . web) (?y . gw) (?x . db)))
+      (:not-closed :stratum 0 :fact (reach db vpn) :rule (rule (reach ?x ?z) :- (link ?x ?y) (reach ?y ?z)) :bindings ((?z . vpn) (?y . gw) (?x . db)))
+      (:not-closed :stratum 0 :fact (reach db logs) :rule (rule (reach ?x ?z) :- (link ?x ?y) (reach ?y ?z)) :bindings ((?z . logs) (?y . gw) (?x . db)))
+      (:not-closed :stratum 0 :fact (reach db db) :rule (rule (reach ?x ?z) :- (link ?x ?y) (reach ?y ?z)) :bindings ((?z . db) (?y . gw) (?x . db)))
+      (:not-closed :stratum 0 :fact (reach db app) :rule (rule (reach ?x ?z) :- (link ?x ?y) (reach ?y ?z)) :bindings ((?z . app) (?y . gw) (?x . db)))
+      (:not-closed :stratum 0 :fact (reach db admin) :rule (rule (reach ?x ?z) :- (link ?x ?y) (reach ?y ?z)) :bindings ((?z . admin) (?y . gw) (?x . db)))
+    (an extra base link whose consequences are missing: :proofs nil :why-not nil)
+
+-- 3b. A missing fact
+
+  (check-model policy :model (remove '(reach web db) model))
+    refused: 5 problems, kinds (:not-closed :proof-fact-not-in-model)
+      (:not-closed :stratum 0 :fact (reach web db) :rule (rule (reach ?x ?z) :- (link ?x ?y) (reach ?y ?z)) :bindings ((?z . db) (?y . app) (?x . web)))
+      (:proof-fact-not-in-model :fact (reach web db))
+      (:proof-fact-not-in-model :fact (reach web db))
+      (:proof-fact-not-in-model :fact (reach web db))
+      (:proof-fact-not-in-model :fact (reach web db))
+
+  (check-model policy :model (remove '(denied dave db) model))
+    refused: 1 problem, kinds (:not-closed)
+      (:not-closed :stratum 2 :fact (denied dave db) :rule (rule (denied ?u ?h) :- (can-reach ?u ?h) (not (allowed ?u ?h))) :bindings ((?h . db) (?u . dave)))
+
+  (check-model policy :model (remove '(suspended erin) model))
+    refused: 4 problems, kinds (:base-fact-missing :not-closed)
+      (:base-fact-missing :fact (suspended erin))
+      (:not-closed :stratum 1 :fact (allowed erin vpn) :rule (rule (allowed ?u ?h) :- (can-reach ?u ?h) (clearance ?u ?c) (sensitivity ?h ?s) (>= ?c ?s) (not (suspended ?u))) :bindings ((?s . 1) (?c . 3) (?h . vpn) (?u . erin)))
+      (:not-closed :stratum 1 :fact (allowed erin logs) :rule (rule (allowed ?u ?h) :- (can-reach ?u ?h) (clearance ?u ?c) (sensitivity ?h ?s) (>= ?c ?s) (not (suspended ?u))) :bindings ((?s . 2) (?c . 3) (?h . logs) (?u . erin)))
+      (:not-closed :stratum 1 :fact (allowed erin admin) :rule (rule (allowed ?u ?h) :- (can-reach ?u ?h) (clearance ?u ?c) (sensitivity ?h ?s) (>= ?c ?s) (not (suspended ?u))) :bindings ((?s . 3) (?c . 3) (?h . admin) (?u . erin)))
+
+-- 3c. A cyclic proof
+  Links web -> app -> web form a cycle. By hand, with rule 1 (reach from a
+  link) and rule 2 (a link, then reach):
+    (reach web app) by rule 2 from (link web app) and (reach app app),
+    (reach app app) by rule 2 from (link app web) and (reach web app).
+  Every step is a right rule instance (bindings in the rule's variable order,
+  ?x ?z ?y); only the derivation is not well-founded.
+
+  1. A finite tree with (reach web app) below itself:
+    (reach web app)  [rule 2]
+      (link web app)  [base]
+      (reach app app)  [rule 2]
+        (link app web)  [base]
+        (reach web app)  [rule 1]
+          (link web app)  [base]
+
+  (check-proof <the inner (reach web app), by rule 1> ...)
+    accepted (T)
+
+  (check-proof <the app-app subtree> ...)
+    accepted (T)
+
+  (check-proof <the whole tree> ...)
+    refused: 2 problems, kinds (:cyclic-proof)
+      (:cyclic-proof :fact (reach web app) :why "the fact lies below itself")
+      (:cyclic-proof :facts ((reach web app) (reach app app) (reach web app)))
+
+  2. A circular object: the (reach app app) node's second premise is the
+  outer (reach web app) node itself, so the tree is infinite.
+
+  (check-proof <the circular node> ...)
+    refused: 2 problems, kinds (:cyclic-proof)
+      (:cyclic-proof :fact (reach web app) :why "a node lies below itself")
+      (:cyclic-proof :facts ((reach web app) (reach app app) (reach web app)))
+
+-- 3d. Wrong steps in a proof
+
+  (check-proof <(allowed carol admin) by rule 6, clearance 2 >= 3>)
+    refused: 1 problem, kinds (:proof-fact-not-in-model)
+      (:proof-fact-not-in-model :fact (allowed carol admin))
+
+  the same proof against a model that has (allowed carol admin)
+    refused: 1 problem, kinds (:builtin-fails)
+      (:builtin-fails :fact (allowed carol admin) :literal (>= 2 3))
+
+  (check-proof <(allowed bob db) as a base fact>)
+    refused: 1 problem, kinds (:proof-fact-not-in-model)
+      (:proof-fact-not-in-model :fact (allowed bob db))
+
+  (check-proof <(allowed bob web) by rule 6, bindings out of order>)
+    refused: 1 problem, kinds (:bad-bindings)
+      (:bad-bindings :fact (allowed bob web) :rule (rule (allowed ?u ?h) :- (can-reach ?u ?h) (clearance ?u ?c) (sensitivity ?h ?s) (>= ?c ?s) (not (suspended ?u))) :bindings ((?h . web) (?u . bob) (?c . 2) (?s . 1)))
+
+-- 3e. Wrong why-not reasons for (allowed carol admin)
+  The true reason: rule 6 fails at literal 3, (>= 2 3).
+
+  reason: literal 1 (clearance carol ?c) fails
+    refused: 1 problem, kinds (:why-not-literal-holds)
+      (:why-not-literal-holds :fact (allowed carol admin) :index 1 :literal (clearance carol ?c))
+
+  reason: literal 4 (not (suspended carol)) fails, but literal 3 already does
+    refused: 1 problem, kinds (:why-not-earlier-literal-fails)
+      (:why-not-earlier-literal-fails :fact (allowed carol admin) :index 4)
+
+  reason: literal 3, but quoted as (>= ?s ?c)
+    refused: 1 problem, kinds (:why-not-wrong-literal)
+      (:why-not-wrong-literal :fact (allowed carol admin) :index 3 :literal (>= ?s ?c) :want (>= ?c ?s))
+
+  no reason at all
+    refused: 1 problem, kinds (:why-not-candidates)
+      (:why-not-candidates :fact (allowed carol admin) :want ((rule (allowed ?u ?h) :- (can-reach ?u ?h) (clearance ?u ?c) (sensitivity ?h ?s) (>= ?c ?s) (not (suspended ?u)))) :got nil)
+
+  (can-reach dave admin): only rule 4's reason, rule 5's left out
+    refused: 1 problem, kinds (:why-not-candidates)
+      (:why-not-candidates :fact (can-reach dave admin) :want ((rule (can-reach ?u ?h) :- (entry ?u ?h)) (rule (can-reach ?u ?h) :- (entry ?u ?e) (reach ?e ?h))) :got ((rule (can-reach ?u ?h) :- (entry ?u ?h))))
+
+  a why-not of (allowed alice db), a model fact
+    refused: 1 problem, kinds (:why-not-of-a-model-fact)
+      (:why-not-of-a-model-fact :fact (allowed alice db))
+
+-- 3f. The condition object
+  (type-of c)                => check:model-check-failure
+  (model-check-program c)    => #<logic:program :datalog, 7 rules, t=0 {800604E453}>
+  (length (model-check-problems c)) => 2
+  report (princ c):
+    Model check failed: 2 problems
+      (:unsupported :fact (allowed carol admin) :explain #<logic:why-not (allowed carol admin) (1 reason)>)
+      (:negated-atom-holds :fact (denied carol admin) :atom (allowed carol admin))
+
+==============================================================================
+== 4. CHECKED around writes: delta = new - old, then CHECK-MODEL
+==============================================================================
+(checked program form) runs a write, then checks that the DELTA it returned
+is new model - old model (added) and old - new (removed), and CHECK-MODEL
+on the new model.
+
+  (checked p (update p :assert '((member dave ops))))
+    => #<logic:delta +6 -0>
+    added   (allowed dave vpn) (can-reach dave admin) (can-reach dave vpn) (denied dave admin) (entry dave vpn) (member dave ops)
+    removed 
+    new - old = 6 facts, old - new = 0 facts: same as the delta
+
+  (checked p (update p :retract '((suspended erin) (link app logs))))
+    => #<logic:delta +3 -11>
+    added   (allowed erin admin) (allowed erin logs) (allowed erin vpn)
+    removed (allowed alice logs) (allowed bob logs) (can-reach alice logs) (can-reach bob logs) (denied erin admin) (denied erin logs) (denied erin vpn) (link app logs) (reach app logs) (reach web logs) (suspended erin)
+    new - old = 3 facts, old - new = 11 facts: same as the delta
+
+  (checked p (add-rule p '(rule (audited ?u ?h) :- (allowed ?u ?h) (sensitivity ?h 3))))
+    => #<logic:delta +2 -0>
+    added   (audited alice db) (audited erin admin)
+    removed 
+    new - old = 2 facts, old - new = 0 facts: same as the delta
+
+  A write that ends in USE-VALUE returns its value, not a delta. CHECKED then
+  checks that the model did not change. UPDATE under a 1-step budget signals
+  LOGIC-BUDGET-EXCEEDED; a HANDLER-BIND invokes its USE-VALUE restart:
+    signalled logic:logic-budget-exceeded (operation :update, 2 steps)
+    restarts: continue use-value continue abort abort exit
+    (checked p (update p :assert '((member bob ops)) :budget 1 step)) => :abandoned
+    model unchanged: yes (87 facts)
+
+  CHECK-DELTA on its own refuses a delta that is not the change:
+
+  (check-delta <+(allowed bob db) -(denied bob db)> before after)
+    accepted (T)
+
+  (check-delta <+(allowed bob db), nothing removed> before after)
+    refused: 1 problem, kinds (:delta-removed)
+      (:delta-removed :got nil :want ((denied bob db)))
+
+  (check-delta <+(allowed bob db) (allowed bob web) -(denied bob db)> ...)
+    refused: 1 problem, kinds (:delta-added)
+      (:delta-added :got ((allowed bob db) (allowed bob web)) :want ((allowed bob db)))
+
+==============================================================================
+== 5. CHECK-WEAK: weak-constraint instances and costs recomputed
+==============================================================================
+Weak rules over the policy model of section 1 (a fresh program):
+  (rule (weak ?s exposure ?u ?h) :- (allowed ?u ?h) (sensitivity ?h ?s) (>= ?s 2))
+  (rule (weak (1 1) attempt ?u ?h) :- (denied ?u ?h) (sensitivity ?h 3))
+
+(weak-instances p rules) => 10 instances:
+  (1 1 attempt bob db)   from ((denied bob db) (sensitivity db 3))
+  (1 1 attempt carol admin)   from ((denied carol admin) (sensitivity admin 3))
+  (1 1 attempt dave db)   from ((denied dave db) (sensitivity db 3))
+  (1 1 attempt erin admin)   from ((denied erin admin) (sensitivity admin 3))
+  (2 0 exposure alice app)   from ((allowed alice app) (sensitivity app 2) (>= 2 2))
+  (2 0 exposure alice logs)   from ((allowed alice logs) (sensitivity logs 2) (>= 2 2))
+  (2 0 exposure bob app)   from ((allowed bob app) (sensitivity app 2) (>= 2 2))
+  (2 0 exposure bob logs)   from ((allowed bob logs) (sensitivity logs 2) (>= 2 2))
+  (2 0 exposure carol logs)   from ((allowed carol logs) (sensitivity logs 2) (>= 2 2))
+  (3 0 exposure alice db)   from ((allowed alice db) (sensitivity db 3) (>= 3 2))
+(weak-cost instances) => ((1 . 4) (0 . 13))   (level . sum), highest level first
+
+  (check-weak p rules instances :groundings groundings)
+    accepted (T)
+
+  (check-weak p rules (cdr instances)) -- one instance dropped
+    refused: 2 problems, kinds (:weak-instances :weak-cost)
+      (:weak-instances :got ((1 1 attempt carol admin) (1 1 attempt dave db) (1 1 attempt erin admin) (2 0 exposure alice app) (2 0 exposure alice logs) (2 0 exposure bob app) (2 0 exposure bob logs) (2 0 exposure carol logs) (3 0 exposure alice db)) :want ((1 1 attempt bob db) (1 1 attempt carol admin) (1 1 attempt dave db) (1 1 attempt erin admin) (2 0 exposure alice app) (2 0 exposure alice logs) (2 0 exposure bob app) (2 0 exposure bob logs) (2 0 exposure carol logs) (3 0 exposure alice db)))
+      (:weak-cost :got ((1 . 3) (0 . 13)) :want ((1 . 4) (0 . 13)))
+
+  (check-weak p rules <exposure of alice on app costed 9>)
+    refused: 2 problems, kinds (:weak-instances :weak-cost)
+      (:weak-instances :got ((1 1 attempt bob db) (1 1 attempt carol admin) (1 1 attempt dave db) (1 1 attempt erin admin) (9 0 exposure alice app) (2 0 exposure alice logs) (2 0 exposure bob app) (2 0 exposure bob logs) (2 0 exposure carol logs) (3 0 exposure alice db)) :want ((1 1 attempt bob db) (1 1 attempt carol admin) (1 1 attempt dave db) (1 1 attempt erin admin) (2 0 exposure alice app) (2 0 exposure alice logs) (2 0 exposure bob app) (2 0 exposure bob logs) (2 0 exposure carol logs) (3 0 exposure alice db)))
+      (:weak-cost :got ((1 . 4) (0 . 20)) :want ((1 . 4) (0 . 13)))
+
+  (check-weak p rules instances :groundings <first two swapped>)
+    refused: 2 problems, kinds (:weak-groundings)
+      (:weak-groundings :instance (1 1 attempt bob db) :got (((denied carol admin) (sensitivity admin 3))) :want (((denied bob db) (sensitivity db 3))))
+      (:weak-groundings :instance (1 1 attempt carol admin) :got (((denied bob db) (sensitivity db 3))) :want (((denied carol admin) (sensitivity admin 3))))
+
+==============================================================================
+== 6. What the checker costs
+==============================================================================
+The same rules on a ring of N hosts (a chord every 5), one user per 10 hosts.
+The checker is naive on purpose; the table shows what it costs.
+
+      N   facts   build s   check-model s   result
+     20     533     0.001           0.004   accepted
+     40    2025     0.004           0.017   accepted
+     80    7889     0.020           0.089   accepted
+    160   31137     0.078           0.535   accepted
+
+==============================================================================
+== Summary
+==============================================================================
+67 results checked against expected values: 0 mismatched.
+Every section ran to the end.
