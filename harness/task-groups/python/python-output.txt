@@ -1,0 +1,11 @@
+asyncio.TaskGroup on Python 3.12.13
+call-soon-order	a b c	-
+all-ok	ok (a b c) completed={a,b,c} canceled={}	0.03s
+first-failure	group-error [boom] completed={} canceled={slow1,slow2}	0.01s
+same-tick-failures	group-error [x failed; y failed] completed={} canceled={slow}	0.00s
+one-canceled	ok (a nil c) completed={a,c} canceled={b}	0.03s
+nested	group-error [(group inner boom)] completed={} canceled={inner-slow,outer-slow}	0.01s
+group-timeout	timeout completed={} canceled={s1,s2}	0.05s
+thread-cancel	canceled completed={} canceled={s1,s2}	0.05s
+closed	group-error [boom] completed={} canceled={spawner} notes=closed-while-canceling,closed-when-done	0.01s
+ignores-token	group-error [boom] completed={} canceled={worker} work-done-at-return=no work-done-later=yes	0.01s
