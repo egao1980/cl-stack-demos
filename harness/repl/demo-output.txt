@@ -1,0 +1,1191 @@
+repl-protocol 0.4.1, repl-backend-swank 0.3.0, repl-backend-python 0.1.1, repl-backend-cdp 0.1.0, repl-backend-shell 0.2.0, repl-backend-powershell 0.1.0 (SBCL 2.6.11)
+
+==============================================================================
+== 1. One API, many runtimes
+==============================================================================
+  ; Each session is a process of its own. The calls are the same generic functions.
+
+> (defparameter lisp (repl-spawn (repl-backend-swank:make-swank-backend)))
+  → swank-connection, 3.2 s
+> (repl-eval lisp "(+ 1 2)")
+  → 3
+> (repl-connection-info lisp)
+  → common-lisp, SBCL 2.6.11, pid 20650, context COMMON-LISP-USER
+
+> (defparameter python (repl-spawn (repl-backend-python:make-python-backend)))
+  → python-connection, 0.2 s
+> (repl-eval python "1 + 2")
+  → 3
+> (repl-connection-info python)
+  → python, CPython 3.13.7, pid 21790, context __main__
+
+> (defparameter node (repl-spawn (repl-backend-cdp:make-cdp-backend)))
+  → cdp-connection, 0.2 s
+> (repl-eval node "1 + 2")
+  → 3
+> (repl-connection-info node)
+  → javascript, Node.js v26.12.1, pid 21793, context /opt/homebrew/bin/node[21793]
+
+> (defparameter page (repl-connect (repl-backend-cdp:make-cdp-backend) :url (headless-browser-url)))
+  → cdp-connection, 0.6 s
+> (repl-eval page "1 + 2")
+  → 3
+> (repl-connection-info page)
+  → javascript, Chrome 158.0.8127.108
+
+> (defparameter bash (repl-spawn (repl-backend-shell:make-shell-backend)))
+  → shell-connection, 0.1 s
+> (repl-eval bash "echo $((1 + 2))")
+  → 0
+    | 3
+> (repl-connection-info bash)
+  → shell, bash 5.3.20(1)-release, pid 21908, context ~/Projects/cl-workspace/cl-stack-demos/harness/repl
+
+> (defparameter bash3 (repl-spawn (repl-backend-shell:make-shell-backend :program "/bin/bash")))
+  → shell-connection, 0.0 s
+> (repl-eval bash3 "echo $((1 + 2))")
+  → 0
+    | 3
+> (repl-connection-info bash3)
+  → shell, bash 3.2.57(1)-release, pid 21936, context ~/Projects/cl-workspace/cl-stack-demos/harness/repl
+
+> (defparameter zsh (repl-spawn (repl-backend-shell:make-shell-backend :program "zsh")))
+  → shell-connection, 0.0 s
+> (repl-eval zsh "echo $((1 + 2))")
+  → 0
+    | 3
+> (repl-connection-info zsh)
+  → shell, zsh 5.9, pid 21946, context ~/Projects/cl-workspace/cl-stack-demos/harness/repl
+
+> (defparameter sh (repl-spawn (repl-backend-shell:make-shell-backend :program (posix-shell))))
+  → shell-connection, 0.0 s
+> (repl-eval sh "echo $((1 + 2))")
+  → 0
+    | 3
+> (repl-connection-info sh)
+  → shell, dash, pid 21956, context ~/Projects/cl-workspace/cl-stack-demos/harness/repl
+
+> (defparameter pwsh (repl-spawn (powershell-backend)))
+  → powershell-connection, 1.3 s
+> (repl-eval pwsh "1 + 2")
+  → 3
+> (repl-connection-info pwsh)
+  → powershell, Core 7.7.0, pid 21965, context ~/Projects/cl-workspace/cl-stack-demos/harness/repl
+
+  ; A shell's value is the exit status; what the command printed is the output.
+
+-- The Lisp image, where the protocol started: the debugger is a value
+> (repl-compile-string lisp "(defun share (count total) (/ count total))" :filename (work-file "share.lisp"))
+  → ok, 0 notes
+> (repl-eval lisp "(+ 1 (share 1 0))")
+  → stopped in the debugger, level 1: arithmetic error DIVISION-BY-ZERO signalled
+    restarts: 0 *ABORT, 1 ABORT
+> (repl-backtrace lisp :end 3)
+  → 3 items
+    0  (SB-KERNEL::INTEGER-/-INTEGER 1 0)
+    1  (SB-INT:SIMPLE-EVAL-IN-LEXENV (SHARE 1 0) #<NULL-LEXENV>)
+    2  (SB-INT:SIMPLE-EVAL-IN-LEXENV (+ 1 (SHARE 1 0)) #<NULL-LEXENV>)
+  ; Lisp has restarts of its own. The other runtimes get ABORT plus RETRY or CONTINUE.
+> (repl-invoke-restart lisp 0)
+  → aborted: #<DIVISION-BY-ZERO {800886F323}>
+  ; A compiler note and a definition carry a source location:
+> (repl-compile-string lisp "(defun half (x) (/ x 2 unknown-variable))" :filename (work-file "share.lisp"))
+  → ok, 1 note
+    warning: undefined variable: COMMON-LISP-USER::UNKNOWN-VARIABLE  (<work>/share.lisp …
+> (repl-find-definitions lisp "share")
+  → 1 item
+    (DEFUN SHARE)  <work>/share.lisp @1
+
+==============================================================================
+== 2. The capability matrix, measured
+==============================================================================
+  ; Every cell is (repl-capability-p connection capability) of a running session.
+  ; Rows: (repl-protocol:known-capabilities), in the groups of the repl-protocol README.
+
+  capability                  Lisp  Python  Node  page  bash  bash3  zsh  sh   pwsh
+  --------------------------  ----  ------  ----  ----  ----  -----  ---  ---  ----
+  Eval
+    :eval                     yes    yes    yes   yes   yes    yes   yes  yes  yes
+    :output                   yes    yes    yes   yes   yes    yes   yes  yes  yes
+    :interrupt                yes    yes    yes   yes   yes    yes   yes   ·   yes
+    :eval-context             yes    yes    yes   yes   yes    yes   yes  yes  yes
+    :namespaces               yes    yes    yes    ·     ·      ·     ·    ·   yes
+  Load
+    :load-unit                yes    yes    yes   yes   yes    yes   yes  yes  yes
+    :reload-unit              yes    yes    yes    ·    yes    yes   yes  yes  yes
+  Redefine
+    :compile-string           yes    yes    yes   yes   yes    yes   yes  yes  yes
+    :compile-file             yes    yes    yes   yes   yes    yes   yes  yes  yes
+    :compiler-notes           yes    yes    yes   yes   yes    yes   yes  yes  yes
+    :redefine-function        yes    yes    yes   yes   yes    yes   yes  yes  yes
+    :redefine-class-in-place  yes    yes     ·     ·     ·      ·     ·    ·    ·
+    :patch-live-frame         yes     ·     yes    ·     ·      ·     ·    ·    ·
+  Debug
+    :break-on-error           yes    yes    yes   yes    ·      ·     ·    ·   yes
+    :backtrace                yes    yes    yes   yes    ·      ·     ·    ·   yes
+    :frame-locals             yes    yes    yes   yes    ·      ·     ·    ·   yes
+    :frame-source             yes    yes    yes   yes    ·      ·     ·    ·   yes
+    :eval-in-frame            yes    yes    yes   yes    ·      ·     ·    ·   yes
+    :step                     yes    yes    yes   yes    ·      ·     ·    ·   yes
+  Resume
+    :restarts                 yes     ·      ·     ·     ·      ·     ·    ·    ·
+    :restart-frame            yes     ·     yes   yes    ·      ·     ·    ·    ·
+    :return-from-frame        yes     ·      ·     ·     ·      ·     ·    ·    ·
+  Inspect
+    :inspect                  yes    yes    yes   yes   yes    yes   yes   ·   yes
+    :inspect-actions          yes     ·      ·     ·     ·      ·     ·    ·    ·
+    :inspect-frame-var        yes    yes    yes   yes    ·      ·     ·    ·   yes
+    :inspect-condition        yes    yes    yes   yes    ·      ·     ·    ·   yes
+  Look-up
+    :describe                 yes    yes    yes   yes   yes    yes   yes  yes  yes
+    :documentation            yes    yes     ·     ·    yes    yes    ·    ·   yes
+    :arglist                  yes    yes    yes   yes   yes    yes    ·    ·   yes
+    :completions              yes    yes    yes   yes   yes    yes   yes   ·   yes
+    :apropos                  yes    yes    yes   yes   yes    yes   yes   ·   yes
+    :find-definitions         yes    yes    yes   yes   yes    yes   yes   ·   yes
+    :xref                     yes     ·      ·     ·     ·      ·     ·    ·    ·
+    :macroexpand              yes     ·      ·     ·    yes    yes   yes   ·   yes
+  Trace
+    :trace-function           yes    yes    yes   yes   yes    yes   yes   ·   yes
+    :trace-all                 ·     yes     ·     ·    yes    yes   yes  yes  yes
+    :trace-values              ·     yes    yes   yes   yes    yes   yes   ·   yes
+  Runtime
+    :threads                  yes    yes    yes   yes   yes    yes   yes   ·   yes
+    :kill-thread              yes     ·      ·     ·    yes    yes   yes   ·   yes
+    :channels                  ·      ·      ·     ·     ·      ·     ·    ·    ·
+  of 40                        37     31     30    27    23    23    21   11    32
+
+  Lisp   = SBCL 2.6.11
+  Python = CPython 3.13.7  (darwin, posix, arm64, python3.13)
+  Node   = Node.js v26.12.1  (NODE, LIVE-EDIT)
+  page   = Chrome 158.0.8127.108
+  bash   = bash 5.3.20(1)-release  (associative-arrays, xtrace-fd)
+  bash3  = bash 3.2.57(1)-release
+  zsh    = zsh 5.9  (associative-arrays)
+  sh     = dash
+  pwsh   = Core 7.7.0  (Core, Unix, macOS 27.2.1)
+
+-- An operation without its capability refuses
+  ; sh lacks 29 of the 40 capabilities. These 29 operations signal repl-not-supported:
+    repl-interrupt repl-invoke-restart repl-backtrace repl-frame-locals
+    repl-frame-source repl-eval-in-frame repl-step repl-restart-frame
+    repl-return-from-frame repl-inspect repl-inspect-result repl-inspect-part
+    repl-inspector-pop repl-inspector-next repl-inspector-action repl-inspect-frame-var
+    repl-inspect-condition repl-documentation repl-arglist repl-completions
+    repl-apropos repl-find-definitions repl-xref repl-macroexpand repl-trace
+    repl-untrace repl-list-threads repl-kill-thread repl-open-channel
+> (repl-backtrace sh)
+  → signals repl-not-supported: This backend does not support repl-backtrace
+> (repl-inspect sh "HOME")
+  → signals repl-not-supported: This backend does not support repl-inspect
+> (repl-find-definitions sh "ls")
+  → signals repl-not-supported: This backend does not support repl-find-definitions
+> (repl-xref sh :calls "ls")
+  → signals repl-not-supported: This backend does not support repl-xref
+> (repl-capability-p sh :find-definitions)
+  → nil
+> (operation-capability 'repl-find-definitions)
+  → :find-definitions
+
+==============================================================================
+== 3. Python: fix and retry
+==============================================================================
+
+-- A batch job hits a bad record
+  orders.py, copied to this run's directory:
+    | """A small batch job: order lines like 'widget,3,2.50' in, a grand total out."""
+    |
+    | BATCH = ["widget,3,2.50", "gadget,1,19.99", "gizmo,two,4.00", "doohickey,10,0.35"]
+    |
+    |
+    | def parse_record(line):
+    |     """Parse 'name,quantity,price' into a dict."""
+    |     name, quantity, price = line.split(",")
+    |     return {"name": name, "quantity": int(quantity), "total": int(quantity) * float(price)}
+    |
+    |
+    | def process(lines):
+    |     """Parse every line and return the grand total."""
+    |     total = 0.0
+    |     for number, line in enumerate(lines, 1):
+    |         record = parse_record(line)
+    |         total += record["total"]
+    |     return round(total, 2)
+> (repl-load-system python (work-file "orders.py"))
+  → no values
+> (repl-eval python "orders.process(orders.BATCH)")
+  → stopped in the debugger, level 1: ValueError: invalid literal for int() with base 10: 'two'
+    restarts: 0 ABORT, 1 RETRY
+  ; The request is still open. Its frames are alive in the Python process.
+> (repl-backtrace python)
+  → 3 items
+    0  parse_record (orders.py:9): return {"name": name, "quantity": int(quantity), "total": int(quantity) * float(price)}
+    1  process (orders.py:16): record = parse_record(line)
+    2  <module> (<repl-3>:1): orders.process(orders.BATCH)
+> (repl-frame-locals python 0)
+  → 4 items
+    line = 'gizmo,two,4.00'
+    name = 'gizmo'
+    quantity = 'two'
+    price = '4.00'
+> (repl-frame-locals python 1)
+  → 5 items
+    lines = ['widget,3,2.50', 'gadget,1,19.99', 'gizmo,two,4.00', 'doohickey,10,0.35']
+    total = 27.49
+    number = 3
+    line = 'gizmo,two,4.00'
+    record = {'name': 'gadget', 'quantity': 1, 'total': 19.99}
+> (repl-frame-source python 0)
+  → <work>/orders.py:9
+    |     return {"name": name, "quantity": int(quantity), "total": int(quantity) * float(price)}
+> (repl-eval-in-frame python 1 "(number, line, total)")
+  → "(3, 'gizmo,two,4.00', 27.49)"
+> (repl-inspect-condition python)
+  → inspector: ValueError: ValueError("invalid literal for int() with base 10: 'two'")
+    Type: <class 'ValueError'> [0]
+    Attributes:
+      args = ("invalid literal for int() with base 10: 'two'",) [1]
+
+-- Fix the parser while the stop is open, then RETRY
+  *fixed-parser*:
+    | WORDS = {'one': 1, 'two': 2, 'three': 3}
+    |
+    | def parse_record(line):
+    |     """Parse 'name,quantity,price'; the quantity may be a word."""
+    |     name, quantity, price = line.split(',')
+    |     count = WORDS.get(quantity) or int(quantity)
+    |     return {'name': name, 'quantity': count, 'total': count * float(price)}
+> (repl-compile-string python *fixed-parser* :context "orders")
+  → ok, 0 notes
+> (debugger-state-restarts (repl-debugger-state python))
+  → 2 items
+    0 ABORT  Give up this evaluation
+    1 RETRY  Run the same code again
+> (repl-invoke-restart python 1)
+  → 38.99
+> (repl-debugger-state python)
+  → nil
+
+-- Look-up
+> (repl-documentation python "orders.process")
+  → "Parse every line and return the grand total."
+> (repl-arglist python "orders.process")
+  → "(lines)"
+> (repl-completions python "orders.p")
+  → ("orders.parse_record" "orders.process")
+> (repl-completions python "str.is")
+  → 12 items
+    str.isalnum
+    str.isalpha
+    str.isascii
+    str.isdecimal
+    … (8 more)
+> (repl-find-definitions python "orders.process")
+  → 1 item
+    function orders.process  <work>/orders.py:12
+  ; parse_record now comes from the string compiled above:
+> (repl-find-definitions python "orders.parse_record")
+  → 1 item
+    function orders.parse_record  <repl-compile-7>:3
+> (repl-apropos python "parse_rec")
+  → ("orders.parse_record")
+> (repl-describe python "orders.parse_record")
+  → text, 5 lines
+    | orders.parse_record: function
+    |   parse_record(line)
+    |   Parse 'name,quantity,price'; the quantity may be a word.
+    |   value: <function parse_record at 0x1082bff60>
+    |   defined at <repl-compile-7>:3
+
+-- The inspector on a dict
+> (repl-inspect python "{'order': orders.parse_record('gizmo,two,4.00'), 'tags': ['new', 'bulk']}")
+  → inspector: dict: {'order': {'name': 'gizmo', 'quantity': 2, 'total': 8.0}, 'tags': ['new', 'bulk']}
+    Type: <class 'dict'> [0]
+    Items (2):
+      'order' [1]: {'name': 'gizmo', 'quantity': 2, 'total': 8.0} [2]
+      'tags' [3]: ['new', 'bulk'] [4]
+> (repl-inspect-part python 0)
+  → inspector: type: <class 'dict'>
+    Type: <class 'type'> [0]
+> (repl-inspector-pop python)
+  → inspector: dict: {'order': {'name': 'gizmo', 'quantity': 2, 'total': 8.0}, 'tags': ['new', 'bulk']}
+    Type: <class 'dict'> [0]
+    Items (2):
+      'order' [1]: {'name': 'gizmo', 'quantity': 2, 'total': 8.0} [2]
+    … (1 more line)
+
+-- Trace: calls with arguments and return values
+> (repl-trace python "orders.parse_record")
+  → ("orders.parse_record")
+> (repl-eval python "orders.process(orders.BATCH[:2])")
+  → 27.49
+> (trace-events python)
+  → 4 items
+    0: orders.parse_record('widget,3,2.50')
+    0: orders.parse_record returned {'name': 'widget', 'quantity': 3, 'total': 7.5}
+    0: orders.parse_record('gadget,1,19.99')
+    0: orders.parse_record returned {'name': 'gadget', 'quantity': 1, 'total': 19.99}
+> (repl-untrace python :all)
+  → nil
+  ; :all traces every Python-level call of an evaluation.
+> (repl-trace python :all)
+  → ("*")
+> (repl-eval python "orders.process(['nut,two,0.25'])")
+  → 0.5
+> (trace-events python)
+  → 4 items
+    0: orders.process(lines=['nut,two,0.25'])
+      1: orders.parse_record(line='nut,two,0.25')
+      1: orders.parse_record returned {'name': 'nut', 'quantity': 2, 'total': 0.5}
+    0: orders.process returned 0.5
+> (repl-untrace python :all)
+  → nil
+
+-- A class patched in place: existing instances get the new methods
+  *account-class*:
+    | class Account:
+    |     def __init__(self, owner, balance):
+    |         self.owner, self.balance = owner, balance
+    |     def describe(self):
+    |         return self.owner + ': ' + str(self.balance)
+> (repl-compile-string python *account-class*)
+  → ok, 0 notes
+> (repl-eval python (lines "acct = Account('ada', 120)" "acct.describe()"))
+  → 'ada: 120'
+  *account-class-2*:
+    | class Account:
+    |     def __init__(self, owner, balance):
+    |         self.owner, self.balance = owner, balance
+    |     def describe(self):
+    |         return f'{self.owner} has {self.balance:.2f} EUR'
+    |     def deposit(self, amount):
+    |         self.balance += amount
+    |         return self.balance
+> (repl-compile-string python *account-class-2*)
+  → ok, 0 notes
+> (repl-eval python "acct.describe()")
+  → 'ada has 120.00 EUR'
+> (repl-eval python "(acct.deposit(30), type(acct) is Account)")
+  → (150, True)
+
+-- Stepping from breakpoint()
+> (repl-eval python (lines "breakpoint()" "total = orders.process(['bolt,2,1.50'])" "total * 100"))
+  → stopped in the debugger, level 1: breakpoint at <module> (<repl-22>:1): breakpoint()
+    restarts: 0 ABORT, 1 CONTINUE
+> (repl-step python 0 :mode :into)
+  → stopped in the debugger, level 1: step: <module> (<repl-22>:2): total = orders.process(['bolt,2,1.50'])
+    restarts: 0 ABORT, 1 CONTINUE
+> (repl-step python 0 :mode :into)
+  → stopped in the debugger, level 1: step: process (orders.py:14): total = 0.0
+    restarts: 0 ABORT, 1 CONTINUE
+> (repl-backtrace python :end 2)
+  → 2 items
+    0  process (orders.py:14): total = 0.0
+    1  <module> (<repl-22>:2): total = orders.process(['bolt,2,1.50'])
+> (repl-step python 0 :mode :next)
+  → stopped in the debugger, level 1: step: process (orders.py:15): for number, line in enumerate(lines, 1):
+    restarts: 0 ABORT, 1 CONTINUE
+> (repl-step python 0 :mode :next)
+  → stopped in the debugger, level 1: step: process (orders.py:16): record = parse_record(line)
+    restarts: 0 ABORT, 1 CONTINUE
+> (repl-frame-locals python 0)
+  → 4 items
+    lines = ['bolt,2,1.50']
+    total = 0.0
+    number = 1
+    line = 'bolt,2,1.50'
+> (repl-step python 0 :mode :out)
+  → stopped in the debugger, level 1: step: <module> (<repl-22>:3): total * 100
+    restarts: 0 ABORT, 1 CONTINUE
+  ; CONTINUE lets the rest run.
+> (repl-invoke-restart python 1)
+  → 300.0
+
+==============================================================================
+== 4. Node.js: pause, live edit, restart the frame
+==============================================================================
+
+-- A debugger statement pauses the evaluation
+  *cart-js*:
+    | function lineTotal(item) {
+    |   return item.price * item.quantity;
+    | }
+    |
+    | function cartTotal(cart, discount) {
+    |   let sum = 0;
+    |   for (const item of cart) sum += lineTotal(item);
+    |   debugger;
+    |   return sum + discount;        // the bug: a discount should come off
+    | }
+    |
+    | function checkout(cart) {
+    |   return 'total: ' + cartTotal(cart, 5).toFixed(2);
+    | }
+> (repl-compile-string node *cart-js* :filename "/demo/cart.js")
+  → ok, 0 notes
+> (repl-eval node
+             "const cart = [{ name: 'tea', price: 4.5, quantity: 2 }, { name: 'cup', price: 6, quantity: 1 }]; cart")
+  → [
+      { name: 'tea', price: 4.5, quantity: 2 },
+      { name: 'cup', price: 6, quantity: 1 }
+    ]
+> (repl-eval node "checkout(cart)")
+  → stopped in the debugger, level 1: Paused: debugger statement or breakpoint
+    restarts: 0 ABORT, 1 CONTINUE
+> (repl-backtrace node :end 3)
+  → 3 items
+    0  cartTotal (/demo/cart.js:8:3)  (restartable)
+    1  checkout (/demo/cart.js:13:22)  (restartable)
+    2  (anonymous) (<eval>:1:1)
+> (repl-frame-locals node 0)
+  → 3 items
+    cart = Array(2) [Object, Object]
+    discount = 5
+    sum = 15
+> (repl-frame-source node 0)
+  → /demo/cart.js:8
+    |   debugger;
+> (repl-eval-in-frame node 0 "sum - discount")
+  → "10"
+> (repl-step node 0 :mode :next)
+  → stopped in the debugger, level 1: Paused: step
+    restarts: 0 ABORT, 1 CONTINUE
+> (repl-frame-source node 0)
+  → /demo/cart.js:9
+    |   return sum + discount;        // the bug: a discount should come off
+
+-- Live edit of the paused function, then restart its frame
+> (repl-capability-p node :patch-live-frame)
+  → t
+  ; Same file name while paused: Debugger.setScriptSource replaces the running code.
+  *cart-js-fixed* (the changed lines):
+    |   for (const item of cart) sum += lineTotal(item);
+    |   return sum - discount;
+> (repl-compile-string node *cart-js-fixed* :filename "/demo/cart.js")
+  → ok, 0 notes
+> (repl-restart-frame node 0)
+  → stopped in the debugger, level 1: Paused: step
+    restarts: 0 ABORT, 1 CONTINUE
+> (repl-backtrace node :end 2)
+  → 2 items
+    0  cartTotal (/demo/cart.js:6:13)  (restartable)
+    1  checkout (/demo/cart.js:12:22)  (restartable)
+> (repl-invoke-restart node 1)
+  → 'total: 10.00'
+> (repl-eval node "checkout(cart)")
+  → 'total: 10.00'
+
+-- An uncaught exception pauses the same way
+> (repl-eval node "checkout(null)")
+  → stopped in the debugger, level 1: TypeError: cart is not iterable
+    restarts: 0 ABORT, 1 CONTINUE
+> (repl-backtrace node :end 3)
+  → 3 items
+    0  cartTotal (/demo/cart.js:7:22)
+    1  checkout (/demo/cart.js:12:22)
+    2  (anonymous) (<eval>:1:1)
+> (repl-frame-locals node 0)
+  → 3 items
+    cart = null
+    discount = 5
+    sum = 0
+> (repl-inspect-condition node)
+  → inspector: TypeError: cart is not iterable
+    stack: "TypeError: cart is not iterable\n    at cartTotal (/demo/cart.js:7:22)\n    at checkout (/demo/cart.js:12:22)\n    at <anonymous>:1:1\n    at  …
+    message: "cart is not iterable" [1]
+    [[Prototype]]: Error [2]
+  ; V8 cannot restart a frame at an exception stop; the backend says so.
+> (repl-restart-frame node 0)
+  → signals repl-remote-error: The session aborted the request: V8 cannot restart a frame while an exception is being thrown; restart frames from a debugger statement or a step
+> (repl-invoke-restart node 0)
+  → aborted: Aborted: TypeError: cart is not iterable
+
+-- Stepping
+> (repl-eval node "debugger; checkout(cart)")
+  → stopped in the debugger, level 1: Paused: debugger statement or breakpoint
+    restarts: 0 ABORT, 1 CONTINUE
+> (repl-step node 0 :mode :into)
+  → stopped in the debugger, level 1: Paused: step
+    restarts: 0 ABORT, 1 CONTINUE
+> (repl-step node 0 :mode :into)
+  → stopped in the debugger, level 1: Paused: step
+    restarts: 0 ABORT, 1 CONTINUE
+> (repl-backtrace node :end 3)
+  → 2 items
+    0  checkout (/demo/cart.js:12:3)  (restartable)
+    1  (anonymous) (<eval>:1:11)
+> (repl-step node 0 :mode :out)
+  → stopped in the debugger, level 1: Paused: step
+    restarts: 0 ABORT, 1 CONTINUE
+> (repl-backtrace node :end 2)
+  → 1 item
+    0  (anonymous) (<eval>:1:25)
+> (repl-invoke-restart node 1)
+  → 'total: 10.00'
+
+-- A REPL: top-level await, console output, declaring again
+> (repl-eval node "await new Promise(resolve => setTimeout(() => resolve('later'), 200))")
+  → 'later'
+> (repl-eval node "console.log('cart has', cart.length, 'lines'); cart.map(i => i.name)")
+  → [ 'tea', 'cup' ]
+    | cart has 2 lines
+> (repl-eval node "setTimeout(() => console.log('a timer wrote this between evaluations'), 150); 'scheduled'")
+  → 'scheduled'
+> (later-output node)
+  → text, 1 line
+    | a timer wrote this between evaluations
+> (repl-eval node "let n = 1; n")
+  → 1
+> (repl-eval node "let n = 2; n")
+  → 2
+
+-- Look-up, inspector, trace
+> (repl-completions node "process.ver")
+  → ("process.version" "process.versions")
+> (repl-arglist node "cartTotal")
+  → "(cart, discount) arity 2"
+> (repl-describe node "checkout")
+  → text, 7 lines
+    | checkout: function, class Function
+    | Parameters: (cart), arity 1
+    | Source:
+    | function checkout(cart) {
+    |   return 'total: ' + cartTotal(cart, 5).toFixed(2);
+    | }
+    | … (1 more line)
+> (repl-find-definitions node "cartTotal")
+  → 1 item
+    cartTotal  /demo/cart.js:5
+> (repl-apropos node "Total")
+  → ("cartTotal" "lineTotal")
+> (repl-inspect node "cart")
+  → inspector: Array(2) [Object, Object]
+    0: Object {name: "tea", price: 4.5, quantity: 2} [0]
+    1: Object {name: "cup", price: 6, quantity: 1} [1]
+    length: 2 [2]
+    [[Prototype]]: Array(0) [3]
+> (repl-inspect-part node 0)
+  → inspector: Object {name: "tea", price: 4.5, quantity: 2}
+    name: "tea" [0]
+    price: 4.5 [1]
+    quantity: 2 [2]
+    [[Prototype]]: Object [3]
+> (repl-trace node "lineTotal")
+  → ("lineTotal")
+> (repl-eval node "checkout(cart)")
+  → 'total: 10.00'
+> (trace-events node)
+  → 4 items
+    0: lineTotal({ name: 'tea', price: 4.5, quantity: 2 })
+    0: lineTotal returned 9
+    0: lineTotal({ name: 'cup', price: 6, quantity: 1 })
+    0: lineTotal returned 6
+> (repl-untrace node :all)
+  → nil
+> (repl-trace node :all)
+  → signals repl-not-supported: This backend does not support trace-all
+
+-- Contexts
+> (repl-eval node
+             "const vm = require('vm'); const box = vm.createContext({ answer: 42 }, { name: 'sandbox' }); typeof answer")
+  → 'undefined'
+> (repl-eval node "answer + 1" :context "sandbox")
+  → 43
+> (repl-list-threads node)
+  → 2 items
+    0  /opt/homebrew/bin/node[21793]  main context
+    1  sandbox  context
+
+==============================================================================
+== 5. A browser page
+==============================================================================
+
+-- Attach to headless Chrome
+  ; Started by the demo: --headless=new --remote-debugging-port=0, a fresh profile, a mock keychain.
+> (repl-connection-info page)
+  → javascript, Chrome 158.0.8127.108
+> (repl-eval page "document.title")
+  → ''
+> (repl-eval page "document.title = 'driven from Lisp'; document.title")
+  → 'driven from Lisp'
+> (repl-eval page "location.href")
+  → 'about:blank'
+
+-- Change the DOM
+> (repl-eval page
+             "document.body.innerHTML = '<h1>Shopping</h1><ul><li>tea</li><li>cup</li></ul>'; document.querySelectorAll('li').length")
+  → 2
+> (repl-eval page "document.querySelector('h1').textContent += ' list'; document.body.innerHTML")
+  → '<h1>Shopping list</h1><ul><li>tea</li><li>cup</li></ul>'
+> (repl-eval page
+             "console.log('items:', [...document.querySelectorAll('li')].map(li => li.textContent)); document.body.children.length")
+  → 2
+    | items: Array(2) ["tea", "cup"]
+> (repl-completions page "document.querySel")
+  → ("document.querySelector" "document.querySelectorAll")
+> (repl-describe page "document")
+  → text, 3 lines
+    | document: object, class HTMLDocument
+    | Value: HTMLDocument { location: [Location] }
+    | Own properties: location
+
+-- An exception in page code stops with frames
+  *page-js*:
+    | function addItem(text) {
+    |   const list = document.querySelector('ol');
+    |   const item = document.createElement('li');
+    |   item.textContent = text;
+    |   list.appendChild(item);
+    |   return list.children.length;
+    | }
+> (repl-compile-string page *page-js* :filename "page.js")
+  → ok, 0 notes
+> (repl-eval page "addItem('milk')")
+  → stopped in the debugger, level 1: TypeError: Cannot read properties of null (reading 'appendChild')
+    restarts: 0 ABORT, 1 CONTINUE
+> (repl-backtrace page :end 2)
+  → 2 items
+    0  addItem (page.js:5:8)
+    1  (anonymous) (<eval>:1:1)
+> (repl-frame-locals page 0)
+  → 3 items
+    text = "milk"
+    list = null
+    item = li
+> (repl-frame-source page 0)
+  → page.js:5
+    |   list.appendChild(item);
+> (repl-eval-in-frame page 0 "document.querySelector('ul').children.length")
+  → "2"
+> (repl-invoke-restart page 0)
+  → aborted: Aborted: TypeError: Cannot read properties of null (reading 'appendChild')
+  ; The list is a <ul>. Define the function again and call it.
+> (repl-compile-string page
+                       (lines "function addItem(text) {" "  const item = document.createElement('li');"
+                              "  item.textContent = text;"
+                              "  return document.querySelector('ul').appendChild(item).parentNode.children.length;"
+                              "}")
+                       :filename "page.js")
+  → ok, 0 notes
+> (repl-eval page "addItem('milk')")
+  → 3
+> (repl-eval page "document.querySelector('ul').outerHTML")
+  → '<ul><li>tea</li><li>cup</li><li>milk</li></ul>'
+
+==============================================================================
+== 6. Shell: a persistent session
+==============================================================================
+
+-- State stays between evaluations
+> (repl-eval bash "name=world; shout() { echo \"$1\" | tr a-z A-Z; }; cd /usr/share")
+  → 0
+> (repl-eval bash "shout \"hello $name\"; pwd")
+  → 0
+    | HELLO WORLD
+    | /usr/share
+  ; The value is the exit status. A failing command is a normal result.
+> (repl-eval bash "ls /no/such/file")
+  → 1
+    | ls: /no/such/file: No such file or directory
+  ; :context is a directory for one call. The session's own directory comes back.
+> (repl-eval bash "cd scratch; pwd" :context work)
+  → 0
+    | <work>/scratch
+> (repl-eval bash "pwd")
+  → 0
+    | /usr/share
+> (connection-info-context (repl-connection-info bash))
+  → "/usr/share"
+
+-- source as load; a function defined again
+  lib.sh, copied to this run's directory:
+    | # Helpers of the shell scene. Sourced into the session with repl-load-system.
+    |
+    | greet() {
+    |   echo "hello, $1"
+    | }
+    |
+    | backup_name() {
+    |   # backup_name FILE: the name of FILE's backup copy
+    |   local file=$1
+    |   echo "${file%.*}.bak"
+    | }
+    |
+    | count_lines() {
+    |   local total=0 file
+    |   for file in "$@"; do
+    |     total=$((total + $(wc -l < "$file")))
+    |   done
+    |   echo "$total"
+    | }
+> (repl-load-system bash (work-file "lib.sh"))
+  → 0
+> (repl-eval bash "greet lisp; backup_name notes.txt")
+  → 0
+    | hello, lisp
+    | notes.bak
+> (repl-find-definitions bash "backup_name")
+  → 1 item
+    function backup_name  <work>/lib.sh:7
+> (repl-find-definitions bash "tr")
+  → 1 item
+    file tr  /usr/bin/tr
+> (repl-compile-string bash "greet() { echo \"good evening, $1\"; }")
+  → ok, 0 notes
+> (repl-eval bash "greet lisp")
+  → 0
+    | good evening, lisp
+  ; Code that does not parse runs nothing; the note has the line.
+> (repl-compile-string bash (lines "greet() {" "  echo \"unfinished" "}"))
+  → failed, 1 note
+    error: unexpected EOF while looking for matching `"'  (line 2)
+> (repl-eval bash "greet lisp")
+  → 0
+    | good evening, lisp
+
+-- Look-up
+> (repl-eval bash "shopt -s expand_aliases; alias greet='echo aliased:'")
+  → 0
+  ; type -a: the alias shadows the function.
+> (repl-describe bash "greet")
+  → text, 6 lines
+    | greet is aliased to `echo aliased:'
+    | greet is a function
+    | greet ()
+    | {
+    |     echo "good evening, $1"
+    | }
+> (repl-eval bash "greet lisp")
+  → 0
+    | aliased: lisp
+> (repl-eval bash "unalias greet; type -t greet")
+  → 0
+    | function
+> (repl-describe bash "name")
+  → "declare -- name=\"world\""
+> (repl-documentation bash "cd")
+  → text, 34 lines
+    | cd: cd [-L|[-P [-e]]] [-@] [dir]
+    |     Change the shell working directory.
+    |
+    |     Change the current directory to DIR.  The default DIR is the value of the
+    |     HOME shell variable. If DIR is "-", it is converted to $OLDPWD.
+    | … (29 more lines)
+> (repl-arglist bash "read")
+  → text, 1 line
+    | read [-Eers] [-a array] [-d delim] [-i text] [-n nchars] [-N nchars] [-p prompt] [-t timeout] [-u fd] [name ...]
+> (repl-arglist bash "backup_name")
+  → "backup_name \"$@\""
+> (repl-completions bash "backup")
+  → ("backup_name")
+> (repl-completions bash "$BASH_VERS")
+  → ("$BASH_VERSINFO" "$BASH_VERSION")
+> (repl-apropos bash "count_")
+  → ("count_lines")
+
+-- A dry run before rm
+> (repl-eval bash "touch report.txt report.bak notes.bak 'old draft.bak'; ls" :context scratch)
+  → 0
+    | notes.bak
+    | old draft.bak
+    | report.bak
+    | report.txt
+  ; repl-macroexpand: the words after alias, variable, brace, tilde and glob expansion. Nothing runs.
+> (repl-macroexpand bash "rm -v *.bak ~/{a,b}.tmp \"$name\".log" :context scratch)
+  → text, 1 line
+    | rm -v notes.bak old\ draft.bak report.bak ~/a.tmp ~/b.tmp world.log
+  ; What could run code or write files is refused.
+> (repl-macroexpand bash "rm $(cat list.txt)")
+  → signals shell-refused: The shell backend refused "rm $(cat list.txt)": command substitution $(…) would run a command
+> (repl-macroexpand bash "rm *.bak > log.txt")
+  → signals shell-refused: The shell backend refused "rm *.bak > log.txt": redirection
+> (repl-eval bash "rm -v *.bak; ls" :context scratch)
+  → 0
+    | notes.bak
+    | old draft.bak
+    | report.bak
+    | report.txt
+
+-- Trace: one function, then everything (set -x)
+> (repl-trace bash "backup_name")
+  → ("backup_name")
+> (repl-eval bash "for f in a.txt b.md; do backup_name $f; done")
+  → 0
+    | a.bak
+    | b.bak
+> (trace-events bash)
+  → 4 items
+    > backup_name a.txt
+    < backup_name = 0
+    > backup_name b.md
+    < backup_name = 0
+> (repl-untrace bash "backup_name")
+  → nil
+> (repl-trace bash :all)
+  → (":all")
+> (repl-eval bash "count_lines lib.sh" :context work)
+  → 0
+    | 19
+> (trace-events bash)
+  → 6 items
+    ++ 35.code:1:: count_lines lib.sh
+    ++ lib.sh:14:count_lines: local total=0 file
+    ++ lib.sh:15:count_lines: for file in "$@"
+    +++ lib.sh:16:count_lines: wc -l
+    ++ lib.sh:16:count_lines: total=19
+    ++ lib.sh:18:count_lines: echo 19
+> (repl-untrace bash :all)
+  → nil
+
+-- The inspector on arrays
+> (repl-eval bash
+             "fruits=(apple 'blood orange' cherry); declare -A ports=([http]=80 [https]=443); declare -i retries=3")
+  → 0
+> (repl-inspect bash "fruits")
+  → inspector: indexed array fruits, 3 elements
+    [0]=apple [0]
+    [1]=blood orange [1]
+    [2]=cherry [2]
+> (repl-inspect-part bash 1)
+  → inspector: string fruits[1]
+    blood orange
+> (repl-inspector-pop bash)
+  → inspector: indexed array fruits, 3 elements
+    [0]=apple [0]
+    [1]=blood orange [1]
+    … (1 more line)
+> (repl-inspect bash "ports")
+  → inspector: associative array ports, 2 elements
+    [https]=443 [0]
+    [http]=80 [1]
+> (repl-inspect bash "retries")
+  → inspector: integer retries
+    3
+
+-- Jobs, and stopping a command
+> (repl-eval bash "sleep 30 & (sleep 0.3; echo 'the job wrote this later') &")
+  → 0
+> (repl-list-threads bash)
+  → 3 items
+    0  bash  shell
+    1  sleep 30 &  Running
+    2  ( sleep 0.3; echo 'the job wrote this later' ) &  Running
+> (later-output bash)
+  → text, 1 line
+    | the job wrote this later
+> (repl-kill-thread bash 1)
+  → t
+> (repl-list-threads bash)
+  → 3 items
+    0  bash  shell
+    1  sleep 30  Terminated: 15
+    2  ( sleep 0.3; echo 'the job wrote this later' )  Done
+> (handler-bind ((repl-timeout #'interrupt-it))
+    (repl-eval bash "echo started; sleep 30; echo not reached" :timeout 1))
+  → aborted: interrupted
+    | started
+> (repl-eval bash "echo \"still here, name=$name\"")
+  → 0
+    | still here, name=world
+
+-- bash 3.2 (macOS /bin/bash): no associative arrays
+> (repl-connection-info bash3)
+  → shell, bash 3.2.57(1)-release, pid 21936, context ~/Projects/cl-workspace/cl-stack-demos/harness/repl
+> (repl-eval bash3 "n=41; inc() { n=$((n + 1)); }; cd /usr")
+  → 0
+> (repl-eval bash3 "inc; echo $n $PWD")
+  → 0
+    | 42 /usr
+> (repl-eval bash3 "pwd" :context work)
+  → 0
+    | <work>
+> (repl-load-system bash3 lib)
+  → 0
+> (repl-eval bash3 "greet there; backup_name notes.txt")
+  → 0
+    | hello, there
+    | notes.bak
+> (repl-compile-string bash3 "greet() { echo \"good evening, $1\"; }")
+  → ok, 0 notes
+> (repl-eval bash3 "greet there")
+  → 0
+    | good evening, there
+> (repl-compile-string bash3 "greet() { echo \"unfinished; }")
+  → failed, 2 notes
+    error: unexpected EOF while looking for matching `"'  (line 1)
+    error: syntax error: unexpected end of file  (line 2)
+> (repl-describe bash3 "greet")
+  → text, 5 lines
+    | greet is a function
+    | greet ()
+    | {
+    |     echo "good evening, $1"
+    | … (1 more line)
+> (repl-find-definitions bash3 "backup_name")
+  → 1 item
+    function backup_name  <work>/lib.sh:7
+> (repl-macroexpand bash3 "rm -v *.sh ~/{a,b}.tmp" :context work)
+  → "rm -v lib.sh ~/a.tmp ~/b.tmp"
+> (repl-trace bash3 "backup_name")
+  → ("backup_name")
+> (repl-eval bash3 "backup_name a.txt")
+  → 0
+    | a.bak
+> (trace-events bash3)
+  → ("> backup_name a.txt" "< backup_name = 0")
+> (repl-untrace bash3 :all)
+  → nil
+  ; No associative arrays in this shell; an indexed array:
+> (repl-eval bash3 "fruits=(apple 'blood orange' cherry)")
+  → 0
+> (repl-inspect bash3 "fruits")
+  → inspector: indexed array fruits, 3 elements
+    [0]=apple [0]
+    [1]=blood orange [1]
+    [2]=cherry [2]
+
+-- zsh
+> (repl-connection-info zsh)
+  → shell, zsh 5.9, pid 21946, context ~/Projects/cl-workspace/cl-stack-demos/harness/repl
+> (repl-eval zsh "n=41; inc() { n=$((n + 1)); }; cd /usr")
+  → 0
+> (repl-eval zsh "inc; echo $n $PWD")
+  → 0
+    | 42 /usr
+> (repl-eval zsh "pwd" :context work)
+  → 0
+    | <work>
+> (repl-load-system zsh lib)
+  → 0
+> (repl-eval zsh "greet there; backup_name notes.txt")
+  → 0
+    | hello, there
+    | notes.bak
+> (repl-compile-string zsh "greet() { echo \"good evening, $1\"; }")
+  → ok, 0 notes
+> (repl-eval zsh "greet there")
+  → 0
+    | good evening, there
+> (repl-compile-string zsh "greet() { echo \"unfinished; }")
+  → failed, 1 note
+    error: unmatched "  (line 1)
+> (repl-describe zsh "greet")
+  → text, 4 lines
+    | greet is a shell function from <tmp>/repl-shell-O1FKNDYHJ1/9.code
+    | greet () {
+    | 	echo "good evening, $1"
+    | }
+> (repl-find-definitions zsh "backup_name")
+  → 1 item
+    function backup_name  <work>/lib.sh:7
+> (repl-macroexpand zsh "rm -v *.sh ~/{a,b}.tmp" :context work)
+  → "rm -v lib.sh ~/a.tmp ~/b.tmp"
+> (repl-trace zsh "backup_name")
+  → ("backup_name")
+> (repl-eval zsh "backup_name a.txt")
+  → 0
+    | a.bak
+> (trace-events zsh)
+  → ("> backup_name a.txt" "< backup_name = 0")
+> (repl-untrace zsh :all)
+  → nil
+> (repl-eval zsh "typeset -A ports; ports[http]=80; ports[https]=443")
+  → 0
+> (repl-inspect zsh "ports")
+  → inspector: associative array ports, 2 elements
+    [https]=443 [0]
+    [http]=80 [1]
+
+-- A plain POSIX sh: eval, load, compile, describe, set -x
+> (repl-connection-info sh)
+  → shell, dash, pid 21956, context ~/Projects/cl-workspace/cl-stack-demos/harness/repl
+> (repl-eval sh "n=41; inc() { n=$((n + 1)); }; cd /usr")
+  → 0
+> (repl-eval sh "inc; echo $n $PWD")
+  → 0
+    | 42 /usr
+> (repl-eval sh "pwd" :context work)
+  → 0
+    | <work>
+> (repl-load-system sh lib)
+  → 0
+> (repl-eval sh "greet there; backup_name notes.txt")
+  → 0
+    | hello, there
+    | notes.bak
+> (repl-compile-string sh "greet() { echo \"good evening, $1\"; }")
+  → ok, 0 notes
+> (repl-eval sh "greet there")
+  → 0
+    | good evening, there
+> (repl-compile-string sh "greet() { echo \"unfinished; }")
+  → failed, 1 note
+    error: Syntax error: Unterminated quoted string  (line 2)
+> (repl-describe sh "greet")
+  → "greet is a shell function"
+> (repl-find-definitions sh "backup_name")
+  → signals repl-not-supported: This backend does not support repl-find-definitions
+> (repl-macroexpand sh "rm -v *.sh")
+  → signals repl-not-supported: This backend does not support repl-macroexpand
+  ; No :trace-function here, but :trace-all (set -x) works in any shell.
+> (repl-trace sh :all)
+  → (":all")
+> (repl-eval sh "backup_name a.txt")
+  → 0
+    | a.bak
+> (trace-events sh)
+  → ("+ 1:: backup_name a.txt" "+ 3:: local file=a.txt" "+ 4:: echo a.bak")
+> (repl-untrace sh :all)
+  → nil
+> (repl-inspect sh "n")
+  → signals repl-not-supported: This backend does not support repl-inspect
+
+==============================================================================
+== 7. PowerShell
+==============================================================================
+
+-- Objects as values
+> (repl-connection-info pwsh)
+  → powershell, Core 7.7.0, pid 21965, context ~/Projects/cl-workspace/cl-stack-demos/harness/repl
+> (repl-eval pwsh "$stack = 'swank', 'python', 'cdp', 'shell', 'powershell'; $stack.Count")
+  → 5
+> (repl-eval pwsh "$stack | Where-Object Length -gt 5 | ForEach-Object ToUpper")
+  → 'PYTHON', 'POWERSHELL'
+> (repl-eval pwsh
+             "[pscustomobject]@{ Name = 'repl-protocol'; Backends = $stack.Count; Released = [datetime]'2026-12-01' }")
+  → [pscustomobject]@{Name = 'repl-protocol'; Backends = 5; Released = 2026-12-01 00:00:00}
+> (repl-eval pwsh "Get-Process -Id $PID | Select-Object ProcessName, Id")
+  → [pscustomobject]@{ProcessName = 'pwsh'; Id = 21965}
+> (repl-eval pwsh "Write-Output 'to the pipeline'; Write-Host 'to the host'; Write-Warning 'careful'")
+  → 'to the pipeline'
+    | to the host
+    | WARNING: careful
+
+-- An error stop with the call stack
+  *ratio-ps1*:
+    | function Get-Ratio([int]$Count, [int]$Total) {
+    |     <# .SYNOPSIS
+    |        Count as a share of Total. #>
+    |     [math]::Round($Count / $Total, 2)
+    | }
+    | function Get-Report($Counts) {
+    |     foreach ($c in $Counts) { Get-Ratio $c ($Counts.Count - 3) }
+    | }
+> (repl-compile-string pwsh *ratio-ps1*)
+  → ok, 0 notes
+> (repl-eval pwsh "Get-Report 1, 2, 3")
+  → stopped in the debugger, level 1: Attempted to divide by zero.
+    restarts: 0 ABORT, 1 CONTINUE
+> (repl-backtrace pwsh)
+  → 3 items
+    0  Get-Ratio (line 4): [math]::Round($Count / $Total, 2)
+    1  Get-Report (line 7): Get-Ratio $c ($Counts.Count - 3)
+    2  <ScriptBlock> (line 1): Get-Report 1, 2, 3
+> (repl-frame-locals pwsh 0)
+  → 2 items
+    Count = 1
+    Total = 0
+> (repl-eval-in-frame pwsh 0 "$Count, $Total")
+  → text, 2 lines
+    | 1
+    | 0
+> (repl-inspect-condition pwsh)
+  → inspector: ErrorRecord: [System.Management.Automation.ErrorRecord] Attempted to divide by zero.
+    Type: System.Management.Automation.ErrorRecord
+    PSMessageDetails = $null [0]
+    Exception = [System.Management.Automation.ParentContainsErrorRecordException] System.Management.Automation.ParentContainsErrorRecordException: Attempt …
+    TargetObject = $null [2]
+    CategoryInfo = [System.Management.Automation.ErrorCategoryInfo] NotSpecified: (:) [], ParentContainsErrorRecordException [3]
+    FullyQualifiedErrorId = 'RuntimeException' [4]
+    … (4 more lines)
+> (repl-invoke-restart pwsh 0)
+  → aborted: Attempted to divide by zero.
+
+-- Look-up
+> (repl-documentation pwsh "Get-Ratio")
+  → "Count as a share of Total."
+> (repl-arglist pwsh "Get-Ratio")
+  → "Get-Ratio [[-Count] <int>] [[-Total] <int>]"
+> (repl-describe pwsh "Get-ChildItem")
+  → text, 6 lines
+    | Get-ChildItem: Cmdlet
+    | Module: Microsoft.PowerShell.Management
+    | Syntax: Get-ChildItem [[-Path] <string[]>] [[-Filter] <string>] [-Include <string[]>] [-Exclude <string[]>] [-Recurse] [-Depth <uint>] [-Force] [-Name …
+    |
+    | Get-ChildItem [[-Filter] <string>] -LiteralPath <string[]> [-Include <string[]>] [-Exclude <string[]>] [-Recurse] [-Depth <uint>] [-Force] [-Name] [-A …
+    | Source: /opt/homebrew/Cellar/powershell/7.7.0/libexec/Microsoft.PowerShell.Commands.Management.dll
+> (repl-completions pwsh "Get-Chi")
+  → ("Get-ChildItem")
+> (repl-apropos pwsh "Ratio")
+  → 4 items
+    Get-Ratio
+    New-PSSessionConfigurationFile
+    $FormatEnumerationLimit
+    $PSSessionConfigurationName
+> (repl-find-definitions pwsh "Get-Ratio")
+  → 1 item
+    function Get-Ratio  line 1
+> (repl-inspect pwsh "$stack")
+  → inspector: Object[]: @('swank', 'python', 'cdp', 'shell', 'powershell')
+    Type: System.Object[]
+    Count: 5
+    [0] 'swank' [0]
+    [1] 'python' [1]
+    [2] 'cdp' [2]
+    [3] 'shell' [3]
+    [4] 'powershell' [4]
+
+-- Trace
+> (repl-trace pwsh "Get-Ratio")
+  → ("Get-Ratio")
+> (repl-eval pwsh "Get-Ratio 1 4")
+  → 0.25
+> (trace-events pwsh)
+  → ("0: Get-Ratio 1 4" "0: Get-Ratio returned 0.25")
+> (repl-untrace pwsh :all)
+  → nil
+> (repl-trace pwsh :all)
+  → ("*")
+> (repl-eval pwsh "Get-Ratio 3 4")
+  → 0.75
+> (trace-events pwsh)
+  → 4 items
+       1+  >>>> Get-Ratio 3 4
+       1+ function Get-Ratio([int]$Count, [int]$Total)  >>>> {
+       4+      >>>> [math]::Round($Count / $Total, 2)
+       5+  >>>> }
+> (repl-untrace pwsh :all)
+  → nil
+
+==============================================================================
+== 8. Summary
+==============================================================================
+  Backends:
+    repl-protocol              0.4.1
+    repl-backend-swank         0.3.0
+    repl-backend-python        0.1.1
+    repl-backend-cdp           0.1.0
+    repl-backend-shell         0.2.0
+    repl-backend-powershell    0.1.0
+
+  Sessions:
+    Lisp   SBCL 2.6.11, 37 capabilities, opened in 3.2 s
+    Python CPython 3.13.7, 31 capabilities, opened in 0.2 s
+    Node   Node.js v26.12.1, 30 capabilities, opened in 0.2 s
+    page   Chrome 158.0.8127.108, 27 capabilities, opened in 0.6 s
+    bash   bash 5.3.20(1)-release, 23 capabilities, opened in 0.1 s
+    bash3  bash 3.2.57(1)-release, 23 capabilities, opened in 0.0 s
+    zsh    zsh 5.9, 21 capabilities, opened in 0.0 s
+    sh     dash, 11 capabilities, opened in 0.0 s
+    pwsh   Core 7.7.0, 32 capabilities, opened in 1.3 s
+
+  Sections:
+    1. One API, many runtimes                         ran       5.8 s
+    2. The capability matrix, measured                ran       0.0 s
+    3. Python: fix and retry                          ran       0.3 s
+    4. Node.js: pause, live edit, restart the frame   ran       0.7 s
+    5. A browser page                                 ran       0.0 s
+    6. Shell: a persistent session                    ran       2.4 s
+    7. PowerShell                                     ran       0.6 s
+
+repl-demo finished: 7 sections ran, 0 skipped, 0 failed; 67 checks, 0 mismatches; 9.8 s
