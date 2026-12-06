@@ -1,0 +1,244 @@
+sat-protocol 0.5.0, sat-backend-dpll 0.2.0, sat-backend-cdcl 0.3.0 (SBCL 2.6.11)
+Backend features: dpll (:PROOF), cdcl (:PROOF)
+
+==============================================================================
+== 1. Optimum certificates: every strategy, both backends
+==============================================================================
+MINIMIZE :CERTIFICATE T returns a fourth value. Each row runs MINIMIZE twice on a
+fresh backend, without and with :CERTIFICATE T, then CHECK-OPTIMUM-CERTIFICATE.
+lines: DRAT lines of the proof that no model costs less (one search per level of
+positive cost, whatever strategy found the optimum).
+
+weighted vertex cover, 20 vertices, 40 edges, weights 1-9
+  oracle optimum 32 (brute force over 2^20 subsets)
+        strategy          cost      opt  plain ms  +cert ms  lines     check ms  check 
+  DPLL  :LINEAR-BDD       32        yes       15.3      27.1 9793          604.8 T
+  DPLL  :LINEAR-TOTALIZER 32        yes       12.5      24.3 9793          597.1 T
+  DPLL  :STRATIFIED       32        yes        2.6      13.9 9793          592.1 T
+  DPLL  :CORE-GUIDED      32        yes        2.6      12.5 9793          594.6 T
+  CDCL  :LINEAR-BDD       32        yes        1.3       1.6 161            12.0 T
+  CDCL  :LINEAR-TOTALIZER 32        yes        2.4       2.9 161            12.0 T
+  CDCL  :STRATIFIED       32        yes        0.4       0.9 161            12.0 T
+  CDCL  :CORE-GUIDED      32        yes        0.4       0.8 161            12.0 T
+
+weighted labelling chain, 10 positions, 3 labels
+  oracle optimum 7 (dynamic programming)
+        strategy          cost      opt  plain ms  +cert ms  lines     check ms  check 
+  DPLL  :LINEAR-BDD       7         yes     1306.9    1354.2 30557        3205.8 T
+  DPLL  :LINEAR-TOTALIZER 7         yes    26856.8   27600.8 30557        3272.2 T
+  DPLL  :STRATIFIED       7         yes       34.7      78.6 30557        3279.1 T
+  DPLL  :CORE-GUIDED      7         yes       13.2      54.3 30557        3280.5 T
+  CDCL  :LINEAR-BDD       7         yes        1.1       2.2 44              5.9 T
+  CDCL  :LINEAR-TOTALIZER 7         yes        1.7       1.8 44              5.9 T
+  CDCL  :STRATIFIED       7         yes        0.5       0.7 44              5.9 T
+  CDCL  :CORE-GUIDED      7         yes        0.9       1.0 44              5.9 T
+
+One certificate (cover, CDCL, :core-guided):
+  #<OPTIMUM-CERTIFICATE costs (32) {80068398D3}>
+  cnf 20 vars / 40 clauses, objective 20 entries, encoding :AUTO, costs (32)
+  proof: #<PROOF-RECORD unsat, 161 lines {80095552C3}>, status :UNSAT, bound problem 853 clauses (813 more than the CNF)
+
+==============================================================================
+== 2. :lex optimum certificates
+==============================================================================
+(:lex level1 level2): one proof per level of positive cost. Level 2's bound
+problem fixes level 1 at its optimum.
+
+two-level (:lex) labelling chain, 6 positions, 3 labels
+  oracle optimum (5 19) (dynamic programming)
+        strategy          cost      opt  plain ms  +cert ms  lines     check ms  check 
+  DPLL  :LINEAR-BDD       (5 19)    yes      305.6     464.3 1074+61763   13687.0 T
+  DPLL  :LINEAR-TOTALIZER (5 19)    yes     2097.6    2171.4 1074+61763   13632.9 T
+  DPLL  :STRATIFIED       (5 19)    yes      231.3     392.7 1074+61763   13337.7 T
+  DPLL  :CORE-GUIDED      (5 19)    yes      113.9     269.6 1074+61763   13527.8 T
+  CDCL  :LINEAR-BDD       (5 19)    yes        1.0       1.2 27+77          12.2 T
+  CDCL  :LINEAR-TOTALIZER (5 19)    yes        0.7       1.2 27+77          12.2 T
+  CDCL  :STRATIFIED       (5 19)    yes        1.3       2.7 27+77          12.1 T
+  CDCL  :CORE-GUIDED      (5 19)    yes        4.0       4.3 27+77          12.2 T
+
+two-level (:lex) labelling chain, 8 positions, 3 labels
+  oracle optimum (12 22) (dynamic programming)
+        strategy          cost      opt  plain ms  +cert ms  lines     check ms  check 
+  CDCL  :LINEAR-BDD       (12 22)   yes        3.5       5.0 142+213        81.0 T
+  CDCL  :LINEAR-TOTALIZER (12 22)   yes        4.2       7.3 142+213        81.6 T
+  CDCL  :STRATIFIED       (12 22)   yes        6.4       7.8 142+213        81.3 T
+  CDCL  :CORE-GUIDED      (12 22)   yes       26.8      27.9 142+213        81.2 T
+
+8 positions on DPLL: no rows. MINIMIZE itself proves (12 22), but the
+certificate's level-2 bound problem (1391 vars, 2707 clauses) is hard for DPLL.
+SOLVE on it without a sink: UNSAT after 378524 decisions, 42.7 s. With the
+certificate's collector the run exhausts SBCL's 1 GB heap, and :timeout does
+not reach the certificate searches: egao1980/sat-protocol#16.
+
+==============================================================================
+== 3. Core certificates: UNSAT-CORE :certificate t
+==============================================================================
+The cover graph of section 1, with eight pins (vertex not picked) as
+assumptions and two named rules. UNSAT-CORE :CERTIFICATE T returns a third value;
+its CNF holds the selector clauses of the named rules, its inputs are the pins then
+the selectors.
+
+        minimal  size  inputs lines ms     check   core
+  DPLL  t            2     10     1    6.5 T       -v13, -v19
+  DPLL  nil         10     10     1    0.4 T       -v0, -v3, -v5, -v8, -v11, -v13, -v16, -v19, at most 11 picked, weight at most 60
+  CDCL  t            2     10     1    1.6 T       -v13, -v19
+  CDCL  nil          2     10     1    0.4 T       -v8, -v16
+
+Every core is checked here too: UNSAT under the core alone (SOLVE with
+those pins and rules), and for :minimal t, SAT once any one member is dropped.
+
+==============================================================================
+== 4. Damaged certificates are refused
+==============================================================================
+The cover certificate of section 1 (CDCL, :core-guided, cost 32, 161 proof lines)
+and the :lex one, changed one way at a time. CHECK-OPTIMUM-CERTIFICATE -> T, or
+(values NIL reason detail).
+
+  unchanged                                                    -> T
+  a picked vertex dropped from the model                       -> refused :MODEL (3 4)
+  an objective variable missing from the model                 -> refused :UNASSIGNED 11
+  claimed cost 31 instead of 32                                -> refused :COST 0
+  proof missing (NIL for a level of positive cost)             -> refused :MISSING-PROOF 0
+  proof cut to its first 80 of 161 lines                       -> refused :PROOF (0 81 :NO-CONFLICT)
+  a unit clause (pick v0) added before the proof               -> refused :PROOF (0 1 :NOT-IMPLIED)
+  a worse model (cost 37) with the optimum's proof             -> refused :PROOF (0 2 :NOT-IMPLIED)
+  CERTIFY-OPTIMUM on that worse model                          -> NIL
+  encoding changed to :sequential (bound rebuilt differently)  -> refused :PROOF (0 2 :NOT-IMPLIED)
+  lex: unchanged                                               -> T
+  lex: the two level proofs swapped                            -> refused :PROOF (0 9 :NOT-IMPLIED)
+  lex: level 2 claimed one lower                               -> refused :COST 1
+
+The minimal core certificate of section 3 (CDCL), at index level: core (-13 -4),
+inputs (-11 -12 -7 -9 -16 -13 -14 -4 21 102) (the eight pins, then the two rule selectors).
+
+  unchanged                                                    -> T
+  a member that is not an input (99)                           -> refused :NOT-AN-INPUT 99
+  checked against inputs without -13                           -> refused :NOT-AN-INPUT -13
+  core without -13, same proof                                 -> refused :PROOF (2 :NO-CONFLICT)
+  each other input swapped in for -13, same proof              -> T for (-11 -16), refused for (-12 -7 -9 -14 21 102)
+                                                                  accepted exactly the swaps a fresh SOLVE finds UNSAT: yes
+  CERTIFY-CORE on the core without -13                         -> NIL
+
+==============================================================================
+== 5. Conditions: SAT-PROOF-UNSUPPORTED, CONTINUE, no optimum
+==============================================================================
+conf:reference-backend without :proof has features NIL.
+  MINIMIZE :certificate t, unhandled -> SAT-PROTOCOL:SAT-PROOF-UNSUPPORTED
+    SAT backend #<REFERENCE-BACKEND {801320BFF3}> cannot log proofs (no :PROOF in its BACKEND-FEATURES)
+  UNSAT-CORE :certificate t, unhandled -> SAT-PROTOCOL:SAT-PROOF-UNSUPPORTED, backend REFERENCE-BACKEND
+  handler-bind: SAT-PROTOCOL:SAT-PROOF-UNSUPPORTED, invoking CONTINUE
+  MINIMIZE with CONTINUE -> 3 values: cost 32, optimal-p T, certificate NIL
+
+Front ends with :certificate t on CDCL:
+  MINIMIZE of an UNSAT problem -> (NIL NIL) (still exactly two values)
+  UNSAT-CORE of a SAT problem -> (NIL NIL)
+  MINIMIZE :budget 40 on the chain (DPLL) -> cost 75, optimal-p NIL, certificate NIL
+  CERTIFY-OPTIMUM / CERTIFY-CORE on a false claim -> NIL (section 4)
+
+==============================================================================
+== 6. DRAT proofs of the real solvers, checked
+==============================================================================
+SOLVE :proof with a collector on each backend; the record goes to
+CHECK-PROOF-RECORD (UNSAT: CHECK-UNSAT-PROOF of its lines, SAT: CHECK-MODEL).
+DPLL logs one clause per refuted branch and one RAT clause per pure literal; CDCL
+its learnt clauses, the clauses a reduction drops, and the final clause.
+
+                       answer adds     deletes  solve ms  check ms  check
+  PHP(5,4)       DPLL  UNSAT        65       62       0.1       0.2 T
+  PHP(5,4)       CDCL  UNSAT        28        0       0.0       0.2 T
+  PHP(6,5)       DPLL  UNSAT       339      336       0.2       1.8 T
+  PHP(6,5)       CDCL  UNSAT       152        0       0.3       2.4 T
+  PHP(7,6)       DPLL  UNSAT      2054     2051       1.1      17.7 T
+  PHP(7,6)       CDCL  UNSAT       774        0       2.6      69.1 T
+  3-SAT n=40 #1  DPLL  SAT           6        0       0.1       0.0 T
+  3-SAT n=40 #1  CDCL  SAT           4        0       0.0       0.0 T
+  3-SAT n=40 #2  DPLL  SAT           3        0       0.0       0.0 T
+  3-SAT n=40 #2  CDCL  SAT          15        0       0.0       0.0 T
+  3-SAT n=40 #3  DPLL  SAT           4        0       0.0       0.0 T
+  3-SAT n=40 #3  CDCL  SAT          12        0       0.0       0.0 T
+  3-SAT n=40 #4  DPLL  UNSAT       142      139       0.3       1.7 T
+  3-SAT n=40 #4  CDCL  UNSAT        39        0       0.1       0.8 T
+
+Damaged proofs, PHP(6,5):
+  DPLL  (1 2) added first: not implied                 -> refused 1 :NOT-IMPLIED
+  DPLL  first 337 of 675 lines                         -> refused 338 :NO-CONFLICT
+  DPLL  against PHP(6,5) without pigeon 1's clause     -> refused 1 :NOT-IMPLIED
+  DPLL  an :add line with a 0 literal                  -> refused 1 :MALFORMED
+  CDCL  (1 2) added first: not implied                 -> refused 1 :NOT-IMPLIED
+  CDCL  first 76 of 152 lines                          -> refused 77 :NO-CONFLICT
+  CDCL  against PHP(6,5) without pigeon 1's clause     -> refused 29 :NOT-IMPLIED
+  CDCL  an :add line with a 0 literal                  -> refused 1 :MALFORMED
+
+==============================================================================
+== 7. Solve time with and without a proof
+==============================================================================
+Best of three SOLVE times, fresh backend each run: no sink, a collector, DRAT
+text into a null stream. Then the proof's lines and one CHECK-UNSAT-PROOF.
+
+                         answer none ms   coll. ms  text ms   ratio  lines    check ms
+  PHP(7,6)         DPLL  UNSAT        0.8       1.1       2.1   1.29     4105 20.6
+  PHP(7,6)         CDCL  UNSAT        2.4       2.4       2.6   0.99      774 69.5
+  PHP(8,7)         DPLL  UNSAT        6.6       8.3      18.7   1.27    28807 -
+  PHP(8,7)         CDCL  UNSAT       47.1      49.3      52.7   1.05     8404 2491.6
+  PHP(9,8)         DPLL  UNSAT       60.1     108.9     181.4   1.81   230547 -
+  3-SAT n=100 #1   DPLL  UNSAT        9.5       9.9      11.9   1.04     6075 136.4
+  3-SAT n=100 #1   CDCL  UNSAT        1.3       1.3       1.3   1.00      482 56.1
+  3-SAT n=100 #2   DPLL  UNSAT       15.8      16.5      20.1   1.04    10293 238.6
+  3-SAT n=100 #2   CDCL  UNSAT        1.0       0.9       1.0   0.93      399 45.8
+  3-SAT n=100 #3   DPLL  UNSAT       40.9      42.4      53.5   1.04    27971 -
+  3-SAT n=100 #3   CDCL  UNSAT        1.2       1.1       1.2   0.94      484 54.0
+  3-SAT n=100 #4   DPLL  UNSAT       60.0      63.4      81.5   1.06    42811 -
+  3-SAT n=100 #4   CDCL  UNSAT        2.2       2.2       2.3   1.00      745 112.0
+  3-SAT n=150 #1   CDCL  SAT          6.4       6.5       6.9   1.01     1611 -
+  3-SAT n=150 #2   CDCL  SAT         10.2      10.4      11.5   1.02     3030 -
+
+ratio: collector time over no-sink time. check ms: sat-protocol/conformance's
+checker (plain Lisp, a full pass over the clause store per propagation step), run
+on UNSAT proofs of at most 20,000 lines.
+
+==============================================================================
+== 8. Cross-check: drat-trim
+==============================================================================
+drat-trim (backward checking, written in C, apart from sat-protocol). Each proof
+is written with WRITE-DRAT next to PROOF-RECORD-PROBLEM (the record's CNF plus its
+assumptions as units) in DIMACS.
+
+  PHP(5,4) dpll solver proof                       s VERIFIED
+  PHP(5,4) cdcl solver proof                       s VERIFIED
+  PHP(6,5) dpll solver proof                       s VERIFIED
+  PHP(6,5) cdcl solver proof                       s VERIFIED
+  PHP(7,6) dpll solver proof                       s VERIFIED
+  PHP(7,6) cdcl solver proof                       s VERIFIED
+  3-SAT n=40 #4 dpll solver proof                  s VERIFIED
+  3-SAT n=40 #4 cdcl solver proof                  s VERIFIED
+  cover dpll :core-guided cert. level 1            s VERIFIED
+  cover cdcl :core-guided cert. level 1            s VERIFIED
+  chain dpll :core-guided cert. level 1            s VERIFIED
+  chain cdcl :core-guided cert. level 1            s VERIFIED
+  lex dpll :core-guided cert. level 1              s VERIFIED
+  lex dpll :core-guided cert. level 2              s VERIFIED
+  lex cdcl :core-guided cert. level 1              s VERIFIED
+  lex cdcl :core-guided cert. level 2              s VERIFIED
+  minimal core certificate (cdcl)                  s VERIFIED
+  PHP(6,5) cdcl proof, pigeon 1's clause dropped   s NOT VERIFIED
+
+==============================================================================
+== 9. Cross-check: python-sat RC2
+==============================================================================
+Each optimum's CNF (the certificate's, after TO-CNF) goes to a WCNF file: the
+CNF and assumptions as hard clauses, each objective entry (w . l) as the soft
+clause -l with weight w. The :lex objective becomes one sum, level 1 times
+(1 + level 2's total), decoded after. RC2 (python-sat) runs on the files:
+uv run --with python-sat python python/rc2.py ...
+
+         RC2 raw cost   RC2 decoded    sat-protocol   agree
+  cover              32 32             32             yes
+  chain               7 7              7              yes
+  lex               514 (5 19)         (5 19)         yes
+  lex8             1522 (12 22)        (12 22)        yes
+
+==============================================================================
+== Summary
+==============================================================================
+253 results checked against their expected values: 0 mismatched.
+Every section ran to the end.
