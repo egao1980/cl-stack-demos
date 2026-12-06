@@ -1,0 +1,179 @@
+cl-repo 0.28.0 (~/.cl-repository-client.releases/20261206T191637Z.elhEFv/cl-oci-0.28.0/)
+SBCL 2.6.11 on Darwin, uv 0.13.6 (Homebrew 2026-10-26 aarch64-apple-darwin)
+
+==============================================================================
+== 1. cl-repo test --coverage, cold: the per-file and total table
+==============================================================================
+sample/: src/grades.lisp (GRADE: 4 branches, all tested; SAFE-RATIO: the zero
+divisor branch never taken; GRADE-LABEL: no test) and tests/grades-test.lisp (Rove).
+The coverage fasl root (~/.cache/common-lisp/cl-repo-coverage/) is emptied first,
+as on a first run or in CI.
+
+$ cd sample && cl-repo test --coverage
+  | ; cl-repo: testing coverage-sample in a fresh image
+  | Testing System coverage-sample/tests
+  | ;; testing 'coverage-sample/tests'
+  | grade-test
+  |   ✓ Expect (EQ :A (GRADE 95)) to be true.
+  |   ✓ Expect (EQ :B (GRADE 80)) to be true.
+  |   ✓ Expect (EQ :C (GRADE 60)) to be true.
+  |   ✓ Expect (EQ :F (GRADE 10)) to be true.
+  | safe-ratio-test
+  |   ✓ Expect (= 2 (SAFE-RATIO 6 3)) to be true.
+  |   ✓ Expect (= 1/2 (SAFE-RATIO 1 2)) to be true.
+  | ✓ 1 test completed
+  | Summary:
+  |   All 1 test passed.
+  | ; cl-repo: coverage
+  |   file             expressions          branches             lines
+  |   src/grades.lisp    72.4% (21/29)        87.5% (7/8)          50.0% (11/22)
+  |   total              72.4% (21/29)        87.5% (7/8)          50.0% (11/22)
+  exit 0 after 6.0 s
+  ok  exit 0: the tests pass, no minimum asked
+  ok  Rove ran the test system
+  ok  a total row: expressions, branches, lines
+
+==============================================================================
+== 2. The same, warm
+==============================================================================
+The same command again; the dependencies' fasls are in the coverage root now.
+
+$ cd sample && cl-repo test --coverage
+  | ; cl-repo: coverage
+  |   file             expressions          branches             lines
+  |   src/grades.lisp    82.8% (24/29)        87.5% (7/8)          77.3% (17/22)
+  |   total              82.8% (24/29)        87.5% (7/8)          77.3% (17/22)
+  exit 0 after 4.6 s
+  ok  expressions 24/29, branches 7/8, lines 17/22
+
+  cold run: expressions 21/29, lines 11/22; warm run: 24/29, 17/22
+  KNOWN ISSUE (cl-repository#342): on a cold root the load-time forms (the
+  defpackage, GRADE-LABEL's defun line) read as not run. Compiling rove in the
+  same image seems to drop their marks before the report. CI runs are cold.
+  ok  branches agree cold and warm (7/8)
+
+==============================================================================
+== 3. --coverage-min: exit 1 under the minimum
+==============================================================================
+$ cd sample && cl-repo test --coverage-min 90
+  | ; cl-repo: coverage
+  |   file             expressions          branches             lines
+  |   src/grades.lisp    82.8% (24/29)        87.5% (7/8)          77.3% (17/22)
+  |   total              82.8% (24/29)        87.5% (7/8)          77.3% (17/22)
+  | Error: cl-repo: expression coverage 82.8% is under the minimum 90.0%
+  exit 1
+  ok  --coverage-min 90 → exit 1 (82.8% is under 90%)
+  ok  the message names the metric, the total and the minimum
+
+$ cd sample && cl-repo test --coverage-min 80
+  |   total              82.8% (24/29)        87.5% (7/8)          77.3% (17/22)
+  exit 0
+  ok  --coverage-min 80 → exit 0
+
+$ cd sample && cl-repo test --coverage-min 150
+  | Error: cl-repo: --coverage-min takes a percent from 0 to 100, not "150"
+  exit 1
+  ok  --coverage-min 150 is refused: a percent from 0 to 100
+
+==============================================================================
+== 4. --coverage-html and --coverage-lcov
+==============================================================================
+$ cd sample && cl-repo test --coverage --coverage-html <tmp>/html/ --coverage-lcov <tmp>/grades.lcov
+  | ; cl-repo: LCOV in <tmp>/grades.lcov
+  | ; cl-repo: HTML report in <tmp>/html/cover-index.html
+  exit 0
+
+HTML (sb-cover's report, not committed): 2 files: 4ed8bb67b3b08a6049c1cdb53073e533.html, cover-index.html
+  ok  cover-index.html written
+  ok  the LCOV file written
+
+LCOV (32 lines):
+  SF: sample/src/grades.lisp
+  DA lines 22, 17 run, 5 never run
+  branch lines: BA:9,2 BA:9,2 BA:10,2 BA:10,2 BA:11,2 BA:11,2 BA:17,1 BA:17,2
+  never run:
+     24    (case letter
+     25      (:a "excellent")
+     26      (:b "good")
+     27      (:c "pass")
+     28      (t "fail")))
+  sb-cover's BA: 2 = taken, 1 = not taken, 0 = not run
+  line 18 (SAFE-RATIO's NIL) reads as run: the constant has no code of its own.
+  The branch line BA:17,1 and the expression count (24/29) show the missed branch.
+  ok  never run: lines 24-28, GRADE-LABEL's body
+
+==============================================================================
+== 5. COVERAGE-BELOW-MINIMUM and CONTINUE, from Lisp
+==============================================================================
+(asdf:load-asd <client>/cl-repository-client.asd)  ; <client> = cl-oci-0.28.0
+(asdf:load-system "cl-repository-client/coverage")
+
+(read-lcov <tmp>/grades.lcov) → 1 record; (print-coverage-summary records):
+  ; cl-repo: coverage
+    file             expressions          branches
+    src/grades.lisp    87.5% (7/8)          77.3% (17/22)
+    total              87.5% (7/8)          77.3% (17/22)
+  KNOWN ISSUE (cl-repository#343): with no expression counts the header shifts left:
+  the columns are branches and lines.
+(coverage-metric records) → 77.27, "line" (no expression counts in an LCOV file)
+  ok  the LCOV alone gives the line metric, 77.27%
+
+(handler-bind ((coverage-below-minimum ...)) (check-coverage-minimum records 90)):
+  signalled CL-REPOSITORY-CLIENT/COVERAGE:COVERAGE-BELOW-MINIMUM, an ERROR: yes
+  report: cl-repo: line coverage 77.3% is under the minimum 90.0%
+  percent 77.27, minimum 90, metric "line"
+  restart CONTINUE: Accept the coverage. → invoked
+  check-coverage-minimum returned 77.27
+  ok  COVERAGE-BELOW-MINIMUM signalled, an ERROR
+  ok  CONTINUE accepts the coverage: the percent comes back
+
+without a handler (handler-case, as the CLI's exit 1):
+  → CL-REPOSITORY-CLIENT/COVERAGE:COVERAGE-BELOW-MINIMUM
+  ok  unhandled, it is an error
+(check-coverage-minimum records 75) → 77.27, no signal
+  ok  above the minimum: no condition
+(check-coverage-minimum '() 10) → cl-repo: no coverage data (no file was compiled with coverage); the minimum is 10.0%
+  ok  no data counts as under the minimum
+
+==============================================================================
+== 6. coverage.py on the same module
+==============================================================================
+python/grades.py: the same three functions, python/test_grades.py the same tests.
+$ uv run --no-project --with coverage==7.18.0 python -m coverage run --branch --source=grades -m unittest -v test_grades
+  | test_grade (test_grades.GradeTest.test_grade) ... ok
+  | test_safe_ratio (test_grades.GradeTest.test_safe_ratio) ... ok
+  | ----------------------------------------------------------------------
+  | Ran 2 tests in 0.000s
+  | OK
+  ok  the Python tests pass
+$ ... python -m coverage report -m
+  | Name        Stmts   Miss Branch BrPart  Cover   Missing
+  | -------------------------------------------------------
+  | grades.py      14      2      8      1    86%   21, 29
+  | -------------------------------------------------------
+  | TOTAL          14      2      8      1    86%
+  ok  coverage.py: missing lines 21 (return None) and 29 (grade_label's body)
+$ ... python -m coverage lcov -o <tmp>/python.lcov
+
+The Python LCOV:
+  SF: grades.py
+  DA lines 14, 12 run, 2 never run
+  branch lines: BRDA:7,0,jump to line 8,1 BRDA:7,0,jump to line 9,1 BRDA:9,0,jump to line 10,1 BRDA:9,0,jump to line 11,1 BRDA:11,0,jump to line 12,1 BRDA:11,0,jump to line 14,1 BRDA:20,0,jump to line 21,0 BRDA:20,0,jump to line 23,1
+  never run:
+     21          return None
+     29      return {"a": "excellent", "b": "good", "c": "pass"}.get(letter, "fail")
+
+Side by side (both LCOV files read by the client's READ-LCOV):
+                               cl-repo (sb-cover)             coverage.py 7.18.0
+  lines (Python: statements)   17/22   77.3%                  12/14   85.7%
+  branches                     7/8   87.5%                    7/8   87.5%
+  expressions                  24/29   82.8%                  -
+  never run                    SAFE-RATIO's NIL, GRADE-LABEL  safe_ratio's None, grade_label
+  ok  branches agree: 7 of 8 taken on both sides, the zero divisor the one missed
+  Lines differ in kind: a Lisp line counts every line a form spans (GRADE-LABEL's
+  case is 5 lines), coverage.py counts statements (its dict lookup is 1).
+
+==============================================================================
+== Summary
+==============================================================================
+21 checks, 0 failed
