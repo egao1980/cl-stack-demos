@@ -63,15 +63,23 @@
                      (pol:skip-rule c))))
     (mapcar #'pol:load-policy (list *user-text* *project-text* *session-text*))))
 
+(defun print-indented (text n)
+  (with-input-from-string (s text)
+    (loop for line = (read-line s nil) while line
+          do (format t "~a~a~%" (make-string n :initial-element #\Space) line))))
+
 (defun print-proof (proof &optional (depth 0))
-  (format t "~&    ~a~s~:[~; (base fact)~]~%" (make-string (* 2 depth) :initial-element #\Space)
-          (logic:proof-fact proof) (logic:proof-base-p proof))
+  (format t "~&    ~a~s~:[~; (base fact)~]~:[~; (truncated)~]~%"
+          (make-string (* 2 depth) :initial-element #\Space)
+          (logic:proof-fact proof) (logic:proof-base-p proof) (logic:proof-truncated-p proof))
   (dolist (p (logic:proof-premises proof)) (print-proof p (1+ depth)))
   (dolist (n (logic:proof-negated proof))
     (format t "    ~a  not ~s~%" (make-string (* 2 depth) :initial-element #\Space) n)))
 
 (defun run-demos ()
-  (let ((*print-right-margin* 110))
+  (let ((*print-right-margin* 110) (*package* (find-package :harness-demos-policy)))
+    (format t "~{~a~^, ~}~%" (mapcar (lambda (s) (format nil "~a ~a" s (asdf:component-version (asdf:find-system s))))
+                                    (quote ("policy-protocol" "logic-protocol" "logic-backend-datalog" "bordeaux-threads"))))
     (banner "1. A layered agent-permission policy, loaded from text")
     (format t "Loading user / project / session text (project has a rule with :resource 42):~%")
     (let* ((layers (load-layers))
@@ -112,10 +120,10 @@
         (dolist (tr (pol:decision-trace d))
           (format t "    ~8a ~(~a~)~@[ by ~a~]~%" (pol:policy-name (pol:trace-policy tr))
                   (pol:trace-effect tr) (and (pol:trace-rule tr) (pol:policy-rule-id (pol:trace-rule tr)))))
-        (format t "  logic-protocol proof (deciding layer):~%")
-        (print-proof (pol:decision-proof d))
-        (format t "  session layer's proof (sess-make-confined, its condition used the context):~%")
-        (print-proof (pol:trace-proof (third (pol:decision-trace d)))))
+        (format t "  policy-proof-text (0.2.0: rule ids and request values, no internal relations):~%")
+        (print-indented (pol:policy-proof-text d) 4)
+        (format t "  the raw logic-protocol proof behind it, root and first premises:~%")
+        (print-proof (logic:truncate-proof (pol:decision-proof d) 1)))
       (flet ((why-not (n rule-id)
                (let* ((e (nth n decisions))
                       (w (pol:decision-why-not (cdr e) rule-id)))
@@ -164,5 +172,350 @@
                 "glob, prefix, =, /=, < built-ins); each request is evaluated with :assume on it.")
               (logic:backend-name logic:*logic-backend*)
               (mapcar (lambda (p) (length (logic:program-rules (pol:policy-program p)))) layers))
+      (section-threads)
+      (section-exact)
+      (section-named-default)
+      (section-thresholds)
+      (section-loading)
+      (section-logic)
       (finish-output)
       t)))
+
+;;; ---------------------------------------------------------------------------
+;;; 7. Threads (policy-protocol 0.3.0, logic-protocol 0.3.0+, datalog 0.3.0+)
+
+(defparameter *shared-text* "
+(defpolicy shared (:combining :forbid-overrides)
+  (permit :id \"s-read\"  :action \"Read\")
+  (forbid :id \"s-env\"   :action \"Read\" :resource \".env*\" :feedback \"Secrets stay out.\")
+  (ask    :id \"s-bash\"  :action \"Bash\" :feedback \"Shell commands need a confirmation.\")
+  (permit :id \"s-make\"  :action \"Make\" :when (sandbox :confined) :obligation (:run :confined))
+  (forbid :id \"s-busy\"  :action \"Task\" :when (>= (in-progress client) 3)
+          :feedback \"Three tasks are running already.\"))")
+
+(defparameter *shared-requests*
+  ;; Mixed effects for the plain policy: permit, forbid, ask, no-decision.
+  '(("Read" "src/a.lisp" ())
+    ("Read" ".env.local" ())
+    ("Bash" "ls" ())
+    ("Make" "test" ((sandbox :confined)))
+    ("Make" "test" ())
+    ("Task" "review" ((in-progress client 4)))
+    ("Task" "review" ((in-progress client 1)))
+    ("WebFetch" "example.org" ())
+    ("Read" "docs/x.md" ((mode :plan)))
+    ("Task" "fix" ((in-progress client 3)))))
+
+(defun summary (d)
+  (list (pol:decision-effect d)
+        (and (pol:decision-rule d) (pol:policy-rule-id (pol:decision-rule d)))
+        (pol:decision-obligations d) (pol:decision-feedback d)
+        (pol:decision-default-p d)))
+
+(defun ms-since (start)
+  (/ (- (get-internal-real-time) start) (/ internal-time-units-per-second 1000.0)))
+
+(defun hammer (label build specs &key (threads 8) (calls 200))
+  "Evaluate SPECS from THREADS threads, CALLS each, on one fresh policy from
+BUILD, against answers computed on one thread on another copy first. The
+shared policy is unused before the threads start: its first compile races too."
+  (let* ((policy (funcall build))
+         (reference (funcall build))
+         (expected (map 'vector (lambda (s) (summary (pol:evaluate-policy reference (req s)))) specs))
+         (n (length specs))
+         (ready nil)
+         (programs (make-array threads))
+         (results (make-array threads))
+         (start nil))
+    (let ((workers
+            (loop for k below threads
+                  collect (let ((k k))
+                            (bt:make-thread
+                             (lambda ()
+                               (loop until ready)
+                               (let ((wrong 0) (errors 0) (effects '()))
+                                 (dotimes (i calls)
+                                   (let ((j (mod (+ (* k 3) i) n)))
+                                     (handler-case
+                                         (let ((s (summary (pol:evaluate-policy policy (req (nth j specs))))))
+                                           (pushnew (first s) effects)
+                                           (unless (equal s (aref expected j)) (incf wrong)))
+                                       (error () (incf errors)))))
+                                 (setf (aref programs k)
+                                       (if (typep policy 'pol:layered-policy)
+                                           (mapcar #'pol:policy-program (pol:layered-policy-layers policy))
+                                           (pol:policy-program policy)))
+                                 (setf (aref results k) (list wrong errors effects))))
+                             :name (format nil "policy-~d" k))))))
+      (setf start (get-internal-real-time) ready t)
+      (mapc #'bt:join-thread workers))
+    (let ((elapsed (ms-since start))
+          (wrong (reduce #'+ results :key #'first))
+          (errors (reduce #'+ results :key #'second))
+          (effects (remove-duplicates (reduce #'append results :key #'third))))
+      (format t "  ~a: ~d threads x ~d requests = ~d evaluations in ~,1f ms~%"
+              (if (eq label :plain) "plain policy  " "layered policy") threads calls
+              (* threads calls) elapsed)
+      (format t "    wrong answers ~d, errors ~d; effects seen: ~{~(~a~)~^, ~}~%" wrong errors
+              (sort (copy-list effects) #'string< :key #'symbol-name))
+      (format t "    every thread saw the same compiled program~p: ~:[NO~;yes~]~%"
+              (if (eq label :plain) 1 2)
+              (every (lambda (p) (if (listp p)
+                                     (every #'eq p (aref programs 0))
+                                     (eq p (aref programs 0))))
+                     programs)))))
+
+(defparameter *chain*
+  '((edge start n1) (edge n1 n2) (edge n2 n3) (edge n3 n4) (edge n4 n5)
+    (node x0) (node x1) (node x2) (node x3) (node x4)
+    (node x5) (node x6) (node x7) (node x8) (node x9)))
+
+(defparameter *chain-rules*
+  '((rule (reach ?x ?y) :- (edge ?x ?y))
+    (rule (reach ?x ?z) :- (reach ?x ?y) (edge ?y ?z))
+    (rule (cut-off ?x) :- (node ?x) (not (reach start ?x)))))
+
+(defun section-threads ()
+  (banner "7. Threads: one shared policy, 8 threads x 200 requests")
+  (format t "Each thread runs the same requests in a different order; every answer~%~
+             (effect, rule, obligations, feedback, default-p) is compared with the~%~
+             one computed on a single thread first. The policies are fresh, so the~%~
+             first compile races too.~%")
+  (format t "Plain requests (forbid-overrides, no default):~%")
+  (let ((p (pol:load-policy *shared-text*)))
+    (dolist (s *shared-requests*)
+      (let ((d (pol:evaluate-policy p (req s))))
+        (format t "    ~34a ~(~12a~) ~@[~a~]~%" (call-text s) (pol:decision-effect d)
+                (and (pol:decision-rule d) (pol:policy-rule-id (pol:decision-rule d)))))))
+  (hammer :plain (lambda () (pol:load-policy *shared-text*)) *shared-requests*)
+  ;; The layered one: user / project / session from section 1, fresh copies.
+  (hammer :layered
+          (lambda ()
+            (apply #'pol:make-layered-policy
+                   (handler-bind ((pol:policy-syntax-error #'pol:skip-rule))
+                     (mapcar #'pol:load-policy (list *user-text* *project-text* *session-text*)))))
+          *requests*)
+  ;; logic-protocol: concurrent :assume on one program.
+  (format t "~%logic-protocol: one program, 8 threads x 200 QUERY calls with :assume~%")
+  (let* ((p (logic:make-program :rules *chain-rules* :facts *chain*))
+         (base-before (logic:program-base-facts p))
+         (model-before (logic:program-facts p))
+         (xs '(x0 x1 x2 x3 x4 x5 x6 x7 x8 x9))
+         (ready nil) (wrong 0) (errors 0) (lock (bt:make-lock)) start)
+    (format t "  rules: reach = transitive edge; cut-off(x) :- node(x), not reach(start, x)~%")
+    (format t "  base: start -> n1 -> ... -> n5, nodes x0..x9 (all cut off)~%")
+    (format t "  call: :assume ((edge n5 xJ)) -> expect 9 cut-off nodes, xJ not among them~%")
+    (flet ((check (x)
+             ;; NIL when right, else what came back.
+             (let* ((assume (list (list 'edge 'n5 x)))
+                    (cut (mapcar (lambda (b) (cdr (first b)))
+                                 (logic:query p '(cut-off ?x) :assume assume)))
+                    (reach (logic:holds-p p (list 'reach 'start x) :assume assume)))
+               (unless (and (= 9 (length cut)) (not (member x cut)) reach)
+                 (format nil "~(~a~): cut-off ~(~a~), reach ~a" x cut reach)))))
+      (format t "  one thread first, each xJ once: ~d wrong~%"
+              (count-if-not #'null (mapcar #'check xs)))
+      (let* ((samples '())
+             (workers
+              (loop for k below 8
+                    collect (let ((k k))
+                              (bt:make-thread
+                               (lambda ()
+                                 (loop until ready)
+                                 (let ((w 0) (e 0) (mine '()))
+                                   (dotimes (i 200)
+                                     (let ((x (nth (mod (+ k i) 10) xs)))
+                                       (handler-case
+                                           (let ((bad (check x)))
+                                             (when bad
+                                               (incf w)
+                                               (when (< (length mine) 2)
+                                                 (push (format nil "thread ~d call ~d ~a" k i bad) mine))))
+                                         (error (c)
+                                           (incf e)
+                                           (when (< (length mine) 2)
+                                             (push (format nil "thread ~d call ~d ~a: ~a" k i (type-of c) c) mine))))))
+                                   (bt:with-lock-held (lock)
+                                     (incf wrong w) (incf errors e)
+                                     (setf samples (append samples (reverse mine))))))
+                               :name (format nil "logic-~d" k))))))
+        (setf start (get-internal-real-time) ready t)
+        (mapc #'bt:join-thread workers)
+        (format t "  8 threads x 200 calls (a QUERY and a HOLDS-P each) in ~,1f ms: wrong ~d, errors ~d~%"
+                (ms-since start) wrong errors)
+        (loop for s in samples repeat 6 do (format t "    e.g. ~a~%" s))
+        (format t "  one thread again, each xJ once: ~d wrong~%"
+                (count-if-not #'null (mapcar #'check xs)))))
+    (format t "  afterwards: base facts unchanged ~:[NO~;yes~] (~d), model unchanged ~:[NO~;yes~] (~d facts)~%"
+            (equal base-before (logic:program-base-facts p)) (length base-before)
+            (equal model-before (logic:program-facts p)) (length model-before))
+    (format t "  leaked request facts (edge n5 ?x) in the program: ~d; cut-off still ~d~%"
+            (length (logic:query p '(edge n5 ?x)))
+            (length (logic:query p '(cut-off ?x))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 8. (:exact ...) against a glob
+
+(defun section-exact ()
+  (banner "8. (:exact \"X-*\") against the glob \"X-*\"")
+  (let ((exact (pol:load-policy "(defpolicy exact () (permit :id \"exact\" :action \"Header\" :resource (:exact \"X-*\")))"))
+        (glob  (pol:load-policy "(defpolicy glob () (permit :id \"glob\" :action \"Header\" :resource \"X-*\"))")))
+    (format t "Rule forms: ~s~%            ~s~%"
+            (pol:policy-rule-form (first (pol:policy-rules exact)))
+            (pol:policy-rule-form (first (pol:policy-rules glob))))
+    (format t "~16a ~14a ~14a~%" "resource" "(:exact \"X-*\")" "glob \"X-*\"")
+    (dolist (r '("X-*" "X-Trace" "X-" "X-?" "X-a/b" "X-*/?" "x-*" "X-\\*" "Y-*"))
+      (flet ((e (p) (string-downcase (pol:decision-effect
+                                      (pol:evaluate-policy p (pol:make-policy-request
+                                                              :action "Header" :resources (list r)))))))
+        (format t "~16s ~14a ~14a~%" r (e exact) (e glob))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 9. Named default
+
+(defparameter *cors-text* "
+(defpolicy origins (:combining :forbid-overrides
+                    :default (forbid :id \"origin-not-allowed\"
+                                     :feedback \"This origin is not on the allow list.\"))
+  (permit :id \"allow-app\" :action \"Origin\" :resource (:host \"app.example\")))")
+
+(defun section-named-default ()
+  (banner "9. A named default: :default (forbid :id ... :feedback ...)")
+  (let* ((p (pol:load-policy *cors-text*))
+         (dr (pol:policy-default-rule p))
+         (evil (pol:evaluate-policy p (pol:make-policy-request :action "Origin" :resources '("evil.example"))))
+         (app (pol:evaluate-policy p (pol:make-policy-request :action "Origin" :resources '("api.app.example")))))
+    (format t "policy-default ~(~s~), policy-default-rule ~a (~(~a~)), not in policy-rules: ~:[NO~;yes~]~%"
+            (pol:policy-default p) (pol:policy-rule-id dr) (pol:policy-rule-effect dr)
+            (not (member dr (pol:policy-rules p))))
+    (dolist (pair (list (cons "Origin(evil.example)" evil) (cons "Origin(api.app.example)" app)))
+      (let ((d (cdr pair)))
+        (format t "~%~a~%  decision-effect ~(~a~), decision-rule ~a, decision-default-p ~a~%  decision-feedback ~s~%"
+                (car pair) (pol:decision-effect d)
+                (and (pol:decision-rule d) (pol:policy-rule-id (pol:decision-rule d)))
+                (pol:decision-default-p d) (pol:decision-feedback d))
+        (format t "  policy-explain:~%")
+        (print-indented (pol:policy-explain d) 4)
+        (dolist (id '("origin-not-allowed" "allow-app"))
+          (let ((w (pol:decision-why-not d id)))
+            (format t "  why not ~a? -> ~:[NIL (it decided)~;~:*~s~]~@[, literal ~s~]~%"
+                    id (and w (pol:policy-why-not-reason w)) (and w (pol:policy-why-not-literal w)))))))
+    (format t "~%policy-proof-text of the default decision:~%")
+    (print-indented (pol:policy-proof-text evil) 4)))
+
+;;; ---------------------------------------------------------------------------
+;;; 10. Numeric thresholds
+
+(defparameter *tasks-text* "
+(defpolicy tasks (:combining :last-match)
+  (permit :id \"spawn\" :action \"Task\")
+  (ask    :id \"busy\"  :action \"Task\" :when (>= (in-progress client) 3)
+          :feedback \"Three tasks are running already; confirm a fourth.\")
+  (forbid :id \"flood\" :action \"Task\" :when (> (in-progress client) 5)
+          :feedback \"More than five tasks: wait for one to finish.\"))")
+
+(defun section-thresholds ()
+  (banner "10. Numeric thresholds: (>= (in-progress client) 3), (> (in-progress client) 5)")
+  (let ((p (pol:load-policy *tasks-text*)))
+    (format t "Conditions as stored: ~{~s~^, ~}~%"
+            (remove nil (mapcar #'pol:policy-rule-condition (pol:policy-rules p))))
+    (format t "~36a ~8a ~a~%" "context" "effect" "rule")
+    (dolist (ctx '(() ((in-progress client 2)) ((in-progress client 3)) ((in-progress client 4))
+                   ((in-progress client 5)) ((in-progress client 6)) ((in-progress client 40))
+                   ((in-progress server 9)) ((in-progress client "4")) ((in-progress client four))
+                   ((in-progress client 3.5)) ((in-progress client 7/2))))
+      (handler-case
+          (let ((d (pol:evaluate-policy p (pol:make-policy-request :action "Task" :resources '("job")
+                                                                   :context ctx))))
+            (format t "~36s ~8a ~a~%" ctx (string-downcase (pol:decision-effect d))
+                    (pol:policy-rule-id (pol:decision-rule d))))
+        (pol:policy-request-error (c)
+          (format t "~36s policy-request-error: ~a~%" ctx c))))
+    (let ((d (pol:evaluate-policy p (pol:make-policy-request :action "Task" :resources '("job")
+                                                             :context '((in-progress client 4))))))
+      (format t "~%policy-proof-text for (in-progress client 4):~%")
+      (print-indented (pol:policy-proof-text d) 4)
+      (let ((w (pol:decision-why-not d "flood")))
+        (format t "why not flood? -> ~s, literal ~s~%"
+                (pol:policy-why-not-reason w) (pol:policy-why-not-literal w))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 11. Loading sexp text: canonical forms, circular input
+
+(defun section-loading ()
+  (banner "11. load-policy on sexp text: canonical forms, circular input refused")
+  (let* ((p (pol:load-policy "(defpolicy guard (:combining :forbid-overrides)
+  (permit :id \"edit\" :action \"Edit\")
+  (forbid :id \"plan-edit\" :action \"Edit\" :when (and (mode :plan) (not (approved :plan)))
+          :feedback \"Plan mode: propose the change, do not edit.\"))"))
+         (rule (second (pol:policy-rules p)))
+         (d (pol:evaluate-policy p (pol:make-policy-request :action "Edit" :resources '("a.lisp")))))
+    (format t "rule form:  ~s~%condition:  ~s~%" (pol:policy-rule-form rule) (pol:policy-rule-condition rule))
+    (let ((w (pol:decision-why-not d "plan-edit")))
+      (format t "Edit(a.lisp) outside plan mode is ~(~a~); why not plan-edit? -> ~s, literal ~s~%"
+              (pol:decision-effect d) (pol:policy-why-not-reason w) (pol:policy-why-not-literal w)))
+    (format t "uninterned symbols anywhere in the rule form: ~:[none~;SOME~]~%"
+            (labels ((walk (x) (cond ((symbolp x) (and x (null (symbol-package x))))
+                                     ((consp x) (or (walk (car x)) (walk (cdr x)))))))
+              (walk (pol:policy-rule-form rule)))))
+  (format t "~%Circular text (#1= ... #1#), loaded inside a USE-VALUE handler:~%")
+  (let* ((text "(defpolicy loop () . #1=((permit :action \"Read\") . #1#))")
+         (fallback (pol:load-policy "(defpolicy deny-all (:default :forbid))"))
+         (restarts '())
+         (p (handler-bind ((pol:policy-syntax-error
+                             (lambda (c)
+                               (format t "  policy-syntax-error: ~a~%"
+                                       (pol:policy-error-reason c))
+                               (setf restarts (mapcar #'restart-name (compute-restarts c)))
+                               (format t "  restarts: ~{~(~a~)~^, ~}~%  -> invoking USE-VALUE with the deny-all policy~%"
+                                       (remove nil restarts))
+                               (use-value fallback c))))
+              (pol:load-policy text))))
+    (format t "  text: ~a~%  load-policy returned ~a (default ~(~a~)); Read(x) -> ~(~a~)~%"
+            text (pol:policy-name p) (pol:policy-default p)
+            (pol:decision-effect (pol:evaluate-policy p (pol:make-policy-request :action "Read" :resources '("x")))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 12. logic-protocol 0.4.0
+
+(defun chain-rules (n)
+  (loop for i from 1 to n
+        collect (list 'rule (list (intern (format nil "R~d" i) :harness-demos-policy) '?x) :-
+                      (list (intern (format nil "R~d" (1- i)) :harness-demos-policy) '?x))))
+
+(defun section-logic ()
+  (banner "12. logic-protocol 0.4.0: reserved names, batch add-rules, explain :depth")
+  (format t "+reserved-relation-names+: ~(~{~a~^ ~}~)~%" logic:+reserved-relation-names+)
+  (dolist (form '((rule (next ?d ?e) :- (edge ?d ?e))
+                  (rule (p ?x) :- (choice ?x))
+                  (rule (glob ?x) :- (edge ?x ?y))))
+    (handler-case (progn (logic:parse-rule form) (format t "~s: accepted~%" form))
+      (logic:logic-syntax-error (c) (format t "~s~%  ~a: ~a~%" form (type-of c) c))))
+  (handler-case (progn (logic:query (logic:make-program) '(weak ?x)) (format t "query (weak ?x): accepted~%"))
+    (logic:logic-syntax-error (c) (format t "query (weak ?x)~%  ~a: ~a~%" (type-of c) c)))
+  (format t "~%add-rules on a chain r(i) :- r(i-1), one batch per program:~%")
+  (dolist (n '(250 1000))
+    (let* ((rules (chain-rules n)) (p (logic:make-program)) (start (get-internal-real-time)))
+      (logic:add-rules p rules)
+      (format t "  ~4d rules: ~,1f ms (one stratification)~%" n (ms-since start))))
+  (let* ((rules (chain-rules 1000)) (p (logic:make-program)) (start (get-internal-real-time)))
+    (dolist (r rules) (logic:add-rule p r))
+    (format t "  1000 rules one add-rule call at a time: ~,1f ms (a stratification per call)~%" (ms-since start)))
+  (let* ((p (logic:make-program :rules (chain-rules 1000) :facts '((r0 a) (r0 b))))
+         (goal (list (intern "R1000" :harness-demos-policy) 'a))
+         (start (get-internal-real-time))
+         (full (logic:explain p goal))
+         (t-full (ms-since start))
+         (cut (logic:explain p goal :depth 3)))
+    (format t "~%explain ~(~s~) on the 1000-rule chain (~,1f ms):~%" goal t-full)
+    (format t "  full proof: height ~d, proof-rules ~d, base facts ~s~%"
+            (logic:proof-height full) (length (logic:proof-rules full)) (logic:proof-base-facts full))
+    (format t "  :depth 3: height ~d, proof-rules ~d, root first:~%" (logic:proof-height cut) (length (logic:proof-rules cut)))
+    (let ((*print-pretty* nil) (*print-case* :downcase))
+      (dolist (r (logic:proof-rules cut)) (format t "    ~s~%" (logic:rule-form r))))
+    (format t "  the cut tree:~%")
+    (print-proof cut)
+    (format t "  proof-truncated-p: root ~a, depth-3 node ~a; the full proof is unchanged: ~:[NO~;yes~] (height ~d)~%"
+            (logic:proof-truncated-p cut)
+            (logic:proof-truncated-p (first (logic:proof-premises (first (logic:proof-premises (first (logic:proof-premises cut)))))))
+            (= 1000 (logic:proof-height full)) (logic:proof-height full))))
