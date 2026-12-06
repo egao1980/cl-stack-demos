@@ -8,5 +8,6 @@
                     (#:mwh #:middleware-headers)
                     (#:srv #:http-server-protocol)
                     (#:hp #:http-protocol)
-                    (#:bench #:middleware-protocol/bench))
+                    (#:bench #:middleware-protocol/bench)
+                    (#:evp #:event-protocol/promises))
   (:export #:run-demos))
