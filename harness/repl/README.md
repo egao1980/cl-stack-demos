@@ -1,9 +1,9 @@
 # REPL demo: one API over Lisp, Python, JavaScript, shells and PowerShell
 
-`harness-demos-repl` shows **repl-protocol 0.4** with its new backends. Until this week the protocol had Lisp backends only (Swank, Slynk). Now the same generic functions drive:
+`harness-demos-repl` shows **repl-protocol 0.4.1** with its new backends. Until this week the protocol had Lisp backends only (Swank, Slynk). Now the same generic functions drive:
 
 - a Lisp image: repl-backend-swank 0.3.0
-- Python: repl-backend-python 0.1.0
+- Python: repl-backend-python 0.1.1
 - Node.js and a browser page: repl-backend-cdp 0.1.0 (Chrome DevTools Protocol)
 - bash 5, bash 3.2, zsh and a plain sh: repl-backend-shell 0.2.0
 - PowerShell 7: repl-backend-powershell 0.1.0
@@ -23,20 +23,14 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
   --eval '(harness-demos-repl:run-demos)' > demo-output.txt 2>&1
 ```
 
-- Takes about 8 seconds once the packages are compiled.
+- Every package comes from GHCR through `cl-repo`.
+- Takes about 10 seconds once the packages are compiled.
 - `(run-demos :only '(3 4))` runs chosen sections. A section opens the sessions it needs.
 - `(run-demos :pace 1.2)` waits between steps, for a screen recording.
 - The exit status is 1 when a scene stopped on an error or a check did not match. The summary lists each one.
 - A runtime that is not installed is skipped with a line saying so: `python3`, `node`, Chrome / Chromium / Edge (or `CHROME_PATH`), `bash`, a second bash in `/bin`, `zsh`, `dash` (else `sh`), `pwsh`.
-- PowerShell is optional. The project loads without repl-backend-powershell. Section 7 runs when ASDF finds the system and `pwsh` is on PATH.
+- Without `pwsh` on PATH, section 7 is skipped.
 - Chrome starts headless on a fresh profile inside `<work>`, with a mock keychain and without updater, sync and extensions. The demo stops it and removes the profile at the end.
-
-This run used the shell, CDP and PowerShell backends from their checkouts, since they were not on GHCR yet:
-
-```bash
-W=~/Projects/cl-workspace
-CL_SOURCE_REGISTRY="$W/repl-backend-shell//:$W/repl-backend-cdp//:$W/repl-backend-powershell//:" cl-repo run -- sbcl …
-```
 
 ## What each section shows
 
@@ -148,23 +142,13 @@ Not recorded yet. The take waits until all backends are on GHCR.
 
 ## Findings
 
-This run ends with exit status 1: two checks in section 1 do not match (the first finding).
+The committed run ends with exit status 0: 67 checks, 0 mismatches.
 
-- **repl-backend-python 0.1.0 redefines `repl-protocol:parse-location`.** Its package uses `repl-protocol` and `src/wire.lisp` has its own `(defun parse-location (object) …)`. That is the exported function of `repl-protocol/swank-family`. Loading prints `WARNING: redefining REPL-PROTOCOL:PARSE-LOCATION in DEFUN`. With both backends in one image, every Swank (and Slynk) source location comes back without file, position or line: compiler notes, `repl-find-definitions`, `repl-xref`, `repl-frame-source`. Section 1 shows it. Short form:
-
-  ```lisp
-  (asdf:load-system "repl-backend-swank")
-  (repl-protocol:source-location-file
-   (repl-protocol:parse-location '(:location (:file "/x/y.lisp") (:position 10))))   ; → "/x/y.lisp"
-  (asdf:load-system "repl-backend-python")
-  (repl-protocol:source-location-file
-   (repl-protocol:parse-location '(:location (:file "/x/y.lisp") (:position 10))))   ; → NIL
-  ```
-
-- **Python, `repl-trace :all`: a call that raises is reported as a return.** `(repl-trace py :all)`, then `(repl-eval py "orders.process(['nut,two,0.25'])")` with the unfixed parser gives the events `1: orders.parse_record returned None` and `0: orders.process returned None`, while both calls ended with `ValueError`. A single traced function says that it raised.
-- **PowerShell, `repl-apropos`:** `(repl-apropos pwsh "Ratio")` returns `Get-Ratio`, and also `New-PSSessionConfigurationFile`, two `.dll` file names from the PowerShell home and two variables. Substring matching over commands, files and variables is wider than in the other backends.
-- **dash has no version.** `connection-info-version` is `NIL` for dash (it has no version variable).
-- **A browser page** has `connection-info-pid` `NIL` and the empty string as its context.
-- **zsh** claims no `:documentation` and no `:arglist` (21 capabilities against 23 for bash).
-- **bash 5 and bash 3.2 claim the same 23 capabilities.** They differ in features only: `associative-arrays` and `xtrace-fd`.
+- **Fixed: repl-backend-python 0.1.0 replaced `repl-protocol:parse-location`** ([repl-backend-python#2](https://github.com/egao1980/repl-backend-python/pull/2), 0.1.1). Its package uses `repl-protocol`, and it had its own `(defun parse-location …)`. With both backends in one image, Swank locations came back without file and position, and two checks in section 1 failed. The PowerShell backend had the same clash before its first release. Both now carry a test for it.
+- **Fixed: PowerShell `repl-apropos` was too wide.** It also returned program files and unrelated commands. 0.1.0 matches names of functions, cmdlets, aliases and variables.
+- **Open: Python `repl-trace :all` reports a call that raises as a return** ([repl-backend-python#3](https://github.com/egao1980/repl-backend-python/issues/3)).
+- **Open: dash has no version** in `connection-info` ([repl-backend-shell#2](https://github.com/egao1980/repl-backend-shell/issues/2)).
+- **Open: a browser page has no pid and an empty context name** ([repl-backend-cdp#2](https://github.com/egao1980/repl-backend-cdp/issues/2)).
+- zsh claims no `:documentation` and no `:arglist` (21 capabilities against 23 for bash).
+- bash 5 and bash 3.2 claim the same 23 capabilities. They differ in features only: `associative-arrays` and `xtrace-fd`.
 - A library prints `;;; Computing Hangul syllable names` to standard output at load time without a newline. The demo starts its first line with `fresh-line`.
