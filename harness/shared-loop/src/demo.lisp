@@ -131,7 +131,7 @@ thread inside WITH-BOUND-LOOP). Prints one row;
   (out "  ~38a ~4a ~4a ~6a ~8a ~7a ~7a~%" "" "" "" "made" "loops" "(server)" ""))
 
 (defun demo-loops ()
-  (banner "1. 8 threads, one I/O loop (#105)")
+  (banner "1. 8 threads: a group of I/O loops (#105, #108)")
   (out "8 threads x 25 blocking GET /ok each. \"loops made\" counts every
 MAKE-EVENT-LOOP in the image; \"group loops\" is IO-GROUP-LOOPS-CREATED of
 the group the requests ran on; \"conns\" is the number of client connections
@@ -150,8 +150,12 @@ the group the requests ran on; \"conns\" is the number of client connections
       (out "a second one, on another new :own client, ~,3f s. Without this warm-up,
 row a pays the first-request cost: ~~800 req/s and 14 connections in an
 earlier run.~%~%" (seconds-since start))))
+  (out "A group runs DEFAULT-IO-THREADS = ~d I/O threads here (the processor
+count, at most 4). A request goes to the thread with the fewest requests in
+flight, the lowest on a tie, and each thread starts with its first request.~%~%"
+       (hba:default-io-threads))
   (table-head)
-  ;; a) one client with its own group
+  ;; a) one client with its own group, default size
   (let ((client (hp:make-http-client hp:*http-backend* :io-loop :own :timeout 10)))
     (unwind-protect
          (multiple-value-bind (ok loops group-loops conns)
@@ -159,9 +163,34 @@ earlier run.~%~%" (seconds-since start))))
                       (lambda () (http:request :get (url "/ok") :client client))
                       :group-fn (lambda () (hba:client-io-group client)))
            (check (= ok 200) "own client: 200 ok")
-           (check (= loops 1) "own client: 1 loop made")
-           (check (eql group-loops 1) "own client: io-group-loops-created 1")
+           (check (<= 1 loops (hba:default-io-threads))
+                  (format nil "own client: ~d loops made, at most ~d" loops
+                          (hba:default-io-threads)))
+           (check (eql group-loops loops) "own client: io-group-loops-created = loops made")
            (check (<= conns 16) "own client: connections reused"))
+      (hba:close-async-client client)))
+  ;; a') the same with one I/O thread: the 0.3 shape
+  (let ((client (hp:make-http-client hp:*http-backend* :io-threads 1 :timeout 10)))
+    (unwind-protect
+         (multiple-value-bind (ok loops group-loops conns)
+             (measure "one client, :io-threads 1" 8 25
+                      (lambda () (http:request :get (url "/ok") :client client))
+                      :group-fn (lambda () (hba:client-io-group client)))
+           (check (= ok 200) ":io-threads 1: 200 ok")
+           (check (= loops 1) ":io-threads 1: 1 loop made")
+           (check (eql group-loops 1) ":io-threads 1: io-group-loops-created 1")
+           (check (<= conns 16) ":io-threads 1: connections reused"))
+      (hba:close-async-client client)))
+  ;; a'') one caller thread on a group of 4: only the first thread starts
+  (let ((client (hp:make-http-client hp:*http-backend* :io-threads 4 :timeout 10)))
+    (unwind-protect
+         (multiple-value-bind (ok loops group-loops conns)
+             (measure "one caller, :io-threads 4" 1 50
+                      (lambda () (http:request :get (url "/ok") :client client))
+                      :group-fn (lambda () (hba:client-io-group client)))
+           (check (= ok 50) "one caller: 50 ok")
+           (check (eql group-loops 1) "one caller: 1 of 4 loops started")
+           (check (= conns 1) "one caller: 1 connection, reused"))
       (hba:close-async-client client)))
   ;; b) a fresh client per call (HTTP:REQUEST with no :client)
   (multiple-value-bind (ok loops group-loops conns)
@@ -169,8 +198,8 @@ earlier run.~%~%" (seconds-since start))))
                (lambda () (http:request :get (url "/ok") :timeout 10))
                :group-fn (lambda () (hba:client-io-group nil)))
     (check (= ok 200) "fresh clients: 200 ok")
-    (check (<= loops 1) "fresh clients: at most 1 loop made")
-    (check (eql group-loops 1) "fresh clients: the shared group made 1 loop")
+    (check (<= loops (hba:default-io-threads)) "fresh clients: at most one loop per group thread")
+    (check (eql group-loops loops) "fresh clients: the shared group made them")
     (check (< conns 200) "fresh clients: connections reused"))
   ;; c) the old shape, for contrast: each thread binds a loop of its own
   (let ((client (hp:make-http-client hp:*http-backend* :timeout 10)))
@@ -390,7 +419,8 @@ which the I/O loop feeds. Times are seconds since the threads started.~%~%")
       (out "  at 0.5 s: in flight ~d, I/O threads ~d (before: ~d); closing the client~%"
            (hba:io-group-in-flight (hba:client-io-group client))
            (length io-during) (length io-before))
-      (check (= (length io-during) (1+ (length io-before))) "one I/O thread for the client"))
+      (check (= (length io-during) (+ (length io-before) (min 3 (hba:default-io-threads))))
+             "one I/O thread per request in flight (group of 4)"))
     (hba:close-async-client client)
     (setf results (mapcar #'bt:join-thread callers))
     (loop for (r secs name) in results
@@ -407,7 +437,7 @@ which the I/O loop feeds. Times are seconds since the threads started.~%~%")
       (check (typep later 'hba:http-client-closed-error) "later send: closed error"))
     (let ((gone (wait-until (lambda () (= (length (io-threads)) (length io-before))) 3)))
       (out "  I/O threads after: ~d~%" (length (io-threads)))
-      (check gone "the client's I/O thread ended"))))
+      (check gone "every I/O thread of the client ended"))))
 
 (defun demo-ragged-eof ()
   (out "~%c) TLS-RAGGED-EOF-ERROR and its CONTINUE restart on the caller's thread.~%")
@@ -577,12 +607,13 @@ on a thread per connection, so the server is part of every number.~%~%")
           (row "one client, shared group" n
                (lambda () (http:request :get (url "/ok") :client client))
                :group-fn (lambda () (hba:client-io-group client))))
-        (let ((client (hp:make-http-client hp:*http-backend* :io-loop :own :timeout 10)))
-          (unwind-protect
-               (row "one client, :io-loop :own" n
-                    (lambda () (http:request :get (url "/ok") :client client))
-                    :group-fn (lambda () (hba:client-io-group client)))
-            (hba:close-async-client client)))
+        (dolist (k (list 1 2 (hba:default-io-threads)))
+          (let ((client (hp:make-http-client hp:*http-backend* :io-threads k :timeout 10)))
+            (unwind-protect
+                 (row (format nil "one client, :io-threads ~d" k) n
+                      (lambda () (http:request :get (url "/ok") :client client))
+                      :group-fn (lambda () (hba:client-io-group client)))
+              (hba:close-async-client client))))
         (let ((client (hp:make-http-client hp:*http-backend* :timeout 10)))
           (row "a bound loop per thread (old shape)" n
                (lambda () (http:request :get (url "/ok") :client client))
@@ -596,9 +627,18 @@ on a thread per connection, so the server is part of every number.~%~%")
                     (third (find-if (lambda (r) (and (equal (first r) label)
                                                      (= 8 (second r))))
                                     rows))))
-    (out "~%  On the shared and own groups every request goes through one I/O thread;
-  with a bound loop per thread 8 loops run in parallel. A group of several
-  loops is http-backend-async#108 (open).~%")))
+    (flet ((rate (label threads)
+             (third (find-if (lambda (r) (and (equal (first r) label) (= threads (second r))))
+                             rows))))
+      (let* ((one (rate "one client, :io-threads 1" 8))
+             (many (rate (format nil "one client, :io-threads ~d" (hba:default-io-threads)) 8))
+             (bound (rate "a bound loop per thread (old shape)" 8)))
+        (out "~%  8 threads: ~d I/O threads ~,2fx one I/O thread, ~,2fx 8 bound loops.~%"
+             (hba:default-io-threads) (/ many one) (/ many bound))
+        (check (> many one) (format nil "8 threads: ~d I/O threads beat 1" (hba:default-io-threads)))))
+    (out "~%  One I/O thread serialises what 8 bound loops ran in parallel; the group
+  (#108, 0.4.0) runs ~d loops, so 8 threads get most of that back.~%"
+         (hba:default-io-threads))))
 
 ;;; 6. IPv6 literal in Host (#104) ---------------------------------------------------------
 

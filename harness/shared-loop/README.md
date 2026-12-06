@@ -1,12 +1,13 @@
 # Shared I/O loop demo
 
-`harness-demos-shared-loop` shows **http-backend-async 0.3.2** (pinned in the `.asd`):
+`harness-demos-shared-loop` shows **http-backend-async 0.4.0** (pinned in the `.asd`):
 
-- **#105 (0.3.0, PR #106):** a blocking `send` from any thread runs on one shared I/O thread and loop, per client (`:io-loop :own`) or per process (every other client, including the one `http:request` makes per call). Before, each calling thread made an event loop of its own.
+- **#105 (0.3.0, PR #106):** a blocking `send` from any thread runs on a shared I/O group, per client (`:io-loop :own`) or per process (every other client, including the one `http:request` makes per call). Before, each calling thread made an event loop of its own.
+- **#108 (0.4.0, PR #112):** the group runs several I/O threads, one loop each (`default-io-threads`: the processor count, at most 4; `:io-threads n` per client). 0.3.x had one, and 8 threads lost about a quarter of their req/s to it.
 - **#104 (0.3.1, PR #110):** an IPv6 literal keeps its brackets in `Host`.
 - **#107 (0.3.2, PR #111):** optional systems (http2, fast-websocket, codings) load under one lock, on the caller's thread.
 
-Every request goes from real threads to a loopback Hunchentoot server run through http-server-protocol ([`src/origin.lisp`](src/origin.lisp)). The server counts requests, the requests in progress at once and the client connections (remote address and port) it saw. Sections 4 and 5c use a small TLS origin with the throwaway certificate in [`certs/`](certs/) (from harness/http-facade). [`demo-output.txt`](demo-output.txt) is the last run, from the version line on; the cl-repo sync and compile output before it is cut. The demo checks itself: 44 checks, 0 mismatches.
+Every request goes from real threads to a loopback Hunchentoot server run through http-server-protocol ([`src/origin.lisp`](src/origin.lisp)). The server counts requests, the requests in progress at once and the client connections (remote address and port) it saw. Sections 4 and 5c use a small TLS origin with the throwaway certificate in [`certs/`](certs/) (from harness/http-facade). [`demo-output.txt`](demo-output.txt) is the last run, from the version line on; the cl-repo sync and compile output before it is cut. The demo checks itself: 52 checks, 0 mismatches.
 
 ## Run
 
@@ -25,9 +26,11 @@ uv run --with httpx python python/httpx_check.py > python-output.txt 2>&1
 
 ## What each demo shows
 
-1. **One loop for 8 threads.** 8 threads × 25 GETs, counted with a `:before` method on `make-event-loop`:
-   - one `:io-loop :own` client: 1 loop made, `io-group-loops-created` 1, 8 server connections for 200 requests;
-   - a fresh client per call (`http:request`, no `:client`): 1 loop (the process group), 8 connections;
+1. **A group of loops for 8 threads.** 8 threads × 25 GETs, counted with a `:before` method on `make-event-loop`:
+   - one `:io-loop :own` client (4 I/O threads here): 4 loops made, `io-group-loops-created` 4, 8 server connections for 200 requests;
+   - the same with `:io-threads 1` (the 0.3 shape): 1 loop, 8 connections;
+   - one caller thread on a group of 4: only the first I/O thread starts, 1 loop, 1 connection for 50 requests (a lone caller always gets worker 0, so keep-alive stays on one connection);
+   - a fresh client per call (`http:request`, no `:client`): 4 loops (the process group), 8 connections;
    - the old shape for contrast, a libuv loop bound per thread: 8 loops.
    - A warm-up request runs first. The first request in the image takes about 0.2 s (later ones about 0.02 s); without the warm-up, row a paid that cost and showed ~800 req/s and 14 connections.
 2. **A 60-thread burst.** One GET `/ok?ms=50` per thread, all at once:
@@ -41,18 +44,20 @@ uv run --with httpx python python/httpx_check.py > python-output.txt 2>&1
    - The `WARNING` / `STYLE-WARNING` lines in the output are http2's own load output.
 5. **Errors on the caller's thread.**
    - a) `:timeout 1` on a slow path: `http-timeout-error` after 1.00 s, seen by a `handler-bind` on the calling thread. At the same time a caller interrupted with `throw` unwinds, and 20 other requests on the same client all succeed. Every slot comes back.
-   - b) `close-async-client` with 3 requests in flight: all three get `http-client-closed-error` at once (0.51 s), and so does a later send. The client's I/O thread ends.
+   - b) `close-async-client` with 3 requests in flight, one on each of 3 I/O threads: all three get `http-client-closed-error` at once (0.51 s), and so does a later send. All 3 I/O threads end.
    - c) A close-delimited HTTPS body ended by a TCP close with no close_notify. With `:strict-tls-eof t` and no handler, the caller gets `tls-ragged-eof-error` (87 octets read; the response in the condition has its 35-octet body). With a `handler-bind`, the handler runs on the calling thread, sees `CONTINUE` and `ABORT`, invokes `continue`, and gets the 200 with the whole body. The default client accepts the body, as Python's `suppress_ragged_eofs` does.
 6. **Requests per second.** GET `/ok`, best of 3 runs; Hunchentoot answers on a thread per connection, so the server is part of every number:
 
    | | 1 thread | 8 threads |
    |---|---|---|
-   | fresh client per call | 11617 | 26567 |
-   | one client, shared group | 12534 | 26767 |
-   | one client, `:io-loop :own` | 12439 | 24651 |
-   | a bound loop per thread (old shape) | 13700 | 34041 |
+   | fresh client per call | 11113 | 32735 |
+   | one client, shared group | 12730 | 33762 |
+   | one client, `:io-threads 1` | 13253 | 25465 |
+   | one client, `:io-threads 2` | 12310 | 30641 |
+   | one client, `:io-threads 4` (default here) | 11022 | 35129 |
+   | a bound loop per thread (old shape) | 13196 | 35941 |
 
-   With 8 threads, the shared loop is slower than 8 bound loops. One I/O thread does the work that 8 loops did in parallel. A group of several loops is tracked in [http-backend-async#108](https://github.com/egao1980/http-backend-async/issues/108).
+   With 8 threads, 4 I/O threads run 1.38x the requests of one, and 0.98x the 8 bound loops. 0.3.2 (one I/O thread) was at 26767 against 34041 for bound loops. 1-thread numbers do not change: a lone caller stays on one I/O thread. Single runs swing by ±20% on this machine (other jobs share it), so compare rows of one run.
 7. **IPv6 Host (#104).** Through a recording HTTP proxy on 127.0.0.1: `GET http://[::1]:8080/h` goes out with `Host: [::1]:8080`, and `http://[::1]/h` with `Host: [::1]`. A direct request to a listener on `::1` still fails on macOS with `EADDRNOTAVAIL` ([http-backend-async#109](https://github.com/egao1980/http-backend-async/issues/109), open).
 
 ## httpx cross-check
@@ -69,4 +74,6 @@ httpx 0.29.0 against an `http.server` keep-alive server, the same shapes:
 
 ## Notes
 
-- Nothing was filed. Everything the demo hit is already tracked: #108 (loop group) and #109 (IPv6 connect on macOS).
+- The first run on 0.4.0 lost 1 of 8 first HTTPS requests to `connect failed: errno 54` (ECONNRESET). The demo's TLS origin listened with usocket's default backlog of 5; with 4 I/O threads the 8 connects now really arrive at once. The origin uses `:backlog 64` now; the client was right to report it.
+- #108 is closed by 0.4.0. #109 (IPv6 connect on macOS) is still open.
+- On CCL, `default-io-threads` is 1: several libuv loops deadlock in CCL's callback lookup ([http-backend-async#113](https://github.com/egao1980/http-backend-async/issues/113)). This demo runs on SBCL.
