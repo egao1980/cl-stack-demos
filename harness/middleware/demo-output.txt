@@ -1,7 +1,7 @@
-middleware-cors 0.3.0 (cors-handler) on middleware-protocol 0.4.0, middleware-backend-clack 0.2.0,
-policy-protocol 0.3.0, logic-backend-datalog 0.4.0,
+middleware-cors 0.3.1 (cors-handler) on middleware-protocol 0.4.0, middleware-backend-clack 0.2.0,
+policy-protocol 0.4.1, logic-backend-datalog 0.4.1,
 middleware-backend-blackbird 0.2.0,
-middleware-timing 0.1.0, middleware-headers 0.1.0, http-server-backend-hunchentoot 0.1.0,
+middleware-timing 0.1.0, middleware-headers 0.1.0, http-server-backend-hunchentoot 0.1.1,
 http-backend-async 0.2.38 on event-backend-libuv 0.2.5 (SBCL 2.6.11)
 serving on http://127.0.0.1:18473/ (Hunchentoot)
 
@@ -59,10 +59,35 @@ A default handler's options (the accessors):
   origins :ALL, methods ("GET" "HEAD" "POST" "OPTIONS" "PUT" "PATCH" "DELETE"),
   allow-headers :ALL, expose-headers NIL, credentials NIL,
   max-age NIL, send-wildcard NIL, policy NIL
-!! section stopped on an error: There is no applicable method for the generic function #<STANDARD-GENERIC-FUNCTION POLICY-PROTOCOL:POLICY-RULES (1)> when called with arguments (#<POLICY-PROTOCOL:LAYERED-POLICY {800893CD93}>).
-See also:
-  The ANSI Standard, Section 7.6.6
-   (SB-PCL::NO-APPLICABLE-METHOD-ERROR)
+  (cors-policy handler request): the policy each request is decided with, a
+  policy-protocol layered-policy of 1 layer (layered-policy-layers), built from the options:
+    layer "cors-options": combining :FORBID-OVERRIDES, 1 named default, 16 rules
+      named defaults (policy-defaults), tried in order:
+          (FORBID :ID "method-not-allowed" :FOR-ACTION "method" :FEEDBACK "The method is not in the allowed methods (GET, HEAD, POST, OPTIONS, PUT, PATCH, DELETE); GET, HEAD and POST always pass; methods compare byte for byte.")
+      rules (policy-rules):
+         1 (PERMIT :ID "origin-any" :ACTION "origin" :RESOURCE "*" :WHEN (OR (CREDENTIALS) (NOT (SEND-WILDCARD))) :OBLIGATION (ALLOW-ORIGIN "echo"))
+         2 (PERMIT :ID "origin-any-wildcard" :ACTION "origin" :RESOURCE "*" :WHEN (AND (SEND-WILDCARD) (NOT (CREDENTIALS))) :OBLIGATION (ALLOW-ORIGIN "*"))
+         3 (FORBID :ID "origin-malformed" :ACTION "origin" :WHEN (MALFORMED-ORIGIN) :FEEDBACK "The Origin header is not a serialized origin or \"null\" (RFC 6454 7.1, 7.3).")
+         4 (PERMIT :ID "method-safelisted-get" :ACTION "method" :RESOURCE (:EXACT "GET"))
+         5 (PERMIT :ID "method-safelisted-head" :ACTION "method" :RESOURCE (:EXACT "HEAD"))
+         6 (PERMIT :ID "method-safelisted-post" :ACTION "method" :RESOURCE (:EXACT "POST"))
+         7 (PERMIT :ID "method-0" :ACTION "method" :RESOURCE (:EXACT "GET"))
+         8 (PERMIT :ID "method-1" :ACTION "method" :RESOURCE (:EXACT "HEAD"))
+         9 (PERMIT :ID "method-2" :ACTION "method" :RESOURCE (:EXACT "POST"))
+        10 (PERMIT :ID "method-3" :ACTION "method" :RESOURCE (:EXACT "OPTIONS"))
+        11 (PERMIT :ID "method-4" :ACTION "method" :RESOURCE (:EXACT "PUT"))
+        12 (PERMIT :ID "method-5" :ACTION "method" :RESOURCE (:EXACT "PATCH"))
+        13 (PERMIT :ID "method-6" :ACTION "method" :RESOURCE (:EXACT "DELETE"))
+        14 (FORBID :ID "method-not-token" :ACTION "method" :RESOURCE "*/*" :FEEDBACK "Not an HTTP method token.")
+        15 (PERMIT :ID "header-all" :ACTION "header" :RESOURCE "*")
+        16 (FORBID :ID "header-not-token" :ACTION "header" :RESOURCE "*/*" :FEEDBACK "Not an HTTP header token.")
+  /layered/ adds its :cors-policy as an inner layer: layered-policy, layers "cors-options" > "demo-cors-layer"
+  the demo's :cors-policy layer (pp:defpolicy demo-cors-layer):
+    layer "demo-cors-layer": combining :FORBID-OVERRIDES, 0 named defaults, 2 rules
+      rules (policy-rules):
+         1 (FORBID :ID "suspend-b" :ACTION "origin" :RESOURCE "https://b.example" :FEEDBACK "Origin B is suspended (the demo's layer).")
+         2 (PERMIT :ID "permit-c" :ACTION "origin" :RESOURCE "https://c.example")
+  its class: anonymous, from MAKE-HANDLER; mixins cors-handler > clack-handler > handler
 
 ==============================================================================
 == 2. Real requests, checked against the Fetch Standard
@@ -609,7 +634,7 @@ refusal names only the refused names, then a line "Allowed request headers:
       CORS request refused: origin "https://evil.example" (rule origin-not-allowed, layer cors-options). The origin is not in the allowed origins (https://a.example, https://b.example).
       Decision: forbid.
       Deciding layer: cors-options.
-      No rule decided; the layer's default origin-not-allowed (forbid) applies.
+      No rule decided; the layer's default origin-not-allowed (forbid) for action "origin" applies.
       Feedback: The origin is not in the allowed origins (https://a.example, https://b.example).
 
   a refused method: preflight DELETE from A
@@ -619,7 +644,7 @@ refusal names only the refused names, then a line "Allowed request headers:
       CORS preflight refused: method "DELETE" (rule method-not-allowed, layer cors-options). The method is not in the allowed methods (GET, POST, PUT); GET, HEAD and POST always pass; methods compare byte for byte.
       Decision: forbid.
       Deciding layer: cors-options.
-      No rule decided; the layer's default method-not-allowed (forbid) applies.
+      No rule decided; the layer's default method-not-allowed (forbid) for action "method" applies.
       Feedback: The method is not in the allowed methods (GET, POST, PUT); GET, HEAD and POST always pass; methods compare byte for byte.
 
   a refused method: preflight PATCH from A
@@ -629,7 +654,7 @@ refusal names only the refused names, then a line "Allowed request headers:
       CORS preflight refused: method "PATCH" (rule method-not-allowed, layer cors-options). The method is not in the allowed methods (GET, POST, PUT); GET, HEAD and POST always pass; methods compare byte for byte.
       Decision: forbid.
       Deciding layer: cors-options.
-      No rule decided; the layer's default method-not-allowed (forbid) applies.
+      No rule decided; the layer's default method-not-allowed (forbid) for action "method" applies.
       Feedback: The method is not in the allowed methods (GET, POST, PUT); GET, HEAD and POST always pass; methods compare byte for byte.
 
   lowercase patch on /default/ (PATCH is listed)
@@ -639,7 +664,7 @@ refusal names only the refused names, then a line "Allowed request headers:
       CORS preflight refused: method "patch" (rule method-not-allowed, layer cors-options). The method is not in the allowed methods (GET, HEAD, POST, OPTIONS, PUT, PATCH, DELETE); GET, HEAD and POST always pass; methods compare byte for byte.
       Decision: forbid.
       Deciding layer: cors-options.
-      No rule decided; the layer's default method-not-allowed (forbid) applies.
+      No rule decided; the layer's default method-not-allowed (forbid) for action "method" applies.
       Feedback: The method is not in the allowed methods (GET, HEAD, POST, OPTIONS, PUT, PATCH, DELETE); GET, HEAD and POST always pass; methods compare byte for byte.
 
   a refused header: preflight PUT from A with X-Token, X-Other
@@ -650,7 +675,7 @@ refusal names only the refused names, then a line "Allowed request headers:
       Allowed request headers: x-token.
       Decision: forbid.
       Deciding layer: cors-options.
-      No rule decided; the layer's default header-not-allowed (forbid) applies.
+      No rule decided; the layer's default header-not-allowed (forbid) for action "header" applies.
       Feedback: The header is not in the allowed headers (content-type, x-token).
 
   a layer refusal: GET from B on /layered/
@@ -712,7 +737,7 @@ request is decided by the policy, a refused origin gets no Allow-Origin, and
 every response that is not a preflight answer gets Vary: Origin (https://github.com/egao1980/middleware-cors/issues/8).
 The oracle judges each case.
 
-(cors-policy handler request) → layered-policy, layers "cors-options" > "cors-options" > "cors-options" > "demo-cors-layer"
+(cors-policy handler request) → layered-policy, layers "cors-options" > "demo-cors-layer"
 
  1. layer-a (/layered/)
     intent    allowed: the options list A; the layer has no rule on A
@@ -794,18 +819,159 @@ keeps a copy of the key it built the policy for, sees the change, and rebuilds.
   after:  origins ("https://a.example" "https://b.example"): GET from B → 200, access-control-allow-origin: https://b.example, vary: Origin
 
 ==============================================================================
-== 6. Rule order: the options layer is :LAST-MATCH since 0.2.2
+== 6. One options policy: :FORBID-OVERRIDES and named defaults per action (0.3.1)
 ==============================================================================
-0.2.2 builds the options layer ("cors-options") as a :LAST-MATCH policy in
-three groups: fallback forbids, then permits, then hard forbids. The last rule
-that applies wins, so a hard forbid still beats every permit, and a permit beats
-the fallback. The fallbacks are what give each refusal a rule name and its
-feedback (section 3). See the code comment in middleware-cors's cors.lisp,
-which points to policy-protocol#7 (a named default under :FORBID-OVERRIDES).
-!! section stopped on an error: There is no applicable method for the generic function #<STANDARD-GENERIC-FUNCTION POLICY-PROTOCOL:POLICY-RULES (1)> when called with arguments (#<POLICY-PROTOCOL:LAYERED-POLICY {8009DA9F83}>).
-See also:
-  The ANSI Standard, Section 7.6.6
-   (SB-PCL::NO-APPLICABLE-METHOD-ERROR)
+0.3.0 (middleware-cors PR #14) put the options back on :FORBID-OVERRIDES; 0.3.1
+(PR #16) makes them one policy, "cors-options", with a named default forbid per
+action: origin-not-allowed, method-not-allowed, header-not-allowed. Each is scoped
+to its action with :for-action (policy-protocol 0.4.0, PR #11): when no rule
+decides a request of that action, its default does, and it never fires for
+another action. A default is not one of policy-rules; policy-defaults lists them.
+
+a) The options layer of /preflight/ and of /star/ (an option of :all has no default):
+    layer "cors-options": combining :FORBID-OVERRIDES, 3 named defaults, 13 rules
+      named defaults (policy-defaults), tried in order:
+          (FORBID :ID "origin-not-allowed" :FOR-ACTION "origin" :FEEDBACK "The origin is not in the allowed origins (https://a.example, https://b.example).")
+          (FORBID :ID "method-not-allowed" :FOR-ACTION "method" :FEEDBACK "The method is not in the allowed methods (GET, POST, PUT); GET, HEAD and POST always pass; methods compare byte for byte.")
+          (FORBID :ID "header-not-allowed" :FOR-ACTION "header" :FEEDBACK "The header is not in the allowed headers (content-type, x-token).")
+      rules (policy-rules):
+         1 (PERMIT :ID "origin-0" :ACTION "origin" :RESOURCE (:EXACT "https://a.example") :OBLIGATION (ALLOW-ORIGIN "echo"))
+         2 (PERMIT :ID "origin-1" :ACTION "origin" :RESOURCE (:EXACT "https://b.example") :OBLIGATION (ALLOW-ORIGIN "echo"))
+         3 (FORBID :ID "origin-malformed" :ACTION "origin" :WHEN (MALFORMED-ORIGIN) :FEEDBACK "The Origin header is not a serialized origin or \"null\" (RFC 6454 7.1, 7.3).")
+         4 (PERMIT :ID "method-safelisted-get" :ACTION "method" :RESOURCE (:EXACT "GET"))
+         5 (PERMIT :ID "method-safelisted-head" :ACTION "method" :RESOURCE (:EXACT "HEAD"))
+         6 (PERMIT :ID "method-safelisted-post" :ACTION "method" :RESOURCE (:EXACT "POST"))
+         7 (PERMIT :ID "method-0" :ACTION "method" :RESOURCE (:EXACT "GET"))
+         8 (PERMIT :ID "method-1" :ACTION "method" :RESOURCE (:EXACT "POST"))
+         9 (PERMIT :ID "method-2" :ACTION "method" :RESOURCE (:EXACT "PUT"))
+        10 (FORBID :ID "method-not-token" :ACTION "method" :RESOURCE "*/*" :FEEDBACK "Not an HTTP method token.")
+        11 (PERMIT :ID "header-0" :ACTION "header" :RESOURCE (:EXACT "content-type"))
+        12 (PERMIT :ID "header-1" :ACTION "header" :RESOURCE (:EXACT "x-token"))
+        13 (FORBID :ID "header-not-token" :ACTION "header" :RESOURCE "*/*" :FEEDBACK "Not an HTTP header token.")
+    layer "cors-options": combining :FORBID-OVERRIDES, 2 named defaults, 13 rules
+      named defaults (policy-defaults), tried in order:
+          (FORBID :ID "method-not-allowed" :FOR-ACTION "method" :FEEDBACK "The method is not in the allowed methods (*); GET, HEAD and POST always pass; methods compare byte for byte.")
+          (FORBID :ID "header-not-allowed" :FOR-ACTION "header" :FEEDBACK "The header is not in the allowed headers (*).")
+      rules (policy-rules):
+         1 (PERMIT :ID "origin-any" :ACTION "origin" :RESOURCE "*" :WHEN (OR (CREDENTIALS) (NOT (SEND-WILDCARD))) :OBLIGATION (ALLOW-ORIGIN "echo"))
+         2 (PERMIT :ID "origin-any-wildcard" :ACTION "origin" :RESOURCE "*" :WHEN (AND (SEND-WILDCARD) (NOT (CREDENTIALS))) :OBLIGATION (ALLOW-ORIGIN "*"))
+         3 (FORBID :ID "origin-malformed" :ACTION "origin" :WHEN (MALFORMED-ORIGIN) :FEEDBACK "The Origin header is not a serialized origin or \"null\" (RFC 6454 7.1, 7.3).")
+         4 (PERMIT :ID "method-safelisted-get" :ACTION "method" :RESOURCE (:EXACT "GET"))
+         5 (PERMIT :ID "method-safelisted-head" :ACTION "method" :RESOURCE (:EXACT "HEAD"))
+         6 (PERMIT :ID "method-safelisted-post" :ACTION "method" :RESOURCE (:EXACT "POST"))
+         7 (PERMIT :ID "method-any" :ACTION "method" :RESOURCE "*" :WHEN (NOT (CREDENTIALS)))
+         8 (PERMIT :ID "method-0" :ACTION "method" :RESOURCE (:EXACT "*"))
+         9 (FORBID :ID "method-not-token" :ACTION "method" :RESOURCE "*/*" :FEEDBACK "Not an HTTP method token.")
+        10 (PERMIT :ID "header-any" :ACTION "header" :RESOURCE "*" :WHEN (NOT (CREDENTIALS)))
+        11 (PERMIT :ID "header-0" :ACTION "header" :RESOURCE (:EXACT "*"))
+        12 (FORBID :ID "header-not-token" :ACTION "header" :RESOURCE "*/*" :FEEDBACK "Not an HTTP header token.")
+        13 (FORBID :ID "header-any-authorization" :ACTION "header" :RESOURCE (:EXACT "authorization") :WHEN (NOT (CREDENTIALS)) :FEEDBACK "\"*\" does not cover Authorization; list it by name (Fetch 2.2.2).")
+
+b) The three named defaults, each deciding its own action. In process, on a
+handler built like /preflight/; the policy-protocol decision of the refused check:
+
+  GET from evil.example (action "origin"):
+    decision-effect :FORBID, decision-rule origin-not-allowed, decision-default-p T, layer "cors-options"
+    decision-feedback "The origin is not in the allowed origins (https://a.example, https://b.example)."
+    policy-explain:
+      Decision: forbid.
+      Deciding layer: cors-options.
+      No rule decided; the layer's default origin-not-allowed (forbid) for action "origin" applies.
+      Feedback: The origin is not in the allowed origins (https://a.example, https://b.example).
+    policy-proof-text:
+      no rule decided; default origin-not-allowed (forbid) applies
+        action "origin" matches default origin-not-allowed's action "origin"
+          request action "origin"
+        no rule decided the request
+    decision-why-not of the other defaults: method-not-allowed :ACTION, header-not-allowed :ACTION
+
+  preflight DELETE from A (action "method"):
+    decision-effect :FORBID, decision-rule method-not-allowed, decision-default-p T, layer "cors-options"
+    decision-feedback "The method is not in the allowed methods (GET, POST, PUT); GET, HEAD and POST always pass; methods compare byte for byte."
+    policy-explain:
+      Decision: forbid.
+      Deciding layer: cors-options.
+      No rule decided; the layer's default method-not-allowed (forbid) for action "method" applies.
+      Feedback: The method is not in the allowed methods (GET, POST, PUT); GET, HEAD and POST always pass; methods compare byte for byte.
+    policy-proof-text:
+      no rule decided; default method-not-allowed (forbid) applies
+        action "method" matches default method-not-allowed's action "method"
+          request action "method"
+        no rule decided the request
+        action "method" does not match default origin-not-allowed's action "origin"
+    decision-why-not of the other defaults: origin-not-allowed :ACTION, header-not-allowed :ACTION
+
+  preflight PUT from A with X-Token, X-Other (action "header"):
+    decision-effect :FORBID, decision-rule header-not-allowed, decision-default-p T, layer "cors-options"
+    decision-feedback "The header is not in the allowed headers (content-type, x-token)."
+    policy-explain:
+      Decision: forbid.
+      Deciding layer: cors-options.
+      No rule decided; the layer's default header-not-allowed (forbid) for action "header" applies.
+      Feedback: The header is not in the allowed headers (content-type, x-token).
+    policy-proof-text:
+      no rule decided; default header-not-allowed (forbid) applies
+        action "header" matches default header-not-allowed's action "header"
+          request action "header"
+        no rule decided the request
+        action "header" does not match default origin-not-allowed's action "origin"
+        action "header" does not match default method-not-allowed's action "method"
+    decision-why-not of the other defaults: origin-not-allowed :ACTION, method-not-allowed :ACTION
+
+  A permit names its own rule: preflight PUT from A with X-Token.
+    origin   :PERMIT by origin-0, default-p NIL
+    method   :PERMIT by method-2, default-p NIL
+    headers  :PERMIT by header-1, default-p NIL
+
+c) A hard forbid beats a permit that matches the same request (:forbid-overrides).
+trace-applicable-rules lists every rule of the layer that applied:
+  /star/ https://a.example, headers authorization:
+    refusal :HEADERS, decision-rule header-any-authorization, rules that applied: header-any, header-any-authorization
+  /default/ https://a.example/app:
+    refusal :ORIGIN, decision-rule origin-malformed, rules that applied: origin-any, origin-malformed
+
+d) Option values match as (:exact ...) patterns: * ? \ are plain characters.
+A handler with :cors-allow-headers ("X-*") gets this permit:
+    (PERMIT :ID "header-0" :ACTION "header" :RESOURCE (:EXACT "x-*"))
+  preflight PUT with x-token: allowed-p NIL, :FORBID by header-not-allowed
+  preflight PUT with x-*: allowed-p T, :PERMIT by header-0
+The same value as a glob, in a policy written by hand (policy-protocol):
+  header x-token  glob "x-*" → :PERMIT      (:exact "x-*") → :NO-DECISION
+  header x-*      glob "x-*" → :PERMIT      (:exact "x-*") → :PERMIT
+
+e) Every case again, output hidden: sections 2 and 5, run once more over HTTP.
+On 0.2.2 all 51 came out as meant (its committed run), so a verdict as meant
+here is a verdict unchanged since 0.2.2. The oracle compares each verdict to
+its intent (raw cases: the server-side rules).
+
+  get-default                  allowed   get-listed                   allowed 
+  get-refused                  refused   post-text                    allowed 
+  get-safelisted-headers       allowed   get-one-origin               allowed 
+  get-other-scheme             refused   get-other-port               refused 
+  get-slash-config             refused   get-null                     refused 
+  get-null-creds-all           allowed   get-expose                   allowed 
+  put-expose                   allowed   preflight-ok                 allowed 
+  preflight-header-case        allowed   post-json                    allowed 
+  preflight-bad-method         refused   preflight-bad-header         refused 
+  preflight-refused-origin     refused   preflight-patch              allowed 
+  preflight-patch-lowercase    refused   preflight-safelisted-method  allowed 
+  preflight-auth-all           allowed   get-creds                    allowed 
+  get-creds-all                allowed   get-wildcard                 allowed 
+  get-wildcard-include         refused   get-wildcard-creds           allowed 
+  preflight-star               allowed   preflight-star-creds         refused 
+  preflight-star-creds-header  refused   preflight-star-auth          refused 
+  get-star-expose              allowed   get-star-expose-creds        allowed 
+  get-vary                     allowed   get-own-acao                 refused 
+  get-pattern                  allowed   get-pattern-refused          refused 
+  options-no-acrm              rules ok  get-no-origin                rules ok
+  get-no-origin-wildcard       rules ok  two-origin-headers           rules ok
+  origin-list                  rules ok  origin-with-path             rules ok
+  layer-a                      allowed   layer-b                      refused 
+  layer-b-preflight            refused   layer-c                      refused 
+  layer-star-a                 allowed   layer-star-b-preflight       refused 
+  layer-star-b                 refused 
+
+51 cases: 51 as meant, 0 not.
 
 ==============================================================================
 == 7. Option values that are functions of the request
@@ -893,7 +1059,8 @@ b) Every option value is read per request, so a simple GET signals it too:
 c) Over HTTP with nothing to catch it: the error leaves the middleware and
    Clack's Hunchentoot handler answers 500. It prints the error on stderr,
    the next lines (no newline at its end):
-CORS option :CORS-MAX-AGE: "600" is not NIL or a non-negative integer (the value of its function)
+[2026-12-06 10:08:03 [ERROR]] CORS option :CORS-MAX-AGE: "600" is not NIL or a non-negative integer (the value of its function)
+
    OPTIONS /bad/hello (preflight) → 500 "Internal Server Error", CORS headers NIL
 
 d) ERROR-HANDLER (middleware-protocol) outside CORS-HANDLER maps the error to a response.
@@ -972,10 +1139,11 @@ a) Clack streaming responses over HTTP. Each stack is
     and the outer RESPONSE-HEADERS-HANDLER still sees it (nosniff).
 
   GET /head-only/hello  (the error function returns a head (status headers), no body)
-    client: 503, body "<html><head><title>503 Service Unavailable</title></head><bo…", X-Content-Type-Options nosniff, Retry-After 1
+    client: 503, body "", X-Content-Type-Options nosniff, Retry-After 1
     error function calls 1: BODY-ERROR, finish-response calls 0
-    The adapter sends (503 (:retry-after "1") ()). The body is not the
-    middleware's: for an empty error body Hunchentoot writes its own page.
+    The adapter sends (503 (:retry-after "1") ()). Since http-server-backend-
+    hunchentoot 0.1.1 the empty body goes out as is (Content-Length: 0), not
+    Hunchentoot's own error page (http-server-protocol#16, fixed).
 
   GET /restart/hello  (the body's own USE-VALUE restart, invoked by the error function)
     client: 200, body "rows: cached-1, cached-2", X-Content-Type-Options nosniff
@@ -987,21 +1155,21 @@ a) Clack streaming responses over HTTP. Each stack is
   Clack's Hunchentoot handler prints it on stderr, shown inline.
 
   GET /other-type/hello  (:error-type type-error does not match a body-error)
-    server stderr: body failed: before the head
+    server stderr: [2026-12-06 10:08:03 [ERROR]] body failed: before the head
+
     client: 500, body "Internal Server Error", X-Content-Type-Options (none)
     error function calls 0, finish-response calls 0
 
   GET /late/hello  (the body fails after the head and one chunk)
-    server stderr: body failed: after the headError when writing to socket: The value NIL is not of type STREAM when binding STREAM
+    server stderr: [2026-12-06 10:08:03 [ERROR]] body failed: after the head (after the response head; connection aborted)
 
-    client: 200, body "partial ", X-Content-Type-Options nosniff
+    client: the request failed: incomplete HTTP response after 231 response octets
+      (HP:HTTP-INCOMPLETE-RESPONSE)
     error function calls 0, finish-response calls 1
-    response transfer-encoding: chunked
     The head (200) was on the wire: the error function is not called (as
-    specified). The client cannot tell the body was cut: Clack's Hunchentoot
-    handler tries a second 500 (the "NIL is not of type STREAM" line) and
-    Hunchentoot then ends the chunked body normally. Filed as
-    https://github.com/egao1980/http-server-protocol/issues/16
+    specified). Since http-server-backend-hunchentoot 0.1.1 the server aborts
+    the connection: no last chunk, so the client sees a broken response, not a
+    clean 200 (http-server-protocol#16, fixed in PR #17).
 
 b) Blackbird promises, in process. Each handler is
      (make-handler '(error-handler audit-hook function-handler) :function (constantly promise) …)
@@ -1028,17 +1196,67 @@ c) Dispatch cost: the published middleware-protocol/bench (also
    `cl-repo test middleware-protocol/bench`). ns per HANDLE call through N mixins.
 SBCL 2.6.11, 1,000,000 calls, best of 5
 layers       pass        map    closure  closure-map   (ns per call)
-     0       23.5       23.3        5.7          5.8
-     1       24.7       32.3        5.8          6.9
-     2       26.2       38.7        5.7          8.1
-     4       27.0       54.5        5.7         11.0
-     8       31.6       84.7        6.5         18.6
-    16       39.3      157.4        9.1         32.4
-per layer: pass 1.0 ns, map 8.3 ns, closure 0.2 ns, closure-map 1.7 ns; HANDLE with no mixin 23.5 ns
+     0       26.0       25.5        5.9          5.9
+     1       25.3       32.9        5.9          7.2
+     2       28.4       41.7        5.8          8.5
+     4       29.1       59.4        5.9         11.4
+     8       32.2       89.8        6.5         19.0
+    16       41.0      170.1        8.9         33.8
+per layer: pass 0.9 ns, map 9.0 ns, closure 0.2 ns, closure-map 1.8 ns; HANDLE with no mixin 26.0 ns
+
+==============================================================================
+== 11. Threads: no process-wide lock (middleware-cors 0.3.0, #10)
+==============================================================================
+middleware-cors 0.3.0 removed the one global lock (https://github.com/egao1980/middleware-cors/issues/10).
+No lock is held while option functions, CORS-POLICY methods or the policy
+engine run; a per-handler lock guards only the policy caches. policy-protocol
+0.3.0+ evaluates one policy from many threads.
+
+a) Concurrent requests over HTTP. Each kind of request, once:
+  GET A /listed/                     200 allowed  https://a.example | - | -
+  GET evil /listed/                  200 refused  - | - | -
+  preflight PUT x-token /preflight/  200 allowed  https://a.example | GET, POST, PUT | x-token
+  preflight DELETE /preflight/       200 refused  https://a.example | - | -
+  preflight PUT x-other /preflight/  200 allowed  https://a.example | GET, POST, PUT | -
+  GET B /layered/                    200 refused  - | - | -
+  GET A /layered/                    200 allowed  https://a.example | - | -
+  GET x.trusted /pattern/            200 allowed  https://x.trusted.example | - | -
+
+  Then 8 rounds of 25 requests in flight at once, the 8 kinds mixed: one libuv
+  loop (http:request-async, gathered), 25 connections, so Hunchentoot decides
+  them on 25 worker threads in parallel, on the same handlers.
+  200 requests in 0.05 s: 200 right, 0 wrong
+  (Client threads with one libuv loop each are not used: they corrupt
+  event-backend-libuv's global handle tables, https://github.com/egao1980/event-backend-libuv/issues/31.)
+
+b) One handler, many threads, in process: CORS-DECISION on the /layered/
+handler (options layer + demo layer) and on a /preflight/ handler, shared.
+  one thread first (allowed-p refusal allow-origin):
+    (T NIL "https://a.example")
+    (NIL :ORIGIN NIL)
+    (NIL :ORIGIN NIL)
+    (T NIL "https://a.example")
+    (NIL :METHOD "https://a.example")
+    (NIL :HEADERS "https://a.example")
+  8 threads x 250 decisions: 2000 in 0.22 s, 0 different from the one-thread answer
+
+c) A slow CORS-POLICY method. /slow/ is
+     (make-handler '(slow-policy cors-handler clack-handler) :cors-origins (A))
+   with (defmethod cors-policy ((h slow-policy) request) (sleep 1.0) (call-next-method)).
+   Two GETs from A to /slow/ and five to /listed/ go out at once over HTTP.
+   With one process-wide lock (before 0.3.0, #10) /listed/ would wait for the
+   slow method, and the two slow GETs for each other.
+  /listed/ GET 1: 200, Allow-Origin https://a.example, done at 0.001 s
+  /listed/ GET 2: 200, Allow-Origin https://a.example, done at 0.001 s
+  /listed/ GET 3: 200, Allow-Origin https://a.example, done at 0.001 s
+  /listed/ GET 4: 200, Allow-Origin https://a.example, done at 0.001 s
+  /listed/ GET 5: 200, Allow-Origin https://a.example, done at 0.001 s
+  /slow/   GET 1: 200, Allow-Origin https://a.example, done at 1.008 s
+  /slow/   GET 2: 200, Allow-Origin https://a.example, done at 1.008 s
 
 server stopped
 
 ==============================================================================
 == Summary
 ==============================================================================
-147 checks, 0 mismatches, sections stopped: 1. The CORS stacks on a loopback Hunchentoot server; 6. Rule order: the options layer is :LAST-MATCH since 0.2.2
+257 checks, 0 mismatches

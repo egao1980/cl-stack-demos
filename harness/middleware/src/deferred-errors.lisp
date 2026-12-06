@@ -176,11 +176,13 @@ the client signals, (values NIL NIL NIL condition)."
 
         (multiple-value-bind (status body headers)
             (show "/head-only/hello" "the error function returns a head (status headers), no body")
-          (out "    The adapter sends (503 (:retry-after \"1\") ()). The body is not the~%")
-          (out "    middleware's: for an empty error body Hunchentoot writes its own page.~%")
-          (check (list status (header-of "retry-after" headers)
-                       (and (search "Service Unavailable" body) t))
-                 '(503 "1" t) "head-only replacement"))
+          (out "    The adapter sends (503 (:retry-after \"1\") ()). Since http-server-backend-~%")
+          (out "    hunchentoot 0.1.1 the empty body goes out as is (Content-Length: ~a), not~%"
+               (or (header-of "content-length" headers) "(none)"))
+          (out "    Hunchentoot's own error page (http-server-protocol#16, fixed).~%")
+          (check (list status (header-of "retry-after" headers) body
+                       (header-of "content-length" headers))
+                 '(503 "1" "" "0") "head-only replacement: empty body"))
 
         (multiple-value-bind (status body)
             (show "/restart/hello" "the body's own USE-VALUE restart, invoked by the error function")
@@ -199,15 +201,16 @@ the client signals, (values NIL NIL NIL condition)."
 
           (multiple-value-bind (status body headers finishes)
               (show "/late/hello" "the body fails after the head and one chunk" :stderr t)
-            (declare (ignore status body))
-            (out "    response transfer-encoding: ~a~%"
-                 (or (header-of "transfer-encoding" headers) "(none)"))
+            (declare (ignore body))
+            (when status
+              (out "    response transfer-encoding: ~a~%"
+                   (or (header-of "transfer-encoding" headers) "(none)")))
             (out "    The head (200) was on the wire: the error function is not called (as~%")
-            (out "    specified). The client cannot tell the body was cut: Clack's Hunchentoot~%")
-            (out "    handler tries a second 500 (the \"NIL is not of type STREAM\" line) and~%")
-            (out "    Hunchentoot then ends the chunked body normally. Filed as~%")
-            (out "    https://github.com/egao1980/http-server-protocol/issues/16~%")
-            (check (list (length seen) finishes) '(0 1) "late error not mapped")))))))
+            (out "    specified). Since http-server-backend-hunchentoot 0.1.1 the server aborts~%")
+            (out "    the connection: no last chunk, so the client sees a broken response, not a~%")
+            (out "    clean 200 (http-server-protocol#16, fixed in PR #17).~%")
+            (check (list (length seen) finishes status) '(0 1 nil)
+                   "late error: not mapped, the client sees a broken response")))))))
 
 ;;; Promises.
 

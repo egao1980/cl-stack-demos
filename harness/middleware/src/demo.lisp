@@ -1,5 +1,5 @@
-;;;; harness-demos-middleware: middleware-cors 0.2.2's CORS mixin,
-;;;; CORS-HANDLER (decisions on policy-protocol), on a real loopback server,
+;;;; harness-demos-middleware: middleware-cors 0.3.1's CORS mixin,
+;;;; CORS-HANDLER (decisions on policy-protocol 0.4.1), on a real loopback server,
 ;;;; checked against the CORS protocol of the WHATWG Fetch Standard.
 ;;;;
 ;;;; Each CORS configuration is a handler composed with MAKE-HANDLER,
@@ -206,6 +206,23 @@ HEADERS alist. Returns (values status cors-headers body app-ran-p response all-h
   (out "~&    ~9a ~:[(no headers)~;~:*~{~a~^ | ~}~]~%" label
        (loop for (name . value) in headers collect (format nil "~a: ~a" name value))))
 
+(defun show-policy-layer (layer &key (indent 4) (package :middleware-cors))
+  "Print one policy-protocol POLICY: name, combining, named defaults, rules.
+Rule forms print in PACKAGE, where they were written."
+  (let ((*package* (find-package package))
+        (defaults (pp:policy-defaults layer))
+        (rules (pp:policy-rules layer)))
+    (out "~&~valayer ~s: combining ~s, ~d named default~:p, ~d rule~:p~%" indent ""
+         (pp:policy-name layer) (pp:policy-combining layer) (length defaults) (length rules))
+    (when defaults
+      (out "~va  named defaults (policy-defaults), tried in order:~%" indent "")
+      (dolist (r defaults)
+        (out "~va      ~a~%" indent "" (prin1-to-string (pp:policy-rule-form r)))))
+    (out "~va  rules (policy-rules):~%" indent "")
+    (loop for r in rules
+          for n from 1
+          do (out "~va    ~2d ~a~%" indent "" n (prin1-to-string (pp:policy-rule-form r))))))
+
 ;;; Section 1 ------------------------------------------------------------------------
 
 (defun demo-configs ()
@@ -235,17 +252,21 @@ HEADERS alist. Returns (values status cors-headers body app-ran-p response all-h
            (cors:cors-handler-allow-headers handler) (cors:cors-handler-expose-headers handler)
            (cors:cors-handler-credentials handler) (cors:cors-handler-max-age handler)
            (cors:cors-handler-send-wildcard handler) (cors:cors-handler-policy handler))
-      (let ((policy (cors:cors-policy handler (make-instance 'mwc:clack-request
-                                                              :env (env :get "origin" +a+)))))
-        (out "  (cors-policy handler request), the policy-protocol ~(~a~) ~s each request~%  is decided with, built from the options:~%~{    ~a~%~}"
-             (type-of policy) (pp:policy-name policy)
-             (let ((*package* (find-package :middleware-cors)))
-               (mapcar #'prin1-to-string (mapcar #'pp:policy-rule-form (pp:policy-rules policy))))))
-      (out "  the demo's :cors-policy layer (pp:defpolicy demo-cors-layer):~%~{    ~a~%~}"
-           (let ((*package* (find-package :harness-demos-middleware)))
-             (mapcar #'prin1-to-string
-                     (mapcar #'pp:policy-rule-form
-                             (pp:policy-rules (pp:find-policy 'demo-cors-layer))))))
+      (let* ((policy (cors:cors-policy handler (clack-request :get "origin" +a+)))
+             (layers (pp:layered-policy-layers policy)))
+        (out "  (cors-policy handler request): the policy each request is decided with, a~%")
+        (out "  policy-protocol ~(~a~) of ~d layer~:p (layered-policy-layers), built from the options:~%"
+             (type-of policy) (length layers))
+        (dolist (layer layers) (show-policy-layer layer))
+        (check (mapcar #'pp:policy-name layers) '("cors-options") "default handler: one layer, cors-options"))
+      (let* ((policy (cors:cors-policy (config-handler "layered") (clack-request :get "origin" +a+)))
+             (layers (pp:layered-policy-layers policy)))
+        (out "  /layered/ adds its :cors-policy as an inner layer: ~(~a~), layers ~{~s~^ > ~}~%"
+             (type-of policy) (mapcar #'pp:policy-name layers))
+        (check (mapcar #'pp:policy-name layers) '("cors-options" "demo-cors-layer")
+               "/layered/: options layer, then the demo layer"))
+      (out "  the demo's :cors-policy layer (pp:defpolicy demo-cors-layer):~%")
+      (show-policy-layer (pp:find-policy 'demo-cors-layer) :package :harness-demos-middleware)
       (out "  its class: anonymous, from MAKE-HANDLER; mixins ~{~a~^ > ~} > handler~%"
            (class-names handler)))))
 
@@ -747,65 +768,171 @@ tally plist."
       (nconc origins (list +b+))
       (check (get-b "after: ") +b+ "#9: B allowed after the change in place"))))
 
-;;; Section 6: the options layer's rule order ------------------------------------------
+;;; Section 6: one options policy, :FORBID-OVERRIDES, scoped named defaults -----------
 
-(defun rule-group (rule)
-  "1 fallback forbid (\"<action>-not-allowed\"), 2 permit, 3 hard forbid."
-  (let ((id (pp:policy-rule-id rule)))
-    (cond ((eq (pp:policy-rule-effect rule) :permit) 2)
-          ((let ((tail "-not-allowed"))
-             (and (> (length id) (length tail))
-                  (string= tail id :start2 (- (length id) (length tail)))))
-           1)
-          (t 3))))
+(defun options-layer (name)
+  "The options layer (\"cors-options\") of configuration NAME."
+  (first (pp:layered-policy-layers
+          (cors:cors-policy (config-handler name) (clack-request :get "origin" +a+)))))
 
-(defun show-options-rules (name)
-  "Print the options layer of configuration NAME, rule by rule, in its three groups."
-  (let* ((policy (cors:cors-policy (config-handler name) (clack-request :get "origin" +a+)))
-         (rules (pp:policy-rules policy))
-         (*package* (find-package :middleware-cors)))
-    (out "~%/~a/: ~s, combining ~s, ~d rules in order:~%"
-         name (pp:policy-name policy) (pp:policy-combining policy) (length rules))
-    (loop for rule in rules
-          for n from 1
-          for group = (rule-group rule)
-          for last = nil then prev
-          for prev = group
-          do (unless (eql group last)
-               (out "  ~[~;1. fallback forbids (a default deny that names a rule)~;2. permits (the configured values)~;3. hard forbids (beat every permit)~]~%"
-                    group))
-             (out "    ~2d ~a~%" n (prin1-to-string (pp:policy-rule-form rule))))
-    (check (apply #'<= (mapcar #'rule-group rules))
-           t (format nil "/~a/: the groups are in order" name))))
+(defun rule-id (rule) (and rule (pp:policy-rule-id rule)))
 
-(defun demo-rule-order ()
-  (section "6. Rule order: the options layer is :LAST-MATCH since 0.2.2"
-    (out "0.2.2 builds the options layer (\"cors-options\") as a :LAST-MATCH policy in~%")
-    (out "three groups: fallback forbids, then permits, then hard forbids. The last rule~%")
-    (out "that applies wins, so a hard forbid still beats every permit, and a permit beats~%")
-    (out "the fallback. The fallbacks are what give each refusal a rule name and its~%")
-    (out "feedback (section 3). See the code comment in middleware-cors's cors.lisp,~%")
-    (out "which points to policy-protocol#7 (a named default under :FORBID-OVERRIDES).~%")
-    (show-options-rules "preflight")
-    (show-options-rules "star")
-    (out "~%A hard forbid wins over a permit that also matches (in process):~%")
-    (loop for (name request rule)
-            in (list (list "star" (clack-request :options "origin" +a+
-                                                 "access-control-request-method" "GET"
-                                                 "access-control-request-headers" "authorization")
-                           "header-any-authorization")
-                     (list "default" (clack-request :get "origin" "https://a.example/app")
-                           "origin-malformed"))
-          do (let* ((d (cors:cors-decision (config-handler name) request))
-                    (pd (cdr (assoc (cors:cors-decision-refusal d)
-                                    (cors:cors-decision-policy-decisions d))))
-                    (id (and pd (pp:decision-rule pd) (pp:policy-rule-id (pp:decision-rule pd)))))
-               (out "  /~a/ ~a: refusal ~s, deciding rule ~a~%" name
-                    (cors:cors-decision-origin d) (cors:cors-decision-refusal d) id)
-               (check id rule (format nil "/~a/: ~a decides" name rule))))
-    (out "~%Every case again, output hidden: sections 2 and 5, run once more over HTTP.~%")
-    (out "The intents are the same as in the 0.2.0 run; the oracle compares each verdict~%")
-    (out "to its intent (raw cases: the server-side rules), as it did there.~%")
+(defun check-decision (d)
+  "The policy-protocol decision of D's refused check, else of its last check."
+  (let ((decisions (cors:cors-decision-policy-decisions d)))
+    (cdr (if (cors:cors-decision-refusal d)
+             (assoc (cors:cors-decision-refusal d) decisions)
+             (car (last decisions))))))
+
+(defun show-policy-decision (pd)
+  (out "~&    decision-effect ~s, decision-rule ~a, decision-default-p ~s, layer ~s~%"
+       (pp:decision-effect pd) (rule-id (pp:decision-rule pd)) (pp:decision-default-p pd)
+       (and (pp:decision-layer pd) (pp:policy-name (pp:decision-layer pd))))
+  (out "~&    decision-feedback ~s~%" (pp:decision-feedback pd))
+  (out "~&    policy-explain:~%")
+  (show-text (pp:policy-explain pd) :indent 6)
+  (out "~&    policy-proof-text:~%")
+  (show-text (or (pp:policy-proof-text pd) "(none)") :indent 6))
+
+(defparameter +defaults+ '(("origin" "origin-not-allowed") ("method" "method-not-allowed")
+                           ("header" "header-not-allowed"))
+  "The options layer's named defaults: action, id.")
+
+(defun demo-defaults ()
+  "6b: each named default decides its own action, and only it."
+  (out "~%b) The three named defaults, each deciding its own action. In process, on a~%")
+  (out "handler built like /preflight/; the policy-protocol decision of the refused check:~%")
+  (let ((handler (config-handler "preflight")))
+    (loop for (label request action id)
+            in (list (list "GET from evil.example" (clack-request :get "origin" +evil+)
+                           "origin" "origin-not-allowed")
+                     (list "preflight DELETE from A"
+                           (clack-request :options "origin" +a+
+                                          "access-control-request-method" "DELETE")
+                           "method" "method-not-allowed")
+                     (list "preflight PUT from A with X-Token, X-Other"
+                           (clack-request :options "origin" +a+
+                                          "access-control-request-method" "PUT"
+                                          "access-control-request-headers" "x-token,x-other")
+                           "header" "header-not-allowed"))
+          do (let* ((d (cors:cors-decision handler request))
+                    (pd (check-decision d)))
+               (out "~&~%  ~a (action ~s):~%" label action)
+               (show-policy-decision pd)
+               (check (list (pp:decision-effect pd) (rule-id (pp:decision-rule pd))
+                            (pp:decision-default-p pd))
+                      (list :forbid id t) (format nil "~a: decided by the default ~a" label id))
+               (check (and (search id (pp:policy-explain pd)) (search "default" (pp:policy-explain pd)) t)
+                      t (format nil "~a: policy-explain names the default" label))
+               (check (and (pp:policy-proof-text pd) (search id (pp:policy-proof-text pd)) t)
+                      t (format nil "~a: the proof names the default" label))
+               (let ((others (loop for (nil other) in +defaults+
+                                   unless (string= other id)
+                                     collect (cons other (pp:policy-why-not-reason
+                                                          (pp:decision-why-not pd other))))))
+                 (out "~&    decision-why-not of the other defaults: ~{~a ~s~^, ~}~%"
+                      (loop for (o . r) in others collect o collect r))
+                 (check (mapcar #'cdr others) '(:action :action)
+                        (format nil "~a: the other defaults never fire (:action)" label))))))
+  (out "~%  A permit names its own rule: preflight PUT from A with X-Token.~%")
+  (let* ((d (cors:cors-decision (config-handler "preflight")
+                                (clack-request :options "origin" +a+
+                                               "access-control-request-method" "PUT"
+                                               "access-control-request-headers" "x-token")))
+         (ids (loop for (check . pd) in (cors:cors-decision-policy-decisions d)
+                    collect (list check (pp:decision-effect pd) (rule-id (pp:decision-rule pd))
+                                  (pp:decision-default-p pd)))))
+    (loop for (check effect id default-p) in ids
+          do (out "    ~(~8a~) ~s by ~a, default-p ~s~%" check effect id default-p))
+    (check (mapcar #'third ids) '("origin-0" "method-2" "header-1") "the permits name their rules")))
+
+(defun demo-hard-forbids ()
+  "6c: a hard forbid beats a permit that matches too (:FORBID-OVERRIDES)."
+  (out "~%c) A hard forbid beats a permit that matches the same request (:forbid-overrides).~%")
+  (out "trace-applicable-rules lists every rule of the layer that applied:~%")
+  (loop for (name request rule permit)
+          in (list (list "star" (clack-request :options "origin" +a+
+                                               "access-control-request-method" "GET"
+                                               "access-control-request-headers" "authorization")
+                         "header-any-authorization" "header-any")
+                   (list "default" (clack-request :get "origin" "https://a.example/app")
+                         "origin-malformed" "origin-any"))
+        do (let* ((d (cors:cors-decision (config-handler name) request))
+                  (pd (check-decision d))
+                  (trace (first (pp:decision-trace pd)))
+                  (applied (mapcar #'rule-id (pp:trace-applicable-rules trace))))
+             (out "~&  /~a/ ~a~@[, headers ~a~]:~%    refusal ~s, decision-rule ~a, rules that applied: ~{~a~^, ~}~%"
+                  name (cors:cors-decision-origin d)
+                  (request-header request "access-control-request-headers")
+                  (cors:cors-decision-refusal d) (rule-id (pp:decision-rule pd)) applied)
+             (check (rule-id (pp:decision-rule pd)) rule (format nil "/~a/: ~a decides" name rule))
+             (check (and (member permit applied :test #'equal) t) t
+                    (format nil "/~a/: the permit ~a applied too" name permit)))))
+
+(defun demo-exact ()
+  "6d: option values match exactly; a glob is policy-protocol's pattern."
+  (out "~%d) Option values match as (:exact ...) patterns: * ? \\ are plain characters.~%")
+  (out "A handler with :cors-allow-headers (\"X-*\") gets this permit:~%")
+  (let* ((handler (cors-stack '(:cors-origins ("https://a.example") :cors-allow-headers ("X-*")) nil))
+         (layer (first (pp:layered-policy-layers
+                        (cors:cors-policy handler (clack-request :get "origin" +a+)))))
+         (permit (find "header-0" (pp:policy-rules layer) :key #'pp:policy-rule-id :test #'equal)))
+    (let ((*package* (find-package :middleware-cors)))
+      (out "    ~a~%" (prin1-to-string (pp:policy-rule-form permit))))
+    (check (pp:policy-rule-resource permit) '(:exact "x-*") "the option value is an (:exact ...) pattern"
+           :test #'equalp)
+    (loop for name in '("x-token" "x-*")
+          for expected in '(nil t)
+          do (let* ((request (clack-request :options "origin" +a+
+                                            "access-control-request-method" "PUT"
+                                            "access-control-request-headers" name))
+                    (d (cors:cors-decision handler request))
+                    (pd (check-decision d)))
+               (out "  preflight PUT with ~a: allowed-p ~s, ~s by ~a~%" name
+                    (cors:cors-decision-allowed-p d) (pp:decision-effect pd)
+                    (rule-id (pp:decision-rule pd)))
+               (check (cors:cors-decision-allowed-p d) expected (format nil "X-* option, header ~a" name)))))
+  (out "The same value as a glob, in a policy written by hand (policy-protocol):~%")
+  (let ((glob (pp:make-policy :name "glob" :rules '((permit :id "x-glob" :action "header" :resource "x-*"))))
+        (exact (pp:make-policy :name "exact"
+                               :rules '((permit :id "x-exact" :action "header" :resource (:exact "x-*"))))))
+    (loop for name in '("x-token" "x-*")
+          do (let ((g (pp:evaluate-policy glob (list :action "header" :resources (list name))))
+                   (e (pp:evaluate-policy exact (list :action "header" :resources (list name)))))
+               (out "  header ~8a glob \"x-*\" → ~12s (:exact \"x-*\") → ~s~%" name
+                    (pp:decision-effect g) (pp:decision-effect e))
+               (check (list (pp:decision-effect g) (pp:decision-effect e))
+                      (if (string= name "x-*") '(:permit :permit) '(:permit :no-decision))
+                      (format nil "glob vs exact on ~a" name))))))
+
+(defun demo-one-policy ()
+  (section "6. One options policy: :FORBID-OVERRIDES and named defaults per action (0.3.1)"
+    (out "0.3.0 (middleware-cors PR #14) put the options back on :FORBID-OVERRIDES; 0.3.1~%")
+    (out "(PR #16) makes them one policy, \"cors-options\", with a named default forbid per~%")
+    (out "action: origin-not-allowed, method-not-allowed, header-not-allowed. Each is scoped~%")
+    (out "to its action with :for-action (policy-protocol 0.4.0, PR #11): when no rule~%")
+    (out "decides a request of that action, its default does, and it never fires for~%")
+    (out "another action. A default is not one of policy-rules; policy-defaults lists them.~%")
+    (out "~%a) The options layer of /preflight/ and of /star/ (an option of :all has no default):~%")
+    (let ((preflight (options-layer "preflight"))
+          (star (options-layer "star")))
+      (show-policy-layer preflight)
+      (check (list (pp:policy-name preflight) (pp:policy-combining preflight)
+                   (mapcar (lambda (r) (list (pp:policy-rule-action r) (pp:policy-rule-id r)))
+                           (pp:policy-defaults preflight)))
+             (list "cors-options" :forbid-overrides
+                   (mapcar (lambda (d) (list (first d) (second d))) +defaults+))
+             "/preflight/: one :forbid-overrides policy, three scoped defaults")
+      (show-policy-layer star)
+      (check (mapcar #'pp:policy-rule-id (pp:policy-defaults star))
+             '("method-not-allowed" "header-not-allowed") "/star/: no origin default for :all"))
+    (demo-defaults)
+    (demo-hard-forbids)
+    (demo-exact)
+    (out "~%e) Every case again, output hidden: sections 2 and 5, run once more over HTTP.~%")
+    (out "On 0.2.2 all 51 came out as meant (its committed run), so a verdict as meant~%")
+    (out "here is a verdict unchanged since 0.2.2. The oracle compares each verdict to~%")
+    (out "its intent (raw cases: the server-side rules).~%")
     (let* ((cases (append +cases+ +layer-cases+))
            (results (let ((*standard-output* (make-broadcast-stream)))
                       (loop for case in cases for n from 1 collect (run-case case n))))
@@ -819,10 +946,8 @@ tally plist."
                           ((getf case :raw) "rules ok")
                           ((eq (getf case :intent) :allow) "allowed")
                           (t "refused"))))
-      (out "~%~%~d cases: ~d as meant, ~d not. layer-star-b was the one finding on 0.2.0 (#8,~%"
-           (length cases) meant (- (length cases) meant))
-      (out "fixed in 0.2.1); every other verdict is the same as on 0.2.0.~%")
-      (check meant (length cases) "every verdict matches its intent under :last-match"))))
+      (out "~%~%~d cases: ~d as meant, ~d not.~%" (length cases) meant (- (length cases) meant))
+      (check meant (length cases) "every verdict matches its intent on 0.3.1"))))
 
 ;;; Section 7 ------------------------------------------------------------------------
 
@@ -1107,11 +1232,12 @@ tally plist."
       (demo-explain)
       (demo-refused)
       (demo-layer)
-      (demo-rule-order)
+      (demo-one-policy)
       (demo-functions)
       (demo-option-errors)
       (demo-composition)
-      (demo-deferred-errors))
+      (demo-deferred-errors)
+      (demo-threads))
     (out "~&~%server stopped~%")
     (banner "Summary")
     (out "~d checks, ~d mismatches~:[~;, sections stopped: ~:*~{~a~^; ~}~]~%"
