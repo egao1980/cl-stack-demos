@@ -71,34 +71,108 @@ for METHOD PATH with HEADERS, sent on the current event loop."
                     (if (eq method :options) (second got) (first got))
                     (mapcar (lambda (v) (or v "-")) got))
                (check got expected (format nil "~a, one at a time" label)))))
-  (out "~%  Then 8 rounds of 25 requests in flight at once, the 8 kinds mixed: one libuv~%")
-  (out "  loop (http:request-async, gathered), 25 connections, so Hunchentoot decides~%")
-  (out "  them on 25 worker threads in parallel, on the same handlers.~%")
-  (let* ((rounds 8) (width 25)
-         (kinds (length +thread-kinds+))
-         (start (get-internal-real-time))
-         (right 0) (wrong '()))
+  (demo-one-loop)
+  (demo-client-threads))
+
+(defun tally (picked results right wrong)
+  "Add PICKED kinds' RESULTS to the RIGHT count and WRONG list; both values."
+  (loop for (label nil nil nil expected) in picked
+        for (status got) in results
+        do (if (and (eql status 200) (equal got expected))
+               (incf right)
+               (push (list label status got) wrong)))
+  (values right wrong))
+
+(defun report-wrong (wrong)
+  (loop for w in (subseq wrong 0 (min 5 (length wrong)))
+        do (out "    wrong: ~s~%" w)))
+
+(defun pick-kinds (offset width)
+  "WIDTH request kinds from +THREAD-KINDS+, mixed, starting at OFFSET."
+  (loop for j below width
+        collect (nth (mod (+ offset j) (length +thread-kinds+)) +thread-kinds+)))
+
+(defun send-all (picked start)
+  "Send the PICKED kinds at once on a fresh libuv loop in this thread; their results."
+  (run-concurrently
+   (lambda ()
+     (apply #'evp:gather
+            (loop for (nil method path headers) in picked
+                  collect (send-async method path headers start))))))
+
+(defun demo-one-loop ()
+  (out "~%  One loop: 8 rounds of 25 requests in flight at once, the 8 kinds mixed, on~%")
+  (out "  one libuv loop in this thread (http:request-async, gathered), 25 connections,~%")
+  (out "  so Hunchentoot decides them on 25 worker threads in parallel.~%")
+  (let ((rounds 8) (width 25)
+        (start (get-internal-real-time))
+        (right 0) (wrong '()))
     (dotimes (round rounds)
-      (let* ((picked (loop for j below width
-                           collect (nth (mod (+ (* 3 round) j) kinds) +thread-kinds+)))
-             (results (run-concurrently
-                       (lambda ()
-                         (apply #'evp:gather
-                                (loop for (nil method path headers) in picked
-                                      collect (send-async method path headers start)))))))
-        (loop for (label nil nil nil expected) in picked
-              for (status got) in results
-              do (if (and (eql status 200) (equal got expected))
-                     (incf right)
-                     (push (list label status got) wrong)))))
+      (let ((picked (pick-kinds (* 3 round) width)))
+        (multiple-value-setq (right wrong)
+          (tally picked (send-all picked start) right wrong))))
     (out "  ~d requests in ~,2f s: ~d right, ~d wrong~%" (* rounds width)
          (seconds-since start) right (length wrong))
-    (loop for w in (subseq wrong 0 (min 5 (length wrong)))
-          do (out "    wrong: ~s~%" w))
-    (check (length wrong) 0 "concurrent HTTP: no wrong answer"))
-  (out "  (Client threads with one libuv loop each are not used: they corrupt~%")
-  (out "  event-backend-libuv's global handle tables, ~a.)~%"
-       "https://github.com/egao1980/event-backend-libuv/issues/31"))
+    (report-wrong wrong)
+    (check (length wrong) 0 "concurrent HTTP, one loop: no wrong answer")))
+
+(defun send-in-batches (picked batch start)
+  "Send PICKED in batches of BATCH requests in flight at once, one batch after
+the other, all on one fresh libuv loop in this thread; their results in order."
+  (run-concurrently
+   (lambda ()
+     (labels ((next (rest acc)
+                (if (null rest)
+                    (blackbird:promisify (reverse acc))
+                    (let ((now (subseq rest 0 (min batch (length rest))))
+                          (later (nthcdr batch rest)))
+                      (blackbird:attach
+                       (apply #'evp:gather
+                              (loop for (nil method path headers) in now
+                                    collect (send-async method path headers start)))
+                       (lambda (results)
+                         (next later (revappend results acc))))))))
+       (next picked '())))))
+
+(defun demo-client-threads ()
+  (out "~%  Client threads: 8 threads, each with its own http-backend-async client and~%")
+  (out "  its own libuv loop, 25 requests each (5 at a time: 40 in flight in all).~%")
+  (out "  Before event-backend-libuv 0.2.6 this crashed the image (#31, fixed:~%")
+  (out "  ~a).~%" "https://github.com/egao1980/event-backend-libuv/issues/31")
+  (out "  5 at a time, not 25: 200 connects at once overflow the server's accept queue~%")
+  (out "  (Hunchentoot's listen backlog 50; ~a).~%"
+       "https://github.com/egao1980/http-server-protocol/issues/26")
+  (let* ((threads 8) (per-thread 25) (batch 5)
+         (port *port*)
+         (start (get-internal-real-time))
+         (outcomes
+           (run-threads
+            threads
+            (lambda (i)
+              (let* ((*port* port)
+                     (hp:*http-backend* (http-backend-async:make-async-backend))
+                     (hp:*http-client* (hp:make-http-client hp:*http-backend*))
+                     (picked (pick-kinds (* 3 i) per-thread)))
+                (handler-case
+                    (list :ok picked (send-in-batches picked batch start) (seconds-since start))
+                  (error (e)
+                    (list :error picked (princ-to-string e) (seconds-since start))))))))
+         (elapsed (seconds-since start))
+         (right 0) (wrong '()) (errors '()))
+    (loop for (kind picked results) in outcomes
+          for i from 0
+          do (if (eq kind :ok)
+                 (multiple-value-setq (right wrong) (tally picked results right wrong))
+                 (push (list i results) errors)))
+    (out "  ~d threads x ~d requests in ~,2f s (threads done at ~{~,2f~^, ~} s):~%"
+         threads per-thread elapsed (mapcar #'fourth outcomes))
+    (out "  ~d right, ~d wrong, ~d errors (~d threads failed)~%"
+         right (length wrong) (* per-thread (length errors)) (length errors))
+    (report-wrong wrong)
+    (loop for (i e) in (reverse errors)
+          do (out "    thread ~d failed: ~a~%" i e))
+    (check (list right (length wrong) (length errors)) (list (* threads per-thread) 0 0)
+           "concurrent HTTP, client threads: 200 right, 0 wrong, 0 errors")))
 
 (defun run-threads (n body)
   "Run (funcall BODY i) in N threads; join them; their values in order."

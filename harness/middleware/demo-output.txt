@@ -1,8 +1,8 @@
 middleware-cors 0.3.1 (cors-handler) on middleware-protocol 0.4.0, middleware-backend-clack 0.2.0,
 policy-protocol 0.4.1, logic-backend-datalog 0.4.1,
 middleware-backend-blackbird 0.2.0,
-middleware-timing 0.1.0, middleware-headers 0.1.0, http-server-backend-hunchentoot 0.1.1,
-http-backend-async 0.2.38 on event-backend-libuv 0.2.5 (SBCL 2.6.11)
+middleware-timing 0.1.0, middleware-headers 0.1.0, http-server-backend-hunchentoot 0.2.0,
+http-backend-async 0.2.38 on event-backend-libuv 0.2.6 (SBCL 2.6.11)
 serving on http://127.0.0.1:18473/ (Hunchentoot)
 
 ==============================================================================
@@ -1059,7 +1059,7 @@ b) Every option value is read per request, so a simple GET signals it too:
 c) Over HTTP with nothing to catch it: the error leaves the middleware and
    Clack's Hunchentoot handler answers 500. It prints the error on stderr,
    the next lines (no newline at its end):
-[2026-12-06 10:08:03 [ERROR]] CORS option :CORS-MAX-AGE: "600" is not NIL or a non-negative integer (the value of its function)
+[2026-12-06 10:41:23 [ERROR]] CORS option :CORS-MAX-AGE: "600" is not NIL or a non-negative integer (the value of its function)
 
    OPTIONS /bad/hello (preflight) → 500 "Internal Server Error", CORS headers NIL
 
@@ -1155,13 +1155,13 @@ a) Clack streaming responses over HTTP. Each stack is
   Clack's Hunchentoot handler prints it on stderr, shown inline.
 
   GET /other-type/hello  (:error-type type-error does not match a body-error)
-    server stderr: [2026-12-06 10:08:03 [ERROR]] body failed: before the head
+    server stderr: [2026-12-06 10:41:23 [ERROR]] body failed: before the head
 
     client: 500, body "Internal Server Error", X-Content-Type-Options (none)
     error function calls 0, finish-response calls 0
 
   GET /late/hello  (the body fails after the head and one chunk)
-    server stderr: [2026-12-06 10:08:03 [ERROR]] body failed: after the head (after the response head; connection aborted)
+    server stderr: [2026-12-06 10:41:23 [ERROR]] body failed: after the head (after the response head; connection aborted)
 
     client: the request failed: incomplete HTTP response after 231 response octets
       (HP:HTTP-INCOMPLETE-RESPONSE)
@@ -1196,13 +1196,13 @@ c) Dispatch cost: the published middleware-protocol/bench (also
    `cl-repo test middleware-protocol/bench`). ns per HANDLE call through N mixins.
 SBCL 2.6.11, 1,000,000 calls, best of 5
 layers       pass        map    closure  closure-map   (ns per call)
-     0       26.0       25.5        5.9          5.9
-     1       25.3       32.9        5.9          7.2
-     2       28.4       41.7        5.8          8.5
-     4       29.1       59.4        5.9         11.4
-     8       32.2       89.8        6.5         19.0
-    16       41.0      170.1        8.9         33.8
-per layer: pass 0.9 ns, map 9.0 ns, closure 0.2 ns, closure-map 1.8 ns; HANDLE with no mixin 26.0 ns
+     0       23.9       24.0        5.8          5.8
+     1       25.7       33.9        5.9          7.2
+     2       28.2       41.6        5.8          8.6
+     4       29.0       58.5        5.8         11.4
+     8       33.1       91.1        6.6         19.4
+    16       42.8      174.2        8.9         33.7
+per layer: pass 1.1 ns, map 9.3 ns, closure 0.2 ns, closure-map 1.8 ns; HANDLE with no mixin 23.9 ns
 
 ==============================================================================
 == 11. Threads: no process-wide lock (middleware-cors 0.3.0, #10)
@@ -1222,12 +1222,19 @@ a) Concurrent requests over HTTP. Each kind of request, once:
   GET A /layered/                    200 allowed  https://a.example | - | -
   GET x.trusted /pattern/            200 allowed  https://x.trusted.example | - | -
 
-  Then 8 rounds of 25 requests in flight at once, the 8 kinds mixed: one libuv
-  loop (http:request-async, gathered), 25 connections, so Hunchentoot decides
-  them on 25 worker threads in parallel, on the same handlers.
-  200 requests in 0.05 s: 200 right, 0 wrong
-  (Client threads with one libuv loop each are not used: they corrupt
-  event-backend-libuv's global handle tables, https://github.com/egao1980/event-backend-libuv/issues/31.)
+  One loop: 8 rounds of 25 requests in flight at once, the 8 kinds mixed, on
+  one libuv loop in this thread (http:request-async, gathered), 25 connections,
+  so Hunchentoot decides them on 25 worker threads in parallel.
+  200 requests in 0.06 s: 200 right, 0 wrong
+
+  Client threads: 8 threads, each with its own http-backend-async client and
+  its own libuv loop, 25 requests each (5 at a time: 40 in flight in all).
+  Before event-backend-libuv 0.2.6 this crashed the image (#31, fixed:
+  https://github.com/egao1980/event-backend-libuv/issues/31).
+  5 at a time, not 25: 200 connects at once overflow the server's accept queue
+  (Hunchentoot's listen backlog 50; https://github.com/egao1980/http-server-protocol/issues/26).
+  8 threads x 25 requests in 0.05 s (threads done at 0.02, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05 s):
+  200 right, 0 wrong, 0 errors (0 threads failed)
 
 b) One handler, many threads, in process: CORS-DECISION on the /layered/
 handler (options layer + demo layer) and on a /preflight/ handler, shared.
@@ -1238,7 +1245,7 @@ handler (options layer + demo layer) and on a /preflight/ handler, shared.
     (T NIL "https://a.example")
     (NIL :METHOD "https://a.example")
     (NIL :HEADERS "https://a.example")
-  8 threads x 250 decisions: 2000 in 0.22 s, 0 different from the one-thread answer
+  8 threads x 250 decisions: 2000 in 0.23 s, 0 different from the one-thread answer
 
 c) A slow CORS-POLICY method. /slow/ is
      (make-handler '(slow-policy cors-handler clack-handler) :cors-origins (A))
@@ -1251,12 +1258,12 @@ c) A slow CORS-POLICY method. /slow/ is
   /listed/ GET 3: 200, Allow-Origin https://a.example, done at 0.001 s
   /listed/ GET 4: 200, Allow-Origin https://a.example, done at 0.001 s
   /listed/ GET 5: 200, Allow-Origin https://a.example, done at 0.001 s
-  /slow/   GET 1: 200, Allow-Origin https://a.example, done at 1.008 s
-  /slow/   GET 2: 200, Allow-Origin https://a.example, done at 1.008 s
+  /slow/   GET 1: 200, Allow-Origin https://a.example, done at 1.012 s
+  /slow/   GET 2: 200, Allow-Origin https://a.example, done at 1.012 s
 
 server stopped
 
 ==============================================================================
 == Summary
 ==============================================================================
-257 checks, 0 mismatches
+258 checks, 0 mismatches
