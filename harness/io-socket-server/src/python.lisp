@@ -57,12 +57,12 @@
       (multiple-value-bind (lisp-lines err) (unwind-protect (echo-session s) (close s))
         (setf py-lines (show-python (join-within py 60)))
         (note "Lisp served ~s" lisp-lines)
-        (when err
-          ;; Python closes without close_notify (a "ragged" EOF; Python's own
-          ;; reads report those as b'' by default, suppress_ragged_eofs=True)
-          (note "then the session ended with ~a" (ssl-summary err))
-          (note "(io-protocol#~a: a ragged TLS EOF is a raw cl-stack-ssl condition, not end of file)"
-                *ragged-eof-issue*)))
+        ;; Python closes without close_notify (a "ragged" EOF; Python's own
+        ;; reads report those as b'' by default, suppress_ragged_eofs=True)
+        (note "then ~a; tls-stream-ragged-eof-p → ~s"
+              (if err (ssl-summary err) "end of file") (ios:tls-stream-ragged-eof-p s))
+        (check "Python's close without close_notify reads as end of file (io-protocol#27 fixed)"
+               (and (null err) (ios:tls-stream-ragged-eof-p s))))
       (check "Python verified the certificate and got the echo"
              (and (search "verified peer CN=localhost" (first py-lines))
                   (search "echo: hello over tls from python" (third py-lines))))))
