@@ -1,0 +1,186 @@
+event-protocol 0.5.0, event-backend-libuv 0.2.7, event-backend-libev 0.2.3, http-backend-async 0.4.0 (SBCL 2.6.11)
+
+==============================================================================
+== 1. Cancel tokens: reasons, ON-CANCEL, CHECK-CANCEL, :PARENT
+==============================================================================
+A token needs no loop until it has a deadline. Everything here runs on
+plain function calls.
+
+a) on-cancel f1, f2, f3; remove-on-cancel f2; canceled-p NIL
+   request-cancel with "user pressed stop": callbacks ran f1 (user pressed stop), f3 (user pressed stop)
+   a second request-cancel: reason is still "user pressed stop", callbacks ran 2 times in all
+   on-cancel on a canceled token runs at once: ran ("user pressed stop"), registration NIL
+
+b) check-cancel before cancel: NIL
+   after (request-cancel tok) with no reason: check-cancel signals event-canceled: canceled
+   a handler-bind on EVENT-ERROR saw it first (event-canceled); handler-case on EVENT-CANCELED caught it
+   check-cancel of NIL (no token): NIL
+
+c) f1 signals "f1 broke": f2 still ran (f1, f2); request-cancel then signals "f1 broke";
+   the token is canceled: T
+
+d) parent with children c1, c2, c3 and c2's child g
+   cancel c1: c1 T, parent NIL, c2 NIL
+   close-cancel-token c3, then cancel parent with "shutdown":
+     c2 T (same reason object: T), g T (same: T), c3 NIL (closed: unlinked)
+
+e) cancel-after with no loop bound: event-error: cancel-after: bind *event-backend* and *event-loop* or pass them
+
+==============================================================================
+== 2. Deadlines and :TOKEN on sleep / defer / submit / await
+==============================================================================
+
+-- libuv --
+a) (make-cancel-token :timeout 0.05), a 1 s sleep-promise with :token:
+   event-timeout: deadline of 0.05 s passed after 0.048 s; event-timeout-seconds 0.05; an event-canceled too: T
+b) cancel-after 0.5 s, then cancel-after 0.03 s (replaces it); the sleep holds a child token:
+   event-timeout: deadline of 0.03 s passed after 0.032 s; child's reason is the parent's: T
+c) sleep-promise 1 s :token, canceled from a 0.02 s timer: event-canceled: timer said stop after 0.022 s
+d) defer-promise :token, canceled before the loop runs: event-canceled: canceled; the function ran: NIL
+e) submit-promise (a 0.2 s thunk on the pool) :token with a 0.02 s deadline:
+   event-timeout: deadline of 0.02 s passed after 0.021 s; thunk finished then: NIL
+   0.3 s later the thunk has finished (at 0.22 s): cancellation is cooperative
+f) (await p :token tok), tok with a 0.03 s deadline, p a 1 s sleep without a token:
+   event-timeout: deadline of 0.03 s passed after 0.032 s; p is still pending (pass the token to the work too)
+g) sleep-promise with a token canceled beforehand: rejected before the loop runs; await: event-canceled: already off
+
+-- libev --
+a) (make-cancel-token :timeout 0.05), a 1 s sleep-promise with :token:
+   event-timeout: deadline of 0.05 s passed after 0.059 s; event-timeout-seconds 0.05; an event-canceled too: T
+b) cancel-after 0.5 s, then cancel-after 0.03 s (replaces it); the sleep holds a child token:
+   event-timeout: deadline of 0.03 s passed after 0.040 s; child's reason is the parent's: T
+c) sleep-promise 1 s :token, canceled from a 0.02 s timer: event-canceled: timer said stop after 0.021 s
+d) defer-promise :token, canceled before the loop runs: event-canceled: canceled; the function ran: NIL
+e) submit-promise (a 0.2 s thunk on the pool) :token with a 0.02 s deadline:
+   event-timeout: deadline of 0.02 s passed after 0.029 s; thunk finished then: NIL
+   0.3 s later the thunk has finished (at 0.21 s): cancellation is cooperative
+f) (await p :token tok), tok with a 0.03 s deadline, p a 1 s sleep without a token:
+   event-timeout: deadline of 0.03 s passed after 0.040 s; p is still pending (pass the token to the work too)
+g) sleep-promise with a token canceled beforehand: rejected before the loop runs; await: event-canceled: already off
+
+==============================================================================
+== 3. Task groups side by side with asyncio.TaskGroup
+==============================================================================
+Python side: asyncio.TaskGroup on Python 3.12.13 (live run of python/taskgroup_twin.py).
+Each scenario runs on a fresh loop per backend. A summary is the outcome, the
+children's values in spawn order (ok) or the failures (group-error), and which
+tracked children completed or were canceled. Times are not compared.
+Children sleep 1.0 s (long) or 0.01 s (short) on their token.
+
+call-soon-order: three DEFERs (a, b, c), then RUN; Python loop.call_soon
+  asyncio a b c
+  libuv   c b a  DIFFERS (event-backend-libuv#42)
+  libev   c b a  DIFFERS (event-backend-libev#31)
+
+spawn-order: three SPAWN-TASKs (x, y, z); the order the children start
+  libuv   x y z  same as create_task
+  libev   x y z  same as create_task
+
+all-ok
+  asyncio ok (a b c) completed={a,b,c} canceled={}  0.03s
+  libuv   ok (a b c) completed={a,b,c} canceled={}  0.03s  same
+  libev   ok (a b c) completed={a,b,c} canceled={}  0.03s  same
+
+first-failure
+  asyncio group-error [boom] completed={} canceled={slow1,slow2}  0.01s
+  libuv   group-error [boom] completed={} canceled={slow1,slow2}  0.01s  same
+          condition: task-group-error: task group: 1 task failed   boom
+  libev   group-error [boom] completed={} canceled={slow1,slow2}  0.02s  same
+          condition: task-group-error: task group: 1 task failed   boom
+
+same-tick-failures
+  asyncio group-error [x failed; y failed] completed={} canceled={slow}  0.00s
+  libuv   group-error [x failed; y failed] completed={} canceled={slow}  0.00s  same
+          condition: task-group-error: task group: 2 tasks failed   x failed   y failed
+  libev   group-error [x failed; y failed] completed={} canceled={slow}  0.00s  same
+          condition: task-group-error: task group: 2 tasks failed   x failed   y failed
+
+one-canceled
+  asyncio ok (a nil c) completed={a,c} canceled={b}  0.03s
+  libuv   ok (a nil c) completed={a,c} canceled={b}  0.03s  same
+  libev   ok (a nil c) completed={a,c} canceled={b}  0.04s  same
+
+nested
+  asyncio group-error [(group inner boom)] completed={} canceled={inner-slow,outer-slow}  0.01s
+  libuv   group-error [(group inner boom)] completed={} canceled={inner-slow,outer-slow}  0.01s  same
+          condition: task-group-error: task group: 1 task failed   task group: 1 task failed   inner boom
+  libev   group-error [(group inner boom)] completed={} canceled={inner-slow,outer-slow}  0.02s  same
+          condition: task-group-error: task group: 1 task failed   task group: 1 task failed   inner boom
+
+group-timeout
+  asyncio timeout completed={} canceled={s1,s2}  0.05s
+  libuv   timeout completed={} canceled={s1,s2}  0.05s  same
+          condition: event-timeout: deadline of 0.05 s passed
+          event-timeout-seconds: 0.05
+  libev   timeout completed={} canceled={s1,s2}  0.06s  same
+          condition: event-timeout: deadline of 0.05 s passed
+          event-timeout-seconds: 0.05
+
+thread-cancel
+  asyncio canceled completed={} canceled={s1,s2}  0.06s
+  libuv   canceled completed={} canceled={s1,s2}  0.06s  same
+          condition: event-canceled: stopped from another thread
+          request-cancel ran on the loop thread (through wake-call): T
+  libev   canceled completed={} canceled={s1,s2}  0.06s  same
+          condition: event-canceled: stopped from another thread
+          request-cancel ran on the loop thread (through wake-call): T
+
+closed
+  asyncio group-error [boom] completed={} canceled={spawner} notes=closed-while-canceling,closed-when-done  0.01s
+  libuv   group-error [boom] completed={} canceled={spawner} notes=closed-while-canceling,closed-when-done  0.01s  same
+          condition: task-group-error: task group: 1 task failed   boom
+          while canceling: task-group-closed: task group is canceling
+          state after the group: :done
+          when done: task-group-closed: task group is done
+  libev   group-error [boom] completed={} canceled={spawner} notes=closed-while-canceling,closed-when-done  0.02s  same
+          condition: task-group-error: task group: 1 task failed   boom
+          while canceling: task-group-closed: task group is canceling
+          state after the group: :done
+          when done: task-group-closed: task group is done
+
+ignores-token
+  asyncio group-error [boom] completed={} canceled={worker} work-done-at-return=no work-done-later=yes  0.01s
+  libuv   group-error [boom] completed={} canceled={worker} work-done-at-return=no work-done-later=yes  0.01s  same
+  libev   group-error [boom] completed={} canceled={worker} work-done-at-return=no work-done-later=yes  0.01s  same
+
+Lisp has no equivalent of an un-awaited coroutine: a group body is a plain
+function, so `closed` spawns from the canceled child's ON-CANCEL callback, where
+Python spawns from its CancelledError handler.
+
+==============================================================================
+== 4. Cancelling real work: an HTTP request on a slow loopback origin
+==============================================================================
+The origin (127.0.0.1, a raw socket server) answers 2 s after it reads the
+request, and watches the socket while it waits. Each request runs in a task
+group with :timeout 0.2 through http-backend-async SEND-ASYNC on the bound loop.
+http-protocol has no :token on requests yet (egao1980/http-protocol#73), so:
+a) the child returns the request's promise and ignores its token;
+b) the child bridges by hand: ON-CANCEL on its token calls CANCEL-REQUEST.
+
+-- libuv --
+a) token ignored
+   group: event-timeout: deadline of 0.2 s passed after 0.20 s
+   the request's own callback, 2.3 s later: (:response 200)
+   origin: GET /slow/ignore HTTP/1.1; answered at 2.00 s; closed at 2.00 s
+b) ON-CANCEL -> CANCEL-REQUEST
+   group: event-timeout: deadline of 0.2 s passed after 0.20 s
+   the request's own callback, 2.3 s later: :pending
+   origin: GET /slow/bridge HTTP/1.1; client hung up at 0.20 s; closed at 0.20 s
+
+-- libev --
+a) token ignored
+   group: event-timeout: deadline of 0.2 s passed after 0.21 s
+   the request's own callback, 2.3 s later: (:response 200)
+   origin: GET /slow/ignore HTTP/1.1; answered at 2.00 s; closed at 2.00 s
+b) ON-CANCEL -> CANCEL-REQUEST
+   group: event-timeout: deadline of 0.2 s passed after 0.20 s
+   the request's own callback, 2.3 s later: :pending
+   origin: GET /slow/bridge HTTP/1.1; client hung up at 0.20 s; closed at 0.20 s
+
+With the bridge the socket closes at the deadline and the origin sees it;
+without it the group gives up at 0.2 s but the request runs to its answer.
+
+==============================================================================
+== Summary
+==============================================================================
+46 checks, 0 mismatches
