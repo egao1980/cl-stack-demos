@@ -4,16 +4,20 @@
 
 (defun echo-reply (line) (format nil "echo: ~a" line))
 
-(defun echo-session (stream)
+(defun echo-session (stream &key (guard t))
   "Answer each line on STREAM with ECHO-REPLY until end of file. → (values
-lines error): the lines served, and the error that ended the session, if any."
+lines error): the lines served, and the error that ended the session, if any.
+GUARD NIL: errors pass to the caller's handlers."
   (let ((lines '()))
-    (handler-case
-        (loop for line = (read-line-octets stream)
-              while line
-              do (push line lines)
-                 (write-line-octets (echo-reply line) stream))
-      (error (e) (return-from echo-session (values (nreverse lines) e))))
+    (flet ((serve ()
+             (loop for line = (read-line-octets stream)
+                   while line
+                   do (push line lines)
+                      (write-line-octets (echo-reply line) stream))))
+      (if guard
+          (handler-case (serve)
+            (error (e) (return-from echo-session (values (nreverse lines) e))))
+          (serve)))
     (values (nreverse lines) nil)))
 
 (defun peer-port (stream)
@@ -313,7 +317,7 @@ CA-FILE and the name localhost. → a TLS-STREAM."
           (check "TLS echo round trip with a verified certificate"
                  (and (consp r) (equal (second r) (echo-reply "hello over tls"))))))
 
-      (section "a client that closes with (close tls :abort t): no close_notify")
+      (section "a client that closes with (close tls :abort t): no close_notify (default: end of file)")
       (let* ((client (spawn "aborting tls client"
                             (lambda ()
                               (let ((tls (tls-client-stream port *cert*)))
@@ -324,22 +328,63 @@ CA-FILE and the name localhost. → a TLS-STREAM."
         (multiple-value-bind (lines err) (unwind-protect (echo-session s) (close s))
           (join-within client 10)
           (note "server read ~s, then ~a" lines (if err (ssl-summary err) "end of file"))
-          (note "an io-protocol io-error: ~:[no~;yes~]; expected end of file or an io-socket-error (io-protocol#~a)"
-                (typep err 'io-protocol:io-error) *ragged-eof-issue*)))
+          (note "tls-stream-ragged-eof-p → ~s (the end had no close_notify)"
+                (ios:tls-stream-ragged-eof-p s))
+          (check "a ragged EOF reads as end of file by default (io-protocol#27 fixed)" (null err))
+          (check "tls-stream-ragged-eof-p tells it from a clean close" (ios:tls-stream-ragged-eof-p s))))
 
-      (section "a client that trusts another CA: the handshake fails, the listener stays open")
+      (section "the same with :strict-eof t: tls-ragged-eof-error, then CONTINUE")
+      (let* ((client (spawn "aborting tls client 2"
+                            (lambda ()
+                              (let ((tls (tls-client-stream port *cert*)))
+                                (prog1 (progn (write-line-octets "bye" tls) (read-line-octets tls))
+                                  (close tls :abort t))))))
+             (s (ios:tls-accept l :certificate *cert* :key *key* :timeout 5 :handshake-timeout 5
+                                  :read-timeout 5 :strict-eof t))
+             (seen nil))
+        (unwind-protect
+             (multiple-value-bind (lines end)
+                 (handler-bind ((ios:tls-ragged-eof-error
+                                  (lambda (c)
+                                    (setf seen c)
+                                    (note "handler-bind saw ~s" (type-of c))
+                                    (note "  a tls-io-error: ~:[no~;yes~]; an io-socket-error: ~:[no~;yes~]; an io-protocol io-error: ~:[no~;yes~]; a cl-stack-ssl:ssl-io-error: ~:[no~;yes~]"
+                                          (typep c 'ios:tls-io-error) (typep c 'ios:io-socket-error)
+                                          (typep c 'io-protocol:io-error) (typep c 'cl-stack-ssl:ssl-io-error))
+                                    (note "  restarts: ~{~(~a~)~^, ~}; invoking CONTINUE"
+                                          (mapcar #'restart-name (compute-restarts c)))
+                                    (continue c))))
+                   (echo-session s :guard nil))
+               (note "server read ~s, then ~a" lines (if end (ssl-summary end) "end of file"))
+               (let ((again (read-byte s nil :eof)))
+                 (note "next read-byte → ~s (end of file from then on, no new signal)" again)
+                 (check "strict: tls-ragged-eof-error signalled, an io-socket-error"
+                        (and (typep seen 'ios:tls-ragged-eof-error) (typep seen 'ios:io-socket-error)))
+                 (check "CONTINUE reads end of file, now and after"
+                        (and (null end) (equal lines '("bye")) (eq again :eof)))))
+          (close s)
+          (join-within client 10)))
+
+      (section "a client that trusts another CA: tls-handshake-error, the listener stays open")
       (let* ((other (make-self-signed "other"))
              (client (spawn "untrusting tls client"
                             (lambda () (tls-client-stream port other))))
              (r (timed (ios:tls-accept l :certificate *cert* :key *key* :timeout 5 :handshake-timeout 5)))
              (cr (join-within client 10)))
         (note "client:     ~a" (ssl-summary cr))
-        (note "server:     ~a" (ssl-summary r))
-        (note "server's condition is an io-protocol io-error: ~:[no (io-protocol#~a)~;yes~]"
-              (typep r 'io-protocol:io-error) *ragged-eof-issue*)
+        (note "server:     ~s" (type-of r))
+        (when (typep r 'ios:io-socket-error)
+          (note "  cause:    ~a" (ssl-summary (ios:io-socket-error-cause r))))
+        (note "server's condition is an io-socket-error: ~:[no~;yes~]; an io-protocol io-error: ~:[no~;yes~]"
+              (typep r 'ios:io-socket-error) (typep r 'io-protocol:io-error))
         (check "the client refused the certificate"
                (and (typep cr 'condition) (search "certificate verify failed" (princ-to-string cr))))
-        (check "the server's tls-accept signalled" (typep r 'condition))
+        (check "the server's tls-accept signalled tls-handshake-error (io-protocol#27 fixed)"
+               (typep r 'ios:tls-handshake-error))
+        (check "the cl+ssl condition is kept as its cause"
+               (and (typep r 'ios:io-socket-error)
+                    (typep (ios:io-socket-error-cause r) 'condition)
+                    (search "unknown ca" (princ-to-string (ios:io-socket-error-cause r)))))
         (check "the listener is still open" (ios:open-listener-p l)))
 
       (section "a client that connects and never says hello: handshake-timeout 0.5")

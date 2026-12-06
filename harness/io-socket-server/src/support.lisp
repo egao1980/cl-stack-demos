@@ -131,5 +131,3 @@
         (concatenate 'string "<tmp>/" (subseq path (length tmp)))
         path)))
 
-(defparameter *ragged-eof-issue* 27
-  "The io-protocol issue about a TLS peer that closes without close_notify.")
