@@ -1,0 +1,9 @@
+python-sat 1.9.dev26
+php-5-4.cnf: 20 vars, 45 clauses
+  Glucose3 solve -> UNSAT, 30 conflicts, 41 decisions
+  DRAT proof: 39 lines, 9 deletions -> glucose-php-5-4.drat
+  Minisat22 solve -> UNSAT
+assume.cnf: 5 vars, 3 clauses
+  Minisat22 solve -> SAT
+  Minisat22 solve(assumptions=[1, -3]) -> UNSAT, core [1, -3]
+  Minisat22 solve(assumptions=[1]) -> SAT, model [1, 2, 3, 4, -5]

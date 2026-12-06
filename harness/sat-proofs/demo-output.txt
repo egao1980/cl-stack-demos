@@ -1,0 +1,306 @@
+sat-protocol 0.4.0, sat-backend-cdcl 0.2.0, sat-backend-dpll 0.1.0 (SBCL 2.6.11)
+
+==============================================================================
+== 1. Pigeonhole: logged UNSAT proofs, checked
+==============================================================================
+The logging backend: REFERENCE-BACKEND :PROPAGATE T :PROOF T from sat-protocol/conformance.
+  (backend-features ref) -> (:PROOF)
+
+PHP(n+1,n): n+1 pigeons, n holes, every pigeon in a hole, no hole shared. UNSAT.
+(solve cnf :backend ref :proof collector), then CHECK-UNSAT-PROOF on the record.
+
+instance   vars clauses  answer  records  lemmas  solve s   check s  check-unsat-proof
+PHP(3,2)      6       9  UNSAT         1       3    0.009    0.000  T
+PHP(4,3)     12      22  UNSAT         1      17    0.000    0.000  T
+PHP(5,4)     20      45  UNSAT         1     103    0.001    0.000  T
+PHP(6,5)     30      81  UNSAT         1     749    0.009    0.009  T
+
+PHP(5,4): #<SAT-PROTOCOL:PROOF-RECORD unsat, 103 lines {8005D41663}>
+  status unsat, assumptions NIL, 103 DRAT lines from WRITE-DRAT; the first 5 and the last 3:
+    -3 -2 -1 0
+    -4 3 -2 -1 0
+    -7 4 3 -2 -1 0
+    7 4 3 -2 -1 0
+    4 3 -2 -1 0
+    ...
+    2 1 0
+    1 0
+    0
+  Each lemma is the negation of a refuted decision path (variable 4(i-1)+j: pigeon i in hole j).
+  The final "0" is the empty clause, logged by the backend (WRITE-DRAT adds one when it is missing).
+  (check-proof-record record) -> T
+  (check-unsat-proof cnf (read-drat (write-drat record))) -> T
+
+==============================================================================
+== 2. DIMACS and DRAT files, and a stream sink
+==============================================================================
+WRITE-DIMACS -> <tmp>/php-5-4.cnf (437 bytes), WRITE-DRAT -> <tmp>/php-5-4.drat (1525 bytes)
+  php-5-4.cnf starts: "p cnf 20 45" "1 2 3 4 0" "5 6 7 8 0"
+  byte-identical to the committed data/php-5-4.cnf (python-sat reads that one): yes
+  READ-DIMACS: 20 variables, 45 clauses, clauses equal: yes
+  READ-DRAT: 103 lines, equal to the record's lines: yes
+  (check-unsat-proof #p"<tmp>/php-5-4.cnf" #p"<tmp>/php-5-4.drat") -> T
+
+:PROOF given an output stream: a DRAT-SINK on it. PHP(3,2), solve:
+    c search 1
+    -1 0
+    1 0
+    0
+    c status unsat
+  check-unsat-proof on that text (comment lines skipped) -> T
+
+MAKE-DRAT-SINK on a stream, given to UNSAT-CORE :MINIMAL NIL (one search, assumptions):
+    c search 1
+    c assumptions 1 -3
+    3 -1 0
+    c status unsat
+
+==============================================================================
+== 3. A damaged proof is refused at its failing line
+==============================================================================
+The PHP(5,4) proof has 103 lines; the intact one checks (section 1). Now damaged:
+
+  a. one lemma removed, each of the 103 in turn: 0 of the damaged proofs are refused.
+     Each lemma negates a decision path, and the proof is very redundant: with one lemma
+     gone, unit propagation still gets every later lemma (e.g. through the sibling lemma,
+     same path with the last decision flipped). So the damage must be bigger:
+     the x1-true half removed: the 35 lemmas ending in -1, "... -1 0"
+    -> NIL, line 68, not-implied
+       failing line 68: (:ADD)   i.e. "0"
+       (the empty clause: "1 0" is there, but nothing refutes x1 any more)
+  a'. the empty clause alone, "0"
+    -> NIL, line 1, not-implied (unit propagation alone does not refute PHP)
+  b. a unit lemma "1 0" (pigeon 1 in hole 1) put first
+    -> NIL, line 1, not-implied
+       failing line 1: (:ADD 1)   i.e. "1 0"
+  c. truncated to its first 51 lines
+    -> NIL, line 52, no-conflict
+  d. a line (:ADD 3 0 2) inserted as line 11
+    -> NIL, line 11, malformed
+       failing line 11: (:ADD 3 0 2)   i.e. "3 0 2 0"
+  e. the intact proof against PHP(5,4) without pigeon 5's clause (17 18 19 20), which is SAT:
+     (solve weaker) says SAT
+     (check-unsat-proof weaker intact-proof)
+    -> NIL, line 18, not-implied
+       failing line 18: (:ADD -11 8 7 -6 4 3 2 -1)   i.e. "-11 8 7 -6 4 3 2 -1 0"
+
+  f. DRAT text with "x7" for a literal on its third line. READ-DRAT signals SAT-DIMACS-ERROR;
+     a HANDLER-BIND invokes SKIP-LINE, and the line is dropped:
+     signalled on line 3 "x7 4 3 -2 -1 0": DIMACS error at line 3: token is not an integer in "x7 4 3 -2 -1 0"
+     102 lines read (the text had 103)
+     check-unsat-proof on what was read -> T (one lost lemma is recovered, as in a.)
+
+==============================================================================
+== 4. Assumptions: UNSAT proofs and SAT models under assumptions
+==============================================================================
+CNF (-1 2) (-2 3) (4 5): x1 -> x2 -> x3. Satisfiable on its own.
+
+UNSAT under the assumptions x1, -x3:
+  (solve cnf :assumptions (x1 -x3) :proof c) -> UNSAT; 1 record
+  record assumptions (1 -3), lines "3 -1 0"
+  The last lemma "3 -1 0" is a clause over the negated assumptions: "x1 implies x3".
+  check-unsat-proof :assumptions (1 -3)          -> T
+  check-unsat-proof, no assumptions              -> NIL, line 2, no-conflict (the CNF alone is SAT)
+  PROOF-RECORD-PROBLEM (CNF + units 1, -3), proof + "0", no assumptions -> T
+    problem clauses: ((-1 2) (-2 3) (4 5) (1) (-3))
+
+SAT under x1 (CHECK-MODEL):
+  (solve cnf :assumptions (x1) :proof c) -> SAT, true: 1 2 3 4
+  record status sat, literals (1 2 3 4)
+  check-model literals :assumptions (1)            -> T
+  check-model with x3 flipped to -3                -> NIL (-2 3)
+  check-model literals :assumptions (1 -4)         -> NIL -4
+  check-model literals plus -1 (a clash)           -> NIL 1
+
+==============================================================================
+== 5. MINIMIZE :PROOF: one record per search, every strategy
+==============================================================================
+Minimum-weight vertex cover: 7 vertices, 9 edges (one clause each), weights 3 2 4 1 3 2 2.
+Brute force over all 128 subsets: least weight 7.
+Every search MINIMIZE runs is one record: its CNF includes that step's bound clauses.
+
+:LINEAR-BDD: cost 7, optimal-p T, cover 2 4 6 7
+  rec  status  clauses  assumptions        adds  dels  check-proof-record
+    1  sat           9  -                     0     0  T
+    2  sat          41  -                     1     0  T
+    3  sat          58  -                     3     0  T
+    4  sat          71  -                     3     0  T
+    5  sat          78  -                     6     0  T
+    6  sat          89  -                     4     0  T
+    7  unsat        98  -                     5     0  T
+
+:LINEAR-TOTALIZER: cost 7, optimal-p T, cover 2 4 6 7
+  rec  status  clauses  assumptions        adds  dels  check-proof-record
+    1  sat           9  -                     0     0  T
+    2  unsat        92  -                     3     0  T
+
+:STRATIFIED: cost 7, optimal-p T, cover 2 4 6 7
+  rec  status  clauses  assumptions        adds  dels  check-proof-record
+    1  sat           9  -                     0     0  T
+    2  unsat        41  -                     3     0  T
+    3  unsat        55  -                     3     0  T
+
+:CORE-GUIDED: cost 7, optimal-p T, cover 2 4 6 7
+  rec  status  clauses  assumptions        adds  dels  check-proof-record
+    1  sat           9  -                     0     0  T
+    2  unsat         9  -1 -2 -3 -4 -5 -6 -7    1     0  T
+    3  unsat         9  -2 -3 -4 -5 -6 -7     1     0  T
+    4  unsat         9  -3 -4 -5 -6 -7        1     0  T
+    5  unsat         9  -4 -5 -6 -7           1     0  T
+    6  unsat         9  -5 -6 -7              1     0  T
+    7  sat           9  -6 -7                 0     0  T
+    8  unsat         9  -5 -7                 1     0  T
+    9  sat           9  -5                    0     0  T
+   10  unsat        12  -1 -2 -3 -4 -5 -6 -9    1     0  T
+   11  unsat        12  -2 -3 -4 -5 -6 -9     1     0  T
+   12  unsat        12  -3 -4 -5 -6 -9        1     0  T
+   13  unsat        12  -4 -5 -6 -9           1     0  T
+   14  unsat        12  -5 -6 -9              1     0  T
+   15  sat          12  -6 -9                 0     0  T
+   16  sat          12  -5 -9                 0     0  T
+   17  unsat        12  -5 -6                 1     0  T
+   18  unsat        15  -1 -2 -3 -4 -6 -9 -11    1     0  T
+   19  unsat        15  -2 -3 -4 -6 -9 -11    1     0  T
+   20  unsat        15  -3 -4 -6 -9 -11       1     0  T
+   21  sat          15  -4 -6 -9 -11          0     0  T
+   22  sat          15  -3 -6 -9 -11          0     0  T
+   23  unsat        15  -3 -4 -9 -11          1     0  T
+   24  unsat        15  -3 -4 -11             1     0  T
+   25  unsat        15  -3 -4                 1     0  T
+   26  unsat        18  -1 -2 -3 -6 -9 -11 -13    1     0  T
+   27  unsat        18  -2 -3 -6 -9 -11 -13    1     0  T
+   28  sat          18  -3 -6 -9 -11 -13      0     0  T
+   29  unsat        18  -2 -6 -9 -11 -13      1     0  T
+   30  unsat        18  -2 -9 -11 -13         1     0  T
+   31  sat          18  -2 -11 -13            0     0  T
+   32  unsat        18  -2 -9 -13             1     0  T
+   33  sat          18  -2 -9                 0     0  T
+   34  unsat        26  -1 -2 -3 -6 -9 -11 -17    1     0  T
+   35  unsat        26  -2 -3 -6 -9 -11 -17    1     0  T
+   36  sat          26  -3 -6 -9 -11 -17      0     0  T
+   37  unsat        26  -2 -6 -9 -11 -17      1     0  T
+   38  sat          26  -2 -9 -11 -17         0     0  T
+   39  sat          26  -2 -6 -11 -17         0     0  T
+   40  unsat        26  -2 -6 -9 -17          1     0  T
+   41  unsat        26  -2 -6 -9              1     0  T
+   42  unsat        34  -1 -3 -11 -17 -22     1     0  T
+   43  sat          34  -3 -11 -17 -22        0     0  T
+   44  unsat        34  -1 -11 -17 -22        1     0  T
+   45  unsat        34  -1 -17 -22            1     0  T
+   46  unsat        34  -1 -22                1     0  T
+   47  sat          34  -1                    0     0  T
+
+==============================================================================
+== 6. UNSAT-CORE :PROOF: final conflict and deletion
+==============================================================================
+CNF (-1 2) (-2 3) (-4 5) (6 7); assumptions 6 1 4 -3 -7 -5.
+Two conflicts: {1, -3} (x1 -> x3) and {4, -5} (x4 -> x5).
+
+:MINIMAL NIL: core (6 1 4 (:NOT 3) (:NOT 7) (:NOT 5)) from one final-conflict search
+  rec  status  clauses  assumptions        adds  dels  check-proof-record
+    1  unsat         4  6 1 4 -3 -7 -5        1     0  T
+
+:MINIMAL T (deletion): core (4 (:NOT 5)); every deletion step is a record
+  rec  status  clauses  assumptions        adds  dels  check-proof-record
+    1  unsat         4  6 1 4 -3 -7 -5        1     0  T
+    2  unsat         4  1 4 -3 -7 -5          1     0  T
+    3  unsat         4  4 -3 -7 -5            1     0  T
+    4  sat           4  -3 -7 -5              0     0  T
+    5  unsat         4  4 -7 -5               1     0  T
+    6  unsat         4  4 -5                  1     0  T
+    7  sat           4  4                     0     0  T
+  The core alone: solve -> UNSAT, its proof -> T
+
+==============================================================================
+== 7. Sessions with :PROOF: stateless and stateful
+==============================================================================
+Script: 7 variables; PHP(3,2) with every clause guarded by -7 (selector 7 switches it on);
+solve, solve under 7 (UNSAT), the core, two more clauses, solve under -7, minimize.
+
+a. Stateless session (REFERENCE-BACKEND has no native session): each call re-solves
+   SESSION-CNF, and every search is an ordinary record.
+   session-backend-state NIL
+    session-solve                          -> SAT (1 2 3 -4 -5 -6 -7)
+    session-solve :assumptions (7)         -> UNSAT
+    session-unsat-core                     -> (7)
+    add (-1) (-3); solve :assumptions (-7) -> SAT (-1 -2 -3 -4 -5 -6 -7)
+    session-minimize x2+x4+x6+5*(-x7)      -> cost 5 optimal-p T, model (-1 -2 -3 -4 -5 -6 -7)
+  rec  status  clauses  assumptions        adds  dels  check-proof-record
+    1  sat           9  -                     0     0  T
+    2  unsat         9  7                     3     0  T
+    3  sat          11  -7                    0     0  T
+    4  sat          11  -                     0     0  T
+    5  unsat        28  -                     1     0  T
+
+b. Stateful session (REFERENCE-SESSION-BACKEND :PROOF T keeps its clauses): a record is
+   cumulative, every clause given to the backend so far and every line it logged so far.
+   session-backend-state REFERENCE-SESSION-STATE
+    session-solve                          -> SAT (1 2 3 -4 -5 -6 -7)
+    session-solve :assumptions (7)         -> UNSAT
+    session-unsat-core                     -> (7)
+    add (-1) (-3); solve :assumptions (-7) -> SAT (-1 -2 -3 -4 -5 -6 -7)
+    session-minimize x2+x4+x6+5*(-x7)      -> cost 5 optimal-p T, model (-1 -2 -3 -4 -5 -6 -7)
+  rec  status  clauses  assumptions        adds  dels  check-proof-record
+    1  sat           9  -                     0     0  T
+    2  unsat         9  7                     3     0  T
+    3  sat          11  -7                    3     0  T
+    4  sat          11  -                     3     0  T
+    5  unsat        28  18                    4     0  T
+
+==============================================================================
+== 8. Backends that cannot log: SAT-PROOF-UNSUPPORTED and CONTINUE
+==============================================================================
+The published CDCL and DPLL backends do not log proofs yet: BACKEND-FEATURES is empty,
+so a :PROOF argument signals SAT-PROOF-UNSUPPORTED before any search.
+
+sat-backend-cdcl 0.2.0: (backend-features b) -> NIL
+  no handler:  SAT-PROTOCOL:SAT-PROOF-UNSUPPORTED
+               SAT backend #<CDCL-BACKEND {800897ACA3}> cannot log proofs (no :PROOF in its BACKEND-FEATURES)
+  CONTINUE:    solve PHP(5,4) -> UNSAT, 1 signal, 0 records (no certificate)
+sat-backend-dpll 0.1.0: (backend-features b) -> NIL
+  no handler:  SAT-PROTOCOL:SAT-PROOF-UNSUPPORTED
+               SAT backend #<DPLL-BACKEND {8008ABD343}> cannot log proofs (no :PROOF in its BACKEND-FEATURES)
+  CONTINUE:    solve PHP(5,4) -> UNSAT, 1 signal, 0 records (no certificate)
+reference, no :proof: (backend-features b) -> NIL
+  no handler:  SAT-PROTOCOL:SAT-PROOF-UNSUPPORTED
+               SAT backend #<REFERENCE-BACKEND {8008B926B3}> cannot log proofs (no :PROOF in its BACKEND-FEATURES)
+  CONTINUE:    solve PHP(5,4) -> UNSAT, 1 signal, 0 records (no certificate)
+
+The other front ends on sat-backend-cdcl, each with a CONTINUE handler:
+  minimize cover :proof c                1 signal -> (7 T)
+  unsat-core :proof c                    1 signal -> ((1 (:NOT 3)))
+  make-sat-session :proof c              1 signal -> (SAT-PROTOCOL:SAT-SESSION)
+    the session opened without a proof; session-open-p T
+
+A :PROOF that is not NIL, a PROOF-SINK or a stream: TYPE-ERROR.
+  (solve php :proof 42) -> SIMPLE-TYPE-ERROR: datum 42, expected (OR NULL SAT-PROTOCOL:PROOF-SINK STREAM)
+
+==============================================================================
+== 9. Cross-check with python-sat (Glucose 3, MiniSat 2.2)
+==============================================================================
+python/cross_check.py (run with uv, README) reads data/php-5-4.cnf and data/assume.cnf,
+solves them with python-sat and writes Glucose 3's DRAT proof of PHP(5,4). Its report:
+  | python-sat 1.9.dev26
+  | php-5-4.cnf: 20 vars, 45 clauses
+  |   Glucose3 solve -> UNSAT, 30 conflicts, 41 decisions
+  |   DRAT proof: 39 lines, 9 deletions -> glucose-php-5-4.drat
+  |   Minisat22 solve -> UNSAT
+  | assume.cnf: 5 vars, 3 clauses
+  |   Minisat22 solve -> SAT
+  |   Minisat22 solve(assumptions=[1, -3]) -> UNSAT, core [1, -3]
+  |   Minisat22 solve(assumptions=[1]) -> SAT, model [1, 2, 3, 4, -5]
+
+Glucose's proof, read with READ-DRAT: 39 lines, 30 additions, 9 deletions.
+  (check-unsat-proof php-5-4.cnf glucose-proof) -> T  (0.000 s)
+  the same without its final "0" -> T (the empty clause is RUP after the last lemma)
+  its first half only -> NIL, line 20, no-conflict
+
+data/assume.cnf under 1, -3 here: unsat-core -> (1 (:NOT 3)) (MiniSat's core: [1, -3])
+MiniSat's model (1 2 3 4 -5) under [1], through check-model :assumptions (1) -> T
+PHP(5,4) on sat-backend-cdcl (no proof): UNSAT; on the logging reference backend: UNSAT, proof checked.
+
+==============================================================================
+== Summary
+==============================================================================
+151 results checked against their expected values: 0 mismatched.
+Every section ran to the end.
