@@ -124,7 +124,11 @@
 with no Content-Length (a close-delimited body), then the TCP connection is
 dropped without a TLS close_notify. Calls FN with the port."
   (let* ((listener (usocket:socket-listen "127.0.0.1" 0 :reuseaddress t
-                                                        :element-type '(unsigned-byte 8)))
+                                                        :element-type '(unsigned-byte 8)
+                                                        ;; usocket's default backlog is 5: 8 TLS
+                                                        ;; connects at once from 4 I/O threads
+                                                        ;; overflowed it (ECONNRESET)
+                                                        :backlog 64))
          (port (usocket:get-local-port listener))
          (crt (cert-file "origin.crt"))
          (key (cert-file "origin.key"))
