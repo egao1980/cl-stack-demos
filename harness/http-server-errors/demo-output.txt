@@ -1,0 +1,170 @@
+http-server-protocol 0.3.0, http-server-backend-hunchentoot 0.2.0, http-server-backend-woo 0.4.0, http-server-backend-http2 0.4.0, hunchentoot 1.3.1, woo 0.12.0, http2 2.1.13
+
+========================================================================
+== 1. Three servers, one Clack app
+========================================================================
+detached server named HTTP/2 server on https://localhost:51418/: starting
+  hunchentoot  127.0.0.1:51416  HTTP/1.1, raw-socket client
+  woo          127.0.0.1:51417  HTTP/1.1, raw-socket client
+  http2        127.0.0.1:51418  HTTP/2 over TLS, http2 client (throwaway cert, ALPN h2)
+  Each HTTP/1.1 request opens a connection and reads the bytes as they come.
+  Bodies are printed with CR LF shown as \r\n, so the chunk framing shows.
+
+========================================================================
+== 2. GET /ok: streaming body, clean end
+========================================================================
+  hunchentoot  HTTP/1.1 200 | Transfer-Encoding: chunked
+               body bytes: "8\r\npartial \r\n4\r\ndone\r\n0\r\n\r\n"
+               0-length chunk: yes | status lines: 1 | server closed: no (keep-alive)
+  woo          HTTP/1.1 200 | Transfer-Encoding: chunked
+               body bytes: "8\r\npartial \r\n4\r\ndone\r\n0\r\n\r\n"
+               0-length chunk: yes | status lines: 1 | server closed: no (keep-alive)
+fd:10 Connected, using HTTP2-CONNECT-CONNECTION to fd:10
+fd:10 Disconnected HTTP2-CONNECT-CONNECTION to fd:10 closed connection normally.
+                   Debug data: done.
+  http2        :status 200, body "partial done", END_STREAM
+
+========================================================================
+== 3. GET /early: error before the head
+========================================================================
+  hunchentoot  HTTP/1.1 500 | Content-Length: 21
+               body bytes: "Internal Server Error"
+               0-length chunk: no | status lines: 1 | server closed: yes
+               logged 1 time
+  woo          HTTP/1.1 500 | Transfer-Encoding: chunked
+               body bytes: "15\r\nInternal Server Error\r\n0\r\n\r\n"
+               0-length chunk: yes | status lines: 1 | server closed: yes
+               logged 1 time
+fd:10 Connected, using HTTP2-CONNECT-CONNECTION to fd:10
+fd:10 Disconnected HTTP2-CONNECT-CONNECTION to fd:10 closed connection normally.
+                   Debug data: done.
+  http2        :status 500, body "Internal Server Error", END_STREAM
+               logged 1 time
+
+========================================================================
+== 4. GET /late: error after the head (chunked)
+========================================================================
+  hunchentoot  HTTP/1.1 200 | Transfer-Encoding: chunked
+               body bytes: "8\r\npartial \r\n"
+               0-length chunk: no | status lines: 1 | server closed: yes
+               logged 1 time
+               log: [2026-12-06 10:33:06 [ERROR]] boom after the head (after the response head; connection aborted)
+  woo          HTTP/1.1 200 | Transfer-Encoding: chunked
+               body bytes: "8\r\npartial \r\n"
+               0-length chunk: no | status lines: 1 | server closed: yes
+               logged 1 time
+               log: <ERROR> [10:33:06] http-server-backend-woo - boom after the head (after the response head; connection aborted)
+fd:10 Connected, using HTTP2-CONNECT-CONNECTION to fd:10
+fd:10 Disconnected HTTP2-CONNECT-CONNECTION to fd:10 closed connection normally.
+                   Debug data: done.
+  http2        RST_STREAM INTERNAL_ERROR
+               then GET /ok on the same connection: :status 200, body "partial done", END_STREAM
+               logged 1 time
+               log: [http2] boom after the head (after the response head; stream reset)
+
+========================================================================
+== 5. GET /late-length: error after the head (Content-Length: 20)
+========================================================================
+  hunchentoot  HTTP/1.1 200 | Content-Length: 20
+               body bytes: "partial "
+               0-length chunk: no | status lines: 1 | server closed: yes
+               logged 1 time
+  woo          HTTP/1.1 200 | Transfer-Encoding: chunked
+               body bytes: "8\r\npartial \r\n"
+               0-length chunk: no | status lines: 1 | server closed: yes
+               logged 1 time
+fd:10 Connected, using HTTP2-CONNECT-CONNECTION to fd:10
+fd:10 Disconnected HTTP2-CONNECT-CONNECTION to fd:10 closed connection normally.
+                   Debug data: done.
+  http2        RST_STREAM INTERNAL_ERROR
+               then GET /ok on the same connection: :status 200, body "partial done", END_STREAM
+               logged 1 time
+
+========================================================================
+== 6. GET /bad-chunk: (funcall w 42) after the head
+========================================================================
+  hunchentoot  HTTP/1.1 200 | Transfer-Encoding: chunked
+               body bytes: "8\r\npartial \r\n"
+               0-length chunk: no | status lines: 1 | server closed: yes
+               logged 1 time
+               log: [2026-12-06 10:33:08 [ERROR]] The value 42 is not of type SEQUENCE (after the response head; connection aborted)
+  woo          HTTP/1.1 200 | Transfer-Encoding: chunked
+               body bytes: "8\r\npartial \r\n"
+               0-length chunk: no | status lines: 1 | server closed: yes
+               logged 1 time
+               log: <ERROR> [10:33:08] http-server-backend-woo - The value 42 is not of type (OR NULL STRING (VECTOR (UNSIGNED-BYTE 8))) (after the response head; conn...
+fd:10 Connected, using HTTP2-CONNECT-CONNECTION to fd:10
+fd:10 Disconnected HTTP2-CONNECT-CONNECTION to fd:10 closed connection normally.
+                   Debug data: done.
+  http2        RST_STREAM INTERNAL_ERROR
+               then GET /ok on the same connection: :status 200, body "partial done", END_STREAM
+               logged 1 time
+               log: [http2] The value 42 is not of type (OR NULL STRING (VECTOR (UNSIGNED-BYTE 8))) (after the response head; stream reset)
+
+========================================================================
+== 7. GET /bad-list: list body ("ok" 42)
+========================================================================
+  hunchentoot  HTTP/1.1 500 | Content-Length: 21
+               body bytes: "Internal Server Error"
+               0-length chunk: no | status lines: 1 | server closed: yes
+               logged 1 time
+  woo          HTTP/1.1 500 | Content-Length: 0
+               body bytes: ""
+               0-length chunk: no | status lines: 1 | server closed: yes
+               logged 1 time
+fd:10 Connected, using HTTP2-CONNECT-CONNECTION to fd:10
+fd:10 Disconnected HTTP2-CONNECT-CONNECTION to fd:10 closed connection normally.
+                   Debug data: done.
+  http2        :status 500, body "Internal Server Error", END_STREAM
+               logged 1 time
+
+========================================================================
+== 8. GET /empty-503: explicit 503, empty body
+========================================================================
+  hunchentoot  HTTP/1.1 503 | Content-Length: 0
+               body bytes: ""
+               0-length chunk: no | status lines: 1 | server closed: yes
+  woo          HTTP/1.1 503 | Content-Length: 0
+               body bytes: ""
+               0-length chunk: no | status lines: 1 | server closed: yes
+fd:10 Connected, using HTTP2-CONNECT-CONNECTION to fd:10
+fd:10 Disconnected HTTP2-CONNECT-CONNECTION to fd:10 closed connection normally.
+                   Debug data: done.
+  http2        :status 503, content-length 0, body "", END_STREAM
+
+========================================================================
+== 9. Start, then stop at once, 10 times per backend (#20)
+========================================================================
+  hunchentoot  "Wake-for-shutdown connect failed": 0 | other log lines: 0 | warnings: 0 | port still accepting after stop: 0/10
+  woo          "Wake-for-shutdown connect failed": 0 | other log lines: 0 | warnings: 0 | port still accepting after stop: 0/10
+detached server named HTTP/2 server on https://localhost:51492/: starting
+detached server named HTTP/2 server on https://localhost:51494/: starting
+detached server named HTTP/2 server on https://localhost:51496/: starting
+detached server named HTTP/2 server on https://localhost:51498/: starting
+detached server named HTTP/2 server on https://localhost:51500/: starting
+detached server named HTTP/2 server on https://localhost:51502/: starting
+detached server named HTTP/2 server on https://localhost:51504/: starting
+detached server named HTTP/2 server on https://localhost:51506/: starting
+detached server named HTTP/2 server on https://localhost:51508/: starting
+detached server named HTTP/2 server on https://localhost:51510/: starting
+  http2        "Wake-for-shutdown connect failed": 0 | other log lines: 0 | warnings: 0 | port still accepting after stop: 0/10
+
+========================================================================
+== 10. Backend x case
+========================================================================
+  case                   hunchentoot (HTTP/1.1)    woo (HTTP/1.1)            http2 (HTTP/2, TLS)
+  /ok                    ok 0-chunk, kept open     ok 0-chunk, kept open     ok END_STREAM
+  /early                 ok 500                    ok 500                    ok 500
+  /late                  ok no 0-chunk, closed     ok no 0-chunk, closed     ok RST INTERNAL_ERROR, conn reused**
+  /late-length           ok 8 of 20 B, closed      ok chunked*, no 0-chunk   ok RST INTERNAL_ERROR, conn reused**
+  /bad-chunk             ok no 0-chunk, closed     ok no 0-chunk, closed     ok RST INTERNAL_ERROR, conn reused**
+  /bad-list              ok 500                    ok 500                    ok 500
+  /empty-503             ok 503, CL 0, empty       ok 503, CL 0, empty       ok 503, CL 0, empty
+  late errors logged     ok 1/1/1 (once each)      ok 1/1/1 (once each)      ok 1/1/1 (once each)
+  start + stop           ok quiet                  ok quiet                  ok quiet
+  port open after stop   ok 0/10                   ok 0/10                   ok 0/10
+
+  All cells match the README contract.
+  *  Woo streams every body chunked and drops the app's Content-Length.
+  ** the next GET /ok on that same TLS connection got 200 and END_STREAM.
+  late errors logged: /late, /late-length, /bad-chunk.
