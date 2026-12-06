@@ -135,10 +135,23 @@ Lisp = SBCL 2.6.11, Python = CPython 3.13.7, Node = Node.js v26.12.1 (live edit 
 - It types the run command into that window's session (`write text`). It sends no global keystrokes.
 - It waits for the `repl-demo finished` line, stops ffmpeg and closes the window by its id.
 - It writes `recording/repl-demo.mp4`, `recording/events.tsv` (one line per section heading) and `recording/final-screen.txt`.
-- Settings: `PACE` (default 1.2), `ONLY` (for example `"3 4"`), `PROFILE` (an iTerm2 profile; the lines are up to 150 columns wide), `MAXTIME`.
+- Settings: `PACE` (default 1.2), `RX`, `ONLY` (for example `"3 4"`), `PROFILE` (an iTerm2 profile; the lines are up to 150 columns wide), `MAXTIME`.
 - A full run at pace 1.2 takes about ten minutes. `ONLY` makes shorter takes.
 
-Not recorded yet. The take waits until all backends are on GHCR.
+**The take:** [`recording/repl-demo.mp4`](recording/repl-demo.mp4) (313 s, 1600×900, 2026-12-06), `PACE=0.6`, every package from GHCR. Section start times are in [`recording/events.tsv`](recording/events.tsv), the last screen in [`recording/final-screen.txt`](recording/final-screen.txt).
+
+| s | |
+|-|-|
+| 9 | 1. nine sessions open, 1 + 2 in each |
+| 39 | 2. the capability matrix from the live connections |
+| 50 | 3. Python: error stop, live frames, fix, RETRY |
+| 99 | 4. Node.js: pause, live edit, restart the frame |
+| 151 | 5. a browser page |
+| 171 | 6. bash, then bash 3.2, zsh and dash |
+| 276 | 7. PowerShell |
+| 306 | 8. summary: 67 checks, 0 mismatches |
+
+`RX` (default 110) moves the window right, clear of a Dock on the left.
 
 ## Findings
 

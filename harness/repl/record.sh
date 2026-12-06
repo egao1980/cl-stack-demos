@@ -20,7 +20,7 @@ PACE=${PACE:-1.2}
 ONLY=${ONLY:-}
 PROFILE=${PROFILE:-}
 MAXTIME=${MAXTIME:-1800}
-RX=0 RY=25 RW=1600 RH=900
+RX=${RX:-110} RY=${RY:-25} RW=1600 RH=900   # RX clears a Dock on the left
 DONE="repl-demo finished"
 
 for tool in ffmpeg ffprobe osascript cl-repo; do
