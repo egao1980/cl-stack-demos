@@ -22,10 +22,10 @@
 ;;; 1. Keys
 
 (defparameter *key-specs*
-  '(("rsa-2048" (:rsa) :rsa 2048 nil)
-    ("rsa-3072" (:rsa :bits 3072) :rsa 3072 nil)
-    ("ec-p256" (:ec) :ec 256 :p-256)
-    ("ec-p384" (:ec :curve :p-384) :ec 384 :p-384)
+  '(("rsa-2048" (:rsa :bits 2048) :rsa 2048 nil)
+    ("rsa-3072" (:rsa) :rsa 3072 nil)          ; default since crypto-protocol 0.4.0
+    ("ec-p256" (:ec :curve :p-256) :ec 256 :p-256)
+    ("ec-p384" (:ec) :ec 384 :p-384)           ; default since crypto-protocol 0.4.0
     ("ed25519" (:ed25519) :ed25519 nil nil)
     ("ed448" (:ed448) :ed448 nil nil)))
 
@@ -196,11 +196,11 @@
   (check "the leaf's public key is the P-256 key's (same SPKI DER)"
          (equalp (cp:key-der (cp:certificate-public-key *leaf*))
                  (cp:key-der (cp:private-key-public-key (key "ec-p256")))))
-  (check "signature algorithms: ecdsa-with-SHA384 (hash :sha384), ecdsa-with-SHA256 (default), Ed25519"
+  (check "signature algorithms: CA ecdsa-with-SHA384 (:hash :sha384), RSA leaf ecdsa-with-SHA384 (no :hash: follows the P-384 CA key since crypto-protocol 0.4.0), Ed25519"
          (equal (list (cp:certificate-signature-algorithm-oid *ca*)
                       (cp:certificate-signature-algorithm-oid *rsa-leaf*)
                       (cp:certificate-signature-algorithm-oid *ed-cert*))
-                '("1.2.840.10045.4.3.3" "1.2.840.10045.4.3.2" "1.3.101.112"))))
+                '("1.2.840.10045.4.3.3" "1.2.840.10045.4.3.3" "1.3.101.112"))))
 
 ;;; ------------------------------------------------------------------
 ;;; 4. PEM and DER

@@ -47,7 +47,7 @@
           (note "~44a → ~a" label (show r)))))
     (check (format nil "~d of ~d calls signal crypto-unsupported (encode :der and the fingerprint need no backend method)"
                    unsupported (length calls))
-           (= unsupported 14))
+           (= unsupported 12))
     (let ((r (outcome (cp:generate-key-pair :rsa-pss-sha256 :bits 3072 :backend ib))))
       (check (format nil ":bits 3072 gives a 3072-bit Ironclad RSA key (got ~a; crypto-backend-ironclad 0.2.3)"
                      (type-of r))
@@ -78,8 +78,13 @@
       (let* ((sk (cp:generate-key-pair :ed25519 :backend both))
              (r (outcome (cp:sign (utf8 "msg") :algorithm :ed25519 :key sk :backend both))))
         (note "sign :ed25519 with that key → ~a" (show r))
-        (check (format nil "sign with an OpenSSL PRIVATE-KEY is crypto-unsupported (got ~a; signing with it: crypto-protocol#18)"
-                       (type-of r))
+        (check "sign :ed25519 with an OpenSSL PRIVATE-KEY works (crypto-backend-openssl 0.2.0) and verifies"
+               (and (typep r '(vector (unsigned-byte 8)))
+                    (eq t (outcome (cp:verify (utf8 "msg") r :key (cp:private-key-public-key sk)
+                                                             :backend both))))))
+      (let ((r (outcome (cp:sign (utf8 "msg") :key (key "ec-p256") :backend both))))
+        (note "sign with the OpenSSL EC P-256 key (algorithm from the key) → ~a" (show r))
+        (check "ECDSA with an OpenSSL key is still crypto-unsupported (crypto-protocol#18)"
                (typep r 'cp:crypto-unsupported)))
       (check "the mixed backend loads certificates and seals data"
              (and (typep cert 'cp:certificate) (not (typep sealed 'condition)))))))
