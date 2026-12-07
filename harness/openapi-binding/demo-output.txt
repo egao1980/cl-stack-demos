@@ -1,5 +1,5 @@
-openapi-protocol 0.2.0, schema-protocol 0.2.3, json-backend-jzon 0.3.1,
-http-server-protocol 0.5.2, http-server-backend-hunchentoot 0.3.1,
+openapi-protocol 0.3.0, schema-protocol 0.2.4, json-backend-jzon 0.3.1,
+http-server-protocol 0.6.0, http-server-backend-hunchentoot 0.4.0,
 http-protocol 0.5.2, http-backend-async 0.4.0 on event-backend-libuv 0.2.8 (SBCL 2.6.11)
 
 ==============================================================================
@@ -106,7 +106,7 @@ The handler does not run; every issue is in one problem+json body:
                  "query",
                  "version"
                ],
-               "msg": "number not in [1,NIL]"
+               "msg": "number must be >= 1"
              },
              {
                "loc": [
@@ -121,7 +121,7 @@ The handler does not run; every issue is in one problem+json body:
                  "body",
                  "price"
                ],
-               "msg": "number not in [0,NIL]"
+               "msg": "number must be >= 0"
              },
              {
                "input": 2,
@@ -166,7 +166,7 @@ One part at a time:
 Not JSON → 400 (REQUEST-BODY-MALFORMED):
   POST   /items                         → 400 application/problem+json
          {
-           "detail": "400 Bad Request: request body is not valid JSON: JSON error: jzon parse failed: End of input when reading object, expected key after comma, at line 1, column 15.",
+           "detail": "request body is not valid JSON: JSON error: jzon parse failed: End of input when reading object, expected key after comma, at line 1, column 15.",
            "status": 400,
            "title": "Bad Request",
            "type": "about:blank"
@@ -186,6 +186,7 @@ Not a JSON media type → 415 (UNSUPPORTED-MEDIA-TYPE):
 Over *max-body-length* (1048576 bytes) → 413 (REQUEST-BODY-TOO-LARGE).
 The body is 1.1 MB; Content-Length is checked before a byte of it is read:
   POST   /items                         → 413 application/problem+json
+         connection: close
          {
            "detail": "Request body over 1048576 bytes",
            "status": 413,
@@ -193,13 +194,19 @@ The body is 1.1 MB; Content-Length is checked before a byte of it is read:
            "type": "about:blank"
          }
 
-The next request, on the same pooled keep-alive connection:
-  GET    /items/2                       → 400    (the 413 left the body unread)
-         Your request could not be interpreted by this HTTP server
+The 413 says Connection: close (openapi-protocol#4), and Hunchentoot closes
+the connection after it, the unread body with it (http-server-protocol#35).
+The next request goes out on a new connection:
+  GET    /items/2                       → 200 application/json
+         {"id":2,"name":"cup","price":0,"tags":[],"version":1}
+         handler got path #<ITEM-PATH {"item_id":2}>, query NIL, body NIL
 
-
-  Hunchentoot parsed the unread 1.1 MB as the next request (http-server-protocol#35).
-  That 400 closed the connection; the request again, on a new one:
+A reply that ignores a small body (the router's 404 for an unknown path)
+keeps the connection: Hunchentoot drops the unread bytes, the next GET
+on that connection is answered:
+  POST   /no-such-route                 → 404 text/plain; charset=utf-8
+         connection: Keep-Alive
+         Not Found
   GET    /items/2                       → 200 application/json
          {"id":2,"name":"cup","price":0,"tags":[],"version":1}
          handler got path #<ITEM-PATH {"item_id":2}>, query NIL, body NIL
@@ -210,8 +217,8 @@ The next request, on the same pooled keep-alive connection:
 BIND-REQUEST on a hand-made env (query "limit=0&q=pen"), HANDLER-CASE:
   REQUEST-VALIDATION-ERROR, status 422 "Unprocessable Content"
   report: Request validation failed
-  query.limit: number not in [1,100]
-  issue: path ("query" "limit"), message "number not in [1,100]", value 0
+  query.limit: number must be in [1, 100]
+  issue: path ("query" "limit"), message "number must be in [1, 100]", value 0
 
 The same under HANDLER-BIND; the handler invokes USE-VALUE with a plist:
   handler-bind: REQUEST-VALIDATION-ERROR, restarts here: USE-VALUE, CONTINUE, ABORT, ABORT, EXIT
@@ -224,7 +231,7 @@ The other request errors, each with its status and report:
   form body            UNSUPPORTED-MEDIA-TYPE 415: Unsupported media type "application/x-www-form-urlencoded"; expected application/json
                        PROBLEM-RESPONSE → 415 (:CONTENT-TYPE "application/problem+json")
   over 16 bytes        REQUEST-BODY-TOO-LARGE 413: Request body over 16 bytes
-                       PROBLEM-RESPONSE → 413 (:CONTENT-TYPE "application/problem+json")
+                       PROBLEM-RESPONSE → 413 (:CONTENT-TYPE "application/problem+json" :CONNECTION "close")
 
 Through ADD-OPERATION the route's BINDING-APP handles the error first (HANDLER-CASE),
 so an outer HANDLER-BIND never sees it; the app answers 422:
@@ -234,7 +241,7 @@ Over HTTP, a route that binds by hand (/lenient/items: BIND-REQUEST under
 HANDLER-BIND, USE-VALUE with the defaults) answers 200 to a bad query:
   GET    /lenient/items?limit=0&tag=office → 200 application/json
          {"items":[{"id":1,"name":"pen","price":2,"tags":[],"version":2},{"id":2,"name":"cup","price":0,"tags…
-         handler-bind saw REQUEST-VALIDATION-ERROR: query.limit number not in [1,100]
+         handler-bind saw REQUEST-VALIDATION-ERROR: query.limit number must be in [1, 100]
          invoking USE-VALUE with (:query <defaults>)
          handler got query #<LIST-QUERY {"limit":10}>
   GET    /lenient/items?limit=2         → 200 application/json   (a good query is bound as usual)
@@ -244,7 +251,7 @@ HANDLER-BIND, USE-VALUE with the defaults) answers 200 to a bad query:
 ==============================================================================
 == 7. The OpenAPI 3.1 document, checked by an OpenAPI validator
 ==============================================================================
-GET /openapi.json → 200 application/json, 4437 bytes
+GET /openapi.json → 200 application/json, 4487 bytes
   openapi 3.1.0, info Items 1.0.0
 
   paths:
@@ -262,11 +269,11 @@ GET /openapi.json → 200 application/json, 4437 bytes
 
   GET /items query parameters:
     query   q        required false {"type":"string"}
-    query   limit    required false {"maximum":100,"minimum":1,"type":"integer"}
+    query   limit    required false {"default":10,"maximum":100,"minimum":1,"type":"integer"}
     query   tag      required false {"items":{"type":"string"},"type":"array"}
 
   components.schemas: item, item-out, item-page, validation-issue, validation-problem
-  validation-problem {"additionalProperties":false,"properties":{"detail":{"type":"string"},"errors":{"items":{"$ref":"#/components/schemas/validation-issue"},"type":"array"},"status":{"type":"integer"},"title":{"type":"string"},"type":{"type":"string"}},"required":["title","status"],"title":"validation-problem","type":"object"}
+  validation-problem {"additionalProperties":false,"properties":{"detail":{"type":"string"},"errors":{"items":{"$ref":"#/components/schemas/validation-issue"},"type":"array"},"status":{"type":"integer"},"title":{"type":"string"},"type":{"default":"about:blank","type":"string"}},"required":["title","status"],"title":"validation-problem","type":"object"}
 
 The whole document is in openapi.json (written by this run).
 
@@ -343,4 +350,4 @@ server stopped
 ==============================================================================
 == Summary
 ==============================================================================
-72 checks, 0 mismatches
+75 checks, 0 mismatches
