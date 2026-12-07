@@ -6,7 +6,9 @@
 - **sat-protocol 0.6.0** ([PR #17](https://github.com/egao1980/sat-protocol/pull/17)): a model of `sat-session`. `sat-protocol/conformance` has a `session-driver` that replays its traces on any backend.
 - **logic-backend-datalog 0.4.3** ([PR #14](https://github.com/egao1980/logic-backend-datalog/pull/14)): a model of DRed incremental maintenance with stratified negation.
 
-Everything comes from GHCR, with sat-backend-dpll 0.2.0, spec-protocol 0.1.1 and spec-backend-quint 0.1.1. Every number in [`demo-output.txt`](demo-output.txt) comes from the last run. The run makes 152 self-checks and finds 0 mismatches. Sections 1 and 2 are in [`src/cdcl.lisp`](src/cdcl.lisp), section 3 in [`src/sessions.lisp`](src/sessions.lisp), section 4 in [`src/dred.lisp`](src/dred.lisp), and section 5 and `run-demos` in [`src/quint.lisp`](src/quint.lisp).
+Since then the replay code went public: sat-backend-cdcl 0.5.0 (`sat-backend-cdcl/model`, [#9](https://github.com/egao1980/sat-backend-cdcl/issues/9)), logic-backend-datalog 0.5.0 (`logic-backend-datalog/replay`, [#16](https://github.com/egao1980/logic-backend-datalog/issues/16)), and sat-protocol 0.6.1 fixed the session driver ([#18](https://github.com/egao1980/sat-protocol/issues/18)). The demo uses those versions and no test system of either backend.
+
+Everything comes from GHCR, with sat-backend-dpll 0.2.0, spec-protocol 0.1.2 and spec-backend-quint 0.1.1. Every number in [`demo-output.txt`](demo-output.txt) comes from the last run. The run makes 152 self-checks and finds 0 mismatches. Sections 1 and 2 are in [`src/cdcl.lisp`](src/cdcl.lisp), section 3 in [`src/sessions.lisp`](src/sessions.lisp), section 4 in [`src/dred.lisp`](src/dred.lisp), and section 5 and `run-demos` in [`src/quint.lisp`](src/quint.lisp).
 
 ## Run
 
@@ -22,8 +24,8 @@ You need SBCL and `cl-repo`. The run takes about 20 s, mostly loading. Section 5
 ### How the demo reaches the traces
 
 - **sat-protocol**: everything is public. `sat-protocol/conformance` exports `session-driver`, `read-session-traces` and `replay-session-traces`, and the traces ship in the package.
-- **sat-backend-cdcl**: `:trace-hook`, `sat-backend-cdcl/spec` and the six frozen runs are public. The code that maps hook events to model actions (`replay-on-model`, `rerun-frozen`, `*frozen-runs*`) is only in `sat-backend-cdcl/tests`. So the `.asd` loads that test system and the demo calls `sat-backend-cdcl/tests::` symbols. [sat-backend-cdcl#9](https://github.com/egao1980/sat-backend-cdcl/issues/9) asks for a public entry point.
-- **logic-backend-datalog**: `logic-backend-datalog/spec` and the traces ship. The MBT driver (`dred-driver`, `replay`, `frozen-traces`) is only in `logic-backend-datalog/tests`, so the demo loads that system and calls `logic-backend-datalog/tests::` symbols. [logic-backend-datalog#16](https://github.com/egao1980/logic-backend-datalog/issues/16) asks for a public driver.
+- **sat-backend-cdcl**: `sat-backend-cdcl/model` (0.5.0) maps hook events to model actions and replays the frozen runs: `replay-on-model`, `*frozen-runs*`, `frozen-run-file`, `trace-consts`, `rerun-frozen`, `trace-steps`, `steps-equal`. A frozen run's formula is `(random-3sat (make-rng seed) nvars nclauses)` from `sat-protocol/conformance`. The nine named configurations are copied into the demo.
+- **logic-backend-datalog**: `logic-backend-datalog/replay` (0.5.0) has the MBT driver (`dred-driver`), the traces (`dred-trace-files`, `read-dred-traces`, `read-broken-trace`) and `replay-dred-trace` with `:strategy` and `:regime`. Section 4a still binds the backend's internal `*strategy*` to run its own script under `:reference`.
 
 ## What each section shows
 
@@ -58,13 +60,13 @@ You need SBCL and `cl-repo`. The run takes about 20 s, mostly loading. Section 5
    - **4b.** The 12 frozen DRed traces (240 steps) replay clean under `:reference` and under `:auto` with the shipped, always-set-at-a-time and always-per-fact thresholds.
    - **4c.** The trace of a broken model with no re-derive step diverges at state 5. The update retracts `edge(2,3)`. The broken model drops 16 facts that still have another derivation (path, even / odd, ok, quiet), and its negation then adds `cut(1)` and `cut(3)`. The backend keeps them all.
 5. **Fresh `quint run --mbt` traces** (seeds fixed, so the run repeats).
-   - Session model: 3 traces of 30 steps, replayed on all four backends (see the issue below).
+   - Session model: 3 traces of 30 steps, replayed on all four backends with no divergence. One of them adds the empty clause at depth 2, which diverged on `stack` before sat-protocol 0.6.1 (#18, below).
    - CDCL model: 3 traces of 40 steps, followed by its CLOS class. These random runs are mostly `restart`, because restart is always enabled: 60 of 120 steps.
    - DRed model: 3 traces of 12 steps, clean on `:auto` and `:reference`.
 
 ## Issues found
 
-- **[sat-protocol#18](https://github.com/egao1980/sat-protocol/issues/18).** `session-driver` drops an empty clause added under an open push level when it reads the stack back. The driver adds the clause as `(-selector)`, and `%observed-stack` keeps selector-only clauses only when they have another literal. A fresh session trace that adds `{}` at depth 2 (state 17) diverges on `stack` on every backend: expected `(2 {{}})`, got `(2 {})`. With `continue`, nothing but `stack` diverges, so answers, models and cores all agree. The 12 frozen traces never add an empty clause, so sat-protocol's own tests stay green. Section 5 prints the divergence and counts it as the known one.
-- **[sat-backend-cdcl#9](https://github.com/egao1980/sat-backend-cdcl/issues/9)** and **[logic-backend-datalog#16](https://github.com/egao1980/logic-backend-datalog/issues/16)** (enhancements). Public entry points for model replay. Today the demo reaches them through the test systems, as described above.
+- **[sat-protocol#18](https://github.com/egao1980/sat-protocol/issues/18)** (fixed in 0.6.1). `session-driver` dropped an empty clause added under an open push level when it reads the stack back. The driver adds the clause as `(-selector)`, and `%observed-stack` keeps selector-only clauses only when they have another literal. A fresh session trace that adds `{}` at depth 2 (state 17) diverges on `stack` on every backend: expected `(2 {{}})`, got `(2 {})`. With `continue`, nothing but `stack` diverges, so answers, models and cores all agree. The 12 frozen traces never add an empty clause, so sat-protocol's own tests stay green. Section 5 now replays it with no divergence.
+- **[sat-backend-cdcl#9](https://github.com/egao1980/sat-backend-cdcl/issues/9)** and **[logic-backend-datalog#16](https://github.com/egao1980/logic-backend-datalog/issues/16)** (done in 0.5.0 of each). Public entry points for model replay; the demo uses them.
 
 sat-backend-cdcl 0.4.0 and logic-backend-datalog 0.4.3 showed no bug. Every traced run, frozen run and DRed step matched its model.

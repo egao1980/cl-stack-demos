@@ -1,4 +1,4 @@
-sat-protocol 0.6.0, sat-backend-cdcl 0.4.0, sat-backend-dpll 0.2.0, logic-backend-datalog 0.4.3, spec-protocol 0.1.1, spec-backend-quint 0.1.1 (SBCL 2.6.11)
+sat-protocol 0.6.1, sat-backend-cdcl 0.5.0, sat-backend-dpll 0.2.0, logic-backend-datalog 0.5.0, spec-protocol 0.1.2, spec-backend-quint 0.1.1 (SBCL 2.6.11)
 
 ==============================================================================
 == 1. sat-backend-cdcl 0.4.0 :TRACE-HOOK: the search as an event stream
@@ -77,26 +77,26 @@ sat-backend-cdcl/spec is a DEFSPEC of the search: a CLOS class plus a Quint modu
 A traced run is replayed on the class: each event must be an enabled action and
 every invariant must hold after it. Between a conflict and its learnt clause the
 model runs its own 1UIP resolution (ANALYSE) and the solver's clause must be that
-clause or a subset that still follows. (Mapping: sat-backend-cdcl/tests,
+clause or a subset that still follows. (Mapping: sat-backend-cdcl/model,
 REPLAY-ON-MODEL.)
 
 2a. The runs of section 1 on the model
-  PHP(3,2)              17 events ->    20 model steps (   4 ANALYSE), invariants held, model status UNSAT, solver UNSAT (0.06 s)
+  PHP(3,2)              17 events ->    20 model steps (   4 ANALYSE), invariants held, model status UNSAT, solver UNSAT (0.09 s)
   seed 11               14 events ->    16 model steps (   2 ANALYSE), invariants held, model status SAT, solver SAT (0.00 s)
-  PHP(4,3) luby-1      169 events ->   225 model steps (  57 ANALYSE), invariants held, model status UNSAT, solver UNSAT (3.09 s)
+  PHP(4,3) luby-1      169 events ->   225 model steps (  57 ANALYSE), invariants held, model status UNSAT, solver UNSAT (3.39 s)
 
 2b. 15 random 3-SAT instances (4-7 variables, ratio 4.3) and PHP(4,3) in each of
     the nine named configurations, every run checked on the model
   configuration    runs ok  SAT   UNSAT  seconds
-  default          16/16       13      3 1.01
-  glucose          16/16       13      3 1.06
-  no-restarts      16/16       13      3 1.01
-  luby-1           16/16       13      3 3.13
-  basic-min        16/16       13      3 1.01
-  no-min           16/16       13      3 1.01
-  no-phase-saving  16/16       13      3 1.25
-  small-reduce     16/16       13      3 1.01
-  stress           16/16       13      3 1.25
+  default          16/16       13      3 1.10
+  glucose          16/16       13      3 1.09
+  no-restarts      16/16       13      3 1.11
+  luby-1           16/16       13      3 3.39
+  basic-min        16/16       13      3 1.09
+  no-min           16/16       13      3 1.09
+  no-phase-saving  16/16       13      3 1.34
+  small-reduce     16/16       13      3 1.11
+  stress           16/16       13      3 1.36
 
 2c. Corrupted event streams are refused
   ((1 2) (-1 3) (-2 -3)): 4 events; then a decision of 1 at level 9 is appended
@@ -129,7 +129,7 @@ REPLAY-ON-MODEL.)
     replay status :ABORTED after 3 divergences
 
 ==============================================================================
-== 3. sat-protocol 0.6.0 session model: frozen traces on every backend
+== 3. sat-protocol 0.6.1 session model: frozen traces on every backend
 ==============================================================================
 sat-protocol/spec models SAT-SESSION: a clause stack with push levels over
 variables 1..3, assumptions, the last answer, model and core, and every answer
@@ -154,14 +154,14 @@ cores compared by evaluation).
   session-12     31   6     3  OK       solve=9 readcore=8 pushlevel=3 poplevel=2 addclause=3 readmodel=5
 
 3b. All 12 traces on each backend, and on the DEFSPEC's own CLOS class
-  sat-backend-cdcl 0.4.0 (native sessions)   12/12 replay to the end  (0.001 s)
-  sat-backend-dpll 0.2.0 (protocol default)  12/12 replay to the end  (0.006 s)
+  sat-backend-cdcl 0.5.0 (native sessions)   12/12 replay to the end  (0.002 s)
+  sat-backend-dpll 0.2.0 (protocol default)  12/12 replay to the end  (0.003 s)
   reference-backend (stateless)              12/12 replay to the end  (0.002 s)
-  reference-session-backend (stateful)       12/12 replay to the end  (0.001 s)
+  reference-session-backend (stateful)       12/12 replay to the end  (0.002 s)
   sat-session-spec CLOS class (the model)    12/12 replay to the end  (0.009 s)
 
 3c. session-01 with its first SAT answer (state 2, after solve) changed to UNSAT
-  on sat-backend-cdcl 0.4.0 (native sessions), the handler invokes CONTINUE each time:
+  on sat-backend-cdcl 0.5.0 (native sessions), the handler invokes CONTINUE each time:
     state  2 after solve      answer   expected :UNSAT, got :SAT
     state  2 after solve      core     expected ##{ }, got :NONE
     state  2 after solve      model    expected ##{ 1 2 3 }, got (-1 2 3)
@@ -174,7 +174,7 @@ cores compared by evaluation).
     on sat-backend-cdcl: state 4 addClause stack
 
 ==============================================================================
-== 4. logic-backend-datalog 0.4.3: DRed incremental maintenance
+== 4. logic-backend-datalog 0.5.0: DRed incremental maintenance
 ==============================================================================
 Rules:
     (rule (path ?x ?y) :- (edge ?x ?y))
@@ -295,14 +295,10 @@ checks every invariant on the way. Short runs only (no Apalache, no TLC).
 
   sat-session-spec: quint run --mbt (0.5 s): status :OK, seed 2240, 3 traces, 93 states
     empty clauses added at a push level > 0 in these traces: 1
-    first divergence (sat-protocol#18):
-      state 17 after addClause, variable stack
-      expected ##{| (0 ##{ ##{ 1 -2 } }) (1 ##{ ##{ 1 } }) (2 ##{ ##{ } }) |}
-      got      ##{| (0 ##{ ##{ 1 -2 } }) (1 ##{ ##{ 1 } }) (2 ##{ }) |}
-    sat-backend-cdcl 0.4.0 (native sessions)   3/3 replay to the end with CONTINUE; 2 divergences, variables ("stack")
-    sat-backend-dpll 0.2.0 (protocol default)  3/3 replay to the end with CONTINUE; 2 divergences, variables ("stack")
-    reference-backend (stateless)              3/3 replay to the end with CONTINUE; 2 divergences, variables ("stack")
-    reference-session-backend (stateful)       3/3 replay to the end with CONTINUE; 2 divergences, variables ("stack")
+    sat-backend-cdcl 0.5.0 (native sessions)   3/3 replay to the end with CONTINUE; 0 divergences, variables NIL
+    sat-backend-dpll 0.2.0 (protocol default)  3/3 replay to the end with CONTINUE; 0 divergences, variables NIL
+    reference-backend (stateless)              3/3 replay to the end with CONTINUE; 0 divergences, variables NIL
+    reference-session-backend (stateful)       3/3 replay to the end with CONTINUE; 0 divergences, variables NIL
   cdcl-spec: quint run --mbt (0.6 s): status :OK, seed 1112, 3 traces, 123 states
     the model's CLOS class follows 3/3 (actions: restart=60 decide=36 propagate=20 detectconflict=1 analyse=1 learn=1 backjump=1)
   dred: quint run --mbt (0.8 s): status :OK, seed 1267, 3 traces, 39 states
@@ -311,4 +307,4 @@ checks every invariant on the way. Short runs only (no Apalache, no TLC).
 ==============================================================================
 == Summary
 ==============================================================================
-152 checks, 0 mismatches (17.3 s)
+152 checks, 0 mismatches (18.7 s)

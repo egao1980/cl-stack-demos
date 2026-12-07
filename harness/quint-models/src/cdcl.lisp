@@ -1,7 +1,6 @@
 ;;;; Sections 1 and 2: sat-backend-cdcl 0.4.0's :TRACE-HOOK and the CDCL model
 ;;;; (sat-backend-cdcl/spec). The model checks of section 2 reach the event ->
-;;;; model mapping through the test system (sat-backend-cdcl/tests, internal
-;;;; symbols): see the README.
+;;;; model mapping through sat-backend-cdcl/model (public since 0.5.0).
 
 (in-package #:harness-demos-quint-models)
 
@@ -152,8 +151,8 @@ search event. Events below are indented by decision level.~%")
 ;;; The CDCL model --------------------------------------------------------------
 
 (defun replay-events-on-model (clauses nvars events)
-  "sat-backend-cdcl/tests' REPLAY-ON-MODEL: (values model states)."
-  (cdcl-tests::replay-on-model clauses nvars events))
+  "sat-backend-cdcl/model's REPLAY-ON-MODEL: (values model states)."
+  (cdcl-model:replay-on-model clauses nvars events))
 
 (defun model-status (model)
   (spec:spec-state-get model 'cdcl-spec::status))
@@ -163,11 +162,21 @@ search event. Events below are indented by decision level.~%")
     (if (> (length text) limit) (concatenate 'string (subseq text 0 limit) " ...") text)))
 
 (defun frozen-consts (trace nvars)
-  "The CLOS-DRIVER constants of a frozen CDCL run (as in model-test.lisp)."
-  (let ((s (first (itf:trace-states trace))))
-    `((cdcl-spec::vars . ,(apply #'spec:make-set (loop for v from 1 to nvars collect v)))
-      (cdcl-spec::formulas . ,(spec:make-set (itf:state-value s "clauses")))
-      (cdcl-spec::max-learned . ,most-positive-fixnum))))
+  "The CLOS-DRIVER constants of a frozen CDCL run."
+  (cdcl-model:trace-consts trace nvars))
+
+(defparameter *configurations*
+  '(("default")
+    ("glucose" :restart-policy :glucose)
+    ("no-restarts" :restart-policy nil)
+    ("luby-1" :luby-unit 1)
+    ("basic-min" :clause-minimization :basic)
+    ("no-min" :clause-minimization nil)
+    ("no-phase-saving" :phase-saving nil :default-phase t)
+    ("small-reduce" :reduce-base 10 :reduce-increment 2)
+    ("stress" :restart-policy :glucose :restart-window 4 :clause-minimization :basic
+     :phase-saving nil :default-phase t :reduce-base 8 :reduce-increment 2))
+  "The nine named configurations of sat-backend-cdcl's tests.")
 
 (defun copy-trace-with (trace fn)
   "A copy of TRACE; FN is called with (index values-hash) for each state and
@@ -193,7 +202,7 @@ may change the copied hash table."
 A traced run is replayed on the class: each event must be an enabled action and
 every invariant must hold after it. Between a conflict and its learnt clause the
 model runs its own 1UIP resolution (ANALYSE) and the solver's clause must be that
-clause or a subset that still follows. (Mapping: sat-backend-cdcl/tests,
+clause or a subset that still follows. (Mapping: sat-backend-cdcl/model,
 REPLAY-ON-MODEL.)~%")
     ;; 2a. the runs of section 1
     (out "~%2a. The runs of section 1 on the model~%")
@@ -216,7 +225,7 @@ model status ~a, solver ~:[UNSAT~;SAT~] (~,2f s)~%"
     (out "~%2b. 15 random 3-SAT instances (4-7 variables, ratio 4.3) and PHP(4,3) in each of
     the nine named configurations, every run checked on the model~%")
     (out "  ~16a ~8a ~5a ~6a ~a~%" "configuration" "runs ok" "SAT" "UNSAT" "seconds")
-    (loop for (label . parameters) in cdcl-tests::*configurations*
+    (loop for (label . parameters) in *configurations*
           do (let ((rng (conf:make-rng 615)) (ok 0) (sat 0) (unsat 0) (start (get-internal-real-time)))
                (flet ((run (clauses nvars)
                         (multiple-value-bind (events answer) (apply #'traced-solve clauses nvars parameters)
@@ -261,17 +270,16 @@ model status ~a, solver ~:[UNSAT~;SAT~] (~,2f s)~%"
     then the solver re-runs the formula with the run's decisions forced through
     :order / :phase and must take the same steps.~%")
     (out "  ~22a ~6a ~9a ~9a  ~a~%" "run" "states" "model" "solver" "actions")
-    (loop for (name seed nvars nclauses parameters) in cdcl-tests::*frozen-runs*
-          for clauses = (cdcl-tests::frozen-run-instance seed nvars nclauses)
-          for file = (merge-pathnames (format nil "cdcl-~a.itf.json" name)
-                                      (cdcl-tests::model-traces-directory))
+    (loop for (name seed nvars nclauses parameters) in cdcl-model:*frozen-runs*
+          for clauses = (conf:random-3sat (conf:make-rng seed) nvars nclauses)
+          for file = (cdcl-model:frozen-run-file name)
           for trace = (itf:read-itf file)
           do (let* ((status (nth-value 1 (mbt:replay-trace
                                           (mbt:make-clos-driver 'cdcl-spec:cdcl-spec
                                                                 :consts (frozen-consts trace nvars))
                                           trace)))
-                    (same (cdcl-tests::steps-equal (cdcl-tests::trace-steps trace)
-                                                   (cdcl-tests::rerun-frozen trace clauses nvars parameters))))
+                    (same (cdcl-model:steps-equal (cdcl-model:trace-steps trace)
+                                                     (cdcl-model:rerun-frozen trace clauses nvars parameters))))
                (out "  ~22a ~6d ~9a ~9a  ~a~%" (format nil "cdcl-~a" name)
                     (length (itf:trace-states trace)) status (if same "same" "DIFFERENT")
                     (show-tally (tally (rest (itf:trace-states trace)) :key #'itf:state-action-taken)))
@@ -280,8 +288,7 @@ model status ~a, solver ~:[UNSAT~;SAT~] (~,2f s)~%"
     ;; 2e. a damaged frozen run
     (let* ((name "default-unsat")
            (nvars 5)
-           (trace (itf:read-itf (merge-pathnames (format nil "cdcl-~a.itf.json" name)
-                                                 (cdcl-tests::model-traces-directory))))
+           (trace (itf:read-itf (cdcl-model:frozen-run-file name)))
            (index (position "decide" (itf:trace-states trace)
                             :key #'itf:state-action-taken :test #'equal))
            (literal (cdr (assoc :l (itf:state-nondet-picks (nth index (itf:trace-states trace))))))
