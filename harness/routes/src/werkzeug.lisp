@@ -48,7 +48,7 @@
     ("GET /users/a%2Fb/tab"
      "same: {name}=\"a/b\" then /tab. Werkzeug sees /users/a/b/tab")
     ("GET /users/%ZZ"
-     "a bad escape is 400 here (from Hunchentoot itself, #29). WSGI's unquote keeps %ZZ as text")
+     "a bad escape is the router's 400 here. WSGI's unquote keeps %ZZ as text")
     ("GET /archive/2026-13-45"
      "a converter that refuses a value backtracks to {slug}. Werkzeug's ValidationError ends in 404")
     ("build user_by_name name=\"a/b\""

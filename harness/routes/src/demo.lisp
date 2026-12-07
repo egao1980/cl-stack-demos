@@ -1,4 +1,4 @@
-;;;; harness-demos-routes: http-server-protocol 0.5.0 named routes (#15) over
+;;;; harness-demos-routes: http-server-protocol 0.5.2 named routes (#15) over
 ;;;; real HTTP. Sections 1-10 here; the Werkzeug cross-check is werkzeug.lisp.
 
 (in-package #:harness-demos-routes)
@@ -117,16 +117,17 @@
   (show :get "/users/a%2Fb/tab" :expect "match user_tab name=\"a/b\"")
   (show :get "/files/a%2Fb" :expect "match file p=\"a/b\"")
   (show :get "/files/a%2Fb/meta" :expect "match file_meta p=\"a/b\"")
-  (out "~%A malformed escape is 400 Bad Request. The first two never reach the router: Hunchentoot
-  answers with its own HTML page and logs an ERROR line (http-server-protocol#29).
-  Valid escapes that are not UTF-8 get the router's 400:~%")
+  (out "~%A malformed escape or bad UTF-8 is the router's 400 Bad Request (text/plain).
+  Hunchentoot passes the raw request-uri on (http-server-backend-hunchentoot 0.3.1, #29):~%")
   (loop for (path note) in '(("/users/%ZZ" "not hex") ("/users/abc%2" "cut short")
                              ("/users/%C3%28" "not UTF-8"))
         do (multiple-value-bind (status body r) (fetch :get path)
              (out "  GET     ~14a → ~d ~s, ~a   (~a)~%"
                   path status (if (> (length body) 36) (concatenate 'string (subseq body 0 36) "…") body)
                   (header r "content-type") note)
-             (check status 400 path)))
+             (check status 400 path)
+             (check (and (search "text/plain" (or (header r "content-type") "")) t) t
+                    (format nil "~a: the router's 400" path))))
   (out "~%In process the same path signals ROUTE-BAD-PATH with the decoder's condition as cause:~%")
   (handler-case (srv:match-route *router* :get "/users/%C3%28")
     (srv:route-bad-path (c)
@@ -155,12 +156,13 @@
   (show :post "/static/upload" :expect "static-app script-name=\"/static\" path-info=\"/upload\""
         :note "an app mount takes any method")
   (show :get "/static" :expect "static-app script-name=\"/static\" path-info=\"\"")
-  (out "~%A router app mounted as a plain app under /legacy (it sees :path-info, decoded):~%")
+  (out "~%A router app mounted as a plain app under /legacy (raw segments past its :script-name, 0.5.1):~%")
   (show :get "/legacy/hello/"
         :expect "legacy hello script-name=\"/legacy\" path-info=\"/hello/\"")
   (show :get "/legacy/hello" :expect "308 /legacy/hello/" :note "its 308 keeps the script-name")
   (show :get "/legacy/n/bob" :expect "match legacy:n name=\"bob\"")
-  (show :get "/legacy/n/a%2Fb" :note "decoded :path-info: %2F splits, #30")
+  (show :get "/legacy/n/a%2Fb" :expect "match legacy:n name=\"a/b\""
+        :note "%2F stays in its segment here too (#30)")
   (show :get "/legacy/nope" :expect "404"))
 
 ;;; 8. url-for ----------------------------------------------------------------------------------------
