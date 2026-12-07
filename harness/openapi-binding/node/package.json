@@ -1,0 +1,9 @@
+{
+  "name": "openapi-binding-validate",
+  "private": true,
+  "type": "module",
+  "description": "Checks the demo's OpenAPI 3.1 document with @hyperjump/json-schema (openapi-3-1)",
+  "dependencies": {
+    "@hyperjump/json-schema": "1.18.1"
+  }
+}

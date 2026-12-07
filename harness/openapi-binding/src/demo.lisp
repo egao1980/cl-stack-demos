@@ -1,0 +1,303 @@
+;;;; harness-demos-openapi-binding: sections 1-7. Section 8 (FastAPI) is fastapi.lisp.
+
+(in-package #:harness-demos-openapi-binding)
+
+;;; 2. One declaration per operation ------------------------------------------------
+
+(defun schema-name (s) (if s (string-downcase (symbol-name s)) "-"))
+
+(defun demo-declaration ()
+  (out "ADD-OPERATION puts an OPERATION-SPEC on each route (route-properties :openapi):~%")
+  (out "  ~6a ~18a ~18a ~12a ~14a ~6a~%" "method" "template" "operationId" "path" "query" "body")
+  (srv:map-routes
+   (lambda (route template name)
+     (declare (ignore name))
+     (let ((spec (oa:route-operation route)))
+       (dolist (m (srv:route-methods route))
+         (out "  ~6a ~18a ~18a ~12a ~14a ~6a~%" m template (oa:operation-id spec)
+              (schema-name (oa:operation-path-schema spec))
+              (schema-name (oa:operation-query-schema spec))
+              (schema-name (oa:operation-body-schema spec))))))
+   *router*)
+  (out "~%The body schema, as JSON Schema (the same object goes in components.schemas):~%")
+  (out "~a" (pretty (json:encode (oa:component-schema 'item)) "  ")))
+
+;;; 3. Good requests ----------------------------------------------------------------
+
+(defun demo-good ()
+  (out "Each line: the request, the reply, then what the handler got (bound instances).~%")
+  (flet ((go* (method path &rest keys)
+           (multiple-value-prog1 (apply #'show method path keys)
+             (print-notes "         "))))
+    (go* :post "/items" :json (obj "name" "pen" "price" 1.5 "tags" #("office")) :expect 201)
+    (go* :post "/items" :json (obj "name" "cup" "price" 0) :expect 201
+         :note "tags: the schema default")
+    (go* :post "/items" :json (obj "name" "ink" "price" 3)
+         :content-type "application/merge-patch+json" :expect 201 :note "+json is JSON")
+    (go* :get "/items/1" :expect 200 :note "\"1\" coerced to an integer")
+    (go* :get "/items/99" :expect 404 :note "the handler's own 404")
+    (go* :get "/items?q=p&limit=5&tag=office&tag=gift" :expect 200
+         :note "tag repeated: a vector")
+    (go* :get "/items?limit=1&limit=2" :expect 200 :note "a scalar key: the last value wins")
+    (go* :get "/items" :expect 200 :note "limit: the default 10")
+    (go* :put "/items/1?version=1" :json (obj "name" "pen" "price" 2 "tags" #()) :expect 200)
+    (go* :put "/items/1?version=1" :json (obj "name" "pen" "price" 3) :expect 409
+         :note "bound fine; the handler says stale")))
+
+;;; 4. 422 --------------------------------------------------------------------------
+
+(defun show-422 (method path &key json note expect-locs)
+  (multiple-value-bind (status body) (show method path :json json :note note :print-body nil)
+    (check status 422 path)
+    (out "         loc: ~{~a~^, ~}~%" (locs body))
+    (when expect-locs (check (locs body) expect-locs (format nil "locs ~a" path)))
+    (print-notes "         ")
+    body))
+
+(defun demo-422 ()
+  (out "One request, wrong in all three parts: path item_id \"abc\", query version=0,~%")
+  (out "a body with no name, a negative price and a number among the tags.~%")
+  (out "The handler does not run; every issue is in one problem+json body:~%~%")
+  (multiple-value-bind (status body)
+      (show :put "/items/abc?version=0" :json (obj "price" -1 "tags" #("a" 2)) :print-body :pretty)
+    (check status 422 "all three")
+    (check (locs body) '("body.name" "body.price" "body.tags.1" "path.item_id" "query.version")
+           "all three locs")
+    (check (take-notes) '() "handler did not run"))
+  (out "~%One part at a time:~%")
+  (show-422 :get "/items/abc" :expect-locs '("path.item_id"))
+  (show-422 :get "/items?limit=0" :expect-locs '("query.limit"))
+  (show-422 :get "/items?limit=abc" :expect-locs '("query.limit"))
+  (show-422 :get "/items?limit=101" :expect-locs '("query.limit"))
+  (show-422 :put "/items/1" :note "no body" :expect-locs '("body"))
+  (show-422 :post "/items" :json #(1 2) :note "an array" :expect-locs '("body"))
+  (show-422 :post "/items" :json (obj "name" "" "price" 1) :expect-locs '("body.name"))
+  (show-422 :post "/items" :json (obj "name" "pen" "price" "cheap") :expect-locs '("body.price"))
+  (show-422 :post "/items" :json (obj "name" "pen" "price" "1.5")
+            :note "body is strict: no string → number" :expect-locs '("body.price"))
+  (show-422 :post "/items" :json (obj "name" "pen" "price" 1 "colour" "red")
+            :note "unknown field" :expect-locs '("body.colour")))
+
+;;; 5. 400 / 415 / 413 ---------------------------------------------------------------
+
+(defun demo-other-errors ()
+  (out "Not JSON → 400 (REQUEST-BODY-MALFORMED):~%")
+  (check (show :post "/items" :raw "{\"name\": \"pen\"," :print-body :pretty) 400 "bad json")
+  (out "~%Not a JSON media type → 415 (UNSUPPORTED-MEDIA-TYPE):~%")
+  (check (show :post "/items" :raw "name=pen&price=1"
+               :content-type "application/x-www-form-urlencoded" :print-body :pretty)
+         415 "form body")
+  (check (show :post "/items" :raw "{\"name\":\"pen\",\"price\":1}" :content-type "text/plain")
+         415 "text/plain")
+  (out "~%Over *max-body-length* (~d bytes) → 413 (REQUEST-BODY-TOO-LARGE).~%"
+       oa:*max-body-length*)
+  (out "The body is 1.1 MB; Content-Length is checked before a byte of it is read:~%")
+  (let ((big (obj "name" (make-string 1100000 :initial-element #\x) "price" 1)))
+    (check (show :post "/items" :json big :print-body :pretty) 413 "too large"))
+  (out "~%The next request, on the same pooled keep-alive connection:~%")
+  (show :get "/items/2" :note "the 413 left the body unread")
+  (out "  Hunchentoot parsed the unread 1.1 MB as the next request (http-server-protocol#35).~%")
+  (out "  That 400 closed the connection; the request again, on a new one:~%")
+  (show :get "/items/2" :expect 200)
+  (print-notes "         "))
+
+;;; 6. Conditions and restarts, in process ------------------------------------------
+
+(defun env-for (method url &key json raw (content-type "application/json"))
+  "A Clack env as a server builds it."
+  (let* ((q (position #\? url))
+         (octets (cond (json (json:encode-to-octets json))
+                       (raw (map '(vector (unsigned-byte 8)) #'char-code raw)))))
+    (list :request-method method :request-uri url
+          :path-info (subseq url 0 q)
+          :query-string (and q (subseq url (1+ q)))
+          :content-type (and octets content-type)
+          :content-length (and octets (length octets))
+          :raw-body (and octets (flexi-streams:make-in-memory-input-stream octets)))))
+
+(defun spec-of (method template)
+  (let (found)
+    (srv:map-routes (lambda (route tpl name)
+                      (declare (ignore name))
+                      (when (and (string= tpl template)
+                                 (member method (srv:route-methods route)))
+                        (setf found (oa:route-operation route))))
+                    *router*)
+    found))
+
+(defun demo-conditions ()
+  (let ((spec (make-instance 'oa:operation-spec :query 'list-query)))
+    (out "BIND-REQUEST on a hand-made env (query \"limit=0&q=pen\"), HANDLER-CASE:~%")
+    (handler-case (oa:bind-request spec (env-for :get "/items?limit=0&q=pen"))
+      (oa:request-validation-error (c)
+        (incf *checks*)
+        (out "  ~a, status ~d ~s~%" (type-of c) (oa:request-error-status c) (oa:request-error-title c))
+        (out "  report: ~a" c)
+        (dolist (i (oa:request-validation-error-issues c))
+          (out "  issue: path ~s, message ~s, value ~s~%"
+               (sch:schema-issue-path i) (sch:schema-issue-message i) (sch:schema-issue-value i)))))
+    (out "~%The same under HANDLER-BIND; the handler invokes USE-VALUE with a plist:~%")
+    (multiple-value-bind (path query body)
+        (handler-bind ((oa:request-validation-error
+                         (lambda (c)
+                           (out "  handler-bind: ~a, restarts here: ~{~a~^, ~}~%" (type-of c)
+                                (mapcar #'restart-name (compute-restarts c)))
+                           (out "  (invoke-restart 'use-value '(:query <limit 10>))~%")
+                           (invoke-restart 'use-value
+                                           (list :query (sch:parse 'list-query
+                                                                   (obj "limit" "10")
+                                                                   :coerce t))))))
+          (oa:bind-request spec (env-for :get "/items?limit=0&q=pen")))
+      (out "  BIND-REQUEST returned path ~a, query ~a, body ~a~%"
+           path (show-instance query) body)
+      (check (slot-value query 'limit) 10 "use-value query")))
+  (out "~%The other request errors, each with its status and report:~%")
+  (let ((spec (spec-of :post "/items")))
+    (flet ((try (label env)
+             (handler-case (progn (oa:bind-request spec env) (out "  ~a: bound~%" label))
+               (oa:request-error (c)
+                 (incf *checks*)
+                 (out "  ~20a ~a ~d: ~a~%" label (type-of c) (oa:request-error-status c) c)
+                 (let ((res (oa:problem-response c)))
+                   (out "  ~20a PROBLEM-RESPONSE → ~d ~s~%" "" (first res) (second res)))))))
+      (try "not JSON" (env-for :post "/items" :raw "{\"name\":"))
+      (try "form body" (env-for :post "/items" :raw "a=1"
+                                              :content-type "application/x-www-form-urlencoded"))
+      (let ((oa:*max-body-length* 16))
+        (try "over 16 bytes" (env-for :post "/items" :json (obj "name" "pen" "price" 1))))))
+  (out "~%Through ADD-OPERATION the route's BINDING-APP handles the error first (HANDLER-CASE),~%")
+  (out "so an outer HANDLER-BIND never sees it; the app answers 422:~%")
+  (let ((seen nil))
+    (let ((res (handler-bind ((oa:request-error (lambda (c) (setf seen c))))
+                 (funcall (srv:router-app *router*) (env-for :get "/items?limit=0")))))
+      (out "  router-app → ~d, outer handler-bind saw: ~a~%" (first res) (or seen "nothing"))
+      (check (list (first res) seen) '(422 nil) "binding-app handles")))
+  (out "~%Over HTTP, a route that binds by hand (/lenient/items: BIND-REQUEST under~%")
+  (out "HANDLER-BIND, USE-VALUE with the defaults) answers 200 to a bad query:~%")
+  (show :get "/lenient/items?limit=0&tag=office" :expect 200)
+  (print-notes "         ")
+  (show :get "/lenient/items?limit=2" :expect 200 :note "a good query is bound as usual")
+  (print-notes "         "))
+
+;;; 7. The OpenAPI 3.1 document ------------------------------------------------------
+
+(defun project-file (name)
+  (asdf:system-relative-pathname "harness-demos-openapi-binding" name))
+
+(defun node-validate (file)
+  "node/validate.mjs FILE → exit code, output."
+  (multiple-value-bind (code output)
+      (proc:run (list "/bin/sh" "-c" "exec node validate.mjs \"$1\" </dev/null 2>&1"
+                      "sh" (uiop:native-namestring file))
+                :directory (uiop:native-namestring (project-file "node/"))
+                :output :string :timeout 120)
+    (values code (or output ""))))
+
+(defun write-text (path text)
+  (with-open-file (o path :direction :output :if-exists :supersede :external-format :utf-8)
+    (write-string text o)
+    (terpri o)))
+
+(defun demo-document ()
+  (multiple-value-bind (status body ct) (fetch :get "/openapi.json")
+    (out "GET /openapi.json → ~d ~a, ~d bytes~%" status ct (length body))
+    (check status 200 "openapi.json")
+    (let* ((doc (json:decode body))
+           (paths (gethash "paths" doc))
+           (comps (gethash "schemas" (gethash "components" doc))))
+      (out "  openapi ~a, info ~a ~a~%" (gethash "openapi" doc)
+           (gethash "title" (gethash "info" doc)) (gethash "version" (gethash "info" doc)))
+      (check (gethash "openapi" doc) "3.1.0" "openapi version")
+      (out "~%  paths:~%")
+      (loop for p in (sort (loop for k being the hash-keys of paths collect k) #'string<)
+            do (loop for m being the hash-keys of (gethash p paths) using (hash-value op)
+                     do (out "    ~6a ~18a ~18a responses ~{~a~^ ~}~%" (string-upcase m) p
+                             (gethash "operationId" op)
+                             (sort (loop for k being the hash-keys of (gethash "responses" op)
+                                         collect k)
+                                   #'string<))))
+      (let ((put (gethash "put" (gethash "/items/{item_id}" paths))))
+        (out "~%  PUT /items/{item_id} parameters and requestBody:~%")
+        (loop for prm across (gethash "parameters" put)
+              do (out "    ~7a ~8a required ~5a ~a~%" (gethash "in" prm) (gethash "name" prm)
+                      (if (eq (gethash "required" prm) t) "true" "false")
+                      (json:encode (gethash "schema" prm))))
+        (out "    requestBody ~a~%" (json:encode (gethash "requestBody" put)))
+        (out "    422 ~a~%" (json:encode (gethash "422" (gethash "responses" put)))))
+      (out "~%  GET /items query parameters:~%")
+      (loop for prm across (gethash "parameters" (gethash "get" (gethash "/items" paths)))
+            do (out "    ~7a ~8a required ~5a ~a~%" (gethash "in" prm) (gethash "name" prm)
+                    (if (eq (gethash "required" prm) t) "true" "false")
+                    (json:encode (gethash "schema" prm))))
+      (out "~%  components.schemas: ~{~a~^, ~}~%"
+           (sort (loop for k being the hash-keys of comps collect k) #'string<))
+      (out "  validation-problem ~a~%" (json:encode (gethash "validation-problem" comps)))
+      (let ((file (project-file "openapi.json")))
+        (write-text file (json:encode doc :indent 2))
+        (out "~%The whole document is in openapi.json (written by this run).~%"))
+      (out "~%@hyperjump/json-schema ~a (node/), OpenAPI 3.1 schema-base: the document~%"
+           (gethash "version" (json:decode (uiop:read-file-string
+                                             (project-file "node/node_modules/@hyperjump/json-schema/package.json")))))
+      (out "and every Schema Object in it against the OAS 3.1 dialect:~%")
+      (multiple-value-bind (code text) (node-validate (project-file "openapi.json"))
+        (out "  node validate.mjs openapi.json → exit ~d~%~{    ~a~%~}" code
+             (uiop:split-string (string-right-trim '(#\Newline) text) :separator '(#\Newline)))
+        (check code 0 "validator: the document is valid"))
+      (out "~%A control: the same document with one parameter's \"in\" set to \"body\"~%")
+      (out "(valid in Swagger 2.0, not in OpenAPI 3.x):~%")
+      (let ((prm (aref (gethash "parameters" (gethash "put" (gethash "/items/{item_id}" paths))) 0))
+            (file (merge-pathnames "openapi-broken.json" (uiop:temporary-directory))))
+        (setf (gethash "in" prm) "body")
+        (write-text file (json:encode doc))
+        (multiple-value-bind (code text) (node-validate file)
+          (out "  node validate.mjs <tmp>/openapi-broken.json → exit ~d~%~{    ~a~%~}" code
+               (uiop:split-string (string-right-trim '(#\Newline) text) :separator '(#\Newline)))
+          (check code 1 "validator: the broken copy is invalid"))
+        (delete-file file))))
+  (multiple-value-bind (status body ct) (fetch :get "/openapi.yaml")
+    (out "~%GET /openapi.yaml → ~d ~a; its first lines:~%" status ct)
+    (loop for line in (uiop:split-string body :separator '(#\Newline))
+          repeat 12 do (out "    ~a~%" line))))
+
+;;; Entry ---------------------------------------------------------------------------
+
+(defun version-of (system)
+  (asdf:component-version (asdf:find-system system)))
+
+(defun run-demos (&key (port *port*))
+  (json-backend-jzon:use-jzon-backend)
+  (setf http-backend-async:*event-backend-maker* #'event-backend-libuv:make-libuv-backend)
+  (reset-store)
+  (take-notes)
+  (let* ((*port* port)
+         (*checks* 0) (*mismatches* 0) (*failed-sections* '())
+         (*print-pretty* nil)
+         (app (build-app))
+         (hp:*http-backend* (http-backend-async:make-async-backend))
+         (hp:*http-client* (hp:make-http-client hp:*http-backend*)))
+    (out "openapi-protocol ~a, schema-protocol ~a, json-backend-jzon ~a,~%"
+         (version-of "openapi-protocol") (version-of "schema-protocol")
+         (version-of "json-backend-jzon"))
+    (out "http-server-protocol ~a, http-server-backend-hunchentoot ~a,~%"
+         (version-of "http-server-protocol") (version-of "http-server-backend-hunchentoot"))
+    (out "http-protocol ~a, http-backend-async ~a on event-backend-libuv ~a (~a ~a)~%"
+         (version-of "http-protocol") (version-of "http-backend-async")
+         (version-of "event-backend-libuv")
+         (lisp-implementation-type) (lisp-implementation-version))
+    (srv:with-server (server app :port port)
+      (section "1. The Items API on a loopback server"
+        (out "  serving (wrap-app (router-app r) (make-document :router r)) on http://~a:~d/~%"
+             (srv:server-host server) (srv:server-port server))
+        (out "  client: http:request on http-backend-async (event-backend-libuv)~%"))
+      (section "2. One declaration per operation" (demo-declaration))
+      (section "3. Good requests" (demo-good))
+      (section "4. 422: path, query and body issues in one problem+json" (demo-422))
+      (section "5. 400 bad JSON, 415 media type, 413 too large" (demo-other-errors))
+      (section "6. Conditions and restarts" (demo-conditions))
+      (section "7. The OpenAPI 3.1 document, checked by an OpenAPI validator" (demo-document))
+      (section "8. Cross-check: the same API and requests in FastAPI" (demo-fastapi)))
+    (out "~&~%server stopped~%")
+    (banner "Summary")
+    (out "~d checks, ~d mismatches~:[~;, sections stopped: ~:*~{~a~^; ~}~]~%"
+         *checks* *mismatches* (reverse *failed-sections*))
+    (values *mismatches*)))

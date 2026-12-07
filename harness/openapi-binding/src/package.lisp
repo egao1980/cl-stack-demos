@@ -1,0 +1,10 @@
+(defpackage #:harness-demos-openapi-binding
+  (:use #:cl)
+  (:local-nicknames (#:oa #:openapi-protocol)
+                    (#:sch #:schema-protocol)
+                    (#:json #:json-protocol)
+                    (#:srv #:http-server-protocol)
+                    (#:hp #:http-protocol)
+                    (#:enc #:encoding-protocol)
+                    (#:proc #:process-protocol))
+  (:export #:run-demos))

@@ -1,0 +1,346 @@
+openapi-protocol 0.2.0, schema-protocol 0.2.3, json-backend-jzon 0.3.1,
+http-server-protocol 0.5.2, http-server-backend-hunchentoot 0.3.1,
+http-protocol 0.5.2, http-backend-async 0.4.0 on event-backend-libuv 0.2.8 (SBCL 2.6.11)
+
+==============================================================================
+== 1. The Items API on a loopback server
+==============================================================================
+  serving (wrap-app (router-app r) (make-document :router r)) on http://127.0.0.1:18631/
+  client: http:request on http-backend-async (event-backend-libuv)
+
+==============================================================================
+== 2. One declaration per operation
+==============================================================================
+ADD-OPERATION puts an OPERATION-SPEC on each route (route-properties :openapi):
+  method template           operationId        path         query          body  
+  POST   /items             createItem         -            -              item  
+  GET    /items             listItems          -            list-query     -     
+  GET    /items/{item_id}   getItem            item-path    -              -     
+  PUT    /items/{item_id}   updateItem         item-path    update-query   item  
+  GET    /lenient/items     listItemsLenient   -            list-query     -     
+
+The body schema, as JSON Schema (the same object goes in components.schemas):
+  {
+    "additionalProperties": false,
+    "properties": {
+      "name": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "price": {
+        "minimum": 0,
+        "type": "number"
+      },
+      "tags": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "name",
+      "price"
+    ],
+    "title": "item",
+    "type": "object"
+  }
+
+==============================================================================
+== 3. Good requests
+==============================================================================
+Each line: the request, the reply, then what the handler got (bound instances).
+  POST   /items                         → 201 application/json
+         {"id":1,"name":"pen","price":1.5,"tags":["office"],"version":1}
+         handler got path NIL, query NIL, body #<ITEM {"name":"pen","price":1.5,"tags":["office"]}>
+  POST   /items                         → 201 application/json   (tags: the schema default)
+         {"id":2,"name":"cup","price":0,"tags":[],"version":1}
+         handler got path NIL, query NIL, body #<ITEM {"name":"cup","price":0,"tags":[]}>
+  POST   /items                         → 201 application/json   (+json is JSON)
+         {"id":3,"name":"ink","price":3,"tags":[],"version":1}
+         handler got path NIL, query NIL, body #<ITEM {"name":"ink","price":3,"tags":[]}>
+  GET    /items/1                       → 200 application/json   ("1" coerced to an integer)
+         {"id":1,"name":"pen","price":1.5,"tags":["office"],"version":1}
+         handler got path #<ITEM-PATH {"item_id":1}>, query NIL, body NIL
+  GET    /items/99                      → 404 application/problem+json   (the handler's own 404)
+         {"detail":"no such item","status":404,"title":"Not Found","type":"about:blank"}
+         handler got path #<ITEM-PATH {"item_id":99}>, query NIL, body NIL
+  GET    /items?q=p&limit=5&tag=office&tag=gift → 200 application/json   (tag repeated: a vector)
+         {"items":[{"id":1,"name":"pen","price":1.5,"tags":["office"],"version":1}],"total":1}
+         handler got path NIL, query #<LIST-QUERY {"limit":5,"q":"p","tag":["office","gift"]}>, body NIL
+  GET    /items?limit=1&limit=2         → 200 application/json   (a scalar key: the last value wins)
+         {"items":[{"id":1,"name":"pen","price":1.5,"tags":["office"],"version":1},{"id":2,"name":"cup","pric…
+         handler got path NIL, query #<LIST-QUERY {"limit":2}>, body NIL
+  GET    /items                         → 200 application/json   (limit: the default 10)
+         {"items":[{"id":1,"name":"pen","price":1.5,"tags":["office"],"version":1},{"id":2,"name":"cup","pric…
+         handler got path NIL, query #<LIST-QUERY {"limit":10}>, body NIL
+  PUT    /items/1?version=1             → 200 application/json
+         {"id":1,"name":"pen","price":2,"tags":[],"version":2}
+         handler got path #<ITEM-PATH {"item_id":1}>, query #<UPDATE-QUERY {"version":1}>, body #<ITEM {"name":"pen","price":2,"tags":[]}>
+  PUT    /items/1?version=1             → 409 application/problem+json   (bound fine; the handler says stale)
+         {"detail":"version is 2","status":409,"title":"Conflict","type":"about:blank"}
+         handler got path #<ITEM-PATH {"item_id":1}>, query #<UPDATE-QUERY {"version":1}>, body #<ITEM {"name":"pen","price":3,"tags":[]}>
+
+==============================================================================
+== 4. 422: path, query and body issues in one problem+json
+==============================================================================
+One request, wrong in all three parts: path item_id "abc", query version=0,
+a body with no name, a negative price and a number among the tags.
+The handler does not run; every issue is in one problem+json body:
+
+  PUT    /items/abc?version=0           → 422 application/problem+json
+         {
+           "detail": "request validation failed",
+           "errors": [
+             {
+               "input": "abc",
+               "loc": [
+                 "path",
+                 "item_id"
+               ],
+               "msg": "expected INTEGER"
+             },
+             {
+               "input": 0,
+               "loc": [
+                 "query",
+                 "version"
+               ],
+               "msg": "number not in [1,NIL]"
+             },
+             {
+               "loc": [
+                 "body",
+                 "name"
+               ],
+               "msg": "required"
+             },
+             {
+               "input": -1,
+               "loc": [
+                 "body",
+                 "price"
+               ],
+               "msg": "number not in [0,NIL]"
+             },
+             {
+               "input": 2,
+               "loc": [
+                 "body",
+                 "tags",
+                 1
+               ],
+               "msg": "expected STRING"
+             }
+           ],
+           "status": 422,
+           "title": "Unprocessable Content",
+           "type": "about:blank"
+         }
+
+One part at a time:
+  GET    /items/abc                     → 422 application/problem+json
+         loc: path.item_id
+  GET    /items?limit=0                 → 422 application/problem+json
+         loc: query.limit
+  GET    /items?limit=abc               → 422 application/problem+json
+         loc: query.limit
+  GET    /items?limit=101               → 422 application/problem+json
+         loc: query.limit
+  PUT    /items/1                       → 422 application/problem+json   (no body)
+         loc: body
+  POST   /items                         → 422 application/problem+json   (an array)
+         loc: body
+  POST   /items                         → 422 application/problem+json
+         loc: body.name
+  POST   /items                         → 422 application/problem+json
+         loc: body.price
+  POST   /items                         → 422 application/problem+json   (body is strict: no string → number)
+         loc: body.price
+  POST   /items                         → 422 application/problem+json   (unknown field)
+         loc: body.colour
+
+==============================================================================
+== 5. 400 bad JSON, 415 media type, 413 too large
+==============================================================================
+Not JSON → 400 (REQUEST-BODY-MALFORMED):
+  POST   /items                         → 400 application/problem+json
+         {
+           "detail": "400 Bad Request: request body is not valid JSON: JSON error: jzon parse failed: End of input when reading object, expected key after comma, at line 1, column 15.",
+           "status": 400,
+           "title": "Bad Request",
+           "type": "about:blank"
+         }
+
+Not a JSON media type → 415 (UNSUPPORTED-MEDIA-TYPE):
+  POST   /items                         → 415 application/problem+json
+         {
+           "detail": "Unsupported media type \"application/x-www-form-urlencoded\"; expected application/json",
+           "status": 415,
+           "title": "Unsupported Media Type",
+           "type": "about:blank"
+         }
+  POST   /items                         → 415 application/problem+json
+         {"detail":"Unsupported media type \"text/plain\"; expected application/json","status":415,"title":"U…
+
+Over *max-body-length* (1048576 bytes) → 413 (REQUEST-BODY-TOO-LARGE).
+The body is 1.1 MB; Content-Length is checked before a byte of it is read:
+  POST   /items                         → 413 application/problem+json
+         {
+           "detail": "Request body over 1048576 bytes",
+           "status": 413,
+           "title": "Content Too Large",
+           "type": "about:blank"
+         }
+
+The next request, on the same pooled keep-alive connection:
+  GET    /items/2                       → 400    (the 413 left the body unread)
+         Your request could not be interpreted by this HTTP server
+
+
+  Hunchentoot parsed the unread 1.1 MB as the next request (http-server-protocol#35).
+  That 400 closed the connection; the request again, on a new one:
+  GET    /items/2                       → 200 application/json
+         {"id":2,"name":"cup","price":0,"tags":[],"version":1}
+         handler got path #<ITEM-PATH {"item_id":2}>, query NIL, body NIL
+
+==============================================================================
+== 6. Conditions and restarts
+==============================================================================
+BIND-REQUEST on a hand-made env (query "limit=0&q=pen"), HANDLER-CASE:
+  REQUEST-VALIDATION-ERROR, status 422 "Unprocessable Content"
+  report: Request validation failed
+  query.limit: number not in [1,100]
+  issue: path ("query" "limit"), message "number not in [1,100]", value 0
+
+The same under HANDLER-BIND; the handler invokes USE-VALUE with a plist:
+  handler-bind: REQUEST-VALIDATION-ERROR, restarts here: USE-VALUE, CONTINUE, ABORT, ABORT, EXIT
+  (invoke-restart 'use-value '(:query <limit 10>))
+  BIND-REQUEST returned path NIL, query #<LIST-QUERY {"limit":10}>, body NIL
+
+The other request errors, each with its status and report:
+  not JSON             REQUEST-BODY-MALFORMED 400: 400 Bad Request: request body is not valid JSON: JSON error: jzon parse failed: End of input when reading object, expecting value after colon, at line 1, column 8.
+                       PROBLEM-RESPONSE → 400 (:CONTENT-TYPE "application/problem+json")
+  form body            UNSUPPORTED-MEDIA-TYPE 415: Unsupported media type "application/x-www-form-urlencoded"; expected application/json
+                       PROBLEM-RESPONSE → 415 (:CONTENT-TYPE "application/problem+json")
+  over 16 bytes        REQUEST-BODY-TOO-LARGE 413: Request body over 16 bytes
+                       PROBLEM-RESPONSE → 413 (:CONTENT-TYPE "application/problem+json")
+
+Through ADD-OPERATION the route's BINDING-APP handles the error first (HANDLER-CASE),
+so an outer HANDLER-BIND never sees it; the app answers 422:
+  router-app → 422, outer handler-bind saw: nothing
+
+Over HTTP, a route that binds by hand (/lenient/items: BIND-REQUEST under
+HANDLER-BIND, USE-VALUE with the defaults) answers 200 to a bad query:
+  GET    /lenient/items?limit=0&tag=office → 200 application/json
+         {"items":[{"id":1,"name":"pen","price":2,"tags":[],"version":2},{"id":2,"name":"cup","price":0,"tags…
+         handler-bind saw REQUEST-VALIDATION-ERROR: query.limit number not in [1,100]
+         invoking USE-VALUE with (:query <defaults>)
+         handler got query #<LIST-QUERY {"limit":10}>
+  GET    /lenient/items?limit=2         → 200 application/json   (a good query is bound as usual)
+         {"items":[{"id":1,"name":"pen","price":2,"tags":[],"version":2},{"id":2,"name":"cup","price":0,"tags…
+         handler got query #<LIST-QUERY {"limit":2}>
+
+==============================================================================
+== 7. The OpenAPI 3.1 document, checked by an OpenAPI validator
+==============================================================================
+GET /openapi.json → 200 application/json, 4437 bytes
+  openapi 3.1.0, info Items 1.0.0
+
+  paths:
+    GET    /items             listItems          responses 200 422
+    POST   /items             createItem         responses 201 422
+    GET    /items/{item_id}   getItem            responses 200 404 422
+    PUT    /items/{item_id}   updateItem         responses 200 404 409 422
+    GET    /lenient/items     listItemsLenient   responses 200 422
+
+  PUT /items/{item_id} parameters and requestBody:
+    path    item_id  required true  {"type":"integer"}
+    query   version  required false {"minimum":1,"type":"integer"}
+    requestBody {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/item"}}},"required":true}
+    422 {"content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/validation-problem"}}},"description":"Validation Error"}
+
+  GET /items query parameters:
+    query   q        required false {"type":"string"}
+    query   limit    required false {"maximum":100,"minimum":1,"type":"integer"}
+    query   tag      required false {"items":{"type":"string"},"type":"array"}
+
+  components.schemas: item, item-out, item-page, validation-issue, validation-problem
+  validation-problem {"additionalProperties":false,"properties":{"detail":{"type":"string"},"errors":{"items":{"$ref":"#/components/schemas/validation-issue"},"type":"array"},"status":{"type":"integer"},"title":{"type":"string"},"type":{"type":"string"}},"required":["title","status"],"title":"validation-problem","type":"object"}
+
+The whole document is in openapi.json (written by this run).
+
+@hyperjump/json-schema 1.18.1 (node/), OpenAPI 3.1 schema-base: the document
+and every Schema Object in it against the OAS 3.1 dialect:
+  node validate.mjs openapi.json → exit 0
+    valid
+
+A control: the same document with one parameter's "in" set to "body"
+(valid in Swagger 2.0, not in OpenAPI 3.x):
+  node validate.mjs <tmp>/openapi-broken.json → exit 1
+      error at #/paths/~1items~1%7Bitem_id%7D/put/parameters/0/in #/$defs/parameter/properties/in/enum
+    invalid
+
+GET /openapi.yaml → 200 application/yaml; its first lines:
+    components:
+      schemas:
+        item:
+          additionalProperties: false
+          properties:
+            name:
+              minLength: 1
+              type: string
+            price:
+              minimum: 0
+              type: number
+            tags:
+
+==============================================================================
+== 8. Cross-check: the same API and requests in FastAPI
+==============================================================================
+FastAPI 0.165.2, Pydantic 2.14.4, uvicorn 0.56.0 (python/fastapi-output.json, from
+python/fastapi_items.py over loopback). 22 requests from cases.json, an empty store:
+
+  case               lisp fapi  422 locations (lisp | fastapi), notes
+  create              201  201  2xx bodies equal
+  create-defaults     201  201  2xx bodies equal
+  create-merge+json   201  201  2xx bodies equal
+  get                 200  200  2xx bodies equal
+  get-unknown-id      404  404  
+  list                200  200  2xx bodies equal
+  list-defaults       200  200  2xx bodies equal
+  update              200  200  2xx bodies equal
+  update-stale        409  409  
+  path-not-int        422  422  path.item_id
+  query-limit-0       422  422  query.limit
+  query-limit-abc     422  422  query.limit
+  body-missing        422  422  body
+  body-not-object     422  422  body
+  body-empty-name     422  422  body.name
+  body-price-text     422  422  body.price
+  body-tag-number     422  422  body.tags.1
+  all-three-wrong     422  422  body.name body.price body.tags.1 path.item_id query.version
+  bad-json            400  422   | body.15
+                     KNOWN known: not JSON is 400 here, 422 (loc body.<offset>) in FastAPI
+  unknown-field       422  201  body.colour | 
+                     KNOWN known: schema-protocol forbids unknown fields; Pydantic ignores them
+  form-body           415  422   | body
+                     KNOWN by design: 415 for a non-JSON media type; FastAPI tries JSON, 422
+  too-large           413  201  
+                     KNOWN by design: 413 over 1 MiB; FastAPI has no body limit
+
+  18 same, 4 known differences, 0 unexplained
+
+FastAPI's 422 for all-three-wrong (its "detail" list; ours is "errors" in problem+json):
+    loc ["path","item_id"]  msg "Input should be a valid integer, unable to parse string as an integer"  input "abc"
+    loc ["query","version"]  msg "Input should be greater than or equal to 1"  input "0"
+    loc ["body","name"]  msg "Field required"  input {"price":-1,"tags":["a",2]}
+    loc ["body","price"]  msg "Input should be greater than or equal to 0"  input -1
+    loc ["body","tags",1]  msg "Input should be a valid string"  input 2
+
+server stopped
+
+==============================================================================
+== Summary
+==============================================================================
+72 checks, 0 mismatches
