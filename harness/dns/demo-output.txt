@@ -1,4 +1,4 @@
-dns-protocol 0.1.0, dns-backend-stub 0.1.0, io-socket 0.8.0 on SBCL 2.6.11
+dns-protocol 0.2.0, dns-backend-stub 0.1.1, io-socket 0.8.1 on SBCL 2.6.11
 dnspython 2.9.2 through uv run --with dnspython
 
 ==============================================================================
@@ -234,16 +234,15 @@ dnspython 2.9.2 through uv run --with dnspython
 -- (make-stub-resolver ... :udp-size 4096)
   → 100 records, 10.9.0.1 ... 10.9.0.100
   queries the servers saw:
-    ns1  UDP big.demo.test A  +edns  → 1642 octets > 1232: TC set, no records
-    ns1  TCP big.demo.test A  +edns  → NOERROR, 100 answers
-  [known bug dns-backend-stub#3] resolve advertises 4096 and the answer fits in UDP: not so
+    ns1  UDP big.demo.test A  +edns  → NOERROR, 100 answers
+  [ok] resolve advertises 4096 and the answer fits in UDP (dns-backend-stub#3 fixed)
 
 -- (make-stub-resolver ... :edns nil)
   → 100 records, 10.9.0.1 ... 10.9.0.100
   queries the servers saw:
-    ns1  UDP big.demo.test A  +edns  → 1642 octets > 1232: TC set, no records
-    ns1  TCP big.demo.test A  +edns  → NOERROR, 100 answers
-  [known bug dns-backend-stub#3] resolve sends no OPT record (512-octet limit): not so
+    ns1  UDP big.demo.test A  → 1631 octets > 512: TC set, no records
+    ns1  TCP big.demo.test A  → NOERROR, 100 answers
+  [ok] resolve sends no OPT record (512-octet limit) (dns-backend-stub#3 fixed)
 
 -- (query (make-query "big.demo.test" :a :udp-size 4096)): the query's own EDNS is sent as is
   → 100 records, 10.9.0.1 ... 10.9.0.100
@@ -351,9 +350,8 @@ dnspython 2.9.2 through uv run --with dnspython
 -- :edns nil
   → 192.0.2.10
   queries the servers saw:
-    noedns UDP host.demo.test A  +edns  → FORMERR, no OPT (EDNS not understood)
     noedns UDP host.demo.test A  → NOERROR, 1 answer
-  [known bug dns-backend-stub#3] an :edns nil resolver sends one plain query: not so
+  [ok] an :edns nil resolver sends one plain query (dns-backend-stub#3 fixed)
 
 ==============================================================================
 == 9. The search list and ndots
@@ -421,10 +419,10 @@ dnspython 2.9.2 through uv run --with dnspython
 
 -- make-stub-resolver over that file (stub:*resolv-conf-path* bound to it)
   (make-stub-resolver :nameservers (ns1) :search nil :rotate nil)
-  → search ("lan.demo.test" "demo.test"), ndots 2, rotate T
-    (resolver-candidate-names r "printer") → ("printer.lan.demo.test" "printer.demo.test" "printer")
+  → search NIL, ndots 2, rotate NIL
+    (resolver-candidate-names r "printer") → ("printer")
   [ok] nameservers from the argument, the rest from the file
-  [known bug dns-backend-stub#4] :search nil and :rotate nil clear the file's settings: not so
+  [ok] :search nil and :rotate nil clear the file's settings (dns-backend-stub#4 fixed)
 
 ==============================================================================
 == 10. Spoofed and garbage replies are ignored
@@ -433,13 +431,13 @@ dnspython 2.9.2 through uv run --with dnspython
   9 octets of garbage, then the real answer.
   (resolve "host.demo.test" :a) → 192.0.2.10  (0.00 s)
   queries the servers saw:
-    spoof UDP host.demo.test A  +edns  → sent: id 11502 (forged A 203.0.113.66), 9 octets of garbage, then id 30388 (NOERROR, 1 answer)
+    spoof UDP host.demo.test A  +edns  → sent: id 57264 (forged A 203.0.113.66), 9 octets of garbage, then id 34282 (NOERROR, 1 answer)
   [ok] the forged 203.0.113.66 and the garbage are dropped; the real answer is used
 
 -- with only the forged reply (no real one), the query times out
   → DNS-TIMEOUT: DNS query for host.demo.test A timed out after 0.3 s  (0.3 s)
   queries the servers saw:
-    spoof UDP host.demo.test A  +edns  → sent: id 37517 (forged A 203.0.113.66), 9 octets of garbage
+    spoof UDP host.demo.test A  +edns  → sent: id 44313 (forged A 203.0.113.66), 9 octets of garbage
   [ok] a wrong-id reply is never taken
 
 ==============================================================================
@@ -447,7 +445,7 @@ dnspython 2.9.2 through uv run --with dnspython
 ==============================================================================
   :rotate NIL, 20 queries → ns1 20, ns2 0
   [ok] no rotate: always the first server
-  :rotate T, 20 queries → ns1 9, ns2 11
+  :rotate T, 20 queries → ns1 10, ns2 10
   [ok] rotate: both servers get queries
 
 ==============================================================================
@@ -540,5 +538,5 @@ dnspython 2.9.2 through uv run --with dnspython
   stays on 127.0.0.1 and does not run it.
 
 ==============================================================================
-55 checks, 0 failed
-known bugs shown: dns-backend-stub#3, dns-backend-stub#4
+59 checks, 0 failed
+known bugs shown: none
