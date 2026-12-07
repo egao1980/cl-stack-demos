@@ -1,0 +1,747 @@
+==============================================================================
+== Versions
+==============================================================================
+  cl-repo 0.30.0 (~/.cl-repository-client.releases/20261207T144739Z.ojlMCe/cl-oci-0.30.0/)
+  SBCL 2.6.11 (the image cl-repo test and cl-repo bundle start)
+  uv 0.13.6 (Homebrew 2026-10-26 aarch64-apple-darwin)
+  Darwin arm64 27.2.1
+  Every cl-repo call: the installed client, XDG_DATA_HOME=<tmp>/data/ (a fresh store,
+  filled from GHCR by this run), from a temp directory.
+
+==============================================================================
+== 1. cl-repo init demo-lib (the library template), then cl-repo test
+==============================================================================
+  $ cl-repo init demo-lib
+    Created library project demo-lib in <tmp>/work/demo-lib/
+      .gitattributes
+      .github/workflows/publish-checkout.yml
+      .github/workflows/test.yml
+    … 9 more lines
+    [exit 0, 1.0 s]
+  ok  init demo-lib exits 0
+  The tree:
+    .gitattributes
+    .github/workflows/publish-checkout.yml
+    .github/workflows/test.yml
+    .gitignore
+    LICENSE
+    README.md
+    demo-lib.asd
+    src/demo-lib.lisp
+    src/package.lisp
+    tests/main.lisp
+    tests/package.lisp
+  demo-lib.asd:
+    | (defsystem "demo-lib"
+    |   :version "0.1.0"
+    |   :description "A Common Lisp library."
+    |   :author "Nikolai Matiushev"
+    |   :license "MIT"
+    |   :depends-on ()
+    |   :pathname "src"
+    |   :serial t
+    |   :components ((:file "package")
+    |                (:file "demo-lib"))
+    |   :in-order-to ((test-op (test-op "demo-lib/tests"))))
+    | 
+    | (defsystem "demo-lib/tests"
+    |   :depends-on ("demo-lib" "rove")
+    |   :pathname "tests"
+    |   :serial t
+    |   :components ((:file "package")
+    |                (:file "main"))
+    |   :perform (test-op (o c)
+    |              (unless (symbol-call :rove :run c)
+    |                (error "Tests failed: ~A" (component-name c)))))
+  src/demo-lib.lisp:
+    | (in-package #:demo-lib)
+    | 
+    | (defun greet (name)
+    |   "A greeting for NAME."
+    |   (check-type name string)
+    |   (format nil "Hello, ~a!" name))
+  tests/main.lisp:
+    | (in-package #:demo-lib/tests)
+    | 
+    | (deftest greet-test
+    |   (ok (string= "Hello, Ada!" (greet "Ada")))
+    |   (ok (signals (greet 42) 'type-error)))
+  ok  the .asd, README, LICENSE, .gitignore, .gitattributes and both workflows are there
+  `cl-repo test` as created (a fresh image):
+  $ cl-repo test
+    Testing System demo-lib/tests
+      ✓ Expect (STRING= "Hello, Ada!" (GREET "Ada")) to be true.
+      ✓ Expect (GREET 42) to signal TYPE-ERROR.
+    ✓ 1 test completed
+      All 1 test passed.
+    [exit 0, 6.8 s]
+  ok  cl-repo test passes in demo-lib as created
+  The workflows (the same for every template):
+  .github/workflows/test.yml:
+    | name: test
+    | 
+    | on:
+    |   push:
+    |     branches: [main]
+    |   pull_request:
+    |     branches: [main]
+    |   workflow_dispatch:
+    | 
+    | jobs:
+    |   test:
+    |     uses: egao1980/cl-repository/.github/workflows/test-system.yml@main
+  .github/workflows/publish-checkout.yml:
+    | name: Publish checkout
+    | 
+    | on:
+    |   workflow_dispatch:
+    |     inputs:
+    |       version:
+    |         description: "OCI tag (empty → .asd :version)"
+    |         required: false
+    |         default: ""
+    |         type: string
+    |       packager_version:
+    |         description: "Packager image version"
+    |         required: false
+    |         default: "latest"
+    |         type: string
+    | 
+    | jobs:
+    |   publish:
+    |     uses: egao1980/cl-repository/.github/workflows/publish-source.yml@main
+    |     with:
+    |       version: ${{ inputs.version }}
+    |       packager-version: ${{ inputs.packager_version }}
+    |     permissions:
+    |       contents: read
+    |       packages: write
+  .gitignore and .gitattributes:
+    | cl-repo.lock
+    | .cl-repository/
+    | .qlot/
+    | *.fasl
+    | *.dx64fsl
+    | *.lx64fsl
+    | *.wx64fsl
+    | .DS_Store
+    | bin/
+    | dist/
+    | * text=auto
+    | *.lisp text eol=lf
+    | *.asd text eol=lf
+    | *.ros text eol=lf
+  ok  :author defaults to git config user.name
+
+==============================================================================
+== 2. cl-repo init kv-protocol --template protocol, then cl-repo test
+==============================================================================
+  $ cl-repo init kv-protocol --template protocol --description 'A key-value store protocol.'
+    Created protocol project kv-protocol in <tmp>/work/kv-protocol/
+      .gitattributes
+      .github/workflows/publish-checkout.yml
+      .github/workflows/test.yml
+    … 11 more lines
+    [exit 0, 1.0 s]
+  ok  init kv-protocol exits 0
+  The tree:
+    .gitattributes
+    .github/workflows/publish-checkout.yml
+    .github/workflows/test.yml
+    .gitignore
+    LICENSE
+    README.md
+    kv-protocol.asd
+    src/conditions.lisp
+    src/memory.lisp
+    src/package.lisp
+    src/protocol.lisp
+    tests/main.lisp
+    tests/package.lisp
+  kv-protocol.asd:
+    | (defsystem "kv-protocol"
+    |   :version "0.1.0"
+    |   :description "A key-value store protocol."
+    |   :author "Nikolai Matiushev"
+    |   :license "MIT"
+    |   :depends-on ()
+    |   :pathname "src"
+    |   :serial t
+    |   :components ((:file "package")
+    |                (:file "conditions")
+    |                (:file "protocol")
+    |                (:file "memory"))
+    |   :in-order-to ((test-op (test-op "kv-protocol/tests"))))
+    | 
+    | (defsystem "kv-protocol/tests"
+    |   :depends-on ("kv-protocol" "rove")
+    |   :pathname "tests"
+    |   :serial t
+    |   :components ((:file "package")
+    |                (:file "main"))
+    |   :perform (test-op (o c)
+    |              (unless (symbol-call :rove :run c)
+    |                (error "Tests failed: ~A" (component-name c)))))
+  src/conditions.lisp:
+    | (in-package #:kv-protocol)
+    | 
+    | (define-condition kv-error (error)
+    |   ()
+    |   (:documentation "Base condition of kv-protocol: handle this one to catch any
+    | error a backend signals."))
+    | 
+    | (define-condition kv-not-found (kv-error)
+    |   ((key :initarg :key :reader kv-not-found-key))
+    |   (:documentation "FETCH found no value for the key.")
+    |   (:report (lambda (c s)
+    |              (format s "kv-protocol: no value for ~s" (kv-not-found-key c)))))
+  src/protocol.lisp:
+    | (in-package #:kv-protocol)
+    | 
+    | ;;; The protocol: generic functions every backend implements. Backends that
+    | ;;; need other libraries live in their own systems (kv-backend-<name>),
+    | ;;; each with its own repository.
+    | 
+    | (defgeneric fetch (backend key)
+    |   (:documentation "The value stored under KEY in BACKEND. Signals
+    | KV-NOT-FOUND when there is none; the USE-VALUE restart returns a value
+    | instead."))
+    | 
+    | (defgeneric store (backend key value)
+    |   (:documentation "Store VALUE under KEY in BACKEND. Returns VALUE."))
+    | 
+    | (defmethod fetch :around (backend key)
+    |   (declare (ignore backend key))
+    |   (restart-case (call-next-method)
+    |     (use-value (value)
+    |       :report "Return a value instead."
+    |       value)))
+  src/memory.lisp:
+    | (in-package #:kv-protocol)
+    | 
+    | (defclass memory-backend ()
+    |   ((table :initform (make-hash-table :test 'equal) :reader memory-backend-table))
+    |   (:documentation "Reference backend: values in a hash table."))
+    | 
+    | (defun make-memory-backend ()
+    |   (make-instance 'memory-backend))
+    | 
+    | (defmethod fetch ((backend memory-backend) key)
+    |   (multiple-value-bind (value found) (gethash key (memory-backend-table backend))
+    |     (if found
+    |         value
+    |         (error 'kv-not-found :key key))))
+    | 
+    | (defmethod store ((backend memory-backend) key value)
+    |   (setf (gethash key (memory-backend-table backend)) value))
+  tests/main.lisp:
+    | (in-package #:kv-protocol/tests)
+    | 
+    | (deftest memory-round-trip
+    |   (let ((backend (make-memory-backend)))
+    |     (ok (eql 1 (store backend "a" 1)))
+    |     (ok (eql 1 (fetch backend "a")))))
+    | 
+    | (deftest missing-key
+    |   (let ((backend (make-memory-backend)))
+    |     (ok (signals (fetch backend "nope") 'kv-not-found))
+    |     (ok (typep (make-condition 'kv-not-found :key "k") 'kv-error))
+    |     (testing "the use-value restart supplies a value"
+    |       (ok (eq :default
+    |               (handler-bind ((kv-not-found
+    |                                 (lambda (c)
+    |                                   (declare (ignore c))
+    |                                   (use-value :default))))
+    |                 (fetch backend "nope")))))))
+  ok  the .asd, README, LICENSE, .gitignore, .gitattributes and both workflows are there
+  `cl-repo test` as created (a fresh image):
+  $ cl-repo test
+    Testing System kv-protocol/tests
+      ✓ Expect (EQL 1 (STORE BACKEND "a" 1)) to be true.
+      ✓ Expect (EQL 1 (FETCH BACKEND "a")) to be true.
+      ✓ Expect (FETCH BACKEND "nope") to signal KV-NOT-FOUND.
+      ✓ Expect (MAKE-CONDITION 'KV-NOT-FOUND :KEY "k") to be an instance of KV-ERROR.
+        ✓ Expect (EQ :DEFAULT
+    ✓ 1 test completed
+      All 1 test passed.
+    [exit 0, 2.6 s]
+  ok  cl-repo test passes in kv-protocol as created
+  ok  the workflows are the library's, byte for byte
+  ok  the conditions are named after the protocol: kv-error, kv-not-found
+
+==============================================================================
+== 3. cl-repo init hello --template app, then cl-repo test
+==============================================================================
+  $ cl-repo init hello --template app --author 'Ada Lovelace' --description 'Says hello'
+    Created app project hello in <tmp>/work/hello/
+      .gitattributes
+      .github/workflows/publish-checkout.yml
+      .github/workflows/test.yml
+    … 9 more lines
+    [exit 0, 0.9 s]
+  ok  init hello exits 0
+  The tree:
+    .gitattributes
+    .github/workflows/publish-checkout.yml
+    .github/workflows/test.yml
+    .gitignore
+    LICENSE
+    README.md
+    hello.asd
+    src/main.lisp
+    src/package.lisp
+    tests/main.lisp
+    tests/package.lisp
+  hello.asd:
+    | (defsystem "hello"
+    |   :version "0.1.0"
+    |   :description "Says hello"
+    |   :author "Ada Lovelace"
+    |   :license "MIT"
+    |   :depends-on ("cli-protocol" "cli-backend-clingon")
+    |   :pathname "src"
+    |   :serial t
+    |   :components ((:file "package")
+    |                (:file "main"))
+    |   :build-operation "program-op"
+    |   :build-pathname "bin/hello"
+    |   :entry-point "hello:main"
+    |   :in-order-to ((test-op (test-op "hello/tests"))))
+    | 
+    | (defsystem "hello/tests"
+    |   :depends-on ("hello" "rove")
+    |   :pathname "tests"
+    |   :serial t
+    |   :components ((:file "package")
+    |                (:file "main"))
+    |   :perform (test-op (o c)
+    |              (unless (symbol-call :rove :run c)
+    |                (error "Tests failed: ~A" (component-name c)))))
+  src/main.lisp:
+    | (in-package #:hello)
+    | 
+    | (defun greeting (name)
+    |   "A greeting for NAME."
+    |   (check-type name string)
+    |   (format nil "Hello, ~a!" name))
+    | 
+    | (defun make-app ()
+    |   "The command line: hello [--name NAME]."
+    |   (make-command
+    |    :name "hello"
+    |    :description "Says hello"
+    |    :options (list (make-option :name "name" :short #\n :long "name"
+    |                                :default "world" :help "who to greet" :key :name))
+    |    :handler (lambda (options free)
+    |               (declare (ignore free))
+    |               (let ((text (greeting (get-option options :name))))
+    |                 (write-line text)
+    |                 text))))
+    | 
+    | (defun run-app (argv)
+    |   "Run the command line on ARGV, a list of strings. Returns the greeting."
+    |   (run (make-app) :argv argv))
+    | 
+    | (defun main ()
+    |   "Entry point of the executable: run the command line, exit 0, 1 or 2."
+    |   (cli-protocol:main (make-app)))
+  tests/main.lisp:
+    | (in-package #:hello/tests)
+    | 
+    | (defun run-quietly (argv)
+    |   "RUN-APP on ARGV with the greeting it prints dropped."
+    |   (let ((*standard-output* (make-broadcast-stream)))
+    |     (run-app argv)))
+    | 
+    | (deftest greeting-test
+    |   (ok (string= "Hello, Ada!" (greeting "Ada")))
+    |   (ok (signals (greeting 42) 'type-error)))
+    | 
+    | (deftest command-line-test
+    |   (ok (string= "Hello, Ada!" (run-quietly '("--name" "Ada"))))
+    |   (ok (string= "Hello, world!" (run-quietly '()))))
+  ok  the .asd, README, LICENSE, .gitignore, .gitattributes and both workflows are there
+  `cl-repo test` as created (a fresh image):
+  $ cl-repo test
+    Testing System hello/tests
+      ✓ Expect (STRING= "Hello, Ada!" (GREETING "Ada")) to be true.
+      ✓ Expect (GREETING 42) to signal TYPE-ERROR.
+      ✓ Expect (STRING= "Hello, Ada!" (RUN-QUIETLY '("--name" "Ada"))) to be true.
+      ✓ Expect (STRING= "Hello, world!" (RUN-QUIETLY 'NIL)) to be true.
+    ✓ 1 test completed
+      All 1 test passed.
+    [exit 0, 8.2 s]
+  ok  cl-repo test passes in hello as created
+  ok  :entry-point hello:main, --author and --description in the .asd
+  ok  the workflows are the library's, byte for byte
+
+==============================================================================
+== 4. init into an existing directory; clashes and bad names refused
+==============================================================================
+  4a. A fresh clone with README.md, LICENSE and .gitignore:
+    .gitignore
+    LICENSE
+    README.md
+  .gitignore before:
+    | node_modules/
+    | *.fasl
+    | secrets/
+  `cl-repo init` with no name, inside it: the directory names the project.
+  $ cl-repo init
+    Created library project my-clone in <tmp>/work/my-clone/
+      .gitattributes
+      .github/workflows/publish-checkout.yml
+      .github/workflows/test.yml
+      .gitignore
+      my-clone.asd
+      src/my-clone.lisp
+      src/package.lisp
+      tests/main.lisp
+      tests/package.lisp
+    Next: cl-repo test
+    [exit 0, 1.1 s]
+  ok  init in an existing directory exits 0
+  .gitignore after:
+    | node_modules/
+    | *.fasl
+    | secrets/
+    | cl-repo.lock
+    | .cl-repository/
+    | .qlot/
+    | *.dx64fsl
+    | *.lx64fsl
+    | *.wx64fsl
+    | .DS_Store
+    | bin/
+    | dist/
+  ok  the clone's .gitignore lines stay first, in order
+  ok  *.fasl, already there, is not added twice
+  ok  the template's missing lines are added (cl-repo.lock, dist/, ...)
+  ok  README.md is untouched
+  ok  LICENSE is untouched
+  ok  my-clone.asd is written
+
+  4b. A clash: a clone that already has src/package.lisp.
+  $ cl-repo init
+    Error: cl-repo init: <tmp>/work/clash/ already has src/package.lisp; nothing written
+    [exit 1, 1.1 s]
+  ok  init exits non-zero
+  ok  and says nothing was written
+  ok  the directory is byte for byte as it was
+    README.md
+    src/package.lisp
+
+  4c. init again in the project of 4a: every template file clashes.
+  $ cl-repo init
+    Error: cl-repo init: <tmp>/work/my-clone/ already has .github/workflows/publish-checkout.yml, .github/workflows/test.yml, my-clone.asd, src/my-clone.lisp, src/package.lisp, tests/main.lisp, tests/package.lisp; nothing written
+    [exit 1, 1.0 s]
+  ok  init exits non-zero
+  ok  nothing changed
+
+  4d. A name that is not an ASDF system name, and an unknown template.
+  $ cl-repo init My_App
+    Error: cl-repo init: "My_App" is not a project name (lower-case letters, digits, and . _ + - after the first character)
+    [exit 1, 1.0 s]
+  ok  My_App is refused
+  $ cl-repo init web-thing --template web
+    Error: cl-repo init: no template "web" (one of: library, protocol, app)
+    [exit 1, 1.0 s]
+  ok  --template web is refused
+  ok  and neither wrote a file
+
+==============================================================================
+== 5. cl-repo bundle: the app template, run from a clean directory
+==============================================================================
+  $ cl-repo bundle
+    ; cl-repo: dependencies from cl-repo.lock (13 packages)
+    ; cl-repo: bundling hello (hello:main) in a fresh image
+    ; cl-repo: 0 native libraries bundled
+    Bundled hello: <tmp>/work/hello/dist/hello/hello
+    [exit 0, 1.6 s]
+  ok  cl-repo bundle exits 0
+  dist/:
+    hello                               40.5 MB
+  ok  no native libraries: the executable alone, no lib/
+
+  The same with --output and --compression:
+  $ cl-repo bundle --output dist-z/ --compression
+    ; cl-repo: dependencies from cl-repo.lock (13 packages)
+    ; cl-repo: bundling hello (hello:main) in a fresh image
+    ; cl-repo: 0 native libraries bundled
+    compressed 65536 bytes into 590 at level 9
+    compressed 0 bytes into 9 at level 9
+    compressed 42008576 bytes into 10889128 at level 9
+    compressed 65536 bytes into 1320 at level 9
+    compressed 0 bytes into 9 at level 9
+    Bundled hello: <tmp>/work/hello/dist-z/hello
+    [exit 0, 2.0 s]
+  ok  exits 0
+    hello                               11.1 MB
+  ok  the compressed executable is smaller
+
+  Copied to <tmp>/elsewhere/, run from an empty directory with only PATH=/usr/bin:/bin,
+  an empty HOME, and the store hidden:
+  (store hidden: <tmp>/data/ renamed to <tmp>/data-hidden/; <tmp>/data/ exists: no)
+  $ <tmp>/elsewhere/hello/hello --name Ada
+    Hello, Ada!
+    [exit 0, 0.36 s]
+  ok  prints Hello, Ada! and exits 0
+  $ <tmp>/elsewhere/hello/hello
+    Hello, world!
+    [exit 0, 0.06 s]
+  ok  the default name
+  $ <tmp>/elsewhere/hello/hello --help
+    NAME:
+      hello - Says hello
+    USAGE:
+      hello [options] [arguments ...]
+    OPTIONS:
+          --help          display usage information and exit
+          --version       display version and exit
+      -n, --name <VALUE>  who to greet [default: world]
+    [exit 0, 0.10 s]
+  $ <tmp>/elsewhere/hello/hello --bogus
+    stderr: Unknown option --bogus of kind LONG
+    [exit 2, 0.07 s]
+  ok  an unknown option: cli-protocol's usage error, exit 2
+  startup ("--name Ada", 5 runs): first 0.063 s, median 0.063 s
+  $ <tmp>/elsewhere/hello-z/hello --name Ada
+    Hello, Ada!
+    [exit 0, 0.22 s]
+  ok  the compressed one runs too
+  startup ("--name Ada", 5 runs): first 0.110 s, median 0.105 s
+  otool -L <tmp>/work/hello/dist/hello/hello:
+    /usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)
+    /opt/homebrew/opt/zstd/lib/libzstd.1.dylib (compatibility version 1.0.0, current version 1.6.0)
+  ok  the executable links Homebrew's libzstd: the SBCL runtime's, not copied into the bundle
+
+  5b. A system without :entry-point (the library of section 1):
+  $ cl-repo bundle
+    ; cl-repo: dependencies from cl-repo.lock (5 packages)
+    Error: cl-repo bundle: demo-lib has no entry point; add :entry-point "demo-lib:main" to its defsystem
+    [exit 1, 1.1 s]
+  ok  bundle-no-entry-point, exit non-zero
+  ok  no dist/ written
+
+==============================================================================
+== 6. cl-repo bundle: an app with a native library (cl-stack-snappy)
+==============================================================================
+  snappy-tool.asd:
+    | (defsystem "snappy-tool"
+    |   :description "Round-trips its argument through Snappy."
+    |   :depends-on ("cl-stack-snappy")
+    |   :pathname "src"
+    |   :components ((:file "main"))
+    |   :entry-point "snappy-tool:main")
+  $ cl-repo bundle
+    ; cl-repo: ensure deps for local snappy-tool → cl-stack-snappy
+    ; cl-repo: found asdf-native:0.3.3 in https://ghcr.io (CL-REPO)
+    ; cl-repo: found babel:0.5.0 in https://ghcr.io (CL-REPO)
+    ; cl-repo: found buffer-protocol:0.2.0 in https://ghcr.io (CL-REPO)
+    ; cl-repo: found cffi:0.24.1 in https://ghcr.io (CL-REPO)
+    ; cl-repo: found cl-stack-snappy:1.3.1.4 in https://ghcr.io (CL-REPO)
+    ; cl-repo: found compression-protocol:0.8.0 in https://ghcr.io (CL-REPO)
+    Pulling egao1980/cl-systems/compression-protocol:0.8.0 from https://ghcr.io...
+    Installed compression-protocol 0.8.0 to <tmp>/data/cl-repository/systems/compression-protocol/0.8.0/
+    ; cl-repo: found encoding-protocol:0.6.2 in https://ghcr.io (CL-REPO)
+    … 6 more lines
+    [exit 0, 9.5 s]
+  ok  cl-repo bundle exits 0
+  dist/:
+    lib/libsnappy.1.dylib               61,528 bytes
+    snappy-tool                         45.7 MB
+  ok  libsnappy is copied into lib/
+  otool -L <tmp>/work/snappy-tool/dist/snappy-tool/lib/libsnappy.1.dylib:
+    @loader_path/libsnappy.1.3.1.dylib (compatibility version 1.0.0, current version 1.3.1)
+    /usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 2100.43.0)
+    /usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)
+
+  Run from elsewhere, the store hidden, with DYLD_PRINT_LIBRARIES=1:
+  (store hidden: <tmp>/data/ renamed to <tmp>/data-hidden/; <tmp>/data/ exists: no)
+  $ <tmp>/elsewhere/snappy-tool/snappy-tool 'the quick brown fox the quick brown fox the quick brown fox'
+    59 bytes -> 25 compressed -> 59 back, same
+    [exit 0, 0.40 s]
+  ok  the round trip works, exit 0
+  dyld loaded, outside /usr/lib and /System (84 libraries in all):
+    <tmp>/elsewhere/snappy-tool/snappy-tool
+    /opt/homebrew/Cellar/zstd/1.6.0/lib/libzstd.1.6.0.dylib
+    <tmp>/elsewhere/snappy-tool/lib/libsnappy.1.dylib
+  ok  libsnappy comes from the bundle's lib/
+  ok  nothing from a cl-repo store
+  Exit codes:
+  $ <tmp>/elsewhere/snappy-tool/snappy-tool --nil
+    [exit 1, 0.05 s]
+  ok  main returns NIL: exit 1
+  $ <tmp>/elsewhere/snappy-tool/snappy-tool --error
+    stderr: Fatal condition:
+    stderr: snappy-tool: asked to fail
+    stderr: Backtrace for: #<SB-THREAD:THREAD tid=259 "main thread" RUNNING {8005D90003}>
+    stderr: 0: ((LAMBDA NIL :IN UIOP/IMAGE:PRINT-BACKTRACE))
+    stderr: … 16 more lines
+    [exit 99, 0.05 s]
+  ok  an unhandled error: the message and a backtrace on stderr, a failing exit code
+    -> exit 99; the reference says 1 (cl-repository#352)
+
+==============================================================================
+== 7. cl-repo bundle: a TLS app (cl-stack-ssl), the #350 limit (#351)
+==============================================================================
+  tls-tool.asd (src/main.lisp: a usocket listener on 127.0.0.1, a thread as the TLS
+  server with a throwaway self-signed certificate, the main thread as the client):
+    | (defsystem "tls-tool"
+    |   :description "A TLS handshake on loopback, both ends in one process."
+    |   :depends-on ("cl-stack-ssl" "usocket" "bordeaux-threads")
+    |   :pathname "src"
+    |   :components ((:file "main"))
+    |   :entry-point "tls-tool:main")
+  $ cl-repo bundle
+    ; cl-repo: wrote cl-repo.lock (7 packages)
+    ; cl-repo: bundling tls-tool (tls-tool:main) in a fresh image
+    ; cl-repo: 2 native libraries bundled
+    ;   libssl.3.dylib
+    ;   libcrypto.3.dylib
+    Bundled tls-tool: <tmp>/work/tls-tool/dist/tls-tool/tls-tool
+    [exit 0, 5.0 s]
+  ok  cl-repo bundle exits 0
+    lib/libcrypto.3.dylib               4.7 MB
+    lib/libssl.3.dylib                  984,288 bytes
+    tls-tool                            49.6 MB
+
+  7a. Run from elsewhere, the store hidden:
+  (store hidden: <tmp>/data/ renamed to <tmp>/data-hidden/; <tmp>/data/ exists: no)
+  $ <tmp>/elsewhere/tls-tool/tls-tool <tmp>/certs/cert.pem <tmp>/certs/key.pem
+    stderr: CORRUPTION WARNING in SBCL pid 94008 pthread 0x20cca5300:
+    stderr: Memory fault at 0x7100051fb9400008 (pc=0x7100051fb9400008)
+    stderr: The integrity of this image is possibly compromised.
+    stderr: Continuing with fingers crossed.
+    stderr: Unhandled SIMPLE-ERROR in thread #<SB-THREAD:THREAD tid=259 "main thread" RUNNING
+    stderr:                                     {8006160003}>:
+    stderr:   Problem running initialization hook CL-STACK-SSL:RESTORE-SSL-STATE:
+    stderr:   Unhandled memory fault at #x7100051FB9400008.
+    stderr: 5: (SB-INT:CALL-HOOKS "initialization" (CL-REPO-BUNDLE::REOPEN-LIBRARIES CL-STACK-SSL:RESTORE-SSL-STATE) :ON-ERROR :ERROR)
+    stderr: unhandled condition in --disable-debugger mode, quitting
+    [exit 1, 0.63 s]
+    -> exit 1: the bundled TLS app does not run (cl-repository#351, see the README)
+
+  7b. The same with the store in place: is the store what it misses?
+  $ <tmp>/elsewhere/tls-tool/tls-tool <tmp>/certs/cert.pem <tmp>/certs/key.pem
+    stderr: CORRUPTION WARNING in SBCL pid 94015 pthread 0x20cca5300:
+    stderr: Memory fault at 0x7100051fb9400008 (pc=0x7100051fb9400008)
+    stderr: The integrity of this image is possibly compromised.
+    stderr: Continuing with fingers crossed.
+    stderr: Unhandled SIMPLE-ERROR in thread #<SB-THREAD:THREAD tid=259 "main thread" RUNNING
+    stderr:                                     {8006160003}>:
+    stderr:   Problem running initialization hook CL-STACK-SSL:RESTORE-SSL-STATE:
+    stderr:   Unhandled memory fault at #x7100051FB9400008.
+    stderr: 5: (SB-INT:CALL-HOOKS "initialization" (CL-REPO-BUNDLE::REOPEN-LIBRARIES CL-STACK-SSL:RESTORE-SSL-STATE) :ON-ERROR :ERROR)
+    stderr: unhandled condition in --disable-debugger mode, quitting
+    [exit 1, 0.10 s]
+    -> exit 1 with the store present too
+
+  7c. With cl-stack-ssl's start-up work switched off (no trust store, no TLS defaults),
+  main runs and prints which OpenSSL its calls reach:
+  $ <tmp>/elsewhere/tls-tool/tls-tool <tmp>/certs/cert.pem <tmp>/certs/key.pem
+    OpenSSL: LibreSSL 3.3.6
+    stderr: CORRUPTION WARNING in SBCL pid 94017 pthread 0x16aff3000 "Anonymous thread":
+    stderr: Memory fault at 0x7100051fb9400008 (pc=0x7100051fb9400008)
+    stderr: The integrity of this image is possibly compromised.
+    stderr: Continuing with fingers crossed.
+    stderr: Unhandled SB-SYS:MEMORY-FAULT-ERROR in thread #<SB-THREAD:THREAD tid=4883 "Anonymous thread" RUNNING
+    stderr:                                                  {80065A2A83}>:
+    stderr:   Unhandled memory fault at #x7100051FB9400008.
+    stderr: unhandled condition in --disable-debugger mode, quitting
+    [exit 1, 0.06 s]
+
+  7d. DYLD_PRINT_LIBRARIES: the ssl and crypto libraries in load order:
+    /usr/lib/system/libcorecrypto.dylib
+    /System/Library/Frameworks/Security.framework/Versions/A/Security
+    /System/Library/PrivateFrameworks/MessageSecurity.framework/Versions/A/MessageSecurity
+    /usr/lib/libboringssl.dylib
+    /usr/lib/libcrypto.46.dylib
+    /usr/lib/libssl.48.dylib
+    <tmp>/elsewhere/tls-tool/lib/libssl.3.dylib
+    <tmp>/elsewhere/tls-tool/lib/libcrypto.3.dylib
+
+  7e. Control: the same system saved with plain sb-ext:save-lisp-and-die (no bundle),
+  which reopens each library from the path the build opened:
+  $ cl-repo run -- sbcl … --eval '(sb-ext:save-lisp-and-die "plain/tls-tool" …)'
+    [exit 0]
+  $ <tmp>/work/tls-tool/plain/tls-tool <tmp>/certs/cert.pem <tmp>/certs/key.pem
+    OpenSSL: OpenSSL 3.5.9 29 Sep 2026
+    TLS on 127.0.0.1: sent ping, got "echo: ping"
+    [exit 0, 0.45 s]
+  ok  the plain image: OpenSSL 3 from the store, the round trip works, exit 0
+  Where the plain image's libssl comes from (DYLD_PRINT_LIBRARIES):
+    ~/.cl-repository-client.releases/20261207T144739Z.ojlMCe/cl-stack-ssl-3.5.9.9/native/libcrypto.3.dylib
+    ~/.cl-repository-client.releases/20261207T144739Z.ojlMCe/cl-stack-ssl-3.5.9.9/native/libssl.3.dylib
+  cl-stack-ssl, cl+ssl and cffi resolve from the client's own tree (~/.cl-repository-client…),
+  which hiding <tmp>/data does not hide; the bundle copied its libssl from there too.
+
+==============================================================================
+== 8. The same in Python: uv init and PyInstaller
+==============================================================================
+  uv 0.13.6 (Homebrew 2026-10-26 aarch64-apple-darwin)
+  8a. uv init, each layout (--vcs none, --author-from none):
+  $ uv init py-app   [exit 0, 0.0 s] Initialized project `py-app` at `<tmp>/py/py-app`
+    .python-version
+    README.md
+    pyproject.toml
+    src/py_app/__init__.py
+  $ uv init --package py-package   [exit 0, 0.0 s] Initialized project `py-package` at `<tmp>/py/py-package`
+    .python-version
+    README.md
+    pyproject.toml
+    src/py_package/__init__.py
+  $ uv init --lib py-lib   [exit 0, 0.0 s] Initialized project `py-lib` at `<tmp>/py/py-lib`
+    .python-version
+    README.md
+    pyproject.toml
+    src/py_lib/__init__.py
+    src/py_lib/py.typed
+  py-app/src/py_app/__init__.py:
+    | def main() -> None:
+    |     print("Hello from py-app!")
+  $ uv run py-app   (in py-app/)
+    Hello from py-app!
+    [exit 0]
+
+  8b. PyInstaller on python/hello.py (argparse; the app template's program):
+  Python 3.15.2 / PyInstaller 6.22.3
+  $ uv run --no-project --with pyinstaller pyinstaller --onedir hello.py   [exit 0, 2.5 s]
+    _internal/base_library.zip          1.4 MB
+    _internal/libpython3.15.dylib       18.9 MB
+    hello                               1.8 MB
+  $ <tmp>/elsewhere/py-hello--onedir/hello --name Ada
+    Hello, Ada!
+    [exit 0, 0.34 s]
+  ok  the same line as the Lisp bundle
+  startup ("--name Ada", 5 runs): first 0.069 s, median 0.067 s
+  $ uv run --no-project --with pyinstaller pyinstaller --onefile hello.py   [exit 0, 1.7 s]
+    hello                               10.1 MB
+  $ <tmp>/elsewhere/py-hello--onefile/hello --name Ada
+    Hello, Ada!
+    [exit 0, 0.46 s]
+  ok  the same line as the Lisp bundle
+  startup ("--name Ada", 5 runs): first 0.287 s, median 0.287 s
+
+==============================================================================
+== Summary
+==============================================================================
+  New projects (files written, lock files and .venv not counted):
+  | command                          | files | tests | CI workflows  | LICENSE | as created                   |
+  |----------------------------------|-------|-------|---------------|---------|------------------------------|
+  | cl-repo init (library)           |    11 | yes   | test, publish | MIT     | cl-repo test: passes         |
+  | cl-repo init --template protocol |    13 | yes   | test, publish | MIT     | cl-repo test: passes         |
+  | cl-repo init --template app      |    11 | yes   | test, publish | MIT     | cl-repo test: passes         |
+  | uv init app (default)            |     4 | no    | no            | no      | no tests to run              |
+  | uv init --package                |     4 | no    | no            | no      | no tests to run              |
+  | uv init --lib                    |     5 | no    | no            | no      | no tests to run              |
+
+  Executables of the hello program (run from <tmp>/elsewhere with a minimal environment):
+  | build                          | build s  | files | size MB  | first s   | median s  |
+  |--------------------------------|----------|-------|----------|-----------|-----------|
+  | cl-repo bundle                 |      1.6 |     1 |     40.5 |     0.063 |     0.063 |
+  | cl-repo bundle --compression   |      2.0 |     1 |     11.1 |     0.110 |     0.105 |
+  | PyInstaller --onedir           |      2.5 |     3 |     22.0 |     0.069 |     0.067 |
+  | PyInstaller --onefile          |      1.7 |     1 |     10.1 |     0.287 |     0.287 |
+
+  51 checks, 0 failed. 62 s in all.
