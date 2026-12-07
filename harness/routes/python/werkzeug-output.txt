@@ -1,0 +1,66 @@
+werkzeug 3.1.8
+GET / -> match index
+HEAD / -> match index
+POST / -> 405 GET, HEAD
+GET /users/ -> match users
+POST /users/ -> match users
+GET /users -> 308 /users/
+GET /users?page=2 -> 308 /users/?page=2
+GET /users/new -> match user_new
+GET /users/42 -> match user id=42
+GET /users/007 -> match user id=7
+PUT /users/42 -> match user_put id=42
+DELETE /users/42 -> 405 GET, HEAD, PUT
+PUT /users/bob -> 405 GET, HEAD
+GET /users/bob -> match user_by_name name="bob"
+GET /users/-1 -> match user_by_name name="-1"
+GET /users/42/ -> 404
+GET /users/42/posts -> match user_posts id=42
+GET /users/bob/posts -> 404
+GET /users/42/tab -> match user_tab name="42"
+GET /users/a%20b -> match user_by_name name="a b"
+GET /users/caf%C3%A9 -> match user_by_name name="café"
+GET /users/a%2Fb -> 404
+GET /users/a%2Fb/tab -> 404
+GET /users/%ZZ -> match user_by_name name="%ZZ"
+GET /files/a -> match file p="a"
+GET /files/a/b/c -> match file p="a/b/c"
+GET /files/a%2Fb -> match file p="a/b"
+GET /files/a/meta -> match file_meta p="a"
+GET /files/a/b/meta -> match file_meta p="a/b"
+GET /files/a/meta/meta -> match file_meta p="a/meta"
+GET /files -> 404
+GET /files/ -> 404
+GET /price/1.5 -> match price x=1.5
+GET /price/10.25 -> match price x=10.25
+GET /price/1 -> 404
+GET /price/-1.5 -> 404
+GET /items/0F14D0AB-9605-4A62-A9E4-5ED26688389B -> match item u=0f14d0ab-9605-4a62-a9e4-5ed26688389b
+DELETE /items/0f14d0ab-9605-4a62-a9e4-5ed26688389b -> match item u=0f14d0ab-9605-4a62-a9e4-5ed26688389b
+POST /items/0f14d0ab-9605-4a62-a9e4-5ed26688389b -> 405 DELETE, GET, HEAD
+GET /items/not-a-uuid -> 404
+GET /about -> match about
+GET /about/ -> 404
+OPTIONS /about -> 405 GET, HEAD
+GET /archive/2026-12-07 -> match archive_day d=2026-12-07
+GET /archive/2026-13-45 -> 404
+GET /archive/latest -> match archive_slug slug="latest"
+GET /admin/stats -> match admin:stats
+POST /admin/stats -> 405 GET, HEAD
+GET /admin/reports/2026 -> match admin:report year=2026
+GET /admin/reports/x -> 404
+GET /nope -> 404
+build index -> /
+build index q="x y" -> /?q=x+y
+build users -> /users/
+build user id=42 -> /users/42
+build user_by_name name="a b" -> /users/a%20b
+build user_by_name name="café" -> /users/caf%C3%A9
+build user_by_name name="a/b" -> /users/a/b
+build user_posts id=7 page="2" -> /users/7/posts?page=2
+build file p="a/b c" -> /files/a/b%20c
+build price x=1.5 -> /price/1.5
+build item u="0f14d0ab-9605-4a62-a9e4-5ed26688389b" -> /items/0f14d0ab-9605-4a62-a9e4-5ed26688389b
+build archive_day d=2026-12-07 -> /archive/2026-12-07
+build admin:stats -> /admin/stats
+build admin:report format="csv" year=2026 -> /admin/reports/2026?format=csv

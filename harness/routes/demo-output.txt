@@ -1,0 +1,384 @@
+http-server-protocol 0.5.0, http-server-backend-hunchentoot 0.3.0,
+http-protocol 0.5.2, http-backend-async 0.4.0 on event-backend-libuv 0.2.8,
+encoding-protocol 0.6.2 (SBCL 2.6.11)
+
+==============================================================================
+== 1. One router, one loopback server
+==============================================================================
+  serving (router-app *router* :on-match … :not-found …) on http://127.0.0.1:18519/
+  client: http:request through http-backend-async, :max-redirects 0
+  each route's handler answers "match <name> <param>=<value> …"
+
+==============================================================================
+== 2. Templates and converters
+==============================================================================
+Built-in converters, over HTTP:
+  GET     /users/42                              → match user id=42   (int)
+  GET     /users/007                             → match user id=7   (int: leading zeros parse)
+  GET     /users/-1                              → match user_by_name name="-1"   (int is digits only)
+  GET     /price/1.5                             → match price x=1.5   (float)
+  GET     /price/1                               → 404   (float needs a dot)
+  GET     /items/0F14D0AB-9605-4A62-A9E4-5ED26688389B → match item u=0f14d0ab-9605-4a62-a9e4-5ed26688389b   (uuid, lowercased)
+  GET     /items/not-a-uuid                      → 404
+  GET     /files/a/b/c                           → match file p="a/b/c"   (path: several segments)
+
+The custom converter: (defclass day-converter (segment-converter) …), name "date",
+priority 50, PARSE-ROUTE-VALUE checks the calendar, FORMAT-ROUTE-VALUE prints ISO.
+  registered: #<HARNESS-DEMOS-ROUTES::DAY-CONVERTER {80068FEC43}>
+  GET     /archive/2026-12-07                    → match archive_day d=2026-12-07
+  GET     /archive/2024-02-29                    → match archive_day d=2024-02-29   (leap day)
+  GET     /archive/2026-02-29                    → match archive_slug slug="2026-02-29"   (no such day: falls to {slug})
+
+The same in process, MATCH-ROUTE, with the Lisp types of the values:
+  GET     /users/42                      → /users/{id:int} (:ID 42)
+          types: id (integer 0 4611686018427387903)
+  GET     /price/10.25                   → /price/{x:float} (:X 10.25d0)
+          types: x double-float
+  GET     /items/0f14d0ab-9605-4a62-a9e4-5ed26688389b → /items/{u:uuid} (:U "0f14d0ab-9605-4a62-a9e4-5ed26688389b")
+          types: u (simple-array character (36))
+  GET     /files/a/b/meta                → /files/{p:path}/meta (:P "a/b")
+          types: p (simple-base-string 3)
+  GET     /archive/2026-12-07            → /archive/{d:date} (:D #<HARNESS-DEMOS-ROUTES::DAY 2026-12-07>)
+          types: d day
+
+Bad templates signal ROUTE-TEMPLATE-ERROR:
+  "users"                → route template "users": a template starts with /
+  "/users/{id"           → route template "/users/{id": a parameter must be a whole segment: "{id"
+  "/files/{name}.json"   → route template "/files/{name}.json": a parameter must be a whole segment: "{name}.json"
+  "/a/{x}/{x}"           → route template "/a/{x}/{x}": parameter x used twice
+  "/a/{x:nope}"          → route template NIL: unknown route converter "nope"
+  "/a/{}"                → route template "/a/{}": bad parameter "{}"
+
+==============================================================================
+== 3. Match order and backtracking
+==============================================================================
+Per segment: static, then int / float / uuid / date (priority 50), then string (100),
+then path (200), then mounts. A dead end goes back and tries the next one.
+  GET     /users/new                             → match user_new   (static beats {id:int} and {name})
+  GET     /users/42                              → match user id=42   (int beats {name})
+  GET     /users/bob                             → match user_by_name name="bob"
+  GET     /users/42/posts                        → match user_posts id=42
+  GET     /users/42/tab                          → match user_tab name="42"   ({id:int} has no /tab: back to {name})
+  GET     /users/bob/posts                       → 404   (only {id:int} has /posts)
+  GET     /files/a/meta                          → match file_meta p="a"
+  GET     /files/a/b/meta                        → match file_meta p="a/b"   (path stops before the static /meta)
+  GET     /files/a/meta/meta                     → match file_meta p="a/meta"
+  GET     /archive/latest                        → match archive_slug slug="latest"
+  GET     /archive/2026-13-45                    → match archive_slug slug="2026-13-45"   (date refuses month 13: back to {slug})
+
+==============================================================================
+== 4. Method dispatch: HEAD, 405 + Allow
+==============================================================================
+  PUT     /users/42                              → match user_put id=42   (same template, PUT route)
+  DELETE  /users/42                              → 405 GET, HEAD, PUT
+  PUT     /users/bob                             → 405 GET, HEAD
+  POST    /                                      → 405 GET, HEAD
+  OPTIONS /about                                 → 405 GET, HEAD
+  DELETE  /items/0f14d0ab-9605-4a62-a9e4-5ed26688389b → match item u=0f14d0ab-9605-4a62-a9e4-5ed26688389b
+  PATCH   /any                                   → match any   (:method t takes any method)
+  DELETE  /any                                   → match any
+
+HEAD on a GET route: the GET handler runs, the server drops the body.
+  HEAD /users/42 → 200, X-Route: user, Content-Type: text/plain; charset=utf-8, body 0 bytes
+  GET  /users/42 → 200, X-Route: user, body "match user id=42"
+
+==============================================================================
+== 5. Trailing slash: 308
+==============================================================================
+A route /users/ answers /users with 308 to /users/. 308 keeps the method.
+  GET     /users                                 → 308 /users/
+  GET     /users?page=2&sort=name                → 308 /users/?page=2&sort=name   (query kept)
+  POST    /users                                 → 308 /users/   (POST route too)
+  GET     /admin/audit                           → 404   (a mount prefix alone is no route)
+  GET     /orgs/acme/repos                       → 308 /orgs/acme/repos/   (inside a mount)
+
+Following the redirect with the client (:max-redirects 1):
+  GET /users?page=2 → 200 "match users", final URL http://127.0.0.1:18519/users/?page=2
+
+A route /about does not answer /about/:
+  GET     /about                                 → match about
+  GET     /about/                                → 404
+  body of the 404 from the :not-found app: 404 "no route for /about/"
+
+==============================================================================
+== 6. Percent-encoding: %2F, 400 on a bad escape
+==============================================================================
+Segments are split on the raw path, then each one is percent-decoded.
+  GET     /users/a%20b                           → match user_by_name name="a b"
+  GET     /users/caf%C3%A9                       → match user_by_name name="café"
+  GET     /users/a%2Fb                           → match user_by_name name="a/b"   (%2F stays in its segment)
+  GET     /users/a%2Fb/tab                       → match user_tab name="a/b"
+  GET     /files/a%2Fb                           → match file p="a/b"
+  GET     /files/a%2Fb/meta                      → match file_meta p="a/b"
+
+A malformed escape is 400 Bad Request. The first two never reach the router: Hunchentoot
+  answers with its own HTML page and logs an ERROR line (http-server-protocol#29).
+  Valid escapes that are not UTF-8 get the router's 400:
+[2026-12-07 11:45:32 [ERROR]] Error when creating REQUEST object: attempt to THROW to a tag that does not exist: HUNCHENTOOT::HANDLER-DONE
+  GET     /users/%ZZ     → 400 "<html><head><title>400 Bad Request</…", text/html; charset=iso-8859-1   (not hex)
+[2026-12-07 11:45:32 [ERROR]] Error when creating REQUEST object: attempt to THROW to a tag that does not exist: HUNCHENTOOT::HANDLER-DONE
+  GET     /users/abc%2   → 400 "<html><head><title>400 Bad Request</…", text/html; charset=iso-8859-1   (cut short)
+  GET     /users/%C3%28  → 400 "Bad Request", text/plain; charset=utf-8   (not UTF-8)
+
+In process the same path signals ROUTE-BAD-PATH with the decoder's condition as cause:
+  ROUTE-BAD-PATH
+  cause: ENCODING-DECODE-ERROR Encoding error: invalid UTF-8 at octet 0: overlong, surrogate or out-of-range sequence (C3 28)
+
+==============================================================================
+== 7. Mounts
+==============================================================================
+A sub-router under /admin, namespace "admin", with a nested router under /audit:
+  GET     /admin/stats                           → match admin:stats
+  POST    /admin/stats                           → 405 GET, HEAD
+  GET     /admin/reports/2026                    → match admin:report year=2026
+  GET     /admin/reports/x                       → 404
+  GET     /admin/audit/log                       → match admin:audit:log
+
+A parameterised prefix /orgs/{org}: the mount's parameter joins the route's:
+  GET     /orgs/acme/repos/3                     → match org:repo n=3 org="acme"
+  GET     /orgs/a%20b/repos/                     → match org:repos org="a b"
+  match-route: template /orgs/{org}/repos/{n:int}, params (:ORG "acme" :N 3)
+
+A plain Clack app under /static gets :script-name and :path-info:
+  GET     /static/css/site.css                   → static-app script-name="/static" path-info="/css/site.css"
+  POST    /static/upload                         → static-app script-name="/static" path-info="/upload"   (an app mount takes any method)
+  GET     /static                                → static-app script-name="/static" path-info=""
+
+A router app mounted as a plain app under /legacy (it sees :path-info, decoded):
+  GET     /legacy/hello/                         → legacy hello script-name="/legacy" path-info="/hello/"
+  GET     /legacy/hello                          → 308 /legacy/hello/   (its 308 keeps the script-name)
+  GET     /legacy/n/bob                          → match legacy:n name="bob"
+  GET     /legacy/n/a%2Fb                        → 404   (decoded :path-info: %2F splits, #30)
+  GET     /legacy/nope                           → 404
+
+==============================================================================
+== 8. url-for
+==============================================================================
+  (url-for r "index") → /
+  (url-for r "user" :ID 42) → /users/42
+  (url-for r "user" :ID 42 :TAB "posts" :PAGE 2) → /users/42?tab=posts&page=2
+  (url-for r "index" :Q "x y") → /?q=x+y
+  (url-for r "user_by_name" :NAME "a b") → /users/a%20b
+  (url-for r "user_by_name" :NAME "café") → /users/caf%C3%A9
+  (url-for r "user_by_name" :NAME "a/b") → /users/a%2Fb
+  (url-for r "file" :P "a/b c") → /files/a/b%20c
+  (url-for r "price" :X 1.5d0) → /price/1.5
+  (url-for r "archive_day" :D #<HARNESS-DEMOS-ROUTES::DAY 2026-12-07>) → /archive/2026-12-07
+
+Namespaced names, through the mounts:
+  (url-for r "admin:stats") → /admin/stats
+  (url-for r "admin:report" :YEAR 2026 :FORMAT "csv") → /admin/reports/2026?format=csv
+  (url-for r "admin:audit:log") → /admin/audit/log
+  (url-for r "org:repo" :ORG "acme" :N 3) → /orgs/acme/repos/3
+  (url-for r "org:repos" :ORG "a b") → /orgs/a%20b/repos/
+
+Round trip: url-for → GET over HTTP → the same values back:
+  user_by_name (:NAME "a/b") → /users/a%2Fb → 200 match user_by_name name="a/b"
+  user_by_name (:NAME "caf é") → /users/caf%20%C3%A9 → 200 match user_by_name name="caf é"
+  file (:P "dir/x y.txt") → /files/dir/x%20y.txt → 200 match file p="dir/x y.txt"
+  archive_slug (:SLUG "a?b#c") → /archive/a%3Fb%23c → 200 match archive_slug slug="a?b#c"
+  org:repo (:ORG "ACME & co" :N 12) → /orgs/ACME%20&%20co/repos/12 → 200 match org:repo n=12 org="ACME & co"
+
+A handler builds links from :route.router in its env:
+  GET     /links                                 → user=/users/7 report=/admin/reports/2025
+
+==============================================================================
+== 9. route-properties, map-routes, route-parameters
+==============================================================================
+Set properties after the fact with (setf route-properties):
+  #<HTTP-SERVER-PROTOCOL:ROUTE "user" (GET) /users/{id:int}> → (:SUMMARY "One user by id" :TAGS ("users"))
+
+MAP-ROUTES: every route, mounted ones included, with its full template and
+qualified name. Parameters from ROUTE-PARAMETERS. An OpenAPI-like table:
+  index                  GET              /                              
+  users                  GET,POST         /users/                        
+  user_new               GET              /users/new                     
+  user                   GET              /users/{id:int}                 params: id:int (:SUMMARY "One user by id" :TAGS ("users"))
+  user_put               PUT              /users/{id:int}                 params: id:int
+  user_by_name           GET              /users/{name}                   params: name:string
+  user_posts             GET              /users/{id:int}/posts           params: id:int
+  user_tab               GET              /users/{name}/tab               params: name:string
+  file                   GET              /files/{p:path}                 params: p:path
+  file_meta              GET              /files/{p:path}/meta            params: p:path
+  price                  GET              /price/{x:float}                params: x:float
+  item                   GET,DELETE       /items/{u:uuid}                 params: u:uuid
+  about                  GET              /about                         
+  archive_day            GET              /archive/{d:date}               params: d:date
+  archive_slug           GET              /archive/{slug}                 params: slug:string
+  any                    *                /any                           
+  links                  GET              /links                         
+  version                GET              /version                       
+  admin:stats            GET              /admin/stats                   
+  admin:report           GET              /admin/reports/{year:int}       params: year:int
+  admin:audit:log        GET              /admin/audit/log               
+  org:repos              GET              /orgs/{org}/repos/             
+  org:repo               GET              /orgs/{org}/repos/{n:int}       params: n:int (:SUMMARY "One repository of an org" :TAGS ("repos"))
+  23 routes (the router app under /legacy and the /static app are not routers: not walked)
+
+==============================================================================
+== 10. Conditions and restarts
+==============================================================================
+MATCH-ROUTE offers USE-VALUE on every ROUTING-ERROR:
+  signalled ROUTE-NOT-FOUND: No route for GET /nope
+    invoking USE-VALUE :fallback
+  (match-route r :GET "/nope") returned :FALLBACK
+  signalled ROUTE-METHOD-NOT-ALLOWED: DELETE not allowed for /users/42; allowed: (GET HEAD PUT)
+    allowed: (:GET :HEAD :PUT)
+    invoking USE-VALUE :fallback
+  (match-route r :DELETE "/users/42") returned :FALLBACK
+  signalled ROUTE-REDIRECT: /users matches with a trailing slash: /users/
+    location: "/users/"
+    invoking USE-VALUE :fallback
+  (match-route r :GET "/users") returned :FALLBACK
+  signalled ROUTE-BAD-PATH: routing: NIL /users/%ZZ: Encoding error: malformed percent-escape at 0 in "%ZZ"
+    invoking USE-VALUE :fallback
+  (match-route r :GET "/users/%ZZ") returned :FALLBACK
+
+URL-FOR offers USE-VALUE on URL-BUILD-ERROR and ROUTE-NOT-DEFINED:
+  signalled ROUTE-NOT-DEFINED: No route named "nope"
+    invoking USE-VALUE "#"
+  (url-for r "nope") returned "#"
+  signalled ROUTE-NOT-DEFINED: No route named "nope"
+    invoking USE-VALUE "#"
+  (url-for r "admin:nope") returned "#"
+  signalled URL-BUILD-ERROR: url-for "user": missing parameter :ID
+    invoking USE-VALUE "#"
+  (url-for r "user") returned "#"
+  signalled URL-BUILD-ERROR: url-for "user": "abc" is not a int value for :ID
+    invoking USE-VALUE "#"
+  (url-for r "user" :ID "abc") returned "#"
+  signalled URL-BUILD-ERROR: url-for "user": -1 is not a int value for :ID
+    invoking USE-VALUE "#"
+  (url-for r "user" :ID -1) returned "#"
+  signalled URL-BUILD-ERROR: url-for "item": "xyz" is not a uuid value for :U
+    invoking USE-VALUE "#"
+  (url-for r "item" :U "xyz") returned "#"
+  signalled URL-BUILD-ERROR: url-for "archive_day": "2026-12-07" is not a date value for :D
+    invoking USE-VALUE "#"
+  (url-for r "archive_day" :D "2026-12-07") returned "#"
+
+ADD-ROUTE on the live router: a second "version" route. REPLACE-ROUTE swaps it in:
+  GET     /version                               → v1
+  signalled ROUTE-CONFLICT: #<ROUTE "version" (GET) /version> conflicts with #<ROUTE "version" (GET) /version>
+    existing: (#<HTTP-SERVER-PROTOCOL:ROUTE "version" (GET) /version>)
+    invoking REPLACE-ROUTE
+  GET     /version                               → v2   (the server answers with the new route)
+
+On a scratch router: same shape with an overlapping method, no name.
+  /u/{id:int} GET and /u/{x:int} DELETE: no overlap, no conflict
+  signalled ROUTE-CONFLICT: #<ROUTE * /u/{n:int}> conflicts with #<ROUTE "u-get" (GET) /u/{id:int}>, #<ROUTE "u-del" (DELETE) /u/{x:int}>
+    handler-case: the conflict stops ADD-ROUTE, the table is unchanged
+  signalled ROUTE-CONFLICT: #<ROUTE "u-any" * /u/{n:int}> conflicts with #<ROUTE "u-get" (GET) /u/{id:int}>, #<ROUTE "u-del" (DELETE) /u/{x:int}>
+    invoking REPLACE-ROUTE
+  routes now: (("u-any" "/u/{n:int}"))
+
+MOUNT with a namespace already taken:
+  signalled ROUTE-CONFLICT: #<ROUTE-MOUNT {800A43C6F3}> conflicts with #<ROUTE-MOUNT {800A43C573}>
+    invoking REPLACE-ROUTE
+  (url-for r "ns:y") → /two/y
+  /one/x is gone: No route for GET /one/x
+
+ADD-ROUTE argument errors:
+  signalled ROUTE-TEMPLATE-ERROR: route template "/x": route name "a:b" has a colon (namespace separator)
+
+==============================================================================
+== 11. Cross-check: the same table through Werkzeug
+==============================================================================
+[2026-12-07 11:45:32 [ERROR]] Error when creating REQUEST object: attempt to THROW to a tag that does not exist: HUNCHENTOOT::HANDLER-DONE
+  werkzeug 3.1.8 (python/werkzeug-output.txt, from python/werkzeug_routes.py) vs this router.
+  51 requests over HTTP + 14 url-for builds. One line each; a difference shows both.
+
+  same  GET / -> match index
+  same  HEAD / -> match index
+  same  POST / -> 405 GET, HEAD
+  same  GET /users/ -> match users
+  same  POST /users/ -> match users
+  same  GET /users -> 308 /users/
+  same  GET /users?page=2 -> 308 /users/?page=2
+  same  GET /users/new -> match user_new
+  same  GET /users/42 -> match user id=42
+  same  GET /users/007 -> match user id=7
+  same  PUT /users/42 -> match user_put id=42
+  same  DELETE /users/42 -> 405 GET, HEAD, PUT
+  same  PUT /users/bob -> 405 GET, HEAD
+  same  GET /users/bob -> match user_by_name name="bob"
+  same  GET /users/-1 -> match user_by_name name="-1"
+  same  GET /users/42/ -> 404
+  same  GET /users/42/posts -> match user_posts id=42
+  same  GET /users/bob/posts -> 404
+  same  GET /users/42/tab -> match user_tab name="42"
+  same  GET /users/a%20b -> match user_by_name name="a b"
+  same  GET /users/caf%C3%A9 -> match user_by_name name="café"
+  known router:   GET /users/a%2Fb -> match user_by_name name="a/b"
+        werkzeug: GET /users/a%2Fb -> 404
+        why: %2F stays inside its segment: one {name}. Werkzeug decodes first: /users/a/b, no route (README)
+  known router:   GET /users/a%2Fb/tab -> match user_tab name="a/b"
+        werkzeug: GET /users/a%2Fb/tab -> 404
+        why: same: {name}="a/b" then /tab. Werkzeug sees /users/a/b/tab
+  known router:   GET /users/%ZZ -> 400
+        werkzeug: GET /users/%ZZ -> match user_by_name name="%ZZ"
+        why: a bad escape is 400 here (from Hunchentoot itself, #29). WSGI's unquote keeps %ZZ as text
+  same  GET /files/a -> match file p="a"
+  same  GET /files/a/b/c -> match file p="a/b/c"
+  same  GET /files/a%2Fb -> match file p="a/b"
+  same  GET /files/a/meta -> match file_meta p="a"
+  same  GET /files/a/b/meta -> match file_meta p="a/b"
+  same  GET /files/a/meta/meta -> match file_meta p="a/meta"
+  same  GET /files -> 404
+  same  GET /files/ -> 404
+  same  GET /price/1.5 -> match price x=1.5
+  same  GET /price/10.25 -> match price x=10.25
+  same  GET /price/1 -> 404
+  same  GET /price/-1.5 -> 404
+  same  GET /items/0F14D0AB-9605-4A62-A9E4-5ED26688389B -> match item u=0f14d0ab-9605-4a62-a9e4-5ed26688389b
+  same  DELETE /items/0f14d0ab-9605-4a62-a9e4-5ed26688389b -> match item u=0f14d0ab-9605-4a62-a9e4-5ed26688389b
+  same  POST /items/0f14d0ab-9605-4a62-a9e4-5ed26688389b -> 405 DELETE, GET, HEAD
+  same  GET /items/not-a-uuid -> 404
+  same  GET /about -> match about
+  same  GET /about/ -> 404
+  same  OPTIONS /about -> 405 GET, HEAD
+  same  GET /archive/2026-12-07 -> match archive_day d=2026-12-07
+  known router:   GET /archive/2026-13-45 -> match archive_slug slug="2026-13-45"
+        werkzeug: GET /archive/2026-13-45 -> 404
+        why: a converter that refuses a value backtracks to {slug}. Werkzeug's ValidationError ends in 404
+  same  GET /archive/latest -> match archive_slug slug="latest"
+  same  GET /admin/stats -> match admin:stats
+  same  POST /admin/stats -> 405 GET, HEAD
+  same  GET /admin/reports/2026 -> match admin:report year=2026
+  same  GET /admin/reports/x -> 404
+  same  GET /nope -> 404
+  same  build index -> /
+  same  build index q="x y" -> /?q=x+y
+  same  build users -> /users/
+  same  build user id=42 -> /users/42
+  same  build user_by_name name="a b" -> /users/a%20b
+  same  build user_by_name name="café" -> /users/caf%C3%A9
+  known router:   build user_by_name name="a/b" -> /users/a%2Fb
+        werkzeug: build user_by_name name="a/b" -> /users/a/b
+        why: url-for encodes / in a {name} as %2F, so the URL matches the route again. Werkzeug's /users/a/b matches nothing
+  same  build user_posts id=7 page="2" -> /users/7/posts?page=2
+  same  build file p="a/b c" -> /files/a/b%20c
+  same  build price x=1.5 -> /price/1.5
+  same  build item u="0f14d0ab-9605-4a62-a9e4-5ed26688389b" -> /items/0f14d0ab-9605-4a62-a9e4-5ed26688389b
+  same  build archive_day d=2026-12-07 -> /archive/2026-12-07
+  same  build admin:stats -> /admin/stats
+  same  build admin:report format="csv" year=2026 -> /admin/reports/2026?format=csv
+
+  60 same, 5 known differences, 0 unexpected
+
+==============================================================================
+== 12. :on-match access log
+==============================================================================
+  86 requests dispatched to a route or mount; the last five:
+    GET     /admin/reports/2026              template /admin/reports/{year:int}
+    GET     /admin/stats                     template /admin/stats
+    GET     /archive/latest                  template /archive/{slug}
+    GET     /archive/2026-13-45              template /archive/{slug}
+    GET     /archive/2026-12-07              template /archive/{d:date}
+
+server stopped
+
+==============================================================================
+== Summary
+==============================================================================
+173 checks, 0 mismatches
