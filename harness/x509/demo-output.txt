@@ -1,12 +1,12 @@
-crypto-protocol 0.4.0, crypto-backend-openssl 0.2.0, crypto-backend-ironclad 0.3.0, io-socket 0.7.0, cl-stack-ssl 3.5.9.9, SBCL 2.6.11 on Darwin
-*crypto-backend* = #<OPENSSL-CRYPTO-BACKEND {…}>; files go to <tmp>, removed at the end
+crypto-protocol 0.5.1, crypto-backend-openssl 0.3.0, crypto-backend-ironclad 0.4.0, io-socket 0.8.1, cl-stack-ssl 3.5.9.9, SBCL 2.6.11 on Darwin
+*crypto-backend* = #<OPENSSL-CRYPTO-BACKEND {8007AD46E3}>; files go to <tmp>, removed at the end
 
 ========================================================================
 == 1. generate-key-pair: RSA, EC P-256 / P-384, Ed25519, Ed448
 ========================================================================
   name       call                                   private key                    pkcs8  spki  ms  
-  rsa-2048   (generate-key-pair :RSA :BITS 2048)    #<PRIVATE-KEY :RSA 2048>         1217   294   38
-  rsa-3072   (generate-key-pair :RSA)               #<PRIVATE-KEY :RSA 3072>         1794   422   63
+  rsa-2048   (generate-key-pair :RSA :BITS 2048)    #<PRIVATE-KEY :RSA 2048>         1217   294   22
+  rsa-3072   (generate-key-pair :RSA)               #<PRIVATE-KEY :RSA 3072>         1792   422   46
   ec-p256    (generate-key-pair :EC :CURVE :P-256)  #<PRIVATE-KEY :EC 256 :P-256>     138    91    0
   ec-p384    (generate-key-pair :EC)                #<PRIVATE-KEY :EC 384 :P-384>     185   120    0
   ed25519    (generate-key-pair :ED25519)           #<PRIVATE-KEY :ED25519>            48    44    0
@@ -42,22 +42,22 @@ crypto-protocol 0.4.0, crypto-backend-openssl 0.2.0, crypto-backend-ironclad 0.3
 
 -- the CA
   version          3
-  serial-number    550481542082092924185827677237840544778530533888 (#x606c72315fa4817edc0de84458df427f45d33200)
+  serial-number    355082513806363941870834386430922123737460132821 (#x3e32735aa34d0a963dbd89f0399506025b7c4bd5)
   subject          (("C" . "NL") ("O" . "x509 demo")
                     ("CN" . "x509 demo root CA"))
   subject-string   CN=x509 demo root CA,O=x509 demo,C=NL
   issuer-string    CN=x509 demo root CA,O=x509 demo,C=NL
-  not-before       2026-12-07T13:46:03Z
-  not-after        2027-01-06T13:46:03Z
+  not-before       2026-12-07T15:50:12Z
+  not-after        2027-01-06T15:50:12Z
   subject-alt-names NIL
   key-usage        (:DIGITAL-SIGNATURE :KEY-CERT-SIGN :CRL-SIGN)
   extended-key-usage NIL
   ca-p / path-length T / 0
   signature-algorithm :ECDSA-WITH-SHA384 (1.2.840.10045.4.3.3)
   public-key       #<PUBLIC-KEY :EC 384 :P-384>
-  fingerprint sha256 97:76:2f:c7:c9:49:2a:11:a5:97:33:f9:7d:7a:79:26:cd:aa:dc:78:ff:3c:af:cb:e7:09:a9:4f:57:dd:43:5f
-  fingerprint sha1   ff:73:88:84:0c:45:8e:4c:45:69:76:26:0f:ca:77:28:eb:74:49:53
-  DER              548 octets
+  fingerprint sha256 97:aa:1e:6d:84:42:b0:da:6c:bd:e5:87:aa:ac:27:dc:12:60:74:6c:2d:12:85:b6:7c:7b:f8:0e:e9:13:44:3d
+  fingerprint sha1   e3:ff:5b:cc:1c:eb:06:f3:e9:0d:91:38:b9:37:f9:7b:e9:57:58:ba
+  DER              547 octets
 
 -- the EC leaf
   version          3
@@ -65,8 +65,8 @@ crypto-protocol 0.4.0, crypto-backend-openssl 0.2.0, crypto-backend-ironclad 0.3
   subject          (("O" . "x509 demo") ("CN" . "localhost"))
   subject-string   CN=localhost,O=x509 demo
   issuer-string    CN=x509 demo root CA,O=x509 demo,C=NL
-  not-before       2026-12-07T13:46:03Z
-  not-after        2026-12-14T13:46:03Z
+  not-before       2026-12-07T15:50:12Z
+  not-after        2026-12-14T15:50:12Z
   subject-alt-names ((:DNS "localhost") (:DNS "x509-demo.test")
                      (:IP "127.0.0.1") (:IP "::1"))
   key-usage        (:DIGITAL-SIGNATURE)
@@ -74,44 +74,44 @@ crypto-protocol 0.4.0, crypto-backend-openssl 0.2.0, crypto-backend-ironclad 0.3
   ca-p / path-length NIL / NIL
   signature-algorithm :ECDSA-WITH-SHA384 (1.2.840.10045.4.3.3)
   public-key       #<PUBLIC-KEY :EC 256 :P-256>
-  fingerprint sha256 4c:e4:a5:c8:56:c3:a5:f6:7c:c7:26:af:7b:61:c8:b8:fa:17:82:f2:95:41:b3:35:96:ae:da:14:9e:e7:99:46
-  fingerprint sha1   02:e2:4a:f7:44:ad:c3:88:9a:03:0b:02:e2:c3:29:60:9e:56:f3:6f
+  fingerprint sha256 f6:17:e2:ea:7c:b6:a1:e7:d2:a1:54:8b:74:8c:68:65:37:6b:4f:95:f8:67:97:b2:d3:94:4f:41:b9:61:fc:79
+  fingerprint sha1   3a:8d:9d:f3:87:03:fb:c6:13:43:d4:de:41:90:4e:0c:75:8c:8b:e7
   DER              570 octets
 
 -- the RSA leaf
   version          3
-  serial-number    519442609856849940783674285154236676199548724070 (#x5afc9cb9a8645d9bf80174ae201a2953e52c2366)
+  serial-number    38642971331382528555052886661064528050753195702 (#x6c4cf8e3f60b5d3cd011b47568be22af6254eb6)
   subject          (("CN" . "rsa.x509-demo.test"))
   subject-string   CN=rsa.x509-demo.test
   issuer-string    CN=x509 demo root CA,O=x509 demo,C=NL
-  not-before       2026-12-07T13:46:03Z
-  not-after        2026-12-14T13:46:03Z
+  not-before       2026-12-07T15:50:12Z
+  not-after        2026-12-14T15:50:12Z
   subject-alt-names ((:DNS "rsa.x509-demo.test"))
   key-usage        (:DIGITAL-SIGNATURE :KEY-ENCIPHERMENT)
   extended-key-usage (:SERVER-AUTH)
   ca-p / path-length NIL / NIL
   signature-algorithm :ECDSA-WITH-SHA384 (1.2.840.10045.4.3.3)
   public-key       #<PUBLIC-KEY :RSA 2048>
-  fingerprint sha256 8f:d5:28:7a:7e:2c:e9:b1:dc:e3:1a:07:49:7e:a4:1f:eb:e7:af:b1:01:7a:e4:9b:0c:d8:38:1f:de:e9:4f:87
-  fingerprint sha1   30:11:d6:67:2b:38:fa:cf:3c:51:04:d1:c2:57:25:2d:ad:92:62:90
-  DER              738 octets
+  fingerprint sha256 3f:fb:39:48:64:fd:38:9d:b1:a5:b0:bd:c8:bd:0a:9f:70:32:57:48:94:2e:ae:32:a6:5b:93:57:92:f2:7b:cc
+  fingerprint sha1   25:76:c0:42:ae:7f:41:f5:ce:90:97:3f:73:83:f7:91:b2:ad:8f:94
+  DER              737 octets
 
 -- the Ed25519 self-signed certificate
   version          3
-  serial-number    223357699477937355857716185979202289509135192082 (#x271fb4a4df587ba7d4ce02b8eac56e8756d69012)
+  serial-number    223005624618535630525674925706419926946060163138 (#x270feb05da09b64fc3249a7cdc259047576fd842)
   subject          (("CN" . "ed25519 self-signed"))
   subject-string   CN=ed25519 self-signed
   issuer-string    CN=ed25519 self-signed
-  not-before       2026-12-07T13:46:03Z
-  not-after        2026-12-08T13:46:03Z
+  not-before       2026-12-07T15:50:12Z
+  not-after        2026-12-08T15:50:12Z
   subject-alt-names ((:URI "urn:x509-demo:ed25519"))
   key-usage        NIL
   extended-key-usage NIL
   ca-p / path-length NIL / NIL
   signature-algorithm :ED25519 (1.3.101.112)
   public-key       #<PUBLIC-KEY :ED25519>
-  fingerprint sha256 f4:d5:25:f2:cb:72:08:ca:f5:e0:56:26:fe:5d:06:80:36:48:98:47:7a:45:09:c5:2b:dd:ff:83:1e:22:00:3f
-  fingerprint sha1   16:86:65:af:b0:51:56:a5:e1:a7:41:8c:bb:74:33:8e:e0:0b:55:53
+  fingerprint sha256 50:07:fb:e4:fe:d0:31:a9:95:fe:0b:9e:64:e4:4e:a8:e7:fa:85:d0:08:01:2f:15:f0:69:ef:49:5c:ed:a0:a7
+  fingerprint sha1   4f:97:aa:61:28:b1:5d:a6:50:13:b4:e6:7c:8c:de:e9:a5:30:8b:09
   DER              372 octets
 
 -- checks
@@ -164,13 +164,13 @@ crypto-protocol 0.4.0, crypto-backend-openssl 0.2.0, crypto-backend-ironclad 0.3
   [ok] plain text "hello" signals crypto-format-error
   a PEM key, no certificate      → CRYPTO-PROTOCOL:CRYPTO-FORMAT-ERROR: malformed crypto input: no certificate found
   [ok] a PEM key, no certificate signals crypto-format-error
-  DER cut to 100 octets          → CRYPTO-PROTOCOL:CRYPTO-FORMAT-ERROR: malformed crypto input: certificate DER does not parse (error:0680009B:asn1 encoding routines::too l...
+  DER cut to 100 octets          → CRYPTO-PROTOCOL:CRYPTO-FORMAT-ERROR: malformed crypto input: ASN.1 parse error at offset 4: length 566 runs past the end of the input
   [ok] DER cut to 100 octets signals crypto-format-error
-  PEM text with :format :der     → CRYPTO-PROTOCOL:CRYPTO-FORMAT-ERROR: malformed crypto input: certificate DER does not parse (error:068000A8:asn1 encoding routines::wrong...
+  PEM text with :format :der     → CRYPTO-PROTOCOL:CRYPTO-FORMAT-ERROR: malformed crypto input: ASN.1 parse error at offset 4 (0): length 45 runs past the end of the input
   [ok] PEM text with :format :der signals crypto-format-error
-  non-ASCII string               → CRYPTO-PROTOCOL:CRYPTO-FORMAT-ERROR: malformed crypto input: bad PEM block (error:04800066:PEM routines::bad end line)
+  non-ASCII string               → CRYPTO-PROTOCOL:CRYPTO-FORMAT-ERROR: malformed crypto input: no certificate found
   [ok] non-ASCII string signals crypto-format-error
-  empty octets                   → CRYPTO-PROTOCOL:CRYPTO-FORMAT-ERROR: malformed crypto input: certificate DER does not parse (error:068000E0:asn1 encoding routines::too s...
+  empty octets                   → CRYPTO-PROTOCOL:CRYPTO-FORMAT-ERROR: malformed crypto input: ASN.1 parse error at offset 0: input ends before an identifier
   [ok] empty octets signals crypto-format-error
 
 ========================================================================
@@ -193,7 +193,7 @@ crypto-protocol 0.4.0, crypto-backend-openssl 0.2.0, crypto-backend-ironclad 0.3
   one SAN letter changed (x509-demo.test → x509-dema.test), DER still parses:
     SANs ((:DNS "localhost") (:DNS "x509-dema.test") (:IP "127.0.0.1")
           (:IP "::1"))
-    sha256 2ddcb79fa6553317…  (was 4ce4a5c856c3a5f6…)
+    sha256 185016463f8307ad…  (was f617e2ea7cb6a1e7…)
     tampered TBS, issuer the CA                    → CRYPTO-PROTOCOL:CRYPTO-AUTHENTICATION-ERROR: crypto authentication failed: certificate signature does not verify (error:030000EA:digital ...
   [ok] tampered TBS → crypto-authentication-error
   one bit flipped near the end of the signature:
@@ -310,7 +310,7 @@ crypto-protocol 0.4.0, crypto-backend-openssl 0.2.0, crypto-backend-ironclad 0.3
 -- Lisp client (cl+ssl), CA = ca.pem, host name localhost
   server: read "hello from a Lisp client (localhost)"
   client: verified; peer CN ("localhost")
-  client: peer sha256 4ce4a5c856c3a5f67cc726af7b61c8b8fa1782f29541b33596aeda149ee79946
+  client: peer sha256 f617e2ea7cb6a1e7d2a1548b748c6865376b4f95f86797b2d3944f41b961fc79
   client: reply "hello back from the Lisp server, leaf CN=localhost,O=x509 demo"
   [ok] the client verified the chain and the name; the served certificate is the Lisp-made leaf
 
@@ -331,7 +331,7 @@ crypto-protocol 0.4.0, crypto-backend-openssl 0.2.0, crypto-backend-ironclad 0.3
   | peer subject organizationName=x509 demo,commonName=localhost
   | peer issuer countryName=NL,organizationName=x509 demo,commonName=x509 demo root CA
   | peer SANs (('DNS', 'localhost'), ('DNS', 'x509-demo.test'), ('IP Address', '127.0.0.1'), ('IP Address', '0:0:0:0:0:0:0:1'))
-  | peer sha256 4ce4a5c856c3a5f67cc726af7b61c8b8fa1782f29541b33596aeda149ee79946
+  | peer sha256 f617e2ea7cb6a1e7d2a1548b748c6865376b4f95f86797b2d3944f41b961fc79
   | reply 'hello back from the Lisp server, leaf CN=localhost,O=x509 demo'
   server: read "hello from Python ssl (127.0.0.1)"
   [ok] Python verified 127.0.0.1 and saw the same leaf (sha256)
@@ -342,7 +342,7 @@ crypto-protocol 0.4.0, crypto-backend-openssl 0.2.0, crypto-backend-ironclad 0.3
   | peer subject organizationName=x509 demo,commonName=localhost
   | peer issuer countryName=NL,organizationName=x509 demo,commonName=x509 demo root CA
   | peer SANs (('DNS', 'localhost'), ('DNS', 'x509-demo.test'), ('IP Address', '127.0.0.1'), ('IP Address', '0:0:0:0:0:0:0:1'))
-  | peer sha256 4ce4a5c856c3a5f67cc726af7b61c8b8fa1782f29541b33596aeda149ee79946
+  | peer sha256 f617e2ea7cb6a1e7d2a1548b748c6865376b4f95f86797b2d3944f41b961fc79
   | reply 'hello back from the Lisp server, leaf CN=localhost,O=x509 demo'
   server: read "hello from Python ssl (localhost)"
   [ok] Python verified localhost and saw the same leaf (sha256)
@@ -353,7 +353,7 @@ crypto-protocol 0.4.0, crypto-backend-openssl 0.2.0, crypto-backend-ironclad 0.3
   | peer subject organizationName=x509 demo,commonName=localhost
   | peer issuer countryName=NL,organizationName=x509 demo,commonName=x509 demo root CA
   | peer SANs (('DNS', 'localhost'), ('DNS', 'x509-demo.test'), ('IP Address', '127.0.0.1'), ('IP Address', '0:0:0:0:0:0:0:1'))
-  | peer sha256 4ce4a5c856c3a5f67cc726af7b61c8b8fa1782f29541b33596aeda149ee79946
+  | peer sha256 f617e2ea7cb6a1e7d2a1548b748c6865376b4f95f86797b2d3944f41b961fc79
   | reply 'hello back from the Lisp server, leaf CN=localhost,O=x509 demo'
   server: read "hello from Python ssl (x509-demo.test)"
   [ok] Python verified x509-demo.test and saw the same leaf (sha256)
@@ -375,55 +375,55 @@ crypto-protocol 0.4.0, crypto-backend-openssl 0.2.0, crypto-backend-ironclad 0.3
 -- Lisp-made files: Lisp (this side) against PyCA, field by field
     = ca.pem.subject CN=x509 demo root CA,O=x509 demo,C=NL
     = ca.pem.issuer CN=x509 demo root CA,O=x509 demo,C=NL
-    = ca.pem.serial 606c72315fa4817edc0de84458df427f45d33200
-    = ca.pem.not_before 2026-12-07T13:46:03Z
-    = ca.pem.not_after 2027-01-06T13:46:03Z
+    = ca.pem.serial 3e32735aa34d0a963dbd89f0399506025b7c4bd5
+    = ca.pem.not_before 2026-12-07T15:50:12Z
+    = ca.pem.not_after 2027-01-06T15:50:12Z
     = ca.pem.san -
     = ca.pem.key_usage crl-sign,digital-signature,key-cert-sign
     = ca.pem.eku -
     = ca.pem.basic_constraints ca=true path_length=0
     = ca.pem.sig_oid 1.2.840.10045.4.3.3
     = ca.pem.public_key ec p-384
-    = ca.pem.sha256 97762fc7c9492a11a59733f97d7a7926cdaadc78ff3cafcbe709a94f57dd435f
+    = ca.pem.sha256 97aa1e6d8442b0da6cbde587aaac27dc1260746c2d1285b67c7bf80ee913443d
     = ca.pem.signed_by_issuer true
     = leaf.der.subject CN=localhost,O=x509 demo
     = leaf.der.issuer CN=x509 demo root CA,O=x509 demo,C=NL
     = leaf.der.serial 5eed0001
-    = leaf.der.not_before 2026-12-07T13:46:03Z
-    = leaf.der.not_after 2026-12-14T13:46:03Z
+    = leaf.der.not_before 2026-12-07T15:50:12Z
+    = leaf.der.not_after 2026-12-14T15:50:12Z
     = leaf.der.san DNS:localhost, DNS:x509-demo.test, IP:127.0.0.1, IP:::1
     = leaf.der.key_usage digital-signature
     = leaf.der.eku server-auth,client-auth
     = leaf.der.basic_constraints ca=false path_length=none
     = leaf.der.sig_oid 1.2.840.10045.4.3.3
     = leaf.der.public_key ec p-256
-    = leaf.der.sha256 4ce4a5c856c3a5f67cc726af7b61c8b8fa1782f29541b33596aeda149ee79946
+    = leaf.der.sha256 f617e2ea7cb6a1e7d2a1548b748c6865376b4f95f86797b2d3944f41b961fc79
     = leaf.der.signed_by_issuer true
     = rsa-leaf.pem.subject CN=rsa.x509-demo.test
     = rsa-leaf.pem.issuer CN=x509 demo root CA,O=x509 demo,C=NL
-    = rsa-leaf.pem.serial 5afc9cb9a8645d9bf80174ae201a2953e52c2366
-    = rsa-leaf.pem.not_before 2026-12-07T13:46:03Z
-    = rsa-leaf.pem.not_after 2026-12-14T13:46:03Z
+    = rsa-leaf.pem.serial 6c4cf8e3f60b5d3cd011b47568be22af6254eb6
+    = rsa-leaf.pem.not_before 2026-12-07T15:50:12Z
+    = rsa-leaf.pem.not_after 2026-12-14T15:50:12Z
     = rsa-leaf.pem.san DNS:rsa.x509-demo.test
     = rsa-leaf.pem.key_usage digital-signature,key-encipherment
     = rsa-leaf.pem.eku server-auth
     = rsa-leaf.pem.basic_constraints ca=false path_length=none
     = rsa-leaf.pem.sig_oid 1.2.840.10045.4.3.3
     = rsa-leaf.pem.public_key rsa 2048
-    = rsa-leaf.pem.sha256 8fd5287a7e2ce9b1dce31a07497ea41febe7afb1017ae49b0cd8381fdee94f87
+    = rsa-leaf.pem.sha256 3ffb394864fd389db1a5b0bdc8bd0a9f70325748942eae32a65b935792f27bcc
     = rsa-leaf.pem.signed_by_issuer true
     = ed25519.pem.subject CN=ed25519 self-signed
     = ed25519.pem.issuer CN=ed25519 self-signed
-    = ed25519.pem.serial 271fb4a4df587ba7d4ce02b8eac56e8756d69012
-    = ed25519.pem.not_before 2026-12-07T13:46:03Z
-    = ed25519.pem.not_after 2026-12-08T13:46:03Z
+    = ed25519.pem.serial 270feb05da09b64fc3249a7cdc259047576fd842
+    = ed25519.pem.not_before 2026-12-07T15:50:12Z
+    = ed25519.pem.not_after 2026-12-08T15:50:12Z
     = ed25519.pem.san URI:urn:x509-demo:ed25519
     = ed25519.pem.key_usage -
     = ed25519.pem.eku -
     = ed25519.pem.basic_constraints ca=false path_length=none
     = ed25519.pem.sig_oid 1.3.101.112
     = ed25519.pem.public_key ed25519
-    = ed25519.pem.sha256 f4d525f2cb7208caf5e05626fe5d0680364898477a4509c52bddff831e22003f
+    = ed25519.pem.sha256 5007fbe4fed031a995fe0b9e64e44ea8e7fa85d008012f15f069ef495ceda0a7
     = ed25519.pem.signed_by_issuer true
     = leaf-key-enc.pem.matches_leaf true
     = leaf-key-enc.der.matches_leaf true
@@ -432,8 +432,8 @@ crypto-protocol 0.4.0, crypto-backend-openssl 0.2.0, crypto-backend-ironclad 0.3
     = rsa-key-traditional.pem.matches_rsa_leaf true
     = leaf-key-enc.pem.wrong_password refused
     = leaf.p12.key_matches_leaf true
-    = leaf.p12.cert_sha256 4ce4a5c856c3a5f67cc726af7b61c8b8fa1782f29541b33596aeda149ee79946
-    = leaf.p12.extra_sha256 97762fc7c9492a11a59733f97d7a7926cdaadc78ff3cafcbe709a94f57dd435f
+    = leaf.p12.cert_sha256 f617e2ea7cb6a1e7d2a1548b748c6865376b4f95f86797b2d3944f41b961fc79
+    = leaf.p12.extra_sha256 97aa1e6d8442b0da6cbde587aaac27dc1260746c2d1285b67c7bf80ee913443d
   [ok] PyCA reads all 61 Lisp-made fields the same
   PyCA also sees the bundle's friendly name (encode-pkcs12 :name; load-pkcs12 does not return it):
     leaf.p12.friendly_name x509-demo
@@ -444,18 +444,18 @@ crypto-protocol 0.4.0, crypto-backend-openssl 0.2.0, crypto-backend-ironclad 0.3
     = py-cert.pem.subject CN=py.x509-demo.test,O=PyCA side\, demo,C=NL
     = py-cert.pem.issuer CN=py.x509-demo.test,O=PyCA side\, demo,C=NL
     = py-cert.pem.serial 123456789abcdef
-    = py-cert.pem.not_before 2026-12-07T13:46:03Z
-    = py-cert.pem.not_after 2026-12-10T13:46:03Z
+    = py-cert.pem.not_before 2026-12-07T15:50:13Z
+    = py-cert.pem.not_after 2026-12-10T15:50:13Z
     = py-cert.pem.san DNS:py.x509-demo.test, IP:10.0.0.7, IP:fd00::7
     = py-cert.pem.key_usage digital-signature,key-agreement
     = py-cert.pem.eku client-auth,code-signing
     = py-cert.pem.basic_constraints ca=false path_length=none
     = py-cert.pem.sig_oid 1.2.840.10045.4.3.3
     = py-cert.pem.public_key ec p-384
-    = py-cert.pem.sha256 e0c57454aebb539e7f2a23095f408ff5e03abb4a2643d9006ed7269bec141e27
+    = py-cert.pem.sha256 d1dd3884a40c71fc77c1badf2b6000e5184acd79494eec07edba7f60f152395c
     = py-cert.pem.signed_by_issuer true
     = py-key-enc.pem.matches_cert true
-    = py.p12.extra_sha256 97762fc7c9492a11a59733f97d7a7926cdaadc78ff3cafcbe709a94f57dd435f
+    = py.p12.extra_sha256 97aa1e6d8442b0da6cbde587aaac27dc1260746c2d1285b67c7bf80ee913443d
   [ok] Lisp reads all 15 PyCA-made fields the same
 
 -- openssl CLI
@@ -483,7 +483,7 @@ crypto-protocol 0.4.0, crypto-backend-openssl 0.2.0, crypto-backend-ironclad 0.3
         DNS:localhost, DNS:x509-demo.test, IP Address:127.0.0.1, IP Address:0:0:0:0:0:0:0:1
   [ok] openssl x509 reads the DER leaf: subject, SANs, key usage, EKU, CA:FALSE
   $ openssl x509 -in <tmp>/leaf.der -inform DER -noout -fingerprint -sha256  → exit 0
-    sha256 Fingerprint=4C:E4:A5:C8:56:C3:A5:F6:7C:C7:26:AF:7B:61:C8:B8:FA:17:82:F2:95:41:B3:35:96:AE:DA:14:9E:E7:99:46
+    sha256 Fingerprint=F6:17:E2:EA:7C:B6:A1:E7:D2:A1:54:8B:74:8C:68:65:37:6B:4F:95:F8:67:97:B2:D3:94:4F:41:B9:61:FC:79
   [ok] openssl x509: same sha256 fingerprint as certificate-fingerprint
   $ openssl pkey -in <tmp>/leaf-key-enc.pem -passin pass:<password> -pubout → exit 0, 4 lines
   [ok] openssl decrypts the PKCS#8 key; its public key = Lisp's encode-public-key
@@ -500,43 +500,81 @@ crypto-protocol 0.4.0, crypto-backend-openssl 0.2.0, crypto-backend-ironclad 0.3
 ========================================================================
 == 10. The default backend (crypto-backend-ironclad) with the same calls
 ========================================================================
-  backend #<IRONCLAD-CRYPTO-BACKEND {…}>
-  decode-pem                                   → CRYPTO-PROTOCOL:CRYPTO-UNSUPPORTED: crypto error: decode-pem not implemented — load crypto-backend-openssl
-  encode-pem                                   → CRYPTO-PROTOCOL:CRYPTO-UNSUPPORTED: crypto error: encode-pem not implemented — load crypto-backend-openssl
-  load-certificate                             → CRYPTO-PROTOCOL:CRYPTO-UNSUPPORTED: crypto error: load-certificate not implemented — load crypto-backend-openssl
-  encode-certificate :pem                      → CRYPTO-PROTOCOL:CRYPTO-UNSUPPORTED: crypto error: encode-pem not implemented — load crypto-backend-openssl
+  backend #<IRONCLAD-CRYPTO-BACKEND {800537F3C3}>
+  decode-pem                                   → CERTIFICATE, 570 octets
+  encode-pem                                   → -----BEGIN CERTIFICATE----- (826 chars)
+  load-certificate                             → #<CRYPTO-PROTOCOL:CERTIFICATE CN=localhost,O=x509 demo>
+  encode-certificate :pem                      → -----BEGIN CERTIFICATE----- (826 chars)
   encode-certificate :der                      → 570
-  certificate-fingerprint                      → "4ce4a5c856c3a5f67cc726af7b61c8b8fa1782f29541b33596aeda149ee79946"
-  verify-certificate-signature                 → CRYPTO-PROTOCOL:CRYPTO-UNSUPPORTED: crypto error: verify-certificate-signature not implemented — load crypto-backend-openssl
-  load-private-key                             → CRYPTO-PROTOCOL:CRYPTO-UNSUPPORTED: crypto error: load-private-key not implemented — load crypto-backend-openssl
-  load-public-key                              → CRYPTO-PROTOCOL:CRYPTO-UNSUPPORTED: crypto error: load-public-key not implemented — load crypto-backend-openssl
-  encode-private-key                           → CRYPTO-PROTOCOL:CRYPTO-UNSUPPORTED: crypto error: encode-private-key not implemented — load crypto-backend-openssl
-  encode-public-key                            → CRYPTO-PROTOCOL:CRYPTO-UNSUPPORTED: crypto error: encode-public-key not implemented — load crypto-backend-openssl
-  make-self-signed-certificate                 → CRYPTO-PROTOCOL:CRYPTO-UNSUPPORTED: crypto error: make-certificate not implemented — load crypto-backend-openssl
-  load-pkcs12                                  → CRYPTO-PROTOCOL:CRYPTO-UNSUPPORTED: crypto error: load-pkcs12 not implemented — load crypto-backend-openssl
-  encode-pkcs12                                → CRYPTO-PROTOCOL:CRYPTO-UNSUPPORTED: crypto error: encode-pkcs12 not implemented — load crypto-backend-openssl
-  generate-key-pair :ed25519                   → #<IRONCLAD:ED25519-PRIVATE-KEY {…}>
-  generate-key-pair :ecdsa-p256-sha256         → #<IRONCLAD:SECP256R1-PRIVATE-KEY {…}>
-  generate-key-pair :ec                        → #<IRONCLAD:SECP384R1-PRIVATE-KEY {…}>
-  generate-key-pair :rsa                       → #<IRONCLAD:RSA-PRIVATE-KEY {…}>
-  generate-key-pair :rsa-pss-sha256 :bits 3072 → #<IRONCLAD:RSA-PRIVATE-KEY {…}>
-  [ok] 12 of 19 calls signal crypto-unsupported (encode :der and the fingerprint need no backend method)
-  [ok] :bits 3072 gives a 3072-bit Ironclad RSA key (got RSA-PRIVATE-KEY; crypto-backend-ironclad 0.2.3)
-  [ok] an option Ironclad can't use (:curve) is crypto-unsupported (got CRYPTO-UNSUPPORTED)
+  certificate-fingerprint                      → f617e2ea7cb6a1e7d2a1548b748c6865376b4f95f86797b2d3944f41b961fc79 (64 chars)
+  verify-certificate-signature                 → T
+  load-private-key                             → #<CRYPTO-PROTOCOL:PRIVATE-KEY :EC 256 :P-256>
+  load-public-key                              → #<CRYPTO-PROTOCOL:PUBLIC-KEY :EC 256 :P-256>
+  encode-private-key                           → -----BEGIN PRIVATE KEY----- (241 chars)
+  encode-public-key                            → -----BEGIN PUBLIC KEY----- (178 chars)
+  make-self-signed-certificate                 → #<CRYPTO-PROTOCOL:CERTIFICATE CN=x>
+  load-pkcs12                                  → #<CRYPTO-PROTOCOL:PRIVATE-KEY :EC 256 :P-256>
+  encode-pkcs12                                → 1250
+  generate-key-pair :ed25519                   → #<CRYPTO-PROTOCOL:PRIVATE-KEY :ED25519>
+  generate-key-pair :ecdsa-p256-sha256         → #<CRYPTO-PROTOCOL:PRIVATE-KEY :EC 256 :P-256>
+  generate-key-pair :ec                        → #<CRYPTO-PROTOCOL:PRIVATE-KEY :EC 384 :P-384>
+  generate-key-pair :rsa                       → #<CRYPTO-PROTOCOL:PRIVATE-KEY :RSA 3072>
+  generate-key-pair :rsa-pss-sha256 :bits 3072 → #<CRYPTO-PROTOCOL:PRIVATE-KEY :RSA 3072>
+  [ok] all 19 calls work (crypto-backend-ironclad 0.3.0: 12 were crypto-unsupported)
+  [ok] generate-key-pair gives crypto-protocol key objects (got PRIVATE-KEY)
+  :ecdsa-p256-sha256 :curve :p-384 → CRYPTO-PROTOCOL:CRYPTO-UNSUPPORTED: crypto error: generate-key-pair :ECDSA-P256-SHA256: :curve is for :ec only
+  [ok] an option the algorithm can't take (:curve) is still crypto-unsupported
 
--- an Ironclad key in the X.509 calls
-  ironclad :ed25519 private key → ED25519-PRIVATE-KEY
-  make-self-signed-certificate with it (openssl backend) → SIMPLE-TYPE-ERROR: The value of CRYPTO-PROTOCOL:PRIVATE-KEY is #<IRONCLAD:ED25519-PRIVATE-KEY {…}>, which is not of type CRYPTO-...
+-- a small PKI made with Ironclad only
+  CA (P-384)  #<CERTIFICATE CN=ironclad root CA,O=x509 demo>
+  leaf        #<CERTIFICATE CN=ironclad.x509-demo.test>
+  RSA         #<CERTIFICATE CN=ironclad RSA>
+  signature algorithms: CA ecdsa-with-sha384, leaf ecdsa-with-sha384, RSA sha256-with-rsa-encryption
+  leaf SANs   ((:DNS "ironclad.x509-demo.test") (:IP "127.0.0.1"))
+  [ok] Ironclad verifies its own leaf against its own CA
+  [ok] the OpenSSL backend verifies the Ironclad-made leaf and RSA certificate
+  [ok] Ironclad verifies the OpenSSL-made EC and RSA leaves (section 2) against the OpenSSL CA
+  leaf with one subject letter changed: #<CERTIFICATE CN=ironclad.y509-demo.test> → verify CRYPTO-PROTOCOL:CRYPTO-AUTHENTICATION-ERROR: crypto authentication failed: certificate signature does not verify
+  [ok] a changed leaf fails the Ironclad check
+  wrote <tmp>/ironclad-ca.pem (757 chars)
+  wrote <tmp>/ironclad-leaf.pem (761 chars)
+    openssl: <tmp>/ironclad-leaf.pem: OK
+  [ok] openssl verify -CAfile ironclad-ca.pem ironclad-leaf.pem: exit 0
+
+-- Ironclad key files: encrypted PKCS#8 and PKCS#12
+  wrote <tmp>/ironclad-leaf-key.pem (412 chars)
+  encode-private-key :password → -----BEGIN ENCRYPTED PRIVATE KEY-----
+  [ok] the OpenSSL backend reads the Ironclad-encrypted key
+  [ok] openssl pkey -passin reads it too: exit 0
+    CRYPTO-BAD-PASSWORD → (use-password "demo-password-1")
+  [ok] Ironclad: wrong password → crypto-bad-password, the use-password restart loads it
+  wrote <tmp>/ironclad-leaf.p12 (1762 octets)
+  OpenSSL backend load-pkcs12 → key #<PRIVATE-KEY :EC 256 :P-256>, cert #<CERTIFICATE CN=ironclad.x509-demo.test>, 1 CA
+  [ok] the OpenSSL backend reads the Ironclad PKCS#12 (key, leaf and CA)
+  [ok] openssl pkcs12 -passin reads it too: exit 0
+  [ok] Ironclad reads the OpenSSL-made leaf.p12 from section 7
+
+-- signatures across the two backends
+  Ironclad P-384 key     Ironclad signs, OpenSSL verifies → T; OpenSSL signs, Ironclad verifies → T
+  [ok] Ironclad P-384 key: both directions verify
+  Ironclad RSA-2048 key  Ironclad signs, OpenSSL verifies → T; OpenSSL signs, Ironclad verifies → T
+  [ok] Ironclad RSA-2048 key: both directions verify
+  OpenSSL P-256 key      Ironclad signs, OpenSSL verifies → T; OpenSSL signs, Ironclad verifies → T
+  [ok] OpenSSL P-256 key: both directions verify
+  OpenSSL RSA-2048 key   Ironclad signs, OpenSSL verifies → T; OpenSSL signs, Ironclad verifies → T
+  [ok] OpenSSL RSA-2048 key: both directions verify
+  Ironclad RSA and ECDSA are not constant-time: a server under load should use crypto-backend-openssl
+
+-- crypto-backend-openssl with *use-openssl-x509* nil: the shared Lisp code
+  *use-openssl-x509* T: certificate checked by Ironclad T, encrypted key read by Ironclad T, verify section-2 leaf T
+  *use-openssl-x509* NIL: certificate checked by Ironclad T, encrypted key read by Ironclad T, verify section-2 leaf T
+  [ok] both settings make files the other backend reads
 
 -- the README's mix: (defclass both (openssl-crypto-backend ironclad-crypto-backend) ())
   load-certificate → #<CRYPTO-PROTOCOL:CERTIFICATE CN=localhost,O=x509 demo>
-  seal / unseal (ironclad AEAD) → "sealed by ironclad"
-  generate-key-pair :ed25519 → #<CRYPTO-PROTOCOL:PRIVATE-KEY :ED25519> (OpenSSL's method comes first)
-  sign :ed25519 with that key → #(161 236 223 140 96 120 43 226 229 241 6 59 249 152 90 248 89 121 31 152 198
-  113 44 53 16 215 40 6 224 74 167 178 57 198 141 22 78 232...
-  [ok] sign :ed25519 with an OpenSSL PRIVATE-KEY works (crypto-backend-openssl 0.2.0) and verifies
-  sign with the OpenSSL EC P-256 key (algorithm from the key) → CRYPTO-PROTOCOL:CRYPTO-UNSUPPORTED: crypto error: ECDSA-P256-SHA256: #<CRYPTO-PROTOCOL:PRIVATE-KEY :EC 256 :P-256> is a crypto-protocol k...
-  [ok] ECDSA with an OpenSSL key is still crypto-unsupported (crypto-protocol#18)
+  seal / unseal → "sealed by ironclad"
+  sign with the OpenSSL EC P-256 key (algorithm from the key) → 64-octet signature (raw r || s)
+  [ok] ECDSA with an OpenSSL key object works now (crypto-protocol#18) and verifies
   [ok] the mixed backend loads certificates and seals data
 
 ========================================================================
@@ -546,7 +584,7 @@ crypto-protocol 0.4.0, crypto-backend-openssl 0.2.0, crypto-backend-ironclad 0.3
 -- Defaults for new keys (crypto-protocol 0.4.0)
   *default-ec-curve* :P-384, *default-rsa-bits* 3072, *minimum-rsa-bits* 2048
   *default-kem-algorithm* :X25519-ML-KEM-768, *default-pq-signature-algorithm* :ML-DSA-65
-  generate-key-pair :rsa → #<PRIVATE-KEY :RSA 3072> (69 ms)
+  generate-key-pair :rsa → #<PRIVATE-KEY :RSA 3072> (49 ms)
   generate-key-pair :ec → #<PRIVATE-KEY :EC 384 :P-384>
   signature-algorithm-for-key: EC :ECDSA-P384-SHA384, RSA :RSA-PSS-SHA256
   make-self-signed-certificate (no :hash) → :ECDSA-WITH-SHA384
@@ -562,13 +600,13 @@ crypto-protocol 0.4.0, crypto-backend-openssl 0.2.0, crypto-backend-ironclad 0.3
   [ok] USE-VALUE 2048 makes a 2048-bit key
 
 -- KEM: generate-kem-key-pair, kem-encapsulate, kem-decapsulate
-  :ML-KEM-512          pub  822 DER  ct  768 secret 32 ee01cefe554898ca…539cd480 (2 ms keygen)
+  :ML-KEM-512          pub  822 DER  ct  768 secret 32 48ca94a97ddd4a93…2c888e17 (2 ms keygen)
   [ok] ml-kem-512: same secret both sides; a flipped ciphertext bit gives another one
-  :ML-KEM-768          pub 1206 DER  ct 1088 secret 32 1957741876b35748…758e1783 (0 ms keygen)
+  :ML-KEM-768          pub 1206 DER  ct 1088 secret 32 67080ff1bb2a5d01…f1c1c568 (0 ms keygen)
   [ok] ml-kem-768: same secret both sides; a flipped ciphertext bit gives another one
-  :ML-KEM-1024         pub 1590 DER  ct 1568 secret 32 92ad512904b0ba88…9baa7440 (0 ms keygen)
+  :ML-KEM-1024         pub 1590 DER  ct 1568 secret 32 e0286d8776121828…46794ef0 (0 ms keygen)
   [ok] ml-kem-1024: same secret both sides; a flipped ciphertext bit gives another one
-  :X25519-ML-KEM-768   pub 1216 RAW  ct 1120 secret 64 dda560d50cbf33dd…b9fbc37d (0 ms keygen)
+  :X25519-ML-KEM-768   pub 1216 RAW  ct 1120 secret 64 7b4c555d90618cd7…1f172b53 (0 ms keygen)
   [ok] x25519-ml-kem-768: same secret both sides; a flipped ciphertext bit gives another one
   encode-private-key on the hybrid key → CRYPTO-PROTOCOL:CRYPTO-UNSUPPORTED: crypto error: :X25519-ML-KEM-768 keys have no standard key file format yet
   [ok] the hybrid has no key file format yet: crypto-unsupported
@@ -576,19 +614,19 @@ crypto-protocol 0.4.0, crypto-backend-openssl 0.2.0, crypto-backend-ironclad 0.3
   [ok] a non-KEM name is crypto-unsupported
 
 -- PQ signatures: generate-key-pair, sign / verify (algorithm from the key)
-  :ML-DSA-44           pub 1334 sig  2420  keygen    0 ms  sign    1 ms
+  :ML-DSA-44           pub 1334 sig  2420  keygen    0 ms  sign    0 ms
   [ok] ml-dsa-44: verifies; a changed message is crypto-authentication-error
-  :ML-DSA-65           pub 1974 sig  3309  keygen    0 ms  sign    0 ms
+  :ML-DSA-65           pub 1974 sig  3309  keygen    0 ms  sign    1 ms
   [ok] ml-dsa-65: verifies; a changed message is crypto-authentication-error
-  :ML-DSA-87           pub 2614 sig  4627  keygen    0 ms  sign    1 ms
+  :ML-DSA-87           pub 2614 sig  4627  keygen    0 ms  sign    0 ms
   [ok] ml-dsa-87: verifies; a changed message is crypto-authentication-error
-  :SLH-DSA-SHA2-128S   pub   50 sig  7856  keygen   16 ms  sign  121 ms
+  :SLH-DSA-SHA2-128S   pub   50 sig  7856  keygen   16 ms  sign  126 ms
   [ok] slh-dsa-sha2-128s: verifies; a changed message is crypto-authentication-error
   :SLH-DSA-SHA2-128F   pub   50 sig 17088  keygen    0 ms  sign    6 ms
   [ok] slh-dsa-sha2-128f: verifies; a changed message is crypto-authentication-error
-  :SLH-DSA-SHAKE-192F  pub   66 sig 35664  keygen    1 ms  sign   26 ms
+  :SLH-DSA-SHAKE-192F  pub   66 sig 35664  keygen    1 ms  sign   28 ms
   [ok] slh-dsa-shake-192f: verifies; a changed message is crypto-authentication-error
-  :SLH-DSA-SHA2-256F   pub   82 sig 49856  keygen    1 ms  sign   21 ms
+  :SLH-DSA-SHA2-256F   pub   82 sig 49856  keygen    1 ms  sign   25 ms
   [ok] slh-dsa-sha2-256f: verifies; a changed message is crypto-authentication-error
   :ED25519             pub   44 sig    64  keygen    0 ms  sign    0 ms
   [ok] ed25519: verifies; a changed message is crypto-authentication-error
@@ -598,7 +636,7 @@ crypto-protocol 0.4.0, crypto-backend-openssl 0.2.0, crypto-backend-ironclad 0.3
 -- ML-DSA keys and certificates
   PKCS#8 PEM 128 chars, DER 54 octets (seed-only form)
   [ok] ML-DSA-65 PKCS#8 round trip (plain and encrypted)
-  certificate CN=localhost,O=cl-stack demo, signature :ID-ML-DSA-65 (2.16.840.1.101.3.4.3.18)
+  certificate CN=localhost,O=cl-stack demo, signature :ML-DSA-65 (2.16.840.1.101.3.4.3.18)
   public key #<PUBLIC-KEY :ML-DSA-65>, DER 5622 octets
   [ok] the ML-DSA certificate verifies against itself
   wrote <tmp>/pq-cert.pem (7668 chars)
@@ -619,12 +657,12 @@ crypto-protocol 0.4.0, crypto-backend-openssl 0.2.0, crypto-backend-ironclad 0.3
   | lisp ml-dsa-65 certificate: signature verifies True
   | lisp ml-dsa-65 certificate: subject CN=localhost,O=cl-stack demo, signature OID 2.16.840.1.101.3.4.3.18
   | py ml-kem-1024 ciphertext 1568 octets
-  | py ml-kem-1024 secret 7cd307e1172633ea08136f8b98bc2011401fe37697eca06c49aee3bc5aedf3c4
+  | py ml-kem-1024 secret 70cc8df2f322a853cf29d450e82bc884df18f31a22caffd7ebdc1bb96bfbceb2
   | py ml-dsa-87 public key and signature written
   [ok] PyCA: lisp ml-kem-768 ciphertext: same secret True
   [ok] PyCA: lisp ml-dsa-65 signature: verifies True
   [ok] PyCA: lisp ml-dsa-65 certificate: signature verifies True
-  Lisp decapsulates the PyCA ML-KEM-1024 ciphertext → 7cd307e1172633ea08136f8b98bc2011401fe37697eca06c49aee3bc5aedf3c4
+  Lisp decapsulates the PyCA ML-KEM-1024 ciphertext → 70cc8df2f322a853cf29d450e82bc884df18f31a22caffd7ebdc1bb96bfbceb2
   [ok] Lisp gets the secret PyCA encapsulated
   Lisp verifies the PyCA ML-DSA-87 signature → T
   [ok] PyCA ML-DSA-87 signature verifies in Lisp
@@ -646,7 +684,7 @@ crypto-protocol 0.4.0, crypto-backend-openssl 0.2.0, crypto-backend-ironclad 0.3
   [ok] ironclad generate-kem-key-pair :ml-kem-768: crypto-unsupported
   sign :slh-dsa-sha2-128s              → CRYPTO-PROTOCOL:CRYPTO-UNSUPPORTED: crypto error: post-quantum :SLH-DSA-SHA2-128S is not in the Ironclad backend; use crypto-backend-openssl
   [ok] ironclad sign :slh-dsa-sha2-128s: crypto-unsupported
-  ironclad generate-key-pair :ec → SECP384R1-PRIVATE-KEY
+  ironclad generate-key-pair :ec → PRIVATE-KEY
   [ok] ironclad :ec is P-384 too
 
 ========================================================================
@@ -692,4 +730,4 @@ crypto-protocol 0.4.0, crypto-backend-openssl 0.2.0, crypto-backend-ironclad 0.3
   [ok] a client with only legacy suites is refused
 
 ========================================================================
-121 checks, 0 failed
+136 checks, 0 failed
