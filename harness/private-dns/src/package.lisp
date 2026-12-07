@@ -1,0 +1,10 @@
+(defpackage #:harness-demos-private-dns
+  (:use #:cl #:dns-protocol)
+  (:local-nicknames (#:doh #:dns-backend-doh)
+                    (#:dot #:dns-backend-dot)
+                    (#:stub #:dns-backend-stub)
+                    (#:srv #:http-server-protocol)
+                    (#:ios #:io-socket)
+                    (#:cp #:stack-crypto)
+                    (#:proc #:process-protocol))
+  (:export #:run-demos))
