@@ -1,0 +1,544 @@
+dns-protocol 0.1.0, dns-backend-stub 0.1.0, io-socket 0.8.0 on SBCL 2.6.11
+dnspython 2.9.2 through uv run --with dnspython
+
+==============================================================================
+== 1. A loopback authoritative server for demo.test
+==============================================================================
+  Written in this demo with dns-protocol's codec (decode-message / encode-message)
+  and io-socket: UDP and TCP on one port of 127.0.0.1, one thread each. Each
+  server has a mode; every query any of them sees is logged.
+  ns1   127.0.0.1:<port>  mode normal
+  ns2   127.0.0.1:<port>  mode normal
+  drop  127.0.0.1:<port>  mode drop
+  servfail 127.0.0.1:<port>  mode servfail
+  refused 127.0.0.1:<port>  mode refused
+  noedns 127.0.0.1:<port>  mode no-edns
+  spoof 127.0.0.1:<port>  mode spoof
+
+-- the zone (record-text of each record; big.demo.test has 100 A records, 2 shown)
+  demo.test. 3600 IN SOA ns1.demo.test. hostmaster.demo.test. 2026120701 7200 900 1209600 300
+  demo.test. 3600 IN NS ns1.demo.test.
+  demo.test. 3600 IN NS ns2.demo.test.
+  demo.test. 300 IN MX 10 mail.demo.test.
+  demo.test. 300 IN MX 20 backup-mail.demo.test.
+  demo.test. 300 IN TXT "v=spf1 mx -all"
+  demo.test. 300 IN TXT "two strings" "in one record"
+  demo.test. 300 IN TXT "say \"hi\"; back\\slash"
+  dangling.demo.test. 120 IN CNAME gone.demo.test.
+  host.demo.test. 60 IN A 192.0.2.10
+  host.demo.test. 60 IN AAAA 2001:db8::10
+  nas.lan.demo.test. 60 IN A 10.0.0.8
+  printer.lan.demo.test. 60 IN A 10.0.0.7
+  mail.demo.test. 300 IN A 192.0.2.25
+  ns1.demo.test. 3600 IN A 192.0.2.53
+  ns2.demo.test. 3600 IN A 198.51.100.53
+  v4only.demo.test. 60 IN A 192.0.2.11
+  v6only.demo.test. 60 IN AAAA 2001:db8::11
+  web.demo.test. 120 IN CNAME host.demo.test.
+  www.demo.test. 120 IN CNAME web.demo.test.
+  _sip._tcp.demo.test. 300 IN SRV 10 60 5060 sip1.demo.test.
+  _sip._tcp.demo.test. 300 IN SRV 10 40 5060 sip2.demo.test.
+  _sip._tcp.demo.test. 300 IN SRV 20 0 5080 backup-mail.demo.test.
+  big.demo.test. 5 IN A 10.9.0.1
+  big.demo.test. 5 IN A 10.9.0.2
+  backup-mail.demo.test. 300 IN A 198.51.100.25
+  10.2.0.192.in-addr.arpa. 300 IN PTR host.demo.test.
+  10.2.0.192.in-addr.arpa. 300 IN PTR www-origin.demo.test.
+  0.1.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.8.b.d.0.1.0.0.2.ip6.arpa. 300 IN PTR host.demo.test.
+
+==============================================================================
+== 2. Every record type through RESOLVE
+==============================================================================
+
+-- (resolve "host.demo.test" :A) → 1 record
+  host.demo.test. 60 IN A 192.0.2.10
+      record-address → 192.0.2.10 (ipv4-address)
+
+-- (resolve "host.demo.test" :AAAA) → 1 record
+  host.demo.test. 60 IN AAAA 2001:db8::10
+      record-address → 2001:db8::10 (ipv6-address)
+
+-- (resolve "demo.test" :MX) → 2 records
+  demo.test. 300 IN MX 10 mail.demo.test.
+      mx-preference 10, mx-exchange "mail.demo.test"
+  demo.test. 300 IN MX 20 backup-mail.demo.test.
+      mx-preference 20, mx-exchange "backup-mail.demo.test"
+
+-- (resolve "demo.test" :TXT) → 3 records
+  demo.test. 300 IN TXT "v=spf1 mx -all"
+      txt-strings ("v=spf1 mx -all")
+      txt-text "v=spf1 mx -all"
+  demo.test. 300 IN TXT "two strings" "in one record"
+      txt-strings ("two strings" "in one record")
+      txt-text "two stringsin one record"
+  demo.test. 300 IN TXT "say \"hi\"; back\\slash"
+      txt-strings ("say \"hi\"; back\\slash")
+      txt-text "say \"hi\"; back\\slash"
+
+-- (resolve "_sip._tcp.demo.test" :SRV) → 3 records
+  _sip._tcp.demo.test. 300 IN SRV 10 60 5060 sip1.demo.test.
+      srv-priority 10, srv-weight 60, srv-port 5060, srv-target "sip1.demo.test"
+  _sip._tcp.demo.test. 300 IN SRV 10 40 5060 sip2.demo.test.
+      srv-priority 10, srv-weight 40, srv-port 5060, srv-target "sip2.demo.test"
+  _sip._tcp.demo.test. 300 IN SRV 20 0 5080 backup-mail.demo.test.
+      srv-priority 20, srv-weight 0, srv-port 5080, srv-target "backup-mail.demo.test"
+
+-- (resolve "www.demo.test" :CNAME) → 1 record
+  www.demo.test. 120 IN CNAME web.demo.test.
+      record-target "web.demo.test" (cname-record)
+
+-- (resolve "www.demo.test" :A) → 1 record
+  host.demo.test. 60 IN A 192.0.2.10
+      record-address → 192.0.2.10 (ipv4-address)
+  the response's answer section (the CNAME chain the server sent):
+      www.demo.test. 120 IN CNAME web.demo.test.
+      web.demo.test. 120 IN CNAME host.demo.test.
+      host.demo.test. 60 IN A 192.0.2.10
+  [ok] two CNAMEs followed: www → web → host, A records owned by host.demo.test
+
+-- (resolve "10.2.0.192.in-addr.arpa" :PTR) → 2 records
+  10.2.0.192.in-addr.arpa. 300 IN PTR host.demo.test.
+      record-target "host.demo.test" (ptr-record)
+  10.2.0.192.in-addr.arpa. 300 IN PTR www-origin.demo.test.
+      record-target "www-origin.demo.test" (ptr-record)
+
+-- (resolve "demo.test" :NS) → 2 records
+  demo.test. 3600 IN NS ns1.demo.test.
+      record-target "ns1.demo.test" (ns-record)
+  demo.test. 3600 IN NS ns2.demo.test.
+      record-target "ns2.demo.test" (ns-record)
+
+-- (resolve "demo.test" :SOA) → 1 record
+  demo.test. 3600 IN SOA ns1.demo.test. hostmaster.demo.test. 2026120701 7200 900 1209600 300
+      soa-mname "ns1.demo.test", soa-rname "hostmaster.demo.test", soa-serial 2026120701, soa-minimum 300
+
+-- types as text, code or keyword
+  "MX" → ("10 mail.demo.test." "20 backup-mail.demo.test.")
+    15 → ("10 mail.demo.test." "20 backup-mail.demo.test.")
+  [ok] "MX", 15 and :MX give the same records
+  queries ns1 saw in this section:
+    ns1  UDP host.demo.test A  +edns  → NOERROR, 1 answer
+    ns1  UDP host.demo.test AAAA  +edns  → NOERROR, 1 answer
+    ns1  UDP demo.test MX  +edns  → NOERROR, 2 answers
+    ns1  UDP demo.test TXT  +edns  → NOERROR, 3 answers
+    ns1  UDP _sip._tcp.demo.test SRV  +edns  → NOERROR, 3 answers
+    ns1  UDP www.demo.test CNAME  +edns  → NOERROR, 1 answer
+    ns1  UDP www.demo.test A  +edns  → NOERROR, 3 answers
+    ns1  UDP 10.2.0.192.in-addr.arpa PTR  +edns  → NOERROR, 2 answers
+    ns1  UDP demo.test NS  +edns  → NOERROR, 2 answers
+    ns1  UDP demo.test SOA  +edns  → NOERROR, 1 answer
+    ns1  UDP demo.test MX  +edns  → NOERROR, 2 answers
+    ns1  UDP demo.test MX  +edns  → NOERROR, 2 answers
+    ns1  UDP demo.test MX  +edns  → NOERROR, 2 answers
+
+-- dnspython resolving through the same server, against RESOLVE
+  same  host.demo.test A: 192.0.2.10
+  same  host.demo.test AAAA: 2001:db8::10
+  same  demo.test MX: 10 mail.demo.test. | 20 backup-mail.demo.test.
+  same  demo.test TXT: "v=spf1 mx -all" | "two strings" "in one record" | "say \"hi\"; back\\slash"
+  same  _sip._tcp.demo.test SRV: 10 60 5060 sip1.demo.test. | 10 40 5060 sip2.demo.test. | 20 0 5080 backup- ... (115 chars)
+  same  www.demo.test CNAME: web.demo.test.
+  same  www.demo.test A: 192.0.2.10
+  same  10.2.0.192.in-addr.arpa PTR: host.demo.test. | www-origin.demo.test.
+  same  demo.test NS: ns1.demo.test. | ns2.demo.test.
+  same  demo.test SOA: ns1.demo.test. hostmaster.demo.test. 2026120701 7200 900 1209600 300
+  same  big.demo.test A: 10.9.0.1 | 10.9.0.2 | 10.9.0.3 | 10.9.0.4 | 10.9.0.5 | 10.9.0.6 | 10.9.0.7 | 10.9.0 ... (1206 chars)
+  same  gone.demo.test A: NXDOMAIN
+  same  host.demo.test MX: NoAnswer
+  [ok] dnspython and RESOLVE agree on all 13 questions (rdata text, NXDOMAIN, NoAnswer)
+
+==============================================================================
+== 3. RESOLVE-ADDRESSES and REVERSE-LOOKUP
+==============================================================================
+  (resolve-addresses "host.demo.test") → ("192.0.2.10" "2001:db8::10")
+  [ok] A then AAAA, as ip-protocol addresses
+  (resolve-addresses "host.demo.test" :family :ipv4) → ("192.0.2.10")
+  (resolve-addresses "host.demo.test" :family :ipv6) → ("2001:db8::10")
+  (resolve-addresses "www.demo.test")  ; two CNAMEs → ("192.0.2.10" "2001:db8::10")
+  (resolve-addresses "v4only.demo.test") → ("192.0.2.11")
+  [ok] v4-only name: the AAAA no-answer is skipped
+  (resolve-addresses "v6only.demo.test") → ("2001:db8::11")
+  [ok] v6-only name: the A no-answer is skipped
+  (resolve-addresses "demo.test") → DNS-NO-ANSWER: demo.test has no AAAA records
+  [ok] no address at all (the zone apex): DNS-NO-ANSWER
+
+-- reverse lookups
+  (reverse-name "192.0.2.10") → "10.2.0.192.in-addr.arpa"
+  (reverse-name "2001:db8::10") → "0.1.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.8.b.d.0.1.0.0.2.ip6.arpa"
+  (reverse-lookup "192.0.2.10") → ("host.demo.test" "www-origin.demo.test")
+  [ok] PTR for 192.0.2.10: both names, in order
+  (reverse-lookup "2001:db8::10") → ("host.demo.test")
+  [ok] PTR for 2001:db8::10 (ip6.arpa nibbles)
+  (reverse-lookup "192.0.2.99") → DNS-NAME-ERROR: No such domain: 99.2.0.192.in-addr.arpa
+  [ok] no PTR: DNS-NAME-ERROR
+
+==============================================================================
+== 4. NXDOMAIN and no-answer, with USE-VALUE and RETRY
+==============================================================================
+
+-- plain signals
+  (resolve "missing.demo.test" :a) → DNS-NAME-ERROR: No such domain: missing.demo.test
+  dns-error-name "missing.demo.test", dns-error-rr-type :A, dns-response-error-rcode :NXDOMAIN
+  the NXDOMAIN response's authority section: demo.test. 3600 IN SOA ns1.demo.test. hostmaster.demo.test. 2026120701 7200 900 1209600 300
+  [ok] NXDOMAIN is a DNS-NAME-ERROR, a DNS-RESPONSE-ERROR, a DNS-ERROR
+  (resolve "host.demo.test" :mx) → DNS-NO-ANSWER: host.demo.test has no MX records
+  (resolve "dangling.demo.test" :a) → DNS-NAME-ERROR: No such domain: dangling.demo.test  ; CNAME to a missing name
+
+-- USE-VALUE on DNS-NAME-ERROR: an empty list instead
+  handler: DNS-NAME-ERROR: No such domain: missing.demo.test; restarts use-value retry; (use-value '())
+  → NIL
+  [ok] RESOLVE offers USE-VALUE and RETRY; USE-VALUE returns NIL
+
+-- USE-VALUE on DNS-NO-ANSWER: RFC 5321's implicit MX (the host itself)
+  handler: DNS-NO-ANSWER: host.demo.test has no MX records → use the host as its own MX
+  → host.demo.test. 0 IN MX 0 host.demo.test.
+  [ok] the handler's MX record comes back
+
+-- RETRY on DNS-NAME-ERROR: the handler adds the name to the zone, then retries
+  handler (try 1): DNS-NAME-ERROR: No such domain: new.demo.test
+    add new.demo.test A 192.0.2.99 to the zone, (invoke-restart 'retry)
+  → ("192.0.2.99")
+  queries the servers saw:
+    ns1  UDP missing.demo.test A  +edns  → NXDOMAIN, 0 answers
+    ns1  UDP missing.demo.test A  +edns  → NXDOMAIN, 0 answers
+    ns1  UDP host.demo.test MX  +edns  → NOERROR, 0 answers
+    ns1  UDP dangling.demo.test A  +edns  → NXDOMAIN, 1 answer
+    ns1  UDP missing.demo.test A  +edns  → NXDOMAIN, 0 answers
+    ns1  UDP host.demo.test MX  +edns  → NOERROR, 0 answers
+    ns1  UDP new.demo.test A  +edns  → NXDOMAIN, 0 answers
+    ns1  UDP new.demo.test A  +edns  → NOERROR, 1 answer
+  [ok] one NXDOMAIN, one retry, then the new record
+
+-- bad input: DNS-SYNTAX-ERROR before any query
+  (resolve "a..demo.test" :A) → DNS-SYNTAX-ERROR: DNS error for a..demo.test: empty label in "a..demo.test"
+  [ok]   signals DNS-SYNTAX-ERROR
+  (resolve "host.demo.test" "BOGUS") → DNS-SYNTAX-ERROR: DNS error: unknown type "BOGUS"
+  [ok]   signals DNS-SYNTAX-ERROR
+  (resolve "x123456789012345678901234567890123456789012345678901234567890123456.demo.test" :A) → DNS-SYNTAX-ERROR: DNS error for x123456789012345678901234567890123456789012345678901234567890123456.demo.test: label longer than 63 octets in "x123456789012345678901234567890123456789012345678901234567890123456.demo.test"
+  [ok]   signals DNS-SYNTAX-ERROR
+  [ok] no query was sent for the bad input
+
+==============================================================================
+== 5. Truncated UDP answers fall back to TCP
+==============================================================================
+  big.demo.test has 100 A records: 1,642 octets on the wire. The server sets TC
+  when the answer is longer than the query's EDNS payload size (512 without EDNS).
+
+-- default resolver (EDNS, udp-size 1232)
+  → 100 records, 10.9.0.1 ... 10.9.0.100
+  queries the servers saw:
+    ns1  UDP big.demo.test A  +edns  → 1642 octets > 1232: TC set, no records
+    ns1  TCP big.demo.test A  +edns  → NOERROR, 100 answers
+  [ok] UDP answer truncated, the same query over TCP, all 100 records
+
+-- (make-stub-resolver ... :udp-size 4096)
+  → 100 records, 10.9.0.1 ... 10.9.0.100
+  queries the servers saw:
+    ns1  UDP big.demo.test A  +edns  → 1642 octets > 1232: TC set, no records
+    ns1  TCP big.demo.test A  +edns  → NOERROR, 100 answers
+  [known bug dns-backend-stub#3] resolve advertises 4096 and the answer fits in UDP: not so
+
+-- (make-stub-resolver ... :edns nil)
+  → 100 records, 10.9.0.1 ... 10.9.0.100
+  queries the servers saw:
+    ns1  UDP big.demo.test A  +edns  → 1642 octets > 1232: TC set, no records
+    ns1  TCP big.demo.test A  +edns  → NOERROR, 100 answers
+  [known bug dns-backend-stub#3] resolve sends no OPT record (512-octet limit): not so
+
+-- (query (make-query "big.demo.test" :a :udp-size 4096)): the query's own EDNS is sent as is
+  → 100 records, 10.9.0.1 ... 10.9.0.100
+  queries the servers saw:
+    ns1  UDP big.demo.test A  +edns  → NOERROR, 100 answers
+  [ok] QUERY with a 4096 payload: one UDP answer
+
+-- (query (make-query "big.demo.test" :a :edns nil))
+  → 100 records, 10.9.0.1 ... 10.9.0.100
+  queries the servers saw:
+    ns1  UDP big.demo.test A  → 1631 octets > 512: TC set, no records
+    ns1  TCP big.demo.test A  → NOERROR, 100 answers
+  [ok] QUERY without EDNS on an :edns nil resolver: truncated at 512, then TCP
+
+-- :use-tcp t (resolv.conf use-vc)
+  → 100 records, 10.9.0.1 ... 10.9.0.100
+  queries the servers saw:
+    ns1  TCP big.demo.test A  +edns  → NOERROR, 100 answers
+  [ok] use-vc: TCP only
+
+==============================================================================
+== 6. A server that drops queries: timeout, attempts, lifetime, failover
+==============================================================================
+
+-- drop alone, :timeout 0.3 :attempts 2
+  → DNS-TIMEOUT: DNS query for host.demo.test A timed out after 0.6 s  (0.6 s)
+  queries the servers saw:
+    drop UDP host.demo.test A  +edns  → dropped
+    drop UDP host.demo.test A  +edns  → dropped
+  [ok] DNS-TIMEOUT after two tries of 0.3 s
+
+-- drop alone, :timeout 5 :attempts 3 :lifetime 0.5
+  → DNS-TIMEOUT: DNS query for host.demo.test A timed out after 0.5 s  (0.5 s)
+  queries the servers saw:
+    drop UDP host.demo.test A  +edns  → dropped
+  [ok] the lifetime bounds the whole query
+
+-- (drop ns1), :timeout 0.3: drop times out, ns1 answers
+  → 192.0.2.10  (0.3 s)
+  queries the servers saw:
+    drop UDP host.demo.test A  +edns  → dropped
+    ns1  UDP host.demo.test A  +edns  → NOERROR, 1 answer
+  [ok] one try at drop, then ns1's answer
+
+-- RETRY on DNS-TIMEOUT: the handler brings the server back
+  handler: DNS-TIMEOUT: DNS query for host.demo.test A timed out after 0.3 s
+    set drop's mode to :normal, (invoke-restart 'retry)
+  → ("192.0.2.10")
+  queries the servers saw:
+    drop UDP host.demo.test A  +edns  → dropped
+    drop UDP host.demo.test A  +edns  → NOERROR, 1 answer
+  [ok] timeout, retry, answer
+
+-- USE-VALUE on DNS-TIMEOUT: a last-known record
+  handler: DNS-TIMEOUT: DNS query for host.demo.test A timed out after 0.2 s → (use-value <cached A 192.0.2.10>)
+  [ok] the cached record comes back
+
+-- a closed port (nothing listening) before ns1
+  → 192.0.2.10  (0.00 s)
+  queries the servers saw:
+    ns1  UDP host.demo.test A  +edns  → NOERROR, 1 answer
+  [ok] ICMP port unreachable moves on at once (well under the 2 s timeout)
+
+-- only closed ports, :attempts 1
+  → DNS-NO-NAMESERVERS: No name server could answer for host.demo.test A: Socket error 61: recvfrom failed: Connection refused
+    dns-no-nameservers-errors: 127.0.0.1:<port> → IO-SOCKET-ERROR
+    dns-no-nameservers-errors: 127.0.0.1:<port> → IO-SOCKET-ERROR
+  [ok] DNS-NO-NAMESERVERS with each server's error
+
+==============================================================================
+== 7. SERVFAIL and REFUSED move on to the next server
+==============================================================================
+
+-- (servfail refused ns1), :attempts 2
+  → 192.0.2.10
+  queries the servers saw:
+    servfail UDP host.demo.test A  +edns  → SERVFAIL
+    refused UDP host.demo.test A  +edns  → REFUSED
+    ns1  UDP host.demo.test A  +edns  → NOERROR, 1 answer
+  [ok] servfail, refused, then ns1's answer
+
+-- (servfail) alone, :attempts 3
+  → DNS-SERVER-FAILURE: DNS server answered SERVFAIL for host.demo.test A
+  dns-response-error-rcode :SERVFAIL; the response is kept: yes
+  queries the servers saw:
+    servfail UDP host.demo.test A  +edns  → SERVFAIL
+  [ok] DNS-SERVER-FAILURE; a server that said SERVFAIL is not asked again (1 query, not 3)
+
+-- (refused) alone
+  → DNS-REFUSED: DNS server answered REFUSED for host.demo.test A
+  [ok] DNS-REFUSED
+
+==============================================================================
+== 8. A server that does not understand EDNS
+==============================================================================
+  noedns answers FORMERR without an OPT record to any query that has one.
+
+-- default resolver (EDNS on)
+  → 192.0.2.10
+  queries the servers saw:
+    noedns UDP host.demo.test A  +edns  → FORMERR, no OPT (EDNS not understood)
+    noedns UDP host.demo.test A  → NOERROR, 1 answer
+  [ok] FORMERR to the EDNS query, then the same query without EDNS is answered
+
+-- :edns nil
+  → 192.0.2.10
+  queries the servers saw:
+    noedns UDP host.demo.test A  +edns  → FORMERR, no OPT (EDNS not understood)
+    noedns UDP host.demo.test A  → NOERROR, 1 answer
+  [known bug dns-backend-stub#3] an :edns nil resolver sends one plain query: not so
+
+==============================================================================
+== 9. The search list and ndots
+==============================================================================
+  search ("lan.demo.test" "demo.test"); printer.lan.demo.test and nas.lan.demo.test exist
+
+-- resolver-candidate-names
+  ndots 1  "printer"          → ("printer.lan.demo.test" "printer.demo.test" "printer")
+  ndots 1  "host"             → ("host.lan.demo.test" "host.demo.test" "host")
+  ndots 1  "mail.demo.test"   → ("mail.demo.test" "mail.demo.test.lan.demo.test" "mail.demo.test.demo.test")
+  ndots 3  "mail.demo.test"   → ("mail.demo.test.lan.demo.test" "mail.demo.test.demo.test" "mail.demo.test")
+  ndots 1  "host.demo.test."  → ("host.demo.test.")
+
+-- (resolve "printer" :a), ndots 1
+  → 10.0.0.7
+  queries the servers saw:
+    ns1  UDP printer.lan.demo.test A  +edns  → NOERROR, 1 answer
+  [ok] 0 dots < ndots: the first search domain matches, one query
+
+-- (resolve "host" :a), ndots 1
+  → 192.0.2.10
+  queries the servers saw:
+    ns1  UDP host.lan.demo.test A  +edns  → NXDOMAIN, 0 answers
+    ns1  UDP host.demo.test A  +edns  → NOERROR, 1 answer
+  [ok] host.lan.demo.test NXDOMAIN, then host.demo.test
+
+-- (resolve "mail.demo.test" :a), ndots 1
+  → 192.0.2.25
+  queries the servers saw:
+    ns1  UDP mail.demo.test A  +edns  → NOERROR, 1 answer
+  [ok] 2 dots >= ndots 1: tried as is first, one query
+
+-- (resolve "mail.demo.test" :a), ndots 3
+  → 192.0.2.25
+  queries the servers saw:
+    ns1  UDP mail.demo.test.lan.demo.test A  +edns  → NXDOMAIN, 0 answers
+    ns1  UDP mail.demo.test.demo.test A  +edns  → NXDOMAIN, 0 answers
+    ns1  UDP mail.demo.test A  +edns  → NOERROR, 1 answer
+  [ok] 2 dots < ndots 3: both search domains first, then as is
+
+-- (resolve "printer" :a :search nil)
+  → DNS-NAME-ERROR: No such domain: printer
+  queries the servers saw:
+    ns1  UDP printer A  +edns  → NXDOMAIN, 0 answers
+  [ok] :search nil: the bare name only, NXDOMAIN
+
+-- (resolve "nothing" :a), ndots 1
+  → DNS-NAME-ERROR: No such domain: nothing
+  queries the servers saw:
+    ns1  UDP nothing.lan.demo.test A  +edns  → NXDOMAIN, 0 answers
+    ns1  UDP nothing.demo.test A  +edns  → NXDOMAIN, 0 answers
+    ns1  UDP nothing A  +edns  → NXDOMAIN, 0 answers
+  [ok] every candidate NXDOMAIN: DNS-NAME-ERROR names what was asked
+
+-- resolv.conf text
+  | # demo
+  | nameserver 127.0.0.1
+  | nameserver fe80::1%en0
+  | nameserver ::1
+  | search lan.demo.test demo.test.
+  | options ndots:2 timeout:1 attempts:3 rotate
+  → nameservers (("127.0.0.1" . 53) ("::1" . 53))
+    search ("lan.demo.test" "demo.test"), ndots 2, timeout 1, attempts 3, rotate T
+  [ok] link-local server with a zone index skipped, final dot trimmed
+
+-- make-stub-resolver over that file (stub:*resolv-conf-path* bound to it)
+  (make-stub-resolver :nameservers (ns1) :search nil :rotate nil)
+  → search ("lan.demo.test" "demo.test"), ndots 2, rotate T
+    (resolver-candidate-names r "printer") → ("printer.lan.demo.test" "printer.demo.test" "printer")
+  [ok] nameservers from the argument, the rest from the file
+  [known bug dns-backend-stub#4] :search nil and :rotate nil clear the file's settings: not so
+
+==============================================================================
+== 10. Spoofed and garbage replies are ignored
+==============================================================================
+  spoof answers each query three times: a forged answer with the wrong id,
+  9 octets of garbage, then the real answer.
+  (resolve "host.demo.test" :a) → 192.0.2.10  (0.00 s)
+  queries the servers saw:
+    spoof UDP host.demo.test A  +edns  → sent: id 11502 (forged A 203.0.113.66), 9 octets of garbage, then id 30388 (NOERROR, 1 answer)
+  [ok] the forged 203.0.113.66 and the garbage are dropped; the real answer is used
+
+-- with only the forged reply (no real one), the query times out
+  → DNS-TIMEOUT: DNS query for host.demo.test A timed out after 0.3 s  (0.3 s)
+  queries the servers saw:
+    spoof UDP host.demo.test A  +edns  → sent: id 37517 (forged A 203.0.113.66), 9 octets of garbage
+  [ok] a wrong-id reply is never taken
+
+==============================================================================
+== 11. rotate: spread queries over the servers
+==============================================================================
+  :rotate NIL, 20 queries → ns1 20, ns2 0
+  [ok] no rotate: always the first server
+  :rotate T, 20 queries → ns1 9, ns2 11
+  [ok] rotate: both servers get queries
+
+==============================================================================
+== 12. Wire octets, decoded by dns-protocol and by dnspython
+==============================================================================
+
+-- (make-query "demo.test" :mx :id 4660) → encode-message
+  query (38 octets):
+    0000  12 34 01 00 00 01 00 00 00 00 00 01 04 64 65 6D
+    0010  6F 04 74 65 73 74 00 00 0F 00 01 00 00 29 04 D0
+    0020  00 00 00 00 00 00
+
+-- stub:query-server → the reply as the server sent it
+  response (87 octets):
+    0000  12 34 85 00 00 01 00 02 00 00 00 01 04 64 65 6D
+    0010  6F 04 74 65 73 74 00 00 0F 00 01 C0 0C 00 0F 00
+    0020  01 00 00 01 2C 00 09 00 0A 04 6D 61 69 6C C0 0C
+    0030  C0 0C 00 0F 00 01 00 00 01 2C 00 10 00 14 0B 62
+    0040  61 63 6B 75 70 2D 6D 61 69 6C C0 0C 00 00 29 04
+    0050  D0 00 00 00 00 00 00
+  [ok] decode-message of the octets, encoded again, gives the same octets
+  [ok] the reply query-server returned is the decoded reply
+
+-- query: message-text (left) against dns.message.from_wire(...).to_text() (when different)
+       id 4660                                            
+       opcode QUERY                                       
+       rcode NOERROR                                      
+       flags RD                                           
+       edns 0                                             
+       payload 1232                                       
+       ;QUESTION                                          
+       demo.test. IN MX                                   
+       ;ANSWER                                            
+       ;AUTHORITY                                         
+       ;ADDITIONAL                                        
+  [ok] message-text and dnspython's to_text() match, line for line (11 lines)
+
+-- response
+       id 4660                                            
+       opcode QUERY                                       
+       rcode NOERROR                                      
+       flags QR AA RD                                     
+       edns 0                                             
+       payload 1232                                       
+       ;QUESTION                                          
+       demo.test. IN MX                                   
+       ;ANSWER                                            
+       demo.test. 300 IN MX 10 mail.demo.test.            
+       demo.test. 300 IN MX 20 backup-mail.demo.test.     
+       ;AUTHORITY                                         
+       ;ADDITIONAL                                        
+  [ok] message-text and dnspython's to_text() match, line for line (13 lines)
+
+-- the other way: dnspython builds a query, dns-protocol decodes it
+  dns.message.make_query('_sip._tcp.demo.test', 'SRV') (48 octets):
+    0000  BE EF 01 00 00 01 00 00 00 00 00 01 04 5F 73 69
+    0010  70 04 5F 74 63 70 04 64 65 6D 6F 04 74 65 73 74
+    0020  00 00 21 00 01 00 00 29 04 D0 00 00 00 00 00 00
+  decode-message → message-text against dnspython's to_text():
+       id 48879                                           
+       opcode QUERY                                       
+       rcode NOERROR                                      
+       flags RD                                           
+       edns 0                                             
+       payload 1232                                       
+       ;QUESTION                                          
+       _sip._tcp.demo.test. IN SRV                        
+       ;ANSWER                                            
+       ;AUTHORITY                                         
+       ;ADDITIONAL                                        
+  [ok] message-text and dnspython's to_text() match, line for line (11 lines)
+  [ok] encode-message gives dnspython's octets back
+
+-- untrusted input: DNS-FORMAT-ERROR
+  the response cut to 40 octets → DNS-FORMAT-ERROR: Malformed DNS message at octet 12: section counts (1 2 0 1) do not fit in 40 octets
+  [ok]   DNS-FORMAT-ERROR with an offset
+  a header claiming 1000 answers → DNS-FORMAT-ERROR: Malformed DNS message at octet 12: section counts (1 1000 0 1) do not fit in 87 octets
+  [ok]   DNS-FORMAT-ERROR with an offset
+  a compression pointer to itself → DNS-FORMAT-ERROR: Malformed DNS message at octet 12: compression pointer to 12 does not point backward
+  [ok]   DNS-FORMAT-ERROR with an offset
+  one octet of junk after the last record → DNS-FORMAT-ERROR: Malformed DNS message at octet 87: 1 octet after the last record
+  [ok]   DNS-FORMAT-ERROR with an offset
+
+==============================================================================
+== 13. Live queries
+==============================================================================
+  dns-backend-stub's live test (tests/live-test.lisp) resolves example.com,
+  gmail.com MX, an XMPP SRV and 8.8.8.8's PTR through /etc/resolv.conf. It runs
+  only with DNS_LIVE_TESTS=1 (cl-repo test with that variable set); this demo
+  stays on 127.0.0.1 and does not run it.
+
+==============================================================================
+55 checks, 0 failed
+known bugs shown: dns-backend-stub#3, dns-backend-stub#4
