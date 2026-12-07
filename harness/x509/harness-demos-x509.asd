@@ -5,7 +5,7 @@
   :license "MIT"
   :depends-on ((:version "crypto-protocol" "0.3.0")
                (:version "crypto-backend-openssl" "0.1.1")
-               "crypto-backend-ironclad"
+               (:version "crypto-backend-ironclad" "0.2.3")
                (:version "io-socket" "0.7.0")
                "io-socket/tls"
                "cl-stack-ssl"

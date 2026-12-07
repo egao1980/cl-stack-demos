@@ -49,9 +49,15 @@
                    unsupported (length calls))
            (= unsupported 14))
     (let ((r (outcome (cp:generate-key-pair :rsa-pss-sha256 :bits 3072 :backend ib))))
-      (check (format nil "an option Ironclad can't use (:bits) is a crypto-error (got ~a: crypto-backend-ironclad#20)"
+      (check (format nil ":bits 3072 gives a 3072-bit Ironclad RSA key (got ~a; crypto-backend-ironclad 0.2.3)"
                      (type-of r))
-             (typep r 'cp:crypto-error)))
+             (and (typep r 'ironclad:rsa-private-key)
+                  (= 3072 (integer-length
+                           (getf (ironclad:destructure-private-key r) :n))))))
+    (let ((r (outcome (cp:generate-key-pair :ecdsa-p256-sha256 :curve :p-384 :backend ib))))
+      (check (format nil "an option Ironclad can't use (:curve) is crypto-unsupported (got ~a)"
+                     (type-of r))
+             (typep r 'cp:crypto-unsupported)))
 
     (section "an Ironclad key in the X.509 calls")
     (let ((sk (cp:generate-key-pair :ed25519 :backend ib)))
@@ -72,8 +78,8 @@
       (let* ((sk (cp:generate-key-pair :ed25519 :backend both))
              (r (outcome (cp:sign (utf8 "msg") :algorithm :ed25519 :key sk :backend both))))
         (note "sign :ed25519 with that key → ~a" (show r))
-        (check (format nil "sign with an OpenSSL PRIVATE-KEY is a crypto-error (got ~a: crypto-backend-ironclad#20, crypto-protocol#18)"
+        (check (format nil "sign with an OpenSSL PRIVATE-KEY is crypto-unsupported (got ~a; signing with it: crypto-protocol#18)"
                        (type-of r))
-               (typep r 'cp:crypto-error)))
+               (typep r 'cp:crypto-unsupported)))
       (check "the mixed backend loads certificates and seals data"
              (and (typep cert 'cp:certificate) (not (typep sealed 'condition)))))))
