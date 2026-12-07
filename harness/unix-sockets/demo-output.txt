@@ -1,0 +1,282 @@
+io-socket 0.8.0, io-protocol 0.2.0, cl-stack-ssl 3.5.9.9, process-protocol 0.4.2, SBCL 2.6.11 on Darwin 27.2.0
+  socket files go in <tmp>/ = a fresh directory under /tmp (macOS sun_path: 104 octets)
+
+========================================================================
+== Demo 1: with-unix-listener with :mode #o600, unix-connect, an echo
+========================================================================
+  this shell's umask: 0022
+
+-- (with-unix-listener (l "<tmp>/echo.sock" :mode #o600) ...)
+  listener SOCKET-LISTENER
+  socket-listener-path "<tmp>/echo.sock", socket-listener-port NIL, socket-listener-host NIL
+  socket file: <tmp>/echo.sock  kind :SOCKET, mode #o600  (stat: srw------- nikolaimatiushev:wheel Socket)
+  [ok] the file is a socket with mode #o600 (srw-------)
+
+-- a Lisp client thread: unix-connect, 3 lines, one of them Cyrillic
+  server: socket-accept → DEADLINE-STREAM; served ("hello over AF_UNIX" "zwei" "три"), then end of file
+  client: unix-connect → DEADLINE-STREAM; replies ("echo: hello over AF_UNIX" "echo: zwei" "echo: три")
+  [ok] each line came back as "echo: <line>"
+  after with-unix-listener: <tmp>/echo.sock  (nothing there)
+  [ok] with-unix-listener's close-listener removed the socket file
+
+-- no :mode: the bits come from bind(2) and the umask
+  socket file: <tmp>/default.sock  kind :SOCKET, mode #o755  (stat: srwxr-xr-x nikolaimatiushev:wheel Socket)
+
+-- :mode #o660, path given as a pathname
+  socket-listener-path → "<tmp>/group.sock" (a (SIMPLE-BASE-STRING 31))
+  socket file: <tmp>/group.sock  kind :SOCKET, mode #o660  (stat: srw-rw---- nikolaimatiushev:wheel Socket)
+  [ok] mode #o660 (srw-rw----)
+
+-- a mode out of range is a type error before anything is made
+  (unix-listen … :mode #o17777) → SIMPLE-TYPE-ERROR: The value of IO-SOCKET::MODE is 8191, which is not of type (OR NULL (UNSIGNED-BYTE 12)).
+  [ok] TYPE-ERROR, no file left
+
+========================================================================
+== Demo 2: socket-peer-credentials (macOS: getpeereid + LOCAL_PEERPID)
+========================================================================
+  this SBCL: pid 34809, uid 501 (id -u), gid 20 (id -g)
+
+-- a client thread in this process
+  server side, (socket-peer-credentials accepted) → :pid 34809 :uid 501 :gid 20
+  client side, (socket-peer-credentials client) → :pid 34809 :uid 501 :gid 20
+  [ok] both views: pid, uid and gid of this SBCL
+
+-- a child process: (proc:launch '("nc" "-U" path))
+  proc:pid of the child → 34912
+  (socket-peer-credentials accepted) → :pid 34912 :uid 501 :gid 20
+  [ok] the peer pid is the nc child's, not this SBCL's
+  [ok] same uid and gid (same user)
+  nc exit code 0, its stdout: "hello nc, from the Lisp listener"
+
+-- edge cases
+  on a TCP deadline-stream → (:UID 0 :GID 0)
+  KNOWN BUG io-protocol#35: the docstring promises IO-SOCKET-ERROR for a stream
+  that is not a Unix-domain socket. macOS getpeereid(2) answers 0 with uid 0 / gid 0
+  on TCP (root!), and LOCAL_PEERPID's ENOPROTOOPT just drops :pid.
+  on a closed stream → IO-SOCKET:IO-SOCKET-ERROR: Socket error: stream is closed
+  [ok] closed stream: an error
+
+========================================================================
+== Demo 3: timeouts, extend-deadline and *io-deadline* on a Unix stream
+========================================================================
+
+-- (socket-accept l :timeout 0.3) and nobody connects
+  → IO-SOCKET:IO-ACCEPT-TIMEOUT: IO timeout: no progress on accept within 0.300 s after 309 ms
+  [ok] IO-ACCEPT-TIMEOUT, an IO-TIMEOUT
+
+-- read-timeout 0.3; the server writes after 0.8 s; handler-bind calls (extend-deadline 0.3 c)
+  timeout at 309 ms: IO timeout: no progress on read within 0.300 s (#<DEADLINE-STREAM open fd 4 {8006F00223}>) → (extend-deadline 0.3 c)
+  timeout at 615 ms: IO timeout: no progress on read within 0.300 s (#<DEADLINE-STREAM open fd 4 {8006F00223}>) → (extend-deadline 0.3 c)
+  read-byte → 42 at 810 ms after 2 extensions
+  [ok] two extensions, then the octet
+
+-- the same read with no handler
+  → IO-SOCKET:IO-READ-TIMEOUT: IO timeout: no progress on read within 0.300 s (#<DEADLINE-STREAM open fd 4 {8006F00223}>) after 308 ms
+  io-timeout-operation :READ, io-timeout-seconds 0.3
+  [ok] IO-READ-TIMEOUT after about 0.3 s
+
+-- with-io-deadline 0.4 around a read whose stream has read-timeout 10
+  inside: *io-deadline* → 3438022 (an absolute tick), io-deadline-remaining → 0.400 s
+  outside: *io-deadline* → NIL
+  → IO-SOCKET:IO-READ-TIMEOUT: IO timeout: no progress on read within 0.400 s (#<DEADLINE-STREAM open fd 4 {8006FE01D3}>) after 409 ms
+  [ok] the deadline wins over the longer read-timeout (about 0.4 s)
+
+-- handler-bind outside with-io-deadline 0.3 extends it; the server writes at 0.5 s
+  → 7 after 510 ms, 1 extension
+  [ok] read 7 after one extension
+
+-- write-timeout 0.3; the server never reads
+  → IO-SOCKET:IO-WRITE-TIMEOUT: IO timeout: no progress on write within 0.300 s (#<DEADLINE-STREAM open fd 4 {80071101D3}>) after 303 ms; 8 KiB in 1 KiB writes went into the socket buffers first
+  [ok] IO-WRITE-TIMEOUT once the buffers are full
+
+-- the same, but the server starts reading at 1.0 s; the handler extends the write
+  4 MiB write → :WRITTEN after 1029 ms, 2 extensions; the reader got 4194304 octets
+  [ok] the write finished after extend-deadline
+
+-- unix-connect :connect-timeout with a full backlog (backlog 1, nobody accepts)
+  connect 1 → DEADLINE-STREAM after 3 ms
+  connect 2 → IO-SOCKET:IO-SOCKET-ERROR: Socket error 61: connect to "<tmp>/full.sock" failed: Socket error in "connect": ECONNREFUSED (Connection refused) after 0 ms
+  connect 3 → IO-SOCKET:IO-SOCKET-ERROR: Socket error 61: connect to "<tmp>/full.sock" failed: Socket error in "connect": ECONNREFUSED (Connection refused) after 0 ms
+  connect 4 → IO-SOCKET:IO-SOCKET-ERROR: Socket error 61: connect to "<tmp>/full.sock" failed: Socket error in "connect": ECONNREFUSED (Connection refused) after 0 ms
+  macOS refuses a connect at once when the backlog is full (ECONNREFUSED),
+  so :connect-timeout is not reached here; Linux returns EAGAIN, which unix-connect retries
+
+========================================================================
+== Demo 4: a stale socket file is replaced; a live listener or another file is refused
+========================================================================
+
+-- a stale socket file (bound, then closed without unlink, as after a crash)
+  before: <tmp>/app.sock  kind :SOCKET, mode #o755  (stat: srwxr-xr-x nikolaimatiushev:wheel Socket)
+  unix-connect to it → IO-SOCKET:IO-SOCKET-ERROR
+      report: Socket error 61: connect to "<tmp>/app.sock" failed: Socket error in "connect": ECONNREFUSED (Connection refused)
+      io-socket-error-code 61 (Connection refused), cause CONNECTION-REFUSED-ERROR
+
+-- (unix-listen path :unlink-stale nil)
+  unix-listen → IO-SOCKET:IO-SOCKET-ERROR
+      report: Socket error 48: bind "<tmp>/app.sock" failed: a stale socket file is in the way (:unlink-stale nil)
+      io-socket-error-code 48 (Address already in use), cause "a stale socket file is in the way (:unlink-stale nil)"
+  [ok] :unlink-stale nil refuses the stale file
+
+-- (unix-listen path), :unlink-stale t is the default
+  after: <tmp>/app.sock  kind :SOCKET, mode #o600  (stat: srw------- nikolaimatiushev:wheel Socket)
+  inode 87209765 → 87209766
+  [ok] the stale file was replaced by a new socket file
+  echo through the new listener → ("echo: after the stale file")
+
+-- a second unix-listen while this listener is live
+  unix-listen → IO-SOCKET:IO-SOCKET-ERROR
+      report: Socket error 48: bind "<tmp>/app.sock" failed: address in use: a listener answers there
+      io-socket-error-code 48 (Address already in use), cause "address in use: a listener answers there"
+  [ok] refused with IO-SOCKET-ERROR (EADDRINUSE, "a listener answers there")
+  [ok] the live listener's file is untouched (same inode)
+  the live listener saw the liveness probe: socket-accept → DEADLINE-STREAM, read-byte → :EOF
+  [ok] and it still serves
+
+-- a regular file in the way
+  unix-listen → IO-SOCKET:IO-SOCKET-ERROR
+      report: Socket error 48: bind "<tmp>/notes.txt" failed: a file that is not a socket is in the way
+      io-socket-error-code 48 (Address already in use), cause "a file that is not a socket is in the way"
+  [ok] refused, IO-SOCKET-ERROR
+  after: <tmp>/notes.txt  kind :FILE, mode #o644  (stat: -rw-r--r-- nikolaimatiushev:wheel Regular File)
+  [ok] the file is still there with its content
+
+-- a directory in the way
+  unix-listen → IO-SOCKET:IO-SOCKET-ERROR
+      report: Socket error 48: bind "<tmp>/subdir" failed: a file that is not a socket is in the way
+      io-socket-error-code 48 (Address already in use), cause "a file that is not a socket is in the way"
+  [ok] the directory is still there
+
+-- names that cannot work
+  unix-listen, a 126-octet path → IO-SOCKET:IO-SOCKET-ERROR
+      report: Socket error: Unix-domain socket path too long (126 octets, at most 103): "<tmp>/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.sock"
+      io-socket-error-code NIL, cause NIL
+  [ok] path too long: IO-SOCKET-ERROR before any system call
+  unix-connect, the same path → IO-SOCKET:IO-SOCKET-ERROR
+      report: Socket error: Unix-domain socket path too long (126 octets, at most 103): "<tmp>/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.sock"
+      io-socket-error-code NIL, cause NIL
+  unix-connect, nothing at the path → IO-SOCKET:IO-SOCKET-ERROR
+      report: Socket error 2: connect to "<tmp>/missing.sock" failed: Socket error in "connect": 2 (No such file or directory)
+      io-socket-error-code 2 (No such file or directory), cause SOCKET-ERROR
+  [ok] missing path: IO-SOCKET-ERROR ENOENT
+  unix-listen in a directory that does not exist → IO-SOCKET:IO-SOCKET-ERROR
+      report: Socket error 2: bind "<tmp>/no/such/dir.sock" failed: Socket error in "bind": 2 (No such file or directory)
+      io-socket-error-code 2 (No such file or directory), cause SOCKET-ERROR
+  unix-listen "name" :abstract t (Linux only) → IO-SOCKET:IO-SOCKET-ERROR
+      report: Socket error: abstract socket names are Linux only: "io-socket-demo"
+      io-socket-error-code NIL, cause NIL
+
+========================================================================
+== Demo 5: close-listener removes the file and wakes a blocked acceptor
+========================================================================
+  listening: <tmp>/close.sock  kind :SOCKET, mode #o755  (stat: srwxr-xr-x nikolaimatiushev:wheel Socket)
+  close-listener from another thread → T in 2 ms
+  the acceptor blocked with no timeout returned (:RETURNED NIL), 0 ms after
+  [ok] the blocked acceptor woke with NIL
+  after close-listener: <tmp>/close.sock  (nothing there)
+  [ok] the socket file is gone
+  open-listener-p → NIL; socket-accept → NIL; close-listener again → T
+  unix-connect after the close → IO-SOCKET:IO-SOCKET-ERROR
+      report: Socket error 2: connect to "<tmp>/close.sock" failed: Socket error in "connect": 2 (No such file or directory)
+      io-socket-error-code 2 (No such file or directory), cause SOCKET-ERROR
+
+-- someone else's file at the path: close-listener leaves it
+  listener A's file was unlinked, listener B made a new one (inode 87209777)
+  after (close-listener A): <tmp>/close.sock  kind :SOCKET, mode #o755  (stat: srwxr-xr-x nikolaimatiushev:wheel Socket)
+  [ok] B's file is still there (close-listener checks the inode it made)
+  [ok] B still serves
+  [ok] close-listener B removed its own file
+
+========================================================================
+== Demo 6: tls-accept over a Unix socket; tls-stream-info
+========================================================================
+  openssl OpenSSL 4.1.0 23 Oct 2026 (Library: OpenSSL 4.1.0 23 Oct 2026)
+  made <tmp>/server.crt (subject=CN=localhost) and <tmp>/server.key
+
+-- a Lisp client: unix-connect, cl+ssl verifying the certificate for localhost, wrap-tls
+  tls-accept on the Unix listener → TLS-STREAM
+  server (tls-stream-info s) → (:VERSION "TLSv1.3" :CIPHER "TLS_AES_256_GCM_SHA384" :GROUP "X25519MLKEM768")
+  peer credentials through (tls-stream-raw s) → :pid 34809 :uid 501 :gid 20
+  server read ("hello over TLS over AF_UNIX"), then end of file
+  server (tls-stream-info s) after close → NIL
+  client (tls-stream-info tls) → TLSv1.3 TLS_AES_256_GCM_SHA384 X25519MLKEM768
+  client got "echo: hello over TLS over AF_UNIX"; tls-stream-info after its close → NIL
+  [ok] TLS echo over AF_UNIX with a verified certificate
+  [ok] both sides: TLSv1.3, the same cipher and group
+  [ok] the key share is the hybrid post-quantum X25519MLKEM768
+  [ok] tls-stream-info → NIL once closed, on both sides
+
+-- a client that does not speak TLS: tls-accept signals, the listener stays open
+  tls-accept → IO-SOCKET:TLS-HANDSHAKE-ERROR
+      io-socket-error-cause: CL+SSL::SSL-ERROR-SSL
+  [ok] TLS-HANDSHAKE-ERROR (an IO-SOCKET-ERROR)
+  [ok] the listener is still open
+  [ok] a good client after that is served
+
+========================================================================
+== Demo 7: 64 concurrent clients × 25 lines on one Unix listener
+========================================================================
+  64 clients, 64 handler threads, 1600 lines served in 20 ms (81276 round trips/s)
+  client results: 64 ok, 0 wrong, 0 errors
+  [ok] every client got its 25 echoes
+  [ok] the server counted every line
+
+========================================================================
+== Demo 8: Python socket.AF_UNIX, multiprocessing.connection and ssl as the peer
+========================================================================
+  uv run --no-project --python 3.15 python → 0 3.15.2 OpenSSL 3.5.9 29 Sep 2026
+
+-- Python socket.AF_UNIX client → Lisp with-unix-listener (echo, peer credentials)
+  Lisp: (socket-peer-credentials accepted) → :pid 35082 :uid 501 :gid 20
+  Lisp served ("hello from python" "zwei" "три")
+  | python pid 35082 (parent 35080); LOCAL_PEERPID of the listener: 34809
+  | python sent 'hello from python'   got 'echo: hello from python'
+  | python sent 'zwei'                got 'echo: zwei'
+  | python sent 'три'                 got 'echo: три'
+  [ok] the peer pid Lisp read is the Python process's own os.getpid()
+  [ok] Python's LOCAL_PEERPID of the Lisp listener is this SBCL
+  [ok] Python got "echo: <line>" for its 3 lines (UTF-8 included)
+
+-- Lisp unix-connect → Python multiprocessing.connection.Listener(family='AF_UNIX')
+  | listening pid 35084
+  Lisp: (socket-peer-credentials client) → :pid 35084 :uid 501 :gid 20
+  Lisp write-frame "hello lisp" → read-frame "HELLO LISP"
+  Lisp write-frame "unix-domain frames" → read-frame "UNIX-DOMAIN FRAMES"
+  Lisp write-frame "ещё раз" → read-frame "ещё раз"
+  | python accepted; LOCAL_PEERPID of the client: 34809
+  | python recv_bytes 'hello lisp'             → send_bytes 'HELLO LISP'
+  | python recv_bytes 'unix-domain frames'     → send_bytes 'UNIX-DOMAIN FRAMES'
+  | python recv_bytes 'ещё раз'                → send_bytes 'ещё раз'
+  | python listener closed; socket file still there: False
+  Python's bytes.upper() is ASCII-only, so "ещё раз" comes back as sent
+  [ok] Python upper-cased each length-prefixed frame (bytes.upper: ASCII only)
+  [ok] the peer pid Lisp read is the Python listener's os.getpid()
+  [ok] Python saw this SBCL's pid as the client
+
+-- Python multiprocessing.connection.Client → Lisp with-unix-listener (frames, one of 70000 octets)
+  Lisp read frames of 9, 14, 70000 octets and sent each back through string-upcase (Unicode)
+  | python pid 35087 connected
+  | python send_bytes      9 octets → recv_bytes 'FRAME ONE'
+  | python send_bytes     14 octets → recv_bytes 'ТРИ (THREE)'
+  | python send_bytes  70000 octets → recv_bytes "<70000 octets, all b'X'>"
+  [ok] Python got all 3 replies, the 70000-octet one whole
+
+-- Python ssl client over AF_UNIX → Lisp tls-accept
+  Lisp (tls-stream-info s) → (:VERSION "TLSv1.3" :CIPHER "TLS_AES_256_GCM_SHA384" :GROUP "X25519MLKEM768")
+  Lisp served ("hello over ssl over AF_UNIX"), then end of file; tls-stream-ragged-eof-p T
+  | python 3.15.2, OpenSSL 3.5.9 29 Sep 2026
+  | python verified CN=localhost: TLSv1.3 TLS_AES_256_GCM_SHA384 group X25519MLKEM768
+  | python got 'echo: hello over ssl over AF_UNIX'
+  [ok] Python verified the certificate over AF_UNIX and both sides agree on version, cipher, group
+  [ok] Python got the echo
+
+-- Lisp TLS client over unix-connect → Python ssl server on AF_UNIX
+  | listening pid 35095
+  Lisp client (tls-stream-info tls) → (:VERSION "TLSv1.3" :CIPHER "TLS_AES_256_GCM_SHA384" :GROUP "X25519MLKEM768")
+  Lisp client got "python echo: hello from the Lisp client"
+  | python server: TLSv1.3 TLS_AES_256_GCM_SHA384 group X25519MLKEM768
+  | python server read 'hello from the Lisp client'
+  [ok] both sides report the same version, cipher and group
+  [ok] the Python server echoed
+
+========================================================================
+51 checks, 0 failed
