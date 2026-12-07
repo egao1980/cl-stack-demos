@@ -4,8 +4,9 @@
 ;;;; zone and writing every query they see to one log:
 ;;;;   DoH   an http-server-protocol router on Hunchentoot with TLS from the
 ;;;;         demo CA: /dns-query (open), /private/dns-query (bearer token),
-;;;;         /not-dns (HTML); a second Hunchentoot listener that asks for a
-;;;;         client certificate (mutual TLS); one on the HTTP/2 backend
+;;;;         /not-dns (HTML); Hunchentoot listeners that ask for a client
+;;;;         certificate (mutual TLS: on the whole listener, or per route);
+;;;;         one on the HTTP/2 backend (also with a per-route mTLS path)
 ;;;;   DoT   io-socket tls-accept, two-octet frames (RFC 7858)
 ;;;;   plain UDP on 127.0.0.1 (the cleartext fallback, and a trap for leaks)
 
@@ -70,9 +71,10 @@ blocks (RFC 8467 for responses) when the query has EDNS."
   (bt2:with-lock-held (*log-lock*) (prog1 (reverse *log*) (setf *log* '()))))
 
 (defun log-line (e)
-  (format nil "~8a ~@[~a ~]~@[~a ~]~a ~a, ~d octets~@[ (padding ~d)~], id ~d~@[, ~a~]~@[, auth ~a~]"
+  (format nil "~8a ~@[~a ~]~@[~a ~]~a ~a, ~d octets~@[ (padding ~d)~], id ~d~@[, ~a~]~@[, auth ~a~]~@[, client cert ~a~]"
           (getf e :server) (getf e :how) (getf e :path) (getf e :name) (getf e :type)
-          (getf e :length) (getf e :padding) (getf e :id) (getf e :conn) (getf e :auth)))
+          (getf e :length) (getf e :padding) (getf e :id) (getf e :conn) (getf e :auth)
+          (getf e :cert)))
 
 (defun show-log (&optional (title "the servers saw:"))
   (let ((log (take-log)))
@@ -116,6 +118,9 @@ blocks (RFC 8467 for responses) when the query has EDNS."
                        :how (format nil "~a ~a" (getf env :server-protocol) method)
                        :conn (let ((p (getf env :remote-port))) (and p (format nil "client port ~d" p)))
                        :auth (%auth-text auth) :path (getf env :path-info)
+                       ;; the peer certificate in the env (http-server-protocol 0.7.0)
+                       :cert (cond ((srv:client-cert-verified-p env) "verified")
+                                   ((srv:env-client-cert env) "not verified"))
                        :content-type (or (getf env :content-type) (%header env "content-type")))
       (cond ((and token (not (equal auth (format nil "Bearer ~a" token))))
              '(401 (:content-type "text/plain" :www-authenticate "Bearer") ("token required")))
@@ -125,14 +130,20 @@ blocks (RFC 8467 for responses) when the query has EDNS."
 
 (defstruct (doh-listener (:conc-name dl-)) server port log label)
 
-(defun start-doh (label routes &key http2 client-ca (cert "server") )
+(defun start-doh (label routes &key http2 client-ca (client-verify :required) mtls-paths
+                                    (cert "server"))
   "Serve ROUTES ((path . app) …) on 127.0.0.1 with TLS. HTTP2: the HTTP/2
-backend; CLIENT-CA: Hunchentoot asks for a client certificate signed by it."
+backend; CLIENT-CA: ask for a client certificate signed by it, CLIENT-VERIFY
+:required (the handshake needs one) or :optional; MTLS-PATHS: routes that
+need a verified one (:client-cert :required)."
   (let ((router (srv:make-router))
         (port (free-port))
-        (log (make-string-output-stream)))
+        (log (make-string-output-stream))
+        (ca (and client-ca (tmp-file client-ca))))
     (loop for (path . app) in routes
-          do (srv:add-route router path app :method '(:get :post)))
+          do (srv:add-route router path app :method '(:get :post)
+                                            :client-cert (and (member path mtls-paths :test #'string=)
+                                                              :required)))
     (make-doh-listener
      :label label :port port :log log
      :server (prog1 (srv:serve (srv:router-app router)
@@ -140,9 +151,10 @@ backend; CLIENT-CA: Hunchentoot asks for a client certificate signed by it."
                                :ssl-cert (tmp-file (format nil "~a.pem" cert))
                                :ssl-key (tmp-file (format nil "~a-key.pem" cert))
                                :backend (if http2
-                                            (http-server-backend-http2:make-http2-server-backend)
+                                            (http-server-backend-http2:make-http2-server-backend
+                                             :ssl-client-ca ca :ssl-client-verify (and ca client-verify))
                                             (http-server-backend-hunchentoot:make-hunchentoot-backend
-                                             :ssl-client-ca (and client-ca (tmp-file client-ca)))))
+                                             :ssl-client-ca ca :ssl-client-verify (and ca client-verify))))
                (sleep 0.2)))))
 
 (defun stop-doh (l) (ignore-errors (srv:stop (dl-server l))))
