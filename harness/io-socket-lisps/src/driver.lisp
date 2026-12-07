@@ -208,11 +208,17 @@
 ;;; Part 3: the table
 
 (defparameter *readme*
-  ;; io-socket 0.10.0 README "Per Lisp", read for macOS
-  '(("SBCL" :udp6 t :multicast6 :yes :peer-credentials (:pid :uid :gid))
-    ("CCL" :udp6 t :multicast6 :yes :peer-credentials (:pid :uid :gid))
-    ("ECL" :udp6 :unimplemented :multicast6 :unimplemented :peer-credentials (:uid :gid))
-    ("ABCL" :udp6 t :multicast6 :yes :peer-credentials (:user :group))))
+  ;; io-socket 0.10.1 README "Per Lisp" and Limits, read for macOS: IPv6 works
+  ;; on SBCL, CCL and ABCL (a refused ::1 connect has code 61, io-protocol#42);
+  ;; ECL signals io-unimplemented for every IPv6 call (io-protocol#41)
+  '(("SBCL" :udp6 t :multicast6 :yes :peer-credentials (:pid :uid :gid)
+     :tcp6-connect :socket-error :tcp6-connect-code 61 :tcp6 :yes)
+    ("CCL" :udp6 t :multicast6 :yes :peer-credentials (:pid :uid :gid)
+     :tcp6-connect :socket-error :tcp6-connect-code 61 :tcp6 :yes)
+    ("ECL" :udp6 :unimplemented :multicast6 :unimplemented :peer-credentials (:uid :gid)
+     :tcp6-connect :unimplemented :tcp6 :unimplemented)
+    ("ABCL" :udp6 t :multicast6 :yes :peer-credentials (:user :group)
+     :tcp6-connect :socket-error :tcp6-connect-code 61 :tcp6 :yes)))
 
 (defun cell (v)
   (case v
@@ -225,11 +231,11 @@
     (t (if (listp v) (format nil "~(~{~s~^ ~}~)" v) (format nil "~(~a~)" v)))))
 
 (defun print-table (summaries)
-  (banner "Part 3. Per-Lisp results (macOS) against the io-socket 0.10.0 README table")
+  (banner "Part 3. Per-Lisp results (macOS) against the io-socket 0.10.1 README table")
   (let ((cols '((:udp "UDP") (:udp-connected "conn") (:read-timeout "timeout") (:udp6 "IPv6 UDP")
                 (:broadcast "bcast") (:multicast4 "mcast4") (:multicast6 "mcast6") (:unix "Unix")
                 (:peer-credentials "peer creds") (:tcp-credentials "TCP creds") (:abstract "abstract")
-                (:pipes "pipes") (:tcp4-connect "refused v4") (:tcp6-connect "refused v6"))))
+                (:pipes "pipes") (:tcp4-connect "refused v4") (:tcp6-connect "refused v6") (:tcp6 "TCP v6"))))
     (format t "~&  ~5a~{ ~14a~}  README~%" "" (mapcar #'second cols))
     (dolist (row summaries)
       (destructuring-bind (lisp . s) row
@@ -242,8 +248,6 @@
                                  (let ((code (getf s (intern (format nil "~a-CODE" (first c)) :keyword))))
                                    (format nil "~a~@[ ~a~]" (cell (getf s (first c))) code)))
                                cols) diffs)
-          (when (and diffs (string= lisp "ECL"))
-            (note "  KNOWN BUG io-protocol#41: on ECL the IPv6 io-unimplemented arrives wrapped in an io-socket-error"))
           (check (format nil "~a matches the README row" lisp) (null diffs)))))
     (note "")
     (note "UDP, conn, timeout, bcast, Unix: the section ran and its checks passed. peer creds: the keys")
@@ -251,7 +255,8 @@
     (note "abstract / pipes: the condition class (unimpl = io-unimplemented, sock-err = io-socket-error,")
     (note "err>unimpl = an io-socket-error whose cause is an io-unimplemented). refused v4 / v6: socket-connect")
     (note "to 127.0.0.1 / ::1 port 9 with nobody listening, with io-socket-error-code (61 = ECONNREFUSED).")
-    (note "CCL refused v6 has no code: its cause is usocket:ns-host-not-found-error (io-protocol#42).")))
+    (note "TCP v6: with-listener \"::1\", then socket-connect to it. In 0.10.0 ECL's IPv6 calls gave")
+    (note "io-socket-error (io-protocol#41) and CCL's refused v6 had no code (#42); 0.10.1 fixes both.")))
 
 ;;; Entry point
 

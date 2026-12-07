@@ -1,35 +1,35 @@
-io-socket 0.10.0 (io-protocol 0.2.0, usocket 0.8.9) on four Lisps, macOS 27.2.0
+io-socket 0.10.1 (io-protocol 0.2.0, usocket 0.8.9) on four Lisps, macOS 27.2.0
   sockets go in <tmp>/ = a fresh directory under /tmp
   children: CCL `ros -L ccl-bin/1.14`, ECL `ecl` (Homebrew), ABCL `ros -L abcl-bin`; Python 3.15.2 through uv
 
 ==============================================================================
 == Part 1. The same tour on each Lisp
 ==============================================================================
-  SBCL 2.6.11 on Darwin 27.2.0; io-socket 0.10.0, io-protocol 0.2.0, usocket 0.8.9; pid 38734
+  SBCL 2.6.11 on Darwin 27.2.0; io-socket 0.10.1, io-protocol 0.2.0, usocket 0.8.9; pid 63716
 
 -- SBCL 1. UDP echo on 127.0.0.1: unconnected, connected, truncation, read timeout
-  echo server: udp-open :host "127.0.0.1" → port 60874, local host 127.0.0.1
-  unconnected: udp-send :host :port → 17 octets; udp-receive → count 23, from 127.0.0.1:60874, size 23: "echo: unconnected hello"
+  echo server: udp-open :host "127.0.0.1" → port 49476, local host 127.0.0.1
+  unconnected: udp-send :host :port → 17 octets; udp-receive → count 23, from 127.0.0.1:49476, size 23: "echo: unconnected hello"
   [ok] unconnected round trip
   a 306-octet echo into a 100-octet buffer → count 100, size 306
   [ok] truncated datagram: count 100, size 306
   connected (udp-open :connect-host :connect-port): connected-p T, udp-send with no address → 15
-  udp-receive → "echo: connected hello" from 127.0.0.1:60874 (a stranger's datagram sent first was not delivered)
+  udp-receive → "echo: connected hello" from 127.0.0.1:49476 (a stranger's datagram sent first was not delivered)
   [ok] connected round trip, stranger filtered
   udp-connect on an open socket, then udp-send → "echo: connected later"
   [ok] udp-connect later
   handler: IO timeout: no progress on read within 0.300 s → (extend-deadline 0.3 c)
   nobody sends; :read-timeout 0.3, one extend-deadline, then the handler declines
-  → IO-SOCKET:IO-READ-TIMEOUT: IO timeout: no progress on read within 0.300 s after 618 ms, io-timeout-seconds 0.3, operation :READ
+  → IO-SOCKET:IO-READ-TIMEOUT: IO timeout: no progress on read within 0.300 s after 611 ms, io-timeout-seconds 0.3, operation :READ
   [ok] io-read-timeout after one extend (about 600 ms)
-  with-io-deadline 0.2 around the same receive → IO-SOCKET:IO-READ-TIMEOUT: IO timeout: no progress on read within 0.200 s after 203 ms
+  with-io-deadline 0.2 around the same receive → IO-SOCKET:IO-READ-TIMEOUT: IO timeout: no progress on read within 0.200 s after 209 ms
   [ok] *io-deadline* bounds a UDP receive
-  udp-close from another thread → the blocked udp-receive returns (:RETURNED NIL) within 4 ms
+  udp-close from another thread → the blocked udp-receive returns (:RETURNED NIL) within 14 ms
   [ok] udp-close wakes a receiver
   echo server answered 4 datagrams
 
 -- SBCL 2. IPv6 UDP on ::1
-  udp-open :host "::1" → local ::1 port 51589; reply "echo: over IPv6" from ::1:61679
+  udp-open :host "::1" → local ::1 port 62945; reply "echo: over IPv6" from ::1:59381
   [ok] IPv6 round trip
 
 -- SBCL 3. SO_BROADCAST: udp-broadcast and :broadcast t
@@ -37,15 +37,15 @@ io-socket 0.10.0 (io-protocol 0.2.0, usocket 0.8.9) on four Lisps, macOS 27.2.0
   [ok] SO_BROADCAST reads back what was set
 
 -- SBCL 4. Multicast on loopback: join, a second socket sends, receive, leave
-  IPv4 239.255.42.99: receiver udp-open :host "0.0.0.0" :reuse-address t → port 65263; udp-join-group "239.255.42.99" :interface "127.0.0.1"
+  IPv4 239.255.42.99: receiver udp-open :host "0.0.0.0" :reuse-address t → port 52397; udp-join-group "239.255.42.99" :interface "127.0.0.1"
   sender: udp-open :host "127.0.0.1"; udp-set-multicast :interface "127.0.0.1" :loop t :ttl 1
-  receiver got "to the group from SBCL" from 127.0.0.1:58344
+  receiver got "to the group from SBCL" from 127.0.0.1:62716
   [ok] IPv4 239.255.42.99: datagram to the group arrives
   udp-leave-group, send again → IO-SOCKET:IO-READ-TIMEOUT: IO timeout: no progress on read within 0.500 s
   [ok] IPv4 239.255.42.99: nothing arrives after leave
-  IPv6 ff02::4242:1: receiver udp-open :host "::" :reuse-address t → port 64699; udp-join-group "ff02::4242:1" :interface 1
+  IPv6 ff02::4242:1: receiver udp-open :host "::" :reuse-address t → port 57589; udp-join-group "ff02::4242:1" :interface 1
   sender: udp-open :host "::1"; udp-set-multicast :interface 1 :loop t :ttl 1
-  receiver got "to the group from SBCL" from ::1:59860
+  receiver got "to the group from SBCL" from ::1:58509
   [ok] IPv6 ff02::4242:1: datagram to the group arrives
   udp-leave-group, send again → IO-SOCKET:IO-READ-TIMEOUT: IO timeout: no progress on read within 0.500 s
   [ok] IPv6 ff02::4242:1: nothing arrives after leave
@@ -53,10 +53,10 @@ io-socket 0.10.0 (io-protocol 0.2.0, usocket 0.8.9) on four Lisps, macOS 27.2.0
 -- SBCL 5. Unix-domain listener, unix-connect, socket-peer-credentials
   with-unix-listener "<tmp>/sbcl-demo.sock" :mode #o600 → socket-listener-path "<tmp>/sbcl-demo.sock", port NIL; file there: T
   server: socket-accept → IO-SOCKET:DEADLINE-STREAM; read "hello over AF_UNIX from SBCL"
-  server side socket-peer-credentials → (:PID 38734 :UID 501 :GID 20)
-  client side socket-peer-credentials → (:PID 38734 :UID 501 :GID 20)
+  server side socket-peer-credentials → (:PID 63716 :UID 501 :GID 20)
+  client side socket-peer-credentials → (:PID 63716 :UID 501 :GID 20)
   client read "echo: hello over AF_UNIX from SBCL"
-  this process: (:PID 38734 :UID 501 :GID 20) (pid 38734; id -u 501, id -g 20, id -un nikolaimatiushev, id -gn staff)
+  this process: (:PID 63716 :UID 501 :GID 20) (pid 63716; id -u 501, id -g 20, id -un nikolaimatiushev, id -gn staff)
   [ok] Unix echo
   [ok] both ends report this process
   after with-unix-listener: socket file still there? NIL
@@ -87,32 +87,32 @@ io-socket 0.10.0 (io-protocol 0.2.0, usocket 0.8.9) on four Lisps, macOS 27.2.0
   socket-connect "::1" 9 (TCP over IPv6, nobody listening) → IO-SOCKET:IO-SOCKET-ERROR
      io-unimplemented no, io-socket-error YES, io-error yes
      report: Socket error 61: connect to ::1:9 failed: Connection refused
-  with-listener "::1" 0, then socket-connect "::1" (TCP over IPv6) → (IO-SOCKET:DEADLINE-STREAM :PORT 52475) (no condition)
-  Clozure Common Lisp Version 1.14 (v1.14) darwinarm64 on Darwin 27.2.0; io-socket 0.10.0, io-protocol 0.2.0, usocket 0.8.9; pid 38997
+  with-listener "::1" 0, then socket-connect "::1" (TCP over IPv6) → (IO-SOCKET:DEADLINE-STREAM :PORT 64416) (no condition)
+  Clozure Common Lisp Version 1.14 (v1.14) darwinarm64 on Darwin 27.2.0; io-socket 0.10.1, io-protocol 0.2.0, usocket 0.8.9; pid 64008
 
 -- CCL 1. UDP echo on 127.0.0.1: unconnected, connected, truncation, read timeout
-  echo server: udp-open :host "127.0.0.1" → port 52244, local host 127.0.0.1
-  unconnected: udp-send :host :port → 17 octets; udp-receive → count 23, from 127.0.0.1:52244, size 23: "echo: unconnected hello"
+  echo server: udp-open :host "127.0.0.1" → port 54390, local host 127.0.0.1
+  unconnected: udp-send :host :port → 17 octets; udp-receive → count 23, from 127.0.0.1:54390, size 23: "echo: unconnected hello"
   [ok] unconnected round trip
   a 306-octet echo into a 100-octet buffer → count 100, size 306
   [ok] truncated datagram: count 100, size 306
   connected (udp-open :connect-host :connect-port): connected-p T, udp-send with no address → 15
-  udp-receive → "echo: connected hello" from 127.0.0.1:52244 (a stranger's datagram sent first was not delivered)
+  udp-receive → "echo: connected hello" from 127.0.0.1:54390 (a stranger's datagram sent first was not delivered)
   [ok] connected round trip, stranger filtered
   udp-connect on an open socket, then udp-send → "echo: connected later"
   [ok] udp-connect later
   handler: IO timeout: no progress on read within 0.300 s → (extend-deadline 0.3 c)
   nobody sends; :read-timeout 0.3, one extend-deadline, then the handler declines
-  → IO-SOCKET:IO-READ-TIMEOUT: IO timeout: no progress on read within 0.300 s after 602 ms, io-timeout-seconds 0.3, operation :READ
+  → IO-SOCKET:IO-READ-TIMEOUT: IO timeout: no progress on read within 0.300 s after 609 ms, io-timeout-seconds 0.3, operation :READ
   [ok] io-read-timeout after one extend (about 600 ms)
-  with-io-deadline 0.2 around the same receive → IO-SOCKET:IO-READ-TIMEOUT: IO timeout: no progress on read within 0.200 s after 202 ms
+  with-io-deadline 0.2 around the same receive → IO-SOCKET:IO-READ-TIMEOUT: IO timeout: no progress on read within 0.200 s after 209 ms
   [ok] *io-deadline* bounds a UDP receive
-  udp-close from another thread → the blocked udp-receive returns (:RETURNED NIL) within 21 ms
+  udp-close from another thread → the blocked udp-receive returns (:RETURNED NIL) within 8 ms
   [ok] udp-close wakes a receiver
   echo server answered 4 datagrams
 
 -- CCL 2. IPv6 UDP on ::1
-  udp-open :host "::1" → local ::1 port 53646; reply "echo: over IPv6" from ::1:50913
+  udp-open :host "::1" → local ::1 port 60285; reply "echo: over IPv6" from ::1:57098
   [ok] IPv6 round trip
 
 -- CCL 3. SO_BROADCAST: udp-broadcast and :broadcast t
@@ -120,15 +120,15 @@ io-socket 0.10.0 (io-protocol 0.2.0, usocket 0.8.9) on four Lisps, macOS 27.2.0
   [ok] SO_BROADCAST reads back what was set
 
 -- CCL 4. Multicast on loopback: join, a second socket sends, receive, leave
-  IPv4 239.255.42.99: receiver udp-open :host "0.0.0.0" :reuse-address t → port 65184; udp-join-group "239.255.42.99" :interface "127.0.0.1"
+  IPv4 239.255.42.99: receiver udp-open :host "0.0.0.0" :reuse-address t → port 65036; udp-join-group "239.255.42.99" :interface "127.0.0.1"
   sender: udp-open :host "127.0.0.1"; udp-set-multicast :interface "127.0.0.1" :loop t :ttl 1
-  receiver got "to the group from CCL" from 127.0.0.1:52339
+  receiver got "to the group from CCL" from 127.0.0.1:51459
   [ok] IPv4 239.255.42.99: datagram to the group arrives
   udp-leave-group, send again → IO-SOCKET:IO-READ-TIMEOUT: IO timeout: no progress on read within 0.500 s
   [ok] IPv4 239.255.42.99: nothing arrives after leave
-  IPv6 ff02::4242:1: receiver udp-open :host "::" :reuse-address t → port 62546; udp-join-group "ff02::4242:1" :interface 1
+  IPv6 ff02::4242:1: receiver udp-open :host "::" :reuse-address t → port 64550; udp-join-group "ff02::4242:1" :interface 1
   sender: udp-open :host "::1"; udp-set-multicast :interface 1 :loop t :ttl 1
-  receiver got "to the group from CCL" from ::1:62409
+  receiver got "to the group from CCL" from ::1:56575
   [ok] IPv6 ff02::4242:1: datagram to the group arrives
   udp-leave-group, send again → IO-SOCKET:IO-READ-TIMEOUT: IO timeout: no progress on read within 0.500 s
   [ok] IPv6 ff02::4242:1: nothing arrives after leave
@@ -136,10 +136,10 @@ io-socket 0.10.0 (io-protocol 0.2.0, usocket 0.8.9) on four Lisps, macOS 27.2.0
 -- CCL 5. Unix-domain listener, unix-connect, socket-peer-credentials
   with-unix-listener "<tmp>/ccl-demo.sock" :mode #o600 → socket-listener-path "<tmp>/ccl-demo.sock", port NIL; file there: T
   server: socket-accept → IO-SOCKET:DEADLINE-STREAM; read "hello over AF_UNIX from CCL"
-  server side socket-peer-credentials → (:PID 38997 :UID 501 :GID 20)
-  client side socket-peer-credentials → (:PID 38997 :UID 501 :GID 20)
+  server side socket-peer-credentials → (:PID 64008 :UID 501 :GID 20)
+  client side socket-peer-credentials → (:PID 64008 :UID 501 :GID 20)
   client read "echo: hello over AF_UNIX from CCL"
-  this process: (:PID 38997 :UID 501 :GID 20) (pid 38997; id -u 501, id -g 20, id -un nikolaimatiushev, id -gn staff)
+  this process: (:PID 64008 :UID 501 :GID 20) (pid 64008; id -u 501, id -g 20, id -un nikolaimatiushev, id -gn staff)
   [ok] Unix echo
   [ok] both ends report this process
   after with-unix-listener: socket file still there? NIL
@@ -166,58 +166,56 @@ io-socket 0.10.0 (io-protocol 0.2.0, usocket 0.8.9) on four Lisps, macOS 27.2.0
      report: IO operation unimplemented: named pipes are Windows only
   socket-connect "127.0.0.1" 9 (TCP over IPv4, nobody listening) → IO-SOCKET:IO-SOCKET-ERROR
      io-unimplemented no, io-socket-error YES, io-error yes
-     report: Socket error 61: connect to 127.0.0.1:9 failed: Error #<USOCKET:CONNECTION-REFUSED-ERROR #x3020016C359C>
-     io-socket-error-cause: USOCKET:CONNECTION-REFUSED-ERROR: Error #<USOCKET:CONNECTION-REFUSED-ERROR #x3020016C359C>
+     report: Socket error 61: connect to 127.0.0.1:9 failed: Error #<USOCKET:CONNECTION-REFUSED-ERROR #x302001723D7C>
+     io-socket-error-cause: USOCKET:CONNECTION-REFUSED-ERROR: Error #<USOCKET:CONNECTION-REFUSED-ERROR #x302001723D7C>
   socket-connect "::1" 9 (TCP over IPv6, nobody listening) → IO-SOCKET:IO-SOCKET-ERROR
      io-unimplemented no, io-socket-error YES, io-error yes
-     report: Socket error: connect to ::1:9 failed: Error #<USOCKET:NS-HOST-NOT-FOUND-ERROR #x3020016FEE6C>
-     io-socket-error-cause: USOCKET:NS-HOST-NOT-FOUND-ERROR: Error #<USOCKET:NS-HOST-NOT-FOUND-ERROR #x3020016FEE6C>
-  with-listener "::1" 0, then socket-connect "::1" (TCP over IPv6) → (IO-SOCKET:DEADLINE-STREAM :PORT 52566) (no condition)
-  (CCL child: 4.6 s including start-up and load)
-  ECL 26.5.5 on Darwin 27.2.0; io-socket 0.10.0, io-protocol 0.2.0, usocket 0.8.9; pid 40204
+     report: Socket error 61: connect to ::1:9 failed: Error #<USOCKET:CONNECTION-REFUSED-ERROR #x30200175FA5C>
+     io-socket-error-cause: USOCKET:CONNECTION-REFUSED-ERROR: Error #<USOCKET:CONNECTION-REFUSED-ERROR #x30200175FA5C>
+  with-listener "::1" 0, then socket-connect "::1" (TCP over IPv6) → (IO-SOCKET:DEADLINE-STREAM :PORT 64424) (no condition)
+  (CCL child: 4.4 s including start-up and load)
+  ECL 26.5.5 on Darwin 27.2.0; io-socket 0.10.1, io-protocol 0.2.0, usocket 0.8.9; pid 64122
 
 -- ECL 1. UDP echo on 127.0.0.1: unconnected, connected, truncation, read timeout
-  echo server: udp-open :host "127.0.0.1" → port 52136, local host 127.0.0.1
-  unconnected: udp-send :host :port → 17 octets; udp-receive → count 23, from 127.0.0.1:52136, size 23: "echo: unconnected hello"
+  echo server: udp-open :host "127.0.0.1" → port 52816, local host 127.0.0.1
+  unconnected: udp-send :host :port → 17 octets; udp-receive → count 23, from 127.0.0.1:52816, size 23: "echo: unconnected hello"
   [ok] unconnected round trip
   a 306-octet echo into a 100-octet buffer → count 100, size 306
   [ok] truncated datagram: count 100, size 306
   connected (udp-open :connect-host :connect-port): connected-p T, udp-send with no address → 15
-  udp-receive → "echo: connected hello" from 127.0.0.1:52136 (a stranger's datagram sent first was not delivered)
+  udp-receive → "echo: connected hello" from 127.0.0.1:52816 (a stranger's datagram sent first was not delivered)
   [ok] connected round trip, stranger filtered
   udp-connect on an open socket, then udp-send → "echo: connected later"
   [ok] udp-connect later
   handler: IO timeout: no progress on read within 0.300 s → (extend-deadline 0.3 c)
   nobody sends; :read-timeout 0.3, one extend-deadline, then the handler declines
-  → IO-SOCKET:IO-READ-TIMEOUT: IO timeout: no progress on read within 0.300 s after 604 ms, io-timeout-seconds 0.3, operation :READ
+  → IO-SOCKET:IO-READ-TIMEOUT: IO timeout: no progress on read within 0.300 s after 605 ms, io-timeout-seconds 0.3, operation :READ
   [ok] io-read-timeout after one extend (about 600 ms)
-  with-io-deadline 0.2 around the same receive → IO-SOCKET:IO-READ-TIMEOUT: IO timeout: no progress on read within 0.200 s after 202 ms
+  with-io-deadline 0.2 around the same receive → IO-SOCKET:IO-READ-TIMEOUT: IO timeout: no progress on read within 0.200 s after 203 ms
   [ok] *io-deadline* bounds a UDP receive
-  udp-close from another thread → the blocked udp-receive returns (:RETURNED NIL) within 100 ms
+  udp-close from another thread → the blocked udp-receive returns (:RETURNED NIL) within 6 ms
   [ok] udp-close wakes a receiver
   echo server answered 4 datagrams
 
 -- ECL 2. IPv6 UDP on ::1
-  udp-open :host "::1" → IO-SOCKET:IO-SOCKET-ERROR
-     io-unimplemented no, io-socket-error YES, io-error yes
-     report: Socket error: UDP bind to #(0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1):0 failed: IO operation unimplemented: io-socket IPv6 UDP on ECL
-     io-socket-error-cause: IO-PROTOCOL:IO-UNIMPLEMENTED: IO operation unimplemented: io-socket IPv6 UDP on ECL
+  udp-open :host "::1" → IO-PROTOCOL:IO-UNIMPLEMENTED
+     io-unimplemented YES, io-socket-error no, io-error yes
+     report: IO operation unimplemented: io-socket IPv6 UDP on ECL
 
 -- ECL 3. SO_BROADCAST: udp-broadcast and :broadcast t
   fresh socket NIL; (setf udp-broadcast) t → T; nil → NIL; udp-open :broadcast t → T
   [ok] SO_BROADCAST reads back what was set
 
 -- ECL 4. Multicast on loopback: join, a second socket sends, receive, leave
-  IPv4 239.255.42.99: receiver udp-open :host "0.0.0.0" :reuse-address t → port 52037; udp-join-group "239.255.42.99" :interface "127.0.0.1"
+  IPv4 239.255.42.99: receiver udp-open :host "0.0.0.0" :reuse-address t → port 50932; udp-join-group "239.255.42.99" :interface "127.0.0.1"
   sender: udp-open :host "127.0.0.1"; udp-set-multicast :interface "127.0.0.1" :loop t :ttl 1
-  receiver got "to the group from ECL" from 127.0.0.1:62088
+  receiver got "to the group from ECL" from 127.0.0.1:64774
   [ok] IPv4 239.255.42.99: datagram to the group arrives
   udp-leave-group, send again → IO-SOCKET:IO-READ-TIMEOUT: IO timeout: no progress on read within 0.500 s
   [ok] IPv4 239.255.42.99: nothing arrives after leave
-  IPv6 ff02::4242:1 → IO-SOCKET:IO-SOCKET-ERROR
-     io-unimplemented no, io-socket-error YES, io-error yes
-     report: Socket error: UDP bind to #(0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0):0 failed: IO operation unimplemented: io-socket IPv6 UDP on ECL
-     io-socket-error-cause: IO-PROTOCOL:IO-UNIMPLEMENTED: IO operation unimplemented: io-socket IPv6 UDP on ECL
+  IPv6 ff02::4242:1 → IO-PROTOCOL:IO-UNIMPLEMENTED
+     io-unimplemented YES, io-socket-error no, io-error yes
+     report: IO operation unimplemented: io-socket IPv6 UDP on ECL
 
 -- ECL 5. Unix-domain listener, unix-connect, socket-peer-credentials
   with-unix-listener "<tmp>/ecl-demo.sock" :mode #o600 → socket-listener-path "<tmp>/ecl-demo.sock", port NIL; file there: T
@@ -225,7 +223,7 @@ io-socket 0.10.0 (io-protocol 0.2.0, usocket 0.8.9) on four Lisps, macOS 27.2.0
   server side socket-peer-credentials → (:UID 501 :GID 20)
   client side socket-peer-credentials → (:UID 501 :GID 20)
   client read "echo: hello over AF_UNIX from ECL"
-  this process: (:UID 501 :GID 20) (pid 40204; id -u 501, id -g 20, id -un nikolaimatiushev, id -gn staff)
+  this process: (:UID 501 :GID 20) (pid 64122; id -u 501, id -g 20, id -un nikolaimatiushev, id -gn staff)
   [ok] Unix echo
   [ok] both ends report this process
   after with-unix-listener: socket file still there? NIL
@@ -252,40 +250,39 @@ io-socket 0.10.0 (io-protocol 0.2.0, usocket 0.8.9) on four Lisps, macOS 27.2.0
      report: IO operation unimplemented: named pipes are Windows only
   socket-connect "127.0.0.1" 9 (TCP over IPv4, nobody listening) → IO-SOCKET:IO-SOCKET-ERROR
      io-unimplemented no, io-socket-error YES, io-error yes
-     report: Socket error 61: connect to #(127 0 0 1):9 failed: errno 61
-  socket-connect "::1" 9 (TCP over IPv6, nobody listening) → IO-SOCKET:IO-SOCKET-ERROR
-     io-unimplemented no, io-socket-error YES, io-error yes
-     report: Socket error: ::1 has no IPv4 address
-  with-listener "::1" 0, then socket-connect "::1" (TCP over IPv6) → IO-SOCKET:IO-SOCKET-ERROR
-     io-unimplemented no, io-socket-error YES, io-error yes
-     report: Socket error: listen on ::1:0 failed: #<a USOCKET:NS-HOST-NOT-FOUND-ERROR 0x107957700>
-     io-socket-error-cause: USOCKET:NS-HOST-NOT-FOUND-ERROR: #<a USOCKET:NS-HOST-NOT-FOUND-ERROR 0x107957700>
-  (ECL child: 4.6 s including start-up and load)
-  Armed Bear Common Lisp 1.9.2 on Mac OS X 27.2.1; io-socket 0.10.0, io-protocol 0.2.0, usocket 0.8.9; pid 40605
+     report: Socket error 61: connect to 127.0.0.1:9 failed: Connection refused
+  socket-connect "::1" 9 (TCP over IPv6, nobody listening) → IO-PROTOCOL:IO-UNIMPLEMENTED
+     io-unimplemented YES, io-socket-error no, io-error yes
+     report: IO operation unimplemented: io-socket IPv6 connect on ECL
+  with-listener "::1" 0, then socket-connect "::1" (TCP over IPv6) → IO-PROTOCOL:IO-UNIMPLEMENTED
+     io-unimplemented YES, io-socket-error no, io-error yes
+     report: IO operation unimplemented: io-socket IPv6 listen on ECL
+  (ECL child: 9.0 s including start-up and load)
+  Armed Bear Common Lisp 1.9.2 on Mac OS X 27.2.1; io-socket 0.10.1, io-protocol 0.2.0, usocket 0.8.9; pid 64333
 
 -- ABCL 1. UDP echo on 127.0.0.1: unconnected, connected, truncation, read timeout
-  echo server: udp-open :host "127.0.0.1" → port 57451, local host 127.0.0.1
-  unconnected: udp-send :host :port → 17 octets; udp-receive → count 23, from 127.0.0.1:57451, size 23: "echo: unconnected hello"
+  echo server: udp-open :host "127.0.0.1" → port 58127, local host 127.0.0.1
+  unconnected: udp-send :host :port → 17 octets; udp-receive → count 23, from 127.0.0.1:58127, size 23: "echo: unconnected hello"
   [ok] unconnected round trip
   a 306-octet echo into a 100-octet buffer → count 100, size 306
   [ok] truncated datagram: count 100, size 306
   connected (udp-open :connect-host :connect-port): connected-p T, udp-send with no address → 15
-  udp-receive → "echo: connected hello" from 127.0.0.1:57451 (a stranger's datagram sent first was not delivered)
+  udp-receive → "echo: connected hello" from 127.0.0.1:58127 (a stranger's datagram sent first was not delivered)
   [ok] connected round trip, stranger filtered
   udp-connect on an open socket, then udp-send → "echo: connected later"
   [ok] udp-connect later
   handler: IO timeout: no progress on read within 0.300 s → (extend-deadline 0.3 c)
   nobody sends; :read-timeout 0.3, one extend-deadline, then the handler declines
-  → IO-SOCKET:IO-READ-TIMEOUT: IO timeout: no progress on read within 0.300 s after 609 ms, io-timeout-seconds 0.3, operation :READ
+  → IO-SOCKET:IO-READ-TIMEOUT: IO timeout: no progress on read within 0.300 s after 614 ms, io-timeout-seconds 0.3, operation :READ
   [ok] io-read-timeout after one extend (about 600 ms)
-  with-io-deadline 0.2 around the same receive → IO-SOCKET:IO-READ-TIMEOUT: IO timeout: no progress on read within 0.200 s after 203 ms
+  with-io-deadline 0.2 around the same receive → IO-SOCKET:IO-READ-TIMEOUT: IO timeout: no progress on read within 0.200 s after 205 ms
   [ok] *io-deadline* bounds a UDP receive
-  udp-close from another thread → the blocked udp-receive returns (:RETURNED NIL) within 4 ms
+  udp-close from another thread → the blocked udp-receive returns (:RETURNED NIL) within 3 ms
   [ok] udp-close wakes a receiver
   echo server answered 4 datagrams
 
 -- ABCL 2. IPv6 UDP on ::1
-  udp-open :host "::1" → local ::1 port 59327; reply "echo: over IPv6" from ::1:56755
+  udp-open :host "::1" → local ::1 port 55681; reply "echo: over IPv6" from ::1:60127
   [ok] IPv6 round trip
 
 -- ABCL 3. SO_BROADCAST: udp-broadcast and :broadcast t
@@ -293,15 +290,15 @@ io-socket 0.10.0 (io-protocol 0.2.0, usocket 0.8.9) on four Lisps, macOS 27.2.0
   [ok] SO_BROADCAST reads back what was set
 
 -- ABCL 4. Multicast on loopback: join, a second socket sends, receive, leave
-  IPv4 239.255.42.99: receiver udp-open :host "0.0.0.0" :reuse-address t → port 51672; udp-join-group "239.255.42.99" :interface "127.0.0.1"
+  IPv4 239.255.42.99: receiver udp-open :host "0.0.0.0" :reuse-address t → port 55544; udp-join-group "239.255.42.99" :interface "127.0.0.1"
   sender: udp-open :host "127.0.0.1"; udp-set-multicast :interface "127.0.0.1" :loop t :ttl 1
-  receiver got "to the group from ABCL" from 127.0.0.1:59149
+  receiver got "to the group from ABCL" from 127.0.0.1:51709
   [ok] IPv4 239.255.42.99: datagram to the group arrives
   udp-leave-group, send again → IO-SOCKET:IO-READ-TIMEOUT: IO timeout: no progress on read within 0.500 s
   [ok] IPv4 239.255.42.99: nothing arrives after leave
-  IPv6 ff02::4242:1: receiver udp-open :host "::" :reuse-address t → port 53370; udp-join-group "ff02::4242:1" :interface 1
+  IPv6 ff02::4242:1: receiver udp-open :host "::" :reuse-address t → port 52842; udp-join-group "ff02::4242:1" :interface 1
   sender: udp-open :host "::1"; udp-set-multicast :interface 1 :loop t :ttl 1
-  receiver got "to the group from ABCL" from ::1:61640
+  receiver got "to the group from ABCL" from ::1:58355
   [ok] IPv6 ff02::4242:1: datagram to the group arrives
   udp-leave-group, send again → IO-SOCKET:IO-READ-TIMEOUT: IO timeout: no progress on read within 0.500 s
   [ok] IPv6 ff02::4242:1: nothing arrives after leave
@@ -312,7 +309,7 @@ io-socket 0.10.0 (io-protocol 0.2.0, usocket 0.8.9) on four Lisps, macOS 27.2.0
   server side socket-peer-credentials → (:USER "nikolaimatiushev" :GROUP "staff")
   client side socket-peer-credentials → (:USER "nikolaimatiushev" :GROUP "staff")
   client read "echo: hello over AF_UNIX from ABCL"
-  this process: (:USER "nikolaimatiushev" :GROUP "staff") (pid 40605; id -u 501, id -g 20, id -un nikolaimatiushev, id -gn staff)
+  this process: (:USER "nikolaimatiushev" :GROUP "staff") (pid 64333; id -u 501, id -g 20, id -un nikolaimatiushev, id -gn staff)
   [ok] Unix echo
   [ok] both ends report this process
   after with-unix-listener: socket file still there? NIL
@@ -339,14 +336,14 @@ io-socket 0.10.0 (io-protocol 0.2.0, usocket 0.8.9) on four Lisps, macOS 27.2.0
      report: IO operation unimplemented: named pipes are Windows only
   socket-connect "127.0.0.1" 9 (TCP over IPv4, nobody listening) → IO-SOCKET:IO-SOCKET-ERROR
      io-unimplemented no, io-socket-error YES, io-error yes
-     report: Socket error 61: connect to 127.0.0.1:9 failed: #<CONNECTION-REFUSED-ERROR {7A2A8902}>
-     io-socket-error-cause: USOCKET:CONNECTION-REFUSED-ERROR: #<CONNECTION-REFUSED-ERROR {7A2A8902}>
+     report: Socket error 61: connect to 127.0.0.1:9 failed: #<CONNECTION-REFUSED-ERROR {772BF424}>
+     io-socket-error-cause: USOCKET:CONNECTION-REFUSED-ERROR: #<CONNECTION-REFUSED-ERROR {772BF424}>
   socket-connect "::1" 9 (TCP over IPv6, nobody listening) → IO-SOCKET:IO-SOCKET-ERROR
      io-unimplemented no, io-socket-error YES, io-error yes
-     report: Socket error 61: connect to ::1:9 failed: #<CONNECTION-REFUSED-ERROR {27EAA77F}>
-     io-socket-error-cause: USOCKET:CONNECTION-REFUSED-ERROR: #<CONNECTION-REFUSED-ERROR {27EAA77F}>
-  with-listener "::1" 0, then socket-connect "::1" (TCP over IPv6) → (IO-SOCKET:DEADLINE-STREAM :PORT 52615) (no condition)
-  (ABCL child: 10.5 s including start-up and load)
+     report: Socket error 61: connect to ::1:9 failed: #<CONNECTION-REFUSED-ERROR {92C4B7C}>
+     io-socket-error-cause: USOCKET:CONNECTION-REFUSED-ERROR: #<CONNECTION-REFUSED-ERROR {92C4B7C}>
+  with-listener "::1" 0, then socket-connect "::1" (TCP over IPv6) → (IO-SOCKET:DEADLINE-STREAM :PORT 64438) (no condition)
+  (ABCL child: 10.1 s including start-up and load)
 
 ==============================================================================
 == Part 2. Cross-Lisp matrix: each client against each server (UDP echo + Unix socket)
@@ -357,95 +354,95 @@ io-socket 0.10.0 (io-protocol 0.2.0, usocket 0.8.9) on four Lisps, macOS 27.2.0
   One server process and one client process at a time; SBCL is this image (threads), Python is python/peer.py.
 
 -- server SBCL
-  SBCL server ready: UDP port 50823, <tmp>/matrix-sbcl.sock
+  SBCL server ready: UDP port 56001, <tmp>/matrix-sbcl.sock
   SBCL   → SBCL    UDP ok: SBCL echoes: hi from SBCL
-  SBCL   → SBCL    Unix ok: SBCL got hi from SBCL pid 38734 peer (:PID 38734 :UID 501 :GID 20)
-                   server's socket-peer-credentials (:PID 38734 :UID 501 :GID 20): match the client (pid 38734, uid 501)
+  SBCL   → SBCL    Unix ok: SBCL got hi from SBCL pid 63716 peer (:PID 63716 :UID 501 :GID 20)
+                   server's socket-peer-credentials (:PID 63716 :UID 501 :GID 20): match the client (pid 63716, uid 501)
   CCL    → SBCL    UDP ok: SBCL echoes: hi from CCL
-  CCL    → SBCL    Unix ok: SBCL got hi from CCL pid 40858 peer (:PID 40858 :UID 501 :GID 20)
-                   server's socket-peer-credentials (:PID 40858 :UID 501 :GID 20): match the client (pid 40858, uid 501)
+  CCL    → SBCL    Unix ok: SBCL got hi from CCL pid 64495 peer (:PID 64495 :UID 501 :GID 20)
+                   server's socket-peer-credentials (:PID 64495 :UID 501 :GID 20): match the client (pid 64495, uid 501)
   ECL    → SBCL    UDP ok: SBCL echoes: hi from ECL
-  ECL    → SBCL    Unix ok: SBCL got hi from ECL pid 40910 peer (:PID 40910 :UID 501 :GID 20)
-                   server's socket-peer-credentials (:PID 40910 :UID 501 :GID 20): match the client (pid 40910, uid 501)
+  ECL    → SBCL    Unix ok: SBCL got hi from ECL pid 64523 peer (:PID 64523 :UID 501 :GID 20)
+                   server's socket-peer-credentials (:PID 64523 :UID 501 :GID 20): match the client (pid 64523, uid 501)
   ABCL   → SBCL    UDP ok: SBCL echoes: hi from ABCL
-  ABCL   → SBCL    Unix ok: SBCL got hi from ABCL pid 40969 peer (:PID 40969 :UID 501 :GID 20)
-                   server's socket-peer-credentials (:PID 40969 :UID 501 :GID 20): match the client (pid 40969, uid 501)
+  ABCL   → SBCL    Unix ok: SBCL got hi from ABCL pid 64560 peer (:PID 64560 :UID 501 :GID 20)
+                   server's socket-peer-credentials (:PID 64560 :UID 501 :GID 20): match the client (pid 64560, uid 501)
   PYTHON → SBCL    UDP ok: SBCL echoes: hi from PYTHON
-  PYTHON → SBCL    Unix ok: SBCL got hi from PYTHON pid 41169 peer (:PID 41169 :UID 501 :GID 20)
-                   server's socket-peer-credentials (:PID 41169 :UID 501 :GID 20): match the client (pid 41169, uid 501)
+  PYTHON → SBCL    Unix ok: SBCL got hi from PYTHON pid 65795 peer (:PID 65795 :UID 501 :GID 20)
+                   server's socket-peer-credentials (:PID 65795 :UID 501 :GID 20): match the client (pid 65795, uid 501)
   SBCL server stopped: answered 5 datagrams and 5 Unix connections
 
 -- server CCL
-  CCL server ready: UDP port 54139, <tmp>/matrix-ccl.sock
+  CCL server ready: UDP port 63593, <tmp>/matrix-ccl.sock
   SBCL   → CCL     UDP ok: CCL echoes: hi from SBCL
-  SBCL   → CCL     Unix ok: CCL got hi from SBCL pid 38734 peer (:PID 38734 :UID 501 :GID 20)
-                   server's socket-peer-credentials (:PID 38734 :UID 501 :GID 20): match the client (pid 38734, uid 501)
+  SBCL   → CCL     Unix ok: CCL got hi from SBCL pid 63716 peer (:PID 63716 :UID 501 :GID 20)
+                   server's socket-peer-credentials (:PID 63716 :UID 501 :GID 20): match the client (pid 63716, uid 501)
   CCL    → CCL     UDP ok: CCL echoes: hi from CCL
-  CCL    → CCL     Unix ok: CCL got hi from CCL pid 41239 peer (:PID 41239 :UID 501 :GID 20)
-                   server's socket-peer-credentials (:PID 41239 :UID 501 :GID 20): match the client (pid 41239, uid 501)
+  CCL    → CCL     Unix ok: CCL got hi from CCL pid 65964 peer (:PID 65964 :UID 501 :GID 20)
+                   server's socket-peer-credentials (:PID 65964 :UID 501 :GID 20): match the client (pid 65964, uid 501)
   ECL    → CCL     UDP ok: CCL echoes: hi from ECL
-  ECL    → CCL     Unix ok: CCL got hi from ECL pid 41294 peer (:PID 41294 :UID 501 :GID 20)
-                   server's socket-peer-credentials (:PID 41294 :UID 501 :GID 20): match the client (pid 41294, uid 501)
+  ECL    → CCL     Unix ok: CCL got hi from ECL pid 66157 peer (:PID 66157 :UID 501 :GID 20)
+                   server's socket-peer-credentials (:PID 66157 :UID 501 :GID 20): match the client (pid 66157, uid 501)
   ABCL   → CCL     UDP ok: CCL echoes: hi from ABCL
-  ABCL   → CCL     Unix ok: CCL got hi from ABCL pid 42413 peer (:PID 42413 :UID 501 :GID 20)
-                   server's socket-peer-credentials (:PID 42413 :UID 501 :GID 20): match the client (pid 42413, uid 501)
+  ABCL   → CCL     Unix ok: CCL got hi from ABCL pid 66196 peer (:PID 66196 :UID 501 :GID 20)
+                   server's socket-peer-credentials (:PID 66196 :UID 501 :GID 20): match the client (pid 66196, uid 501)
   PYTHON → CCL     UDP ok: CCL echoes: hi from PYTHON
-  PYTHON → CCL     Unix ok: CCL got hi from PYTHON pid 43068 peer (:PID 43068 :UID 501 :GID 20)
-                   server's socket-peer-credentials (:PID 43068 :UID 501 :GID 20): match the client (pid 43068, uid 501)
+  PYTHON → CCL     Unix ok: CCL got hi from PYTHON pid 66302 peer (:PID 66302 :UID 501 :GID 20)
+                   server's socket-peer-credentials (:PID 66302 :UID 501 :GID 20): match the client (pid 66302, uid 501)
   CCL server stopped: answered 5 datagrams and 5 Unix connections
 
 -- server ECL
-  ECL server ready: UDP port 61835, <tmp>/matrix-ecl.sock
+  ECL server ready: UDP port 56989, <tmp>/matrix-ecl.sock
   SBCL   → ECL     UDP ok: ECL echoes: hi from SBCL
-  SBCL   → ECL     Unix ok: ECL got hi from SBCL pid 38734 peer (:UID 501 :GID 20)
+  SBCL   → ECL     Unix ok: ECL got hi from SBCL pid 63716 peer (:UID 501 :GID 20)
                    server's socket-peer-credentials (:UID 501 :GID 20): match the client (uid 501)
   CCL    → ECL     UDP ok: ECL echoes: hi from CCL
-  CCL    → ECL     Unix ok: ECL got hi from CCL pid 43153 peer (:UID 501 :GID 20)
+  CCL    → ECL     Unix ok: ECL got hi from CCL pid 66353 peer (:UID 501 :GID 20)
                    server's socket-peer-credentials (:UID 501 :GID 20): match the client (uid 501)
   ECL    → ECL     UDP ok: ECL echoes: hi from ECL
-  ECL    → ECL     Unix ok: ECL got hi from ECL pid 43195 peer (:UID 501 :GID 20)
+  ECL    → ECL     Unix ok: ECL got hi from ECL pid 66386 peer (:UID 501 :GID 20)
                    server's socket-peer-credentials (:UID 501 :GID 20): match the client (uid 501)
   ABCL   → ECL     UDP ok: ECL echoes: hi from ABCL
-  ABCL   → ECL     Unix ok: ECL got hi from ABCL pid 43225 peer (:UID 501 :GID 20)
+  ABCL   → ECL     Unix ok: ECL got hi from ABCL pid 66420 peer (:UID 501 :GID 20)
                    server's socket-peer-credentials (:UID 501 :GID 20): match the client (uid 501)
   PYTHON → ECL     UDP ok: ECL echoes: hi from PYTHON
-  PYTHON → ECL     Unix ok: ECL got hi from PYTHON pid 43337 peer (:UID 501 :GID 20)
+  PYTHON → ECL     Unix ok: ECL got hi from PYTHON pid 66505 peer (:UID 501 :GID 20)
                    server's socket-peer-credentials (:UID 501 :GID 20): match the client (uid 501)
   ECL server stopped: answered 5 datagrams and 5 Unix connections
 
 -- server ABCL
-  ABCL server ready: UDP port 60148, <tmp>/matrix-abcl.sock
+  ABCL server ready: UDP port 64605, <tmp>/matrix-abcl.sock
   SBCL   → ABCL    UDP ok: ABCL echoes: hi from SBCL
-  SBCL   → ABCL    Unix ok: ABCL got hi from SBCL pid 38734 peer (:USER "nikolaimatiushev" :GROUP "staff")
+  SBCL   → ABCL    Unix ok: ABCL got hi from SBCL pid 63716 peer (:USER "nikolaimatiushev" :GROUP "staff")
                    server's socket-peer-credentials (:USER "nikolaimatiushev" :GROUP "staff"): match the client (user nikolaimatiushev)
   CCL    → ABCL    UDP ok: ABCL echoes: hi from CCL
-  CCL    → ABCL    Unix ok: ABCL got hi from CCL pid 43446 peer (:USER "nikolaimatiushev" :GROUP "staff")
+  CCL    → ABCL    Unix ok: ABCL got hi from CCL pid 66652 peer (:USER "nikolaimatiushev" :GROUP "staff")
                    server's socket-peer-credentials (:USER "nikolaimatiushev" :GROUP "staff"): match the client (user nikolaimatiushev)
   ECL    → ABCL    UDP ok: ABCL echoes: hi from ECL
-  ECL    → ABCL    Unix ok: ABCL got hi from ECL pid 43508 peer (:USER "nikolaimatiushev" :GROUP "staff")
+  ECL    → ABCL    Unix ok: ABCL got hi from ECL pid 67693 peer (:USER "nikolaimatiushev" :GROUP "staff")
                    server's socket-peer-credentials (:USER "nikolaimatiushev" :GROUP "staff"): match the client (user nikolaimatiushev)
   ABCL   → ABCL    UDP ok: ABCL echoes: hi from ABCL
-  ABCL   → ABCL    Unix ok: ABCL got hi from ABCL pid 43556 peer (:USER "nikolaimatiushev" :GROUP "staff")
+  ABCL   → ABCL    Unix ok: ABCL got hi from ABCL pid 67934 peer (:USER "nikolaimatiushev" :GROUP "staff")
                    server's socket-peer-credentials (:USER "nikolaimatiushev" :GROUP "staff"): match the client (user nikolaimatiushev)
   PYTHON → ABCL    UDP ok: ABCL echoes: hi from PYTHON
-  PYTHON → ABCL    Unix ok: ABCL got hi from PYTHON pid 44996 peer (:USER "nikolaimatiushev" :GROUP "staff")
+  PYTHON → ABCL    Unix ok: ABCL got hi from PYTHON pid 68346 peer (:USER "nikolaimatiushev" :GROUP "staff")
                    server's socket-peer-credentials (:USER "nikolaimatiushev" :GROUP "staff"): match the client (user nikolaimatiushev)
   ABCL server stopped: answered 5 datagrams and 5 Unix connections
 
 -- server PYTHON
-  PYTHON server ready: UDP port 56291, <tmp>/matrix-python.sock
+  PYTHON server ready: UDP port 51149, <tmp>/matrix-python.sock
   SBCL   → PYTHON  UDP ok: PYTHON echoes: hi from SBCL
-  SBCL   → PYTHON  Unix ok: PYTHON got hi from SBCL pid 38734 peer (:PID 38734 :UID 501 :GID 20)
-                   server's socket-peer-credentials (:PID 38734 :UID 501 :GID 20): match the client (pid 38734, uid 501)
+  SBCL   → PYTHON  Unix ok: PYTHON got hi from SBCL pid 63716 peer (:PID 63716 :UID 501 :GID 20)
+                   server's socket-peer-credentials (:PID 63716 :UID 501 :GID 20): match the client (pid 63716, uid 501)
   CCL    → PYTHON  UDP ok: PYTHON echoes: hi from CCL
-  CCL    → PYTHON  Unix ok: PYTHON got hi from CCL pid 45096 peer (:PID 45096 :UID 501 :GID 20)
-                   server's socket-peer-credentials (:PID 45096 :UID 501 :GID 20): match the client (pid 45096, uid 501)
+  CCL    → PYTHON  Unix ok: PYTHON got hi from CCL pid 68374 peer (:PID 68374 :UID 501 :GID 20)
+                   server's socket-peer-credentials (:PID 68374 :UID 501 :GID 20): match the client (pid 68374, uid 501)
   ECL    → PYTHON  UDP ok: PYTHON echoes: hi from ECL
-  ECL    → PYTHON  Unix ok: PYTHON got hi from ECL pid 45244 peer (:PID 45244 :UID 501 :GID 20)
-                   server's socket-peer-credentials (:PID 45244 :UID 501 :GID 20): match the client (pid 45244, uid 501)
+  ECL    → PYTHON  Unix ok: PYTHON got hi from ECL pid 68400 peer (:PID 68400 :UID 501 :GID 20)
+                   server's socket-peer-credentials (:PID 68400 :UID 501 :GID 20): match the client (pid 68400, uid 501)
   ABCL   → PYTHON  UDP ok: PYTHON echoes: hi from ABCL
-  ABCL   → PYTHON  Unix ok: PYTHON got hi from ABCL pid 45278 peer (:PID 45278 :UID 501 :GID 20)
-                   server's socket-peer-credentials (:PID 45278 :UID 501 :GID 20): match the client (pid 45278, uid 501)
+  ABCL   → PYTHON  Unix ok: PYTHON got hi from ABCL pid 68437 peer (:PID 68437 :UID 501 :GID 20)
+                   server's socket-peer-credentials (:PID 68437 :UID 501 :GID 20): match the client (pid 68437, uid 501)
   PYTHON server stopped: answered 4 datagrams and 4 Unix connections
 
 -- Matrix (rows: client, columns: server; UDP/Unix/credentials)
@@ -455,21 +452,20 @@ io-socket 0.10.0 (io-protocol 0.2.0, usocket 0.8.9) on four Lisps, macOS 27.2.0
   ECL     ok/ok/ok    ok/ok/ok    ok/ok/ok    ok/ok/ok    ok/ok/ok    
   ABCL    ok/ok/ok    ok/ok/ok    ok/ok/ok    ok/ok/ok    ok/ok/ok    
   PYTHON  ok/ok/ok    ok/ok/ok    ok/ok/ok    ok/ok/ok    -           
-  24 of 24 pairs fully ok (24 expected: 5×5 without Python×Python) in 75.8 s
+  24 of 24 pairs fully ok (24 expected: 5×5 without Python×Python) in 67.1 s
   [ok] every pair: UDP echo, Unix echo, peer credentials match
 
 ==============================================================================
-== Part 3. Per-Lisp results (macOS) against the io-socket 0.10.0 README table
+== Part 3. Per-Lisp results (macOS) against the io-socket 0.10.1 README table
 ==============================================================================
-        UDP            conn           timeout        IPv6 UDP       bcast          mcast4         mcast6         Unix           peer creds     TCP creds      abstract       pipes          refused v4     refused v6      README
-  SBCL  yes            yes            yes            yes            yes            yes            yes            yes            :pid :uid :gid sock-err       sock-err       unimpl         sock-err 61    sock-err 61     matches
+        UDP            conn           timeout        IPv6 UDP       bcast          mcast4         mcast6         Unix           peer creds     TCP creds      abstract       pipes          refused v4     refused v6     TCP v6          README
+  SBCL  yes            yes            yes            yes            yes            yes            yes            yes            :pid :uid :gid sock-err       sock-err       unimpl         sock-err 61    sock-err 61    yes             matches
   [ok] SBCL matches the README row
-  CCL   yes            yes            yes            yes            yes            yes            yes            yes            :pid :uid :gid sock-err       sock-err       unimpl         sock-err 61    sock-err        matches
+  CCL   yes            yes            yes            yes            yes            yes            yes            yes            :pid :uid :gid sock-err       sock-err       unimpl         sock-err 61    sock-err 61    yes             matches
   [ok] CCL matches the README row
-  ECL   yes            yes            yes            err>unimpl     yes            yes            err>unimpl     yes            :uid :gid      sock-err       sock-err       unimpl         sock-err 61    sock-err        DIFFERS: udp6 err>unimpl, README unimpl; multicast6 err>unimpl, README unimpl
-    KNOWN BUG io-protocol#41: on ECL the IPv6 io-unimplemented arrives wrapped in an io-socket-error
-  [FAIL] ECL matches the README row
-  ABCL  yes            yes            yes            yes            yes            yes            yes            yes            :user :group   sock-err       sock-err       unimpl         sock-err 61    sock-err 61     matches
+  ECL   yes            yes            yes            unimpl         yes            yes            unimpl         yes            :uid :gid      sock-err       sock-err       unimpl         sock-err 61    unimpl         unimpl          matches
+  [ok] ECL matches the README row
+  ABCL  yes            yes            yes            yes            yes            yes            yes            yes            :user :group   sock-err       sock-err       unimpl         sock-err 61    sock-err 61    yes             matches
   [ok] ABCL matches the README row
   
   UDP, conn, timeout, bcast, Unix: the section ran and its checks passed. peer creds: the keys
@@ -477,8 +473,8 @@ io-socket 0.10.0 (io-protocol 0.2.0, usocket 0.8.9) on four Lisps, macOS 27.2.0
   abstract / pipes: the condition class (unimpl = io-unimplemented, sock-err = io-socket-error,
   err>unimpl = an io-socket-error whose cause is an io-unimplemented). refused v4 / v6: socket-connect
   to 127.0.0.1 / ::1 port 9 with nobody listening, with io-socket-error-code (61 = ECONNREFUSED).
-  CCL refused v6 has no code: its cause is usocket:ns-host-not-found-error (io-protocol#42).
+  TCP v6: with-listener "::1", then socket-connect to it. In 0.10.0 ECL's IPv6 calls gave
+  io-socket-error (io-protocol#41) and CCL's refused v6 had no code (#42); 0.10.1 fixes both.
 
 ==============================================================================
-70 checks, 1 failed
-  FAILED: SBCL: ECL matches the README row
+70 checks, 0 failed
