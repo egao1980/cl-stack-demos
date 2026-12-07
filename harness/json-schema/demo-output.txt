@@ -1,0 +1,534 @@
+schema-protocol-json 0.5.0 (with /formats and /http), schema-protocol 0.2.4, json-protocol 0.3.0
+http-server-protocol 0.6.0 on hunchentoot 0.4.0; http-protocol 0.5.2, http-backend-async 0.4.0,
+event-backend-libuv 0.2.8 (SBCL 2.6.11)
+
+==============================================================================
+== 1. An order API in 2020-12: one compiled validator, many documents
+==============================================================================
+schemas/order-api.json: $id https://shop.example/schemas/order, dialect 2020-12
+Keywords: $defs, $ref (to $id "user", "category" and JSON pointers), $dynamicRef /
+$dynamicAnchor (a category tree), unevaluatedProperties (root, user, shipping,
+category), if/then/else (user kind, shipping method), dependentSchemas
+(giftMessage), prefixItems + contains / minContains / maxContains (tags), pattern,
+multipleOf, exclusiveMinimum, const, enum, format (an annotation here).
+
+COMPILE-VALIDATOR once; VALID-INSTANCE-P per document:
+
+  document             result   why
+  person-ok            valid    
+  company-pickup-ok    valid    
+  person-with-vat      invalid  vatId is only evaluated by the company branch: unevaluatedProperties
+  company-no-vat       invalid  if/then: a company needs vatId and companyName
+  pickup-no-store      invalid  shipping if/then/else: pickup needs store
+  gift-message-alone   invalid  dependentSchemas: giftMessage needs gift: true
+  tags-no-promo        invalid  contains/minContains 1
+  tags-three-promos    invalid  maxContains 2
+  tags-bad-channel     invalid  prefixItems: the first tag is the channel
+  deep-category-slug   invalid  $dynamicRef: a grandchild is checked as a category, its slug fails
+  deep-category-extra  invalid  $dynamicRef: unevaluatedProperties of category applies to a grandchild
+  unknown-field        invalid  unevaluatedProperties at the root
+  many-errors          invalid  several errors at once
+  price-19.99          valid    multipleOf 0.01 on 19.99: 19.99 / 0.01 is not an integer in binary floating point
+
+The first document:
+    {
+      "customer": {
+        "id": "u_ada001",
+        "kind": "person",
+        "name": "Ada"
+      },
+      "lines": [
+        {
+          "price": {
+            "amount": 1.5,
+            "currency": "EUR"
+          },
+          "qty": 2,
+          "sku": "PEN-001"
+        }
+      ],
+      "orderId": "ord_0001",
+      "placedAt": "2026-12-07T09:30:00Z",
+      "shipping": {
+        "address": {
+          "street": "1 Main St"
+        },
+        "method": "post"
+      },
+      "tags": [
+        "web",
+        "promo:winter"
+      ]
+    }
+
+The same validator in 4 threads, 2000 documents each (half valid):
+  valid per thread: 1000 1000 1000 1000
+
+==============================================================================
+== 2. Error output: flag, basic, detailed, and the condition
+==============================================================================
+many-errors:
+    {
+      "customer": {
+        "id": "u_x",
+        "kind": "robot",
+        "name": ""
+      },
+      "lines": [
+        {
+          "price": {
+            "amount": -1,
+            "currency": "JPY"
+          },
+          "qty": 0,
+          "sku": "pen"
+        }
+      ],
+      "orderId": "42",
+      "shipping": {
+        "method": "drone"
+      }
+    }
+
+:flag   → valid NIL, {"valid":false}
+:basic  → 21 units (each failing keyword, ancestors included):
+  instanceLocation             error
+                               keywordLocation
+  ""                           properties do not match
+                               /properties
+  /shipping                    $ref target failed
+                               /properties/shipping/$ref
+  /shipping                    properties do not match
+                               /properties/shipping/$ref/properties
+  /shipping/method             value is not one of the enum members
+                               /properties/shipping/$ref/properties/method/enum
+  /shipping                    else branch failed
+                               /properties/shipping/$ref/else
+  /shipping                    missing required "address"
+                               /properties/shipping/$ref/else/required
+  /lines                       items do not match
+                               /properties/lines/items
+  /lines/0                     $ref target failed
+                               /properties/lines/items/$ref
+  /lines/0                     properties do not match
+                               /properties/lines/items/$ref/properties
+  /lines/0/price               $ref target failed
+                               /properties/lines/items/$ref/properties/price/$ref
+  /lines/0/price               properties do not match
+                               /properties/lines/items/$ref/properties/price/$ref/properties
+  /lines/0/price/currency      value is not one of the enum members
+                               /properties/lines/items/$ref/properties/price/$ref/properties/currency/enum
+  /lines/0/price/amount        -1 must be strictly above 0
+                               /properties/lines/items/$ref/properties/price/$ref/properties/amount/exclusiveMinimum
+  /lines/0/qty                 0 must be at least 1
+                               /properties/lines/items/$ref/properties/qty/minimum
+  /lines/0/sku                 string does not match pattern "^[A-Z]{3}-[0-9]{3}$"
+                               /properties/lines/items/$ref/properties/sku/pattern
+  /customer                    $ref target failed
+                               /properties/customer/$ref
+  /customer                    properties do not match
+                               /properties/customer/$ref/properties
+  /customer/kind               value is not one of the enum members
+                               /properties/customer/$ref/properties/kind/enum
+  /customer/name               string shorter than 1
+                               /properties/customer/$ref/properties/name/minLength
+  /customer/id                 string does not match pattern "^u_[0-9a-z]{6}$"
+                               /properties/customer/$ref/properties/id/pattern
+  /orderId                     string does not match pattern "^ord_[0-9]{4}$"
+                               /properties/orderId/pattern
+
+One unit in full (reached through $ref "user"):
+    {
+      "absoluteKeywordLocation": "https://shop.example/schemas/user#/properties/id/pattern",
+      "error": "string does not match pattern \"^u_[0-9a-z]{6}$\"",
+      "instanceLocation": "/customer/id",
+      "keywordLocation": "/properties/customer/$ref/properties/id/pattern",
+      "valid": false
+    }
+
+:detailed for deep-category-slug (nested; one-child units collapse):
+  (root)  at ""
+    /properties/categories/items/$ref/$ref/properties/children/items/$dynamicRef/$ref/properties/children/items/$dynamicRef/properties/data/properties/slug/pattern  at /categories/0/children/0/children/0/data/slug: string does not match pattern "^[a-z]+(-[a-z]+)*$"
+  absoluteKeywordLocation: https://shop.example/schemas/category#/properties/data/properties/slug/pattern
+  The grandchild's slug is checked by category's pattern: $dynamicRef in tree
+  resolved to the outermost $dynamicAnchor "node" in scope, the category.
+
+VALIDATE-INSTANCE signals; the condition is a schema-protocol error:
+  SCHEMA-PROTOCOL-JSON:JSON-SCHEMA-VALIDATION-ERROR (typep SCHEMA-VALIDATION-ERROR: T)
+  10 leaf issues (path → message):
+    shipping/method          value is not one of the enum members
+    shipping                 missing required "address"
+    lines/0/price/currency   value is not one of the enum members
+    lines/0/price/amount     -1 must be strictly above 0
+    lines/0/qty              0 must be at least 1
+    lines/0/sku              string does not match pattern "^[A-Z]{3}-[0-9]{3}$"
+    customer/kind            value is not one of the enum members
+    customer/name            string shorter than 1
+    customer/id              string does not match pattern "^u_[0-9a-z]{6}$"
+    orderId                  string does not match pattern "^ord_[0-9]{4}$"
+
+==============================================================================
+== 3. Dialects: draft-04, draft-07, 2019-09, 2020-12
+==============================================================================
+The same schema and instance, with :draft for each dialect (no $schema in them).
+Cell: our result; ! marks a result that is not the spec's.
+
+  schema / instance                            draft-04  draft-07  2019-09   2020-12  
+  {"definitions":{"pos":{"minimum":0}},"prope… valid     valid     invalid   invalid  
+    up to draft-07 the siblings of $ref are ignored
+  {"const":"v1"} / v2                          valid     invalid   invalid   invalid  
+    const is new in draft-06; draft-04 ignores it
+  {"contains":{"const":1},"minContains":0} / … valid     invalid   valid     valid    
+    contains: draft-06+; minContains: 2019-09+
+  {"items":{"not":{}},"prefixItems":[{"type":… invalid   invalid   invalid   valid    
+    before 2020-12 prefixItems is unknown and items {not: {}} allows no item at all
+  {"allOf":[{"properties":{"a":{}}}],"unevalu… valid     valid     invalid   invalid  
+    unevaluatedProperties: 2019-09+
+  {"dependencies":{"vat":["country"]}} / {vat} invalid   invalid   invalid   invalid  
+    2019-09 split dependencies into dependentRequired / dependentSchemas; the suite optional/dependencies-compatibility.json still expects it checked
+
+$schema wins over :draft: draft-07 $schema with :draft :draft-04 → draft-07, const 2 invalid
+
+Cross-draft $ref: a 2020-12 schema refers to a draft-07 document. Each keeps
+its own rules for "$ref": "…", "maximum": 10:
+  {"old": 50}      → valid
+  {"new": 50}      → invalid
+  {"old": -1}      → invalid
+
+exclusiveMaximum is a boolean in draft-04 and a number later:
+  draft-04  {"maximum": 10, "exclusiveMaximum": true}    10 → invalid
+  2020-12   {"maximum": 10, "exclusiveMaximum": true}    10 → valid
+  2020-12   {"exclusiveMaximum": 10}                     10 → invalid
+  draft-04  {"exclusiveMaximum": 10}                     10 → valid
+
+==============================================================================
+== 4. format: annotation or assertion (/formats)
+==============================================================================
+schema-protocol-json/formats installs 17 checkers: date date-time email hostname idn-email idn-hostname ipv4 ipv6 iri iri-reference json-pointer regex relative-json-pointer time uri uri-reference uuid
+Each value against {"format": F}, 2020-12, with :format-assertion off and on.
+off: format is an annotation, so every string is valid. Cell ! = not the spec's answer.
+
+  format        value                                  off      on        
+  date-time     "2026-12-07T09:30:00Z"                 valid    valid     
+  date-time     "2026-12-07T09:30:00.25+05:30"         valid    valid     
+  date-time     "2026-12-07T09:30:00"                  valid    invalid   
+  date-time     "2026-02-30T09:30:00Z"                 valid    valid!     known gap: datetime-protocol#19: impossible dates are accepted
+  date-time     "2016-12-31T23:59:60Z"                 valid    invalid!   known gap: datetime-protocol#19: leap seconds are refused
+  email         "ada@example.test"                     valid    valid     
+  email         "\"ada lovelace\"@example.test"        valid    valid     
+  email         "ada@@example.test"                    valid    invalid   
+  email         "example.test"                         valid    valid!     known gap: mail-protocol#25: a bare local part is accepted (smtplib parity)
+  ipv4          "192.168.10.1"                         valid    valid     
+  ipv4          "256.1.1.1"                            valid    invalid   
+  ipv4          "010.1.1.1"                            valid    invalid   
+  ipv6          "::1"                                  valid    valid     
+  ipv6          "2001:db8::8a2e:370:7334"              valid    valid     
+  ipv6          "::ffff:192.0.2.1"                     valid    invalid!   known gap: ip-protocol#5: IPv6 with an IPv4 tail is refused
+  ipv6          "1:2:3:4:5:6:7:8:9"                    valid    invalid   
+  ipv6          "fe80::1%eth0"                         valid    invalid   
+  uri           "https://shop.example/orders?id=1#top" valid    valid     
+  uri           "urn:isbn:0451450523"                  valid    valid     
+  uri           "/orders/1"                            valid    invalid   
+  uri           "https://shop.example/a b"             valid    valid!     known gap: cl-stack#672: quri parses leniently
+  idn-hostname  "münchen.example"                      valid    valid     
+  idn-hostname  "xn--mnchen-3ya.example"               valid    valid     
+  idn-hostname  "-shop.example"                        valid    invalid   
+  idn-hostname  "shop_1.example"                       valid    invalid   
+  idn-hostname  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa… valid    valid!     known gap: cl-stack-idna#6: label length (63) is not checked
+
+REGISTER-FORMAT-CHECKER "sku" (a cl-ppcre scan), :format-assertion t:
+  ["PEN-001", "INK-010"]   → valid
+  ["PEN-001", "pen-1"]     → invalid
+  ["PEN-001", 7]           → valid
+
+A custom meta-schema with the 2020-12 format-assertion vocabulary: format
+asserts without :format-assertion. "256.1.1.1" → invalid, "10.0.0.1" → valid
+
+==============================================================================
+== 5. Remote $ref: offline by default, restarts, the /http resolver
+==============================================================================
+Schema server: http://127.0.0.1:18741/schemas/
+schemas/remote-order.json: shipTo is {"$ref": "http://127.0.0.1:18741/schemas/address.json"};
+address.json refers to "country.json" next to it. The server is http-server-protocol
+on Hunchentoot at 127.0.0.1:18741; it logs every request.
+
+a) Default resolver (offline): COMPILE-VALIDATOR refuses, nothing is fetched.
+    SCHEMA-PROTOCOL-JSON:JSON-SCHEMA-REF-ERROR
+    Unresolved JSON Schema $ref "http://127.0.0.1:18741/schemas/address.json": from #/properties/shipTo
+    restarts at the signal: use-value, register-schema
+    server: no request
+
+b) HANDLER-BIND invokes REGISTER-SCHEMA with a local copy of each document:
+    ref-error http://127.0.0.1:18741/schemas/address.json → (invoke-restart 'register-schema <copy>)
+    ref-error http://127.0.0.1:18741/schemas/country.json → (invoke-restart 'register-schema <copy>)
+    ok               → valid
+    zip-no-country   → invalid
+    bad-country      → invalid
+    server: no request
+
+c) USE-VALUE with the schema true: any address passes.
+    ref-error http://127.0.0.1:18741/schemas/address.json → (invoke-restart 'use-value t)
+    ok               → valid
+    zip-no-country   → valid
+    bad-country      → valid
+
+d) MAKE-HTTP-RESOLVER :allowed-hosts ("127.0.0.1"), over http-backend-async:
+    server: GET /schemas/address.json → 200, 502 bytes
+    server: GET /schemas/country.json → 200, 133 bytes
+    ok               → valid
+    zip-no-country   → invalid
+    bad-country      → invalid
+    compiled again with the same resolver (its cache):
+      server: no request
+    a new resolver fetches again:
+      server: GET /schemas/address.json → 200, 502 bytes
+      server: GET /schemas/country.json → 200, 133 bytes
+
+e) :allowed-hosts ("schemas.shop.example"): 127.0.0.1 is refused before any request.
+    SCHEMA-PROTOCOL-JSON:JSON-SCHEMA-REF-ERROR: Unresolved JSON Schema $ref "http://127.0.0.1:18741/schemas/address.json": from #/properties/shipTo
+    server: no request
+
+f) A $ref to a document the server does not have:
+    SCHEMA-PROTOCOL-JSON:JSON-SCHEMA-REF-ERROR: Unresolved JSON Schema $ref "http://127.0.0.1:18741/schemas/missing.json": HTTP status 404
+    server: GET /schemas/missing.json → 404
+
+g) big.json is a valid 200 KB schema. :max-bytes 65536 refuses it, the default 4 MB
+   takes it:
+    SCHEMA-PROTOCOL-JSON:JSON-SCHEMA-LIMIT-ERROR: JSON Schema evaluation limit :MAX-BYTES exceeded (65536): http://127.0.0.1:18741/schemas/big.json
+    server: GET /schemas/big.json → 200, 200034 bytes
+    default: compiled; {} → valid, [] → invalid
+    server: GET /schemas/big.json → 200, 200034 bytes
+
+==============================================================================
+== 6. Schema-classes: compile a schema to CLOS, parse, emit back
+==============================================================================
+COMPILE-SCHEMA on a 2020-12 customer schema ($defs address, pattern, enum, oneOf,
+uniqueItems, additionalProperties false) → SCHEMA-PROTOCOL-JSON.GENERATED::CUSTOMER, metaclass schema-class
+  slots: id string, name string, age (integer 0 *), tier (member "basic" "gold"), address schema-protocol-json.generated::address, contact (or string string), tags (vector string)
+  SCHEMA-PROTOCOL-JSON.GENERATED::ADDRESS slots: city string, zip string
+
+SCHEMA-PROTOCOL:PARSE with the class:
+  good         → ok: {"address":{"city":"Oslo"},"age":0,"contact":"+47 123","id":"u_ada001…
+  default age  → ok: {"address":{"city":"Oslo"},"age":0,"id":"u_ada001","name":"Ada"}
+  bad id       → json-schema-validation-error: id /properties/id/pattern: string does not match pattern "^…
+  bad nested   → json-schema-validation-error: address.city /properties/address/$ref/properties/city/minLe…
+  extra key    → schema-validation-error: x unexpected field
+  oneOf none   → json-schema-validation-error: contact /properties/contact/oneOf/0/pattern: string does no…; contact /properties/contact/oneOf/1/pattern: string does no…
+  tags twice   → json-schema-validation-error: tags /properties/tags/uniqueItems: array items are not uniq…
+
+EMIT back (2020-12):
+    {
+      "$defs": {
+        "address": {
+          "additionalProperties": false,
+          "properties": {
+            "city": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "zip": {
+              "maxLength": 10,
+              "type": "string"
+            }
+          },
+          "required": [
+            "city"
+          ],
+          "title": "address",
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "address": {
+          "$ref": "#/$defs/address"
+        },
+        "age": {
+          "default": 0,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "contact": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "id": {
+          "pattern": "^u_[0-9a-z]{6}$",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "tier": {
+          "enum": [
+            "basic",
+            "gold"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "address"
+      ],
+      "title": "customer",
+      "type": "object"
+    }
+  valid against the 2020-12 meta-schema: T
+
+The source schema and the emitted one as validators, same documents:
+  source valid    emitted valid    {"id": "u_ada001", "name": "Ada", "address": {"city": "Oslo…
+  source invalid  emitted valid    {"id": "u_ada001", "name": "Ada", "address": {"city": "Oslo…
+    known gap, schema-protocol-json#19: emit drops oneOf / uniqueItems
+  source invalid  emitted valid    {"id": "u_ada001", "name": "Ada", "address": {"city": "Oslo…
+    known gap, schema-protocol-json#19: emit drops oneOf / uniqueItems
+  source invalid  emitted invalid  {"id": "u_ada001", "name": "Ada", "address": {"city": "Oslo…
+  The class itself rejects both (PARSE above): its validator keeps the source
+  keywords. The emitted schema has only what the slots say: contact is anyOf of
+  two plain strings, tags has no uniqueItems.
+
+EMIT :draft :draft-07 → $schema http://json-schema.org/draft-07/schema#, shared classes under definitions
+
+==============================================================================
+== 7. Conditions: bad schemas, cycles, depth, dialects, vocabularies
+==============================================================================
+Untrusted schemas and instances end in a condition, not a crash:
+  pattern "(" (not ECMA-262)
+    → SCHEMA-PROTOCOL-JSON:JSON-SCHEMA-REGEX-ERROR: JSON Schema pattern "(" does not compile: Opening paren has no matching closing paren. at…
+  "$ref": 5
+    → SCHEMA-PROTOCOL-JSON:JSON-SCHEMA-INVALID-SCHEMA: Invalid JSON Schema at #/$ref: $ref must be a string
+  $ref chain back to itself
+    → SCHEMA-PROTOCOL-JSON:JSON-SCHEMA-REF-CYCLE: JSON Schema $ref cycle at "#/$defs/a": the same schema is applied to the same instance ag…
+  Depth counts schema evaluations: here $ref then items, two per array level.
+  array nested  20 deep, :max-depth 64 → valid
+  array nested  31 deep, :max-depth 64 → valid
+  array nested  32 deep, :max-depth 64 → SCHEMA-PROTOCOL-JSON:JSON-SCHEMA-LIMIT-ERROR
+      JSON Schema evaluation limit :MAX-DEPTH exceeded (64): schema evaluation nested too deep
+  array nested 100 deep, :max-depth 64 → SCHEMA-PROTOCOL-JSON:JSON-SCHEMA-LIMIT-ERROR
+      JSON Schema evaluation limit :MAX-DEPTH exceeded (64): schema evaluation nested too deep
+
+$schema "https://shop.example/meta/unknown": HANDLER-BIND invokes USE-VALUE :draft-07.
+  SCHEMA-PROTOCOL-JSON:JSON-SCHEMA-UNKNOWN-DIALECT https://shop.example/meta/unknown → (invoke-restart 'use-value :draft-07)
+  dialect draft-07; items as an array (draft-07 tuple): [1] → valid, [1, 2] → invalid
+
+A meta-schema that requires an unknown vocabulary: HANDLER-BIND invokes CONTINUE.
+  SCHEMA-PROTOCOL-JSON:JSON-SCHEMA-UNKNOWN-VOCABULARY https://shop.example/vocab/money → (continue)
+  compiled; -1 → invalid, 5 → valid
+
+==============================================================================
+== 8. JSON-Schema-Test-Suite, the copy vendored in the package
+==============================================================================
+The suite copy inside the schema-protocol-json 0.5.0 package (tests/suite/PIN:
+  json-schema-org/JSON-Schema-Test-Suite
+  commit e2a68a15cd490750fd6b95e604e4054d7d978d1f (2026-11-16)
+  validation/tests (without proposals/) (annotations/ not yet), unmodified.
+)
+Every compatible case, per draft, counted as the package README does.
+  required: tests/*.json without the format-assertion tag
+  optional/: optional/*.json (its format-assertion cases included)
+  format-assertion: the tagged cases of tests/format-*.json, with :format-assertion t
+  and the /formats checkers. Gaps are in the README's issue list.
+
+  draft     required      optional/     format-assertion  ms
+  2020-12   1319 / 1319   186 / 206     558 / 763         37
+  2019-09   1292 / 1292   167 / 187     554 / 751         25
+  draft-07  972 / 972     128 / 152     511 / 683         25
+  draft-06  878 / 878     103 / 112     263 / 340         20
+  draft-04  672 / 672     100 / 107     194 / 239         22
+
+==============================================================================
+== 9. Cross-check: ajv, @hyperjump/json-schema, python-jsonschema
+==============================================================================
+cases.json runs through three reference validators:
+  ajv 8.20.0 + ajv-formats 3.0.1 (ajv-draft-04 1.0.0) and @hyperjump/json-schema 1.18.1, Node v26.12.1
+    (node/check.mjs; node/package-lock.json, npm ci, nothing global)
+  python-jsonschema 4.26.0 on Python 3.15.2 with the [format] extras
+    (python/check.py, uv run --with 'jsonschema[format]')
+
+93 runs (instance × draft × format off/on). Expected = the spec's answer.
+  ours               87 / 93 match the expected result
+  ajv                83 / 93
+  hyperjump          91 / 93
+  python             88 / 93
+  all four agree on 75 / 93 runs
+
+Every run where any validator differs from ours or from the expected result:
+
+  run                                  expected ours     ajv      hyperjump python  
+  order/person-ok                      valid    valid    invalid  valid     valid   
+      ajv: ajv bug: a dependentSchemas entry that is not triggered and has `properties` hides the root properties from unevaluatedProperties ({properties:{a:{}}, dependentSchemas:{b:{properties:{c:{}}}}, unevaluatedProperties:false} rejects {a:1})
+  order/price-19.99                    valid    valid    invalid  valid     invalid 
+      ajv: multipleOf in binary floating point: 19.99 / 0.01 = 1998.9999999999998, not an integer (ajv has multipleOfPrecision, off by default); also the dependentSchemas bug above
+      python: multipleOf in binary floating point: 19.99 / 0.01 = 1998.9999999999998, not an integer
+  ref-siblings/n=50@draft-04           valid    valid    invalid  valid     valid   
+      ajv: ajv 8 applies the siblings of $ref in every draft
+  ref-siblings/n=50@draft-07           valid    valid    invalid  valid     valid   
+      ajv: ajv 8 applies the siblings of $ref in every draft
+  const/v2@draft-04                    valid    valid    invalid  valid     valid   
+      ajv: ajv-draft-04 still applies const, a draft-06 keyword
+  contains-min0/[]@draft-04            valid    valid    invalid  valid     valid   
+      ajv: ajv-draft-04 still applies contains, a draft-06 keyword
+  dependencies/{vat}@2019-09           invalid  invalid  invalid  valid     valid   
+      hyperjump: no `dependencies` in 2019-09+; the suite checks it only in optional/dependencies-compatibility.json
+      python: no `dependencies` in 2019-09+; the suite checks it only in optional/dependencies-compatibility.json
+  dependencies/{vat}@2020-12           invalid  invalid  invalid  valid     valid   
+      hyperjump: no `dependencies` in 2019-09+; the suite checks it only in optional/dependencies-compatibility.json
+      python: no `dependencies` in 2019-09+; the suite checks it only in optional/dependencies-compatibility.json
+  fmt-date-time/feb-30 on              invalid  valid    invalid  invalid   invalid 
+      ours: datetime-protocol#19: impossible dates are accepted
+  fmt-date-time/leap-second on         valid    invalid  valid    valid     invalid 
+      ours: datetime-protocol#19: leap seconds are refused
+      python: rfc3339-validator refuses second 60
+  fmt-email/quoted on                  valid    valid    invalid  valid     valid   
+      ajv: ajv-formats email is one regex, without quoted local parts
+  fmt-email/two-at on                  invalid  invalid  invalid  invalid   valid   
+      python: python-jsonschema email only looks for an @
+  fmt-email/no-at on                   invalid  valid    invalid  invalid   invalid 
+      ours: mail-protocol#25: a bare local part is accepted (smtplib parity)
+  fmt-ipv6/v4-tail on                  valid    invalid  valid    valid     valid   
+      ours: ip-protocol#5: IPv6 with an IPv4 tail is refused
+  fmt-uri/space on                     invalid  valid    invalid  invalid   invalid 
+      ours: cl-stack#672: quri parses leniently
+  fmt-idn-hostname/hyphen-edge on      invalid  invalid  valid    invalid   invalid 
+      ajv: ajv-formats has no idn-hostname; ajv skips unknown formats (strict: false)
+  fmt-idn-hostname/underscore on       invalid  invalid  valid    invalid   invalid 
+      ajv: ajv-formats has no idn-hostname; ajv skips unknown formats (strict: false)
+  fmt-idn-hostname/long-label on       invalid  valid    valid    invalid   invalid 
+      ours: cl-stack-idna#6: label length (63) is not checked
+      ajv: ajv-formats has no idn-hostname; ajv skips unknown formats (strict: false)
+
+==============================================================================
+== 10. Benchmark: compile once, validate many
+==============================================================================
+Compile once, then validate N times, alternating company-pickup-ok (valid) and
+many-errors (invalid) against schemas/order-api.json. Flag output, formats off.
+One laptop run (Apple M-series); a rough guide, not a gate.
+
+  validator              n        ms        µs each    valid
+  ajv                      100000      21.0       0.21 50000
+  schema-protocol-json     100000     271.1       2.71 50000
+  hyperjump                100000     834.0       8.34 50000
+  python                    10000    2230.0     222.96 5000
+  ajv: generated JavaScript per schema; ours: a closure graph (SBCL 2.6.11);
+  hyperjump: an interpreter over the schema; python-jsonschema: an interpreter.
+
+==============================================================================
+== Summary
+==============================================================================
+116 checks, 0 mismatches
+Known gaps shown above (filed issues): cl-stack#672, cl-stack-idna#6, datetime-protocol#19, ip-protocol#5, mail-protocol#25, schema-protocol-json#19

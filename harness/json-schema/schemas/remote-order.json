@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "shipment",
+  "type": "object",
+  "required": ["orderId", "shipTo"],
+  "properties": {
+    "orderId": { "type": "string" },
+    "shipTo": { "$ref": "http://127.0.0.1:18741/schemas/address.json" }
+  }
+}
