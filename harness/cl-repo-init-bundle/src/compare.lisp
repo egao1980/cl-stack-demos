@@ -148,7 +148,7 @@
              (demo-bundle-app))
            (section "6. cl-repo bundle: an app with a native library (cl-stack-snappy)"
              (demo-bundle-native))
-           (section "7. cl-repo bundle: a TLS app (cl-stack-ssl), the #350 limit (#351)"
+           (section "7. cl-repo bundle: a TLS app (cl-stack-ssl), run from a clean directory"
              (demo-bundle-tls))
            (section "8. The same in Python: uv init and PyInstaller"
              (demo-python))
