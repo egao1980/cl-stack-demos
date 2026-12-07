@@ -5,7 +5,7 @@
 (in-package #:harness-demos-quint-models)
 
 (defun session-backends ()
-  (list (cons "sat-backend-cdcl 0.4.0 (native sessions)" (make-instance 'cdcl:cdcl-backend))
+  (list (cons "sat-backend-cdcl 0.5.0 (native sessions)" (make-instance 'cdcl:cdcl-backend))
         (cons "sat-backend-dpll 0.2.0 (protocol default)" (make-instance 'dpll:dpll-backend))
         (cons "reference-backend (stateless)" (make-instance 'conf:reference-backend))
         (cons "reference-session-backend (stateful)" (make-instance 'conf:reference-session-backend))))
@@ -31,7 +31,7 @@
   (position-if predicate (itf:trace-states trace)))
 
 (defun section-sessions ()
-  (section "3. sat-protocol 0.6.0 session model: frozen traces on every backend"
+  (section "3. sat-protocol 0.6.1 session model: frozen traces on every backend"
     (out "sat-protocol/spec models SAT-SESSION: a clause stack with push levels over
 variables 1..3, assumptions, the last answer, model and core, and every answer
 brute-forced. 12 `quint run --mbt` traces of it ship in sat-protocol's package
@@ -101,9 +101,6 @@ cores compared by evaluation).~%")
         (let ((r (replay-one-session-trace (make-instance 'cdcl:cdcl-backend) bad)))
           (out "    on sat-backend-cdcl: ~a~%" r)
           (check (stringp r) t "changed clause diverges"))))))
-
-(defparameter *session-driver-issue* 18
-  "The sat-protocol issue about the session driver's stack read-back.")
 
 (defun empty-clause-at-level-p (state)
   "STATE adds an empty clause while a push level is open."

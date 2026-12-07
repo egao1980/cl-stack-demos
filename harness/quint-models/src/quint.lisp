@@ -42,8 +42,7 @@ checks every invariant on the way. Short runs only (no Apalache, no TLC).~%~%"
                                                           divergences)
                                                     (unless shown
                                                       (setf shown t)
-                                                      (out "    first divergence (sat-protocol#~a):~%      state ~d after ~a, variable ~a~%      expected ~s~%      got      ~s~%"
-                                                           *session-driver-issue*
+                                                      (out "    first divergence:~%      state ~d after ~a, variable ~a~%      expected ~s~%      got      ~s~%"
                                                            (spec:divergence-step-index c) (spec:divergence-action c)
                                                            (spec:divergence-variable c)
                                                            (spec:divergence-expected c) (spec:divergence-actual c)))
@@ -53,8 +52,8 @@ checks every invariant on the way. Short runs only (no Apalache, no TLC).~%~%"
                          (out "    ~42a ~d/~d replay to the end with CONTINUE; ~d divergence~:p, variables ~s~%"
                               label n (length traces) (length divergences) variables)
                          (check n (length traces) (format nil "fresh session traces on ~a" label))
-                         (check (remove "stack" variables :test #'equal) nil
-                                (format nil "fresh session traces on ~a: only the stack read-back diverges" label))))))
+                         (check variables nil
+                                (format nil "fresh session traces on ~a: no divergence (sat-protocol#18 fixed in 0.6.1)" label))))))
           ;; the CDCL model
           (multiple-value-bind (result secs)
               (simulate-model 'cdcl-spec:cdcl-spec :seed 615 :n-traces 3 :max-samples 3 :max-steps 40)
@@ -73,8 +72,8 @@ checks every invariant on the way. Short runs only (no Apalache, no TLC).~%~%"
             (report-simulation "dred" result secs)
             (check (spec:result-status result) :ok "DRed model: no invariant violated")
             (let* ((traces (spec:result-traces result))
-                   (auto (mapcar #'dred-tests::replay traces))
-                   (reference (dred-tests::with-strategy (:reference) (mapcar #'dred-tests::replay traces))))
+                   (auto (mapcar #'dred-replay-status traces))
+                   (reference (mapcar (lambda (tr) (dred-replay-status tr :strategy :reference)) traces)))
               (out "    logic-backend-datalog :auto ~d/~d clean, :reference ~d/~d clean (re-derive steps: ~d)~%"
                    (count :ok auto) (length traces) (count :ok reference) (length traces)
                    (count-if (lambda (s) (itf:state-value s "rederivedSome"))
