@@ -204,7 +204,7 @@
                  (typep r 'cp:crypto-unsupported)))))
     (let ((ec (cp:generate-key-pair :ec :backend ib)))
       (note "ironclad generate-key-pair :ec → ~a" (type-of ec))
-      (check "ironclad :ec is P-384 too" (typep ec 'ironclad:secp384r1-private-key)))))
+      (check "ironclad :ec is P-384 too" (eq :p-384 (getf (cp:key-components ec) :curve))))))
 
 (defun demo-11 ()
   (banner "11. Algorithm defaults (2026-12) and post-quantum crypto")
