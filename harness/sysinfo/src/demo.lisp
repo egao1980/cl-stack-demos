@@ -1,4 +1,4 @@
-;;;; A tour of sysinfo-protocol 0.1.2 on sysinfo-backend-darwin 0.1.0, on the
+;;;; A tour of sysinfo-protocol 0.1.3 on sysinfo-backend-darwin 0.1.1, on the
 ;;;; Mac that runs it. Every number is read live; the self-checks compare
 ;;;; values with each other, with what this demo did (threads, a child, a
 ;;;; ping) and with Python psutil, and the summary reports the mismatches.
@@ -150,7 +150,7 @@ restarts visible at the signal point, then return the condition."
     (out "supports-p over sysinfo-protocol:+metrics+:~%")
     (dolist (m si:+metrics+)
       (out "  ~22a ~:[no~;yes~]~%" m (si:supports-p m)))
-    (out "~%Not in the 0.1.2 protocol at all (egao1980/sysinfo-protocol#5); supports-p says NIL~%~
+    (out "~%Not in the 0.1.3 protocol at all (egao1980/sysinfo-protocol#5); supports-p says NIL~%~
           for any keyword it does not know:~%")
     (dolist (m '(:disk-io-counters :net-if-addrs :net-connections :users
                  :sensors-temperatures :sensors-battery :open-files))
@@ -320,7 +320,7 @@ restarts visible at the signal point, then return the condition."
                "disk percent = used / (used + free)")))
     (out "~%(disk-usage \"/no/such/dir\"):~%")
     (report-condition (si:sysinfo-error) (si:disk-usage "/no/such/dir"))
-    (out "~%Disk I/O counters (psutil disk_io_counters) are not in the 0.1.2 protocol~%(egao1980/sysinfo-protocol#5).~%")))
+    (out "~%Disk I/O counters (psutil disk_io_counters) are not in the 0.1.3 protocol~%(egao1980/sysinfo-protocol#5).~%")))
 
 ;;; 5. Network ---------------------------------------------------------------------------
 
@@ -361,7 +361,7 @@ restarts visible at the signal point, then return the condition."
         (check (>= dp 10) "lo0 saw at least the 10 ping packets (+~a)" dp)
         (check (>= db (* 10 1008)) "lo0 saw at least the ping bytes (+~a)" db)))
     (out "~%Interface addresses / stats (net_if_addrs, net_if_stats) and sockets (net_connections)~%~
-          are not in the 0.1.2 protocol (egao1980/sysinfo-protocol#5).~%")))
+          are not in the 0.1.3 protocol (egao1980/sysinfo-protocol#5).~%")))
 
 ;;; 6. Boot time, users, sensors ------------------------------------------------------------
 
@@ -373,7 +373,7 @@ restarts visible at the signal point, then return the condition."
            (duration (- now-unix boot)))
       (out "(unix-time-to-universal-time boot) -> ~a~%" (si:unix-time-to-universal-time boot))
       (check (< 0 (- now-unix boot) (* 365 86400)) "booted within the last year"))
-    (out "~%users(), sensors_temperatures(), sensors_fans(), sensors_battery(): not in the 0.1.2~%~
+    (out "~%users(), sensors_temperatures(), sensors_fans(), sensors_battery(): not in the 0.1.3~%~
           protocol (egao1980/sysinfo-protocol#5).~%")))
 
 ;;; 7. Processes ---------------------------------------------------------------------------
@@ -484,7 +484,7 @@ restarts visible at the signal point, then return the condition."
              (report-condition (si:process-lookup-error) (si:process-cmdline cpid)))
         (when (proc:alive-p h) (proc:kill h :force t) (proc:wait h))))
     (demo-zombie)
-    (out "~%Per-process open files, connections and I/O counters are not in the 0.1.2 protocol~%~
+    (out "~%Per-process open files, connections and I/O counters are not in the 0.1.3 protocol~%~
           (egao1980/sysinfo-protocol#5).~%")))
 
 (defun demo-zombie ()
@@ -521,6 +521,15 @@ restarts visible at the signal point, then return the condition."
                               (si:pid-exists-p zpid)))))
       (when (proc:alive-p h) (proc:kill h :force t) (proc:wait h)))))
 
+;;; A darwin backend that refuses pids 0 and 1, as Linux hidepid=2 refuses other
+;;; users' pids, so process-iterate has something to skip.
+(defclass refusing-backend (sysinfo-backend-darwin:darwin-sysinfo-backend) ())
+
+(defmethod si:backend-process-info :around ((b refusing-backend) pid)
+  (if (member pid '(0 1))
+      (error 'si:access-denied :pid pid :message "refused by the demo backend")
+      (call-next-method)))
+
 ;;; 9. Conditions and restarts --------------------------------------------------------------
 
 (defun demo-conditions ()
@@ -536,9 +545,56 @@ restarts visible at the signal point, then return the condition."
     (report-condition (si:sysinfo-error) (si:cpu-frequency))
     (out "~%(cpu-count) with *sysinfo-backend* bound to NIL:~%")
     (report-condition (si:sysinfo-error) (let ((si:*sysinfo-backend* nil)) (si:cpu-count)))
-    (out "~%sysinfo-protocol establishes no restarts of its own: at each signal point above the~%~
-          only restarts are the ones outside the call (SBCL's toplevel ones here). So handler-bind~%~
-          can only unwind; it cannot say \"use this value\" or \"skip this pid\" (egao1980/sysinfo-protocol#4).~%")
+    (out "~%Each public call offers USE-VALUE (sysinfo-protocol 0.1.3, #4). handler-bind invokes it,~%~
+          the call returns the value and nothing unwinds:~%")
+    (flet ((use (label value thunk &rest types)
+             (let ((v (handler-bind ((si:sysinfo-error
+                                       (lambda (c)
+                                         (when (some (lambda (ty) (typep c ty)) types)
+                                           (use-value value c)))))
+                        (multiple-value-list (funcall thunk)))))
+               (out "  ~38a -> ~s~%" label (if (cdr v) v (car v)))
+               v)))
+      (check (equal '(:gone) (use "(process-info 4000000), use-value :gone" :gone
+                                  (lambda () (si:process-info 4000000)) 'si:no-such-process))
+             "use-value on no-such-process")
+      (check (equal '(("?")) (use "(process-cmdline 1), use-value (\"?\")" '("?")
+                                  (lambda () (si:process-cmdline 1)) 'si:access-denied))
+             "use-value on access-denied")
+      (check (equal '(nil) (use "(cpu-frequency), use-value nil" nil
+                                #'si:cpu-frequency 'si:unsupported-metric))
+             "use-value on unsupported-metric")
+      (check (equal '(0) (use "(cpu-count), no backend, use-value 0" 0
+                              (lambda () (let ((si:*sysinfo-backend* nil)) (si:cpu-count)))
+                              'si:sysinfo-error))
+             "use-value with no backend"))
+    (out "~%process-iterate signals SKIPPING-PROCESS (a plain condition, not an error) before it~%~
+          skips a pid; unhandled, the pid is skipped as before. On macOS kinfo_proc answers for~%~
+          every pid, so a refusal is rare; a backend subclass here refuses pids 0 and 1 the way~%~
+          Linux hidepid=2 would (access-denied). A handler sees each skip: pid 0 gets CONTINUE,~%~
+          pid 1 gets USE-VALUE with a stand-in record:~%")
+    (let ((b (make-instance 'refusing-backend)) (seen '()) (visited '()))
+      (handler-bind ((si:skipping-process
+                       (lambda (c)
+                         (let ((pid (si:process-error-pid c)))
+                           (push (list pid (type-of (si:skipping-process-cause c))) seen)
+                           (if (= pid 1)
+                               (use-value (si:make-process-info :pid 1 :name "<refused>") c)
+                               (continue c))))))
+        (si:process-iterate (lambda (p) (push p visited)) :backend b))
+      (setf seen (reverse seen))
+      (dolist (x seen) (out "  skipping-process: pid ~a, cause ~(~a~)~%" (first x) (second x)))
+      (let ((p1 (find 1 visited :key #'si:process-info-pid)))
+        (out "  function got ~a records; pid 0 ~:[absent~;present~], pid 1 -> name ~s~%"
+             (length visited) (find 0 visited :key #'si:process-info-pid)
+             (and p1 (si:process-info-name p1)))
+        (check (equal '(0 1) (mapcar #'first seen)) "skipping-process for pids 0 and 1")
+        (check (and p1 (equal "<refused>" (si:process-info-name p1))) "use-value stand-in reached the function")
+        (check (not (find 0 visited :key #'si:process-info-pid)) "continue skipped pid 0"))
+      (let ((n 0))
+        (si:process-iterate (lambda (p) (declare (ignore p)) (incf n)) :backend b)
+        (out "  same walk with no handler: ~a records (pids 0 and 1 skipped silently)~%" n)
+        (check (= n (- (length visited) 1)) "unhandled walk skips both")))
     (out "~%The one restart on offer is check-type's STORE-VALUE in pid-exists-p.~%~
           (pid-exists-p -5) under handler-bind that invokes store-value with this pid:~%")
     (let ((seen nil))
@@ -647,7 +703,7 @@ restarts visible at the signal point, then return the condition."
             (row "process_iter() share sleeping" (format nil "~,1f%" (* 100 (share ours :sleeping)))
                  (format nil "~,1f%" (* 100 (share theirs :sleeping)))
                  (< (abs (- (share ours :sleeping) (share theirs :sleeping))) 1/10)
-                 "within 10 points; sysinfo-backend-darwin#1"))))
+                 "within 10 points"))))
       (flet ((proc-rows (label ours argv-ours b a)
                (let ((pre (lambda (k) (format nil "~a.~(~a~)" label k))))
                  (exact (funcall pre "ppid()") (si:process-info-ppid ours) (getf b :ppid))
@@ -655,7 +711,7 @@ restarts visible at the signal point, then return the condition."
                  (exact (funcall pre "exe()") (si:process-info-exe ours) (getf b :exe))
                  (let ((s (and (si:process-info-status ours) (string-downcase (si:process-info-status ours)))))
                    (row (funcall pre "status()") s (getf b :status) (equal s (getf b :status))
-                        (if (equal s (getf b :status)) "equal" "equal; sysinfo-backend-darwin#1")))
+                        "equal"))
                  (exact (funcall pre "username()") (si:process-info-username ours) (getf b :username))
                  (exact (funcall pre "uids().real") (si:process-info-uid ours) (getf b :uid))
                  (near (funcall pre "create_time()") (si:process-info-create-time ours) (getf b :create-time) 0.01d0)
