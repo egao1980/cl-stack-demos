@@ -125,6 +125,7 @@
             "type": "string"
           },
           "type": {
+            "default": "about:blank",
             "type": "string"
           }
         },
@@ -160,6 +161,7 @@
             "name": "limit",
             "required": false,
             "schema": {
+              "default": 10,
               "maximum": 100,
               "minimum": 1,
               "type": "integer"
@@ -367,6 +369,7 @@
             "name": "limit",
             "required": false,
             "schema": {
+              "default": 10,
               "maximum": 100,
               "minimum": 1,
               "type": "integer"

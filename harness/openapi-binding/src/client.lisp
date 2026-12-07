@@ -53,7 +53,7 @@ JSON: a value sent as JSON; RAW: a string sent as it is.
                           :content content
                           :headers (and content `(("content-type" . ,content-type))))))
     (values (hp:response-status r) (body-text (hp:response-body r))
-            (hp:response-header r "content-type"))))
+            (hp:response-header r "content-type") r)))
 
 (defun obj (&rest kvs)
   "A JSON object (equal hash) from KEY VALUE …, in order."
@@ -77,15 +77,17 @@ JSON: a value sent as JSON; RAW: a string sent as it is.
 (defun short (text &optional (n 70))
   (if (> (length text) n) (concatenate 'string (subseq text 0 n) "…") text))
 
-(defun show (method path &key json raw content-type expect note (print-body :short))
+(defun show (method path &key json raw content-type expect note (print-body :short) headers)
   "Send one request; print the status, the content type and the body.
-EXPECT: the status. → status, body."
-  (multiple-value-bind (status body ct)
+EXPECT: the status. HEADERS: names of response headers to print. → status, body."
+  (multiple-value-bind (status body ct r)
       (apply #'fetch method path :json json :raw raw
              (and content-type (list :content-type content-type)))
     (out "  ~6a ~30a → ~d ~a~@[   (~a)~]~%" method path status (or ct "") note)
+    (dolist (h headers)
+      (out "         ~a: ~a~%" h (or (hp:response-header r h) "(not sent)")))
     (case print-body
       (:short (unless (string= body "") (out "         ~a~%" (short body 100))))
       (:pretty (out "~a" (pretty body "         "))))
     (when expect (check status expect (format nil "~a ~a" method path)))
-    (values status body)))
+    (values status body r)))
