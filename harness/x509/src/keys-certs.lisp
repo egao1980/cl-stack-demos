@@ -167,7 +167,7 @@
     (check "the IPv6 SAN is the same address (ip-protocol:ip-equal)"
            (ip-protocol:ip-equal (ip-protocol:parse-ip (second (fourth sans)))
                                  (ip-protocol:parse-ip "::1")))
-    (check (format nil "the IPv6 SAN reads back as \"::1\" (got ~s: ip-protocol#3)" (second (fourth sans)))
+    (check (format nil "the IPv6 SAN reads back as \"::1\" (got ~s, RFC 5952 since ip-protocol 0.1.1)" (second (fourth sans)))
            (equal (second (fourth sans)) "::1")))
   (check "CA: ca-p T, path-length 0; leaf: ca-p NIL"
          (and (cp:certificate-ca-p *ca*) (eql 0 (cp:certificate-path-length *ca*))
