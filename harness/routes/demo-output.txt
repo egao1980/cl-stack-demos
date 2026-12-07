@@ -1,4 +1,4 @@
-http-server-protocol 0.5.0, http-server-backend-hunchentoot 0.3.0,
+http-server-protocol 0.5.2, http-server-backend-hunchentoot 0.3.1,
 http-protocol 0.5.2, http-backend-async 0.4.0 on event-backend-libuv 0.2.8,
 encoding-protocol 0.6.2 (SBCL 2.6.11)
 
@@ -24,7 +24,7 @@ Built-in converters, over HTTP:
 
 The custom converter: (defclass day-converter (segment-converter) …), name "date",
 priority 50, PARSE-ROUTE-VALUE checks the calendar, FORMAT-ROUTE-VALUE prints ISO.
-  registered: #<HARNESS-DEMOS-ROUTES::DAY-CONVERTER {80068FEC43}>
+  registered: #<HARNESS-DEMOS-ROUTES::DAY-CONVERTER {8006CA33A3}>
   GET     /archive/2026-12-07                    → match archive_day d=2026-12-07
   GET     /archive/2024-02-29                    → match archive_day d=2024-02-29   (leap day)
   GET     /archive/2026-02-29                    → match archive_slug slug="2026-02-29"   (no such day: falls to {slug})
@@ -46,7 +46,7 @@ Bad templates signal ROUTE-TEMPLATE-ERROR:
   "/users/{id"           → route template "/users/{id": a parameter must be a whole segment: "{id"
   "/files/{name}.json"   → route template "/files/{name}.json": a parameter must be a whole segment: "{name}.json"
   "/a/{x}/{x}"           → route template "/a/{x}/{x}": parameter x used twice
-  "/a/{x:nope}"          → route template NIL: unknown route converter "nope"
+  "/a/{x:nope}"          → route template "/a/{x:nope}": unknown route converter "nope"
   "/a/{}"                → route template "/a/{}": bad parameter "{}"
 
 ==============================================================================
@@ -111,13 +111,10 @@ Segments are split on the raw path, then each one is percent-decoded.
   GET     /files/a%2Fb                           → match file p="a/b"
   GET     /files/a%2Fb/meta                      → match file_meta p="a/b"
 
-A malformed escape is 400 Bad Request. The first two never reach the router: Hunchentoot
-  answers with its own HTML page and logs an ERROR line (http-server-protocol#29).
-  Valid escapes that are not UTF-8 get the router's 400:
-[2026-12-07 11:45:32 [ERROR]] Error when creating REQUEST object: attempt to THROW to a tag that does not exist: HUNCHENTOOT::HANDLER-DONE
-  GET     /users/%ZZ     → 400 "<html><head><title>400 Bad Request</…", text/html; charset=iso-8859-1   (not hex)
-[2026-12-07 11:45:32 [ERROR]] Error when creating REQUEST object: attempt to THROW to a tag that does not exist: HUNCHENTOOT::HANDLER-DONE
-  GET     /users/abc%2   → 400 "<html><head><title>400 Bad Request</…", text/html; charset=iso-8859-1   (cut short)
+A malformed escape or bad UTF-8 is the router's 400 Bad Request (text/plain).
+  Hunchentoot passes the raw request-uri on (http-server-backend-hunchentoot 0.3.1, #29):
+  GET     /users/%ZZ     → 400 "Bad Request", text/plain; charset=utf-8   (not hex)
+  GET     /users/abc%2   → 400 "Bad Request", text/plain; charset=utf-8   (cut short)
   GET     /users/%C3%28  → 400 "Bad Request", text/plain; charset=utf-8   (not UTF-8)
 
 In process the same path signals ROUTE-BAD-PATH with the decoder's condition as cause:
@@ -144,11 +141,11 @@ A plain Clack app under /static gets :script-name and :path-info:
   POST    /static/upload                         → static-app script-name="/static" path-info="/upload"   (an app mount takes any method)
   GET     /static                                → static-app script-name="/static" path-info=""
 
-A router app mounted as a plain app under /legacy (it sees :path-info, decoded):
+A router app mounted as a plain app under /legacy (raw segments past its :script-name, 0.5.1):
   GET     /legacy/hello/                         → legacy hello script-name="/legacy" path-info="/hello/"
   GET     /legacy/hello                          → 308 /legacy/hello/   (its 308 keeps the script-name)
   GET     /legacy/n/bob                          → match legacy:n name="bob"
-  GET     /legacy/n/a%2Fb                        → 404   (decoded :path-info: %2F splits, #30)
+  GET     /legacy/n/a%2Fb                        → match legacy:n name="a/b"   (%2F stays in its segment here too (#30))
   GET     /legacy/nope                           → 404
 
 ==============================================================================
@@ -230,7 +227,7 @@ MATCH-ROUTE offers USE-VALUE on every ROUTING-ERROR:
     location: "/users/"
     invoking USE-VALUE :fallback
   (match-route r :GET "/users") returned :FALLBACK
-  signalled ROUTE-BAD-PATH: routing: NIL /users/%ZZ: Encoding error: malformed percent-escape at 0 in "%ZZ"
+  signalled ROUTE-BAD-PATH: routing: GET /users/%ZZ: Encoding error: malformed percent-escape at 0 in "%ZZ"
     invoking USE-VALUE :fallback
   (match-route r :GET "/users/%ZZ") returned :FALLBACK
 
@@ -244,16 +241,16 @@ URL-FOR offers USE-VALUE on URL-BUILD-ERROR and ROUTE-NOT-DEFINED:
   signalled URL-BUILD-ERROR: url-for "user": missing parameter :ID
     invoking USE-VALUE "#"
   (url-for r "user") returned "#"
-  signalled URL-BUILD-ERROR: url-for "user": "abc" is not a int value for :ID
+  signalled URL-BUILD-ERROR: url-for "user": "abc" is not a valid value for :ID (converter int)
     invoking USE-VALUE "#"
   (url-for r "user" :ID "abc") returned "#"
-  signalled URL-BUILD-ERROR: url-for "user": -1 is not a int value for :ID
+  signalled URL-BUILD-ERROR: url-for "user": -1 is not a valid value for :ID (converter int)
     invoking USE-VALUE "#"
   (url-for r "user" :ID -1) returned "#"
-  signalled URL-BUILD-ERROR: url-for "item": "xyz" is not a uuid value for :U
+  signalled URL-BUILD-ERROR: url-for "item": "xyz" is not a valid value for :U (converter uuid)
     invoking USE-VALUE "#"
   (url-for r "item" :U "xyz") returned "#"
-  signalled URL-BUILD-ERROR: url-for "archive_day": "2026-12-07" is not a date value for :D
+  signalled URL-BUILD-ERROR: url-for "archive_day": "2026-12-07" is not a valid value for :D (converter date)
     invoking USE-VALUE "#"
   (url-for r "archive_day" :D "2026-12-07") returned "#"
 
@@ -273,7 +270,7 @@ On a scratch router: same shape with an overlapping method, no name.
   routes now: (("u-any" "/u/{n:int}"))
 
 MOUNT with a namespace already taken:
-  signalled ROUTE-CONFLICT: #<ROUTE-MOUNT {800A43C6F3}> conflicts with #<ROUTE-MOUNT {800A43C573}>
+  signalled ROUTE-CONFLICT: #<ROUTE-MOUNT ns: /two> conflicts with #<ROUTE-MOUNT ns: /one>
     invoking REPLACE-ROUTE
   (url-for r "ns:y") → /two/y
   /one/x is gone: No route for GET /one/x
@@ -284,7 +281,6 @@ ADD-ROUTE argument errors:
 ==============================================================================
 == 11. Cross-check: the same table through Werkzeug
 ==============================================================================
-[2026-12-07 11:45:32 [ERROR]] Error when creating REQUEST object: attempt to THROW to a tag that does not exist: HUNCHENTOOT::HANDLER-DONE
   werkzeug 3.1.8 (python/werkzeug-output.txt, from python/werkzeug_routes.py) vs this router.
   51 requests over HTTP + 14 url-for builds. One line each; a difference shows both.
 
@@ -317,7 +313,7 @@ ADD-ROUTE argument errors:
         why: same: {name}="a/b" then /tab. Werkzeug sees /users/a/b/tab
   known router:   GET /users/%ZZ -> 400
         werkzeug: GET /users/%ZZ -> match user_by_name name="%ZZ"
-        why: a bad escape is 400 here (from Hunchentoot itself, #29). WSGI's unquote keeps %ZZ as text
+        why: a bad escape is the router's 400 here. WSGI's unquote keeps %ZZ as text
   same  GET /files/a -> match file p="a"
   same  GET /files/a/b/c -> match file p="a/b/c"
   same  GET /files/a%2Fb -> match file p="a/b"
@@ -381,4 +377,4 @@ server stopped
 ==============================================================================
 == Summary
 ==============================================================================
-173 checks, 0 mismatches
+177 checks, 0 mismatches
