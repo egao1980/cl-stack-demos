@@ -1,0 +1,548 @@
+crypto-protocol 0.3.0, crypto-backend-openssl 0.1.0, crypto-backend-ironclad 0.2.2, io-socket 0.7.0, cl-stack-ssl 3.5.9.8, SBCL 2.6.11 on Darwin
+*crypto-backend* = #<OPENSSL-CRYPTO-BACKEND {8006987BC3}>; files go to <tmp>, removed at the end
+
+========================================================================
+== 1. generate-key-pair: RSA, EC P-256 / P-384, Ed25519, Ed448
+========================================================================
+  name       call                                   private key                    pkcs8  spki  ms  
+  rsa-2048   (generate-key-pair :RSA)               #<PRIVATE-KEY :RSA 2048>         1218   294   42
+  rsa-3072   (generate-key-pair :RSA :BITS 3072)    #<PRIVATE-KEY :RSA 3072>         1792   422  109
+  ec-p256    (generate-key-pair :EC)                #<PRIVATE-KEY :EC 256 :P-256>     138    91    0
+  ec-p384    (generate-key-pair :EC :CURVE :P-384)  #<PRIVATE-KEY :EC 384 :P-384>     185   120    0
+  ed25519    (generate-key-pair :ED25519)           #<PRIVATE-KEY :ED25519>            48    44    0
+  ed448      (generate-key-pair :ED448)             #<PRIVATE-KEY :ED448>              73    69    0
+  [ok] every key has the algorithm, size and curve asked for; the second value is its public key
+  Ed25519 / Ed448 key-size: NIL / NIL
+  [ok] two fresh P-256 keys differ
+
+-- edge cases
+  (generate-key-pair :DSA) → CRYPTO-PROTOCOL:CRYPTO-UNSUPPORTED: crypto error: key generation for :DSA
+  (generate-key-pair :EC :CURVE :P-999) → CRYPTO-PROTOCOL:CRYPTO-ERROR: crypto error: EC key generation failed (error:0800008D:elliptic curve routines::invalid curve)
+  (generate-key-pair :X25519) → #<CRYPTO-PROTOCOL:PRIVATE-KEY :X25519>
+  [ok] an algorithm the backend does not make signals crypto-unsupported
+
+========================================================================
+== 2. make-certificate: a root CA (P-384) and leaves signed by it
+========================================================================
+  CA          #<CERTIFICATE CN=x509 demo root CA,O=x509 demo,C=NL>
+  EC leaf     #<CERTIFICATE CN=localhost,O=x509 demo>  (P-256 key, signed by the CA)
+  RSA leaf    #<CERTIFICATE CN=rsa.x509-demo.test>  (RSA-2048 key, signed by the CA)
+  Ed25519     #<CERTIFICATE CN=ed25519 self-signed>  (self-signed)
+  [ok] four certificates built
+
+-- edge cases
+  make-certificate without :subject → CRYPTO-PROTOCOL:CRYPTO-ERROR: crypto error: make-certificate requires :subject
+  [ok] no :subject signals crypto-error
+  :public-key given a private key → SIMPLE-TYPE-ERROR: The value of CRYPTO-PROTOCOL:PUBLIC-KEY is #<CRYPTO-PROTOCOL:PRIVATE-KEY :EC 256 :P-256>, which is not of type CRYPTO-...
+  [ok] a private key as :public-key is a type-error
+
+========================================================================
+== 3. Certificate readers and fingerprints
+========================================================================
+
+-- the CA
+  version          3
+  serial-number    243125525679390816960766199773655043319824046542 (#x2a962028f12aa9f16a3d08e211fd8afc03eed9ce)
+  subject          (("C" . "NL") ("O" . "x509 demo")
+                    ("CN" . "x509 demo root CA"))
+  subject-string   CN=x509 demo root CA,O=x509 demo,C=NL
+  issuer-string    CN=x509 demo root CA,O=x509 demo,C=NL
+  not-before       2026-12-07T11:48:51Z
+  not-after        2027-01-06T11:48:51Z
+  subject-alt-names NIL
+  key-usage        (:DIGITAL-SIGNATURE :KEY-CERT-SIGN :CRL-SIGN)
+  extended-key-usage NIL
+  ca-p / path-length T / 0
+  signature-algorithm :ECDSA-WITH-SHA384 (1.2.840.10045.4.3.3)
+  public-key       #<PUBLIC-KEY :EC 384 :P-384>
+  fingerprint sha256 6c:5c:aa:6d:c8:d8:ea:08:3d:0e:a4:ee:46:95:0d:5d:6e:23:3b:88:28:c4:d1:b4:5a:3f:20:03:f4:13:81:ce
+  fingerprint sha1   14:d8:70:a0:d3:e5:f5:f0:c8:ea:2d:96:d1:d5:b5:72:00:b7:2d:11
+  DER              547 octets
+
+-- the EC leaf
+  version          3
+  serial-number    1592590337 (#x5eed0001)
+  subject          (("O" . "x509 demo") ("CN" . "localhost"))
+  subject-string   CN=localhost,O=x509 demo
+  issuer-string    CN=x509 demo root CA,O=x509 demo,C=NL
+  not-before       2026-12-07T11:48:51Z
+  not-after        2026-12-14T11:48:51Z
+  subject-alt-names ((:DNS "localhost") (:DNS "x509-demo.test")
+                     (:IP "127.0.0.1") (:IP "0:0:0:0:0:0:0:1"))
+  key-usage        (:DIGITAL-SIGNATURE)
+  extended-key-usage (:SERVER-AUTH :CLIENT-AUTH)
+  ca-p / path-length NIL / NIL
+  signature-algorithm :ECDSA-WITH-SHA384 (1.2.840.10045.4.3.3)
+  public-key       #<PUBLIC-KEY :EC 256 :P-256>
+  fingerprint sha256 39:92:8c:09:08:85:c1:4c:71:b7:cb:3b:18:e1:78:41:d3:8b:b1:e2:19:4f:fc:cb:82:e3:3f:69:2b:92:9f:a6
+  fingerprint sha1   79:7c:92:a2:fd:69:31:6f:af:58:a8:aa:28:26:67:71:ad:ef:83:68
+  DER              570 octets
+
+-- the RSA leaf
+  version          3
+  serial-number    504160892116694695598464911022325816724665747702 (#x584f5b3578c480c29c7ab2f371bb4972d58d48f6)
+  subject          (("CN" . "rsa.x509-demo.test"))
+  subject-string   CN=rsa.x509-demo.test
+  issuer-string    CN=x509 demo root CA,O=x509 demo,C=NL
+  not-before       2026-12-07T11:48:51Z
+  not-after        2026-12-14T11:48:51Z
+  subject-alt-names ((:DNS "rsa.x509-demo.test"))
+  key-usage        (:DIGITAL-SIGNATURE :KEY-ENCIPHERMENT)
+  extended-key-usage (:SERVER-AUTH)
+  ca-p / path-length NIL / NIL
+  signature-algorithm :ECDSA-WITH-SHA256 (1.2.840.10045.4.3.2)
+  public-key       #<PUBLIC-KEY :RSA 2048>
+  fingerprint sha256 69:cc:4a:b5:c7:4a:26:6b:8a:1c:42:b3:eb:54:34:0b:53:22:c4:b9:01:26:14:ae:0c:32:d3:49:cf:40:36:3f
+  fingerprint sha1   e4:d5:8a:c5:9a:50:dc:3a:31:95:ab:5a:aa:77:2e:86:b4:46:e0:0c
+  DER              737 octets
+
+-- the Ed25519 self-signed certificate
+  version          3
+  serial-number    542593523360207757679819852885752178534914720081 (#x5f0abc2dc1b7edae9f3a28ab419f6289b1780151)
+  subject          (("CN" . "ed25519 self-signed"))
+  subject-string   CN=ed25519 self-signed
+  issuer-string    CN=ed25519 self-signed
+  not-before       2026-12-07T11:48:51Z
+  not-after        2026-12-08T11:48:51Z
+  subject-alt-names ((:URI "urn:x509-demo:ed25519"))
+  key-usage        NIL
+  extended-key-usage NIL
+  ca-p / path-length NIL / NIL
+  signature-algorithm :ED25519 (1.3.101.112)
+  public-key       #<PUBLIC-KEY :ED25519>
+  fingerprint sha256 2e:cd:f4:48:3f:d8:bd:f6:bd:6d:8d:f8:c7:61:2f:61:dd:ab:99:a9:83:bd:0c:a5:9e:79:d8:e9:6c:ae:2b:6e
+  fingerprint sha1   03:a4:24:d1:59:f7:15:64:da:54:e1:74:c9:99:5e:11:67:8f:d7:f7
+  DER              372 octets
+
+-- checks
+  [ok] leaf issuer-string = CA subject-string
+  [ok] subject-string is RFC 4514, most specific first: CN=x509 demo root CA,O=x509 demo,C=NL
+  [ok] subject alist keeps DER order
+  [ok] serial #x5eed0001 kept
+  [ok] certificate-dns-names → ("localhost" "x509-demo.test")
+  [ok] DNS and IPv4 SANs come back as given
+  [ok] the IPv6 SAN is the same address (ip-protocol:ip-equal)
+  [FAIL] the IPv6 SAN reads back as "::1" (got "0:0:0:0:0:0:0:1": ip-protocol#3)
+  [ok] CA: ca-p T, path-length 0; leaf: ca-p NIL
+  [ok] leaf validity is 7 days
+  certificate-valid-at-p leaf: now T, +8 days NIL, -1 hour NIL
+  [ok] valid now, not after not-after, not before not-before
+  certificate-self-issued-p: CA T, leaf NIL, Ed25519 T
+  [ok] self-issued: CA and Ed25519 yes, leaf no
+  [ok] fingerprint = sha256 of the DER (32 octets); sha1 is 20
+  [ok] the leaf's public key is the P-256 key's (same SPKI DER)
+  [ok] signature algorithms: ecdsa-with-SHA384 (hash :sha384), ecdsa-with-SHA256 (default), Ed25519
+
+========================================================================
+== 4. PEM and DER: write, read back, bundles, bad input
+========================================================================
+  wrote <tmp>/leaf.pem (826 chars)
+  wrote <tmp>/leaf.der (570 octets)
+  wrote <tmp>/ca.pem (798 chars)
+  wrote <tmp>/chain.pem (1624 chars)
+  encode-certificate :pem, first line "-----BEGIN CERTIFICATE-----", 14 lines
+  encode-certificate :der, first octets 30 82 02 36 (SEQUENCE)
+  load-certificate from PEM pathname              → #<CERTIFICATE CN=localhost,O=x509 demo>
+  load-certificate from DER pathname              → #<CERTIFICATE CN=localhost,O=x509 demo>
+  load-certificate from PEM string                → #<CERTIFICATE CN=localhost,O=x509 demo>
+  load-certificate from DER octets                → #<CERTIFICATE CN=localhost,O=x509 demo>
+  load-certificate from DER octets, :format :der  → #<CERTIFICATE CN=localhost,O=x509 demo>
+  load-certificate from PEM octets, :format :pem  → #<CERTIFICATE CN=localhost,O=x509 demo>
+  [ok] all six reads give the same DER bytes
+  [ok] encode-pem "CERTIFICATE" of the DER = encode-certificate :pem
+
+-- bundles
+  load-certificates chain.pem → 2: #<CERTIFICATE CN=localhost,O=x509 demo>, #<CERTIFICATE CN=x509 demo root CA,O=x509 demo,C=NL>
+  [ok] chain.pem holds leaf then CA
+  decode-pem of public key + certificate + private key → "PUBLIC KEY (44 octets)", "CERTIFICATE (372 octets)", "PRIVATE KEY (48 octets)"
+  [ok] decode-pem labels: PUBLIC KEY, CERTIFICATE, PRIVATE KEY
+  load-certificates of the same text → 1 certificate(s): #<CERTIFICATE CN=ed25519 self-signed>
+  [ok] load-certificates skips the non-certificate blocks
+
+-- bad input
+  plain text "hello"             → CRYPTO-PROTOCOL:CRYPTO-FORMAT-ERROR: malformed crypto input: no certificate found
+  [ok] plain text "hello" signals crypto-format-error
+  a PEM key, no certificate      → CRYPTO-PROTOCOL:CRYPTO-FORMAT-ERROR: malformed crypto input: no certificate found
+  [ok] a PEM key, no certificate signals crypto-format-error
+  DER cut to 100 octets          → CRYPTO-PROTOCOL:CRYPTO-FORMAT-ERROR: malformed crypto input: certificate DER does not parse (error:0680009B:asn1 encoding routines::too l...
+  [ok] DER cut to 100 octets signals crypto-format-error
+  PEM text with :format :der     → CRYPTO-PROTOCOL:CRYPTO-FORMAT-ERROR: malformed crypto input: certificate DER does not parse (error:068000A8:asn1 encoding routines::wrong...
+  [ok] PEM text with :format :der signals crypto-format-error
+  non-ASCII string               → CRYPTO-PROTOCOL:CRYPTO-FORMAT-ERROR: malformed crypto input: bad PEM block (error:04800066:PEM routines::bad end line)
+  [ok] non-ASCII string signals crypto-format-error
+  empty octets                   → CRYPTO-PROTOCOL:CRYPTO-FORMAT-ERROR: malformed crypto input: certificate DER does not parse (error:068000E0:asn1 encoding routines::too s...
+  [ok] empty octets signals crypto-format-error
+
+========================================================================
+== 5. verify-certificate-signature: good, wrong issuer, tampered
+========================================================================
+  EC leaf, issuer the CA certificate               → T
+  RSA leaf, issuer the CA certificate              → T
+  EC leaf, issuer the CA public key                → T
+  CA, issuer itself                                → T
+  Ed25519, issuer itself                           → T
+  [ok] all five good signatures verify (T)
+
+-- wrong issuer
+  EC leaf, issuer the EC leaf itself               → CRYPTO-PROTOCOL:CRYPTO-AUTHENTICATION-ERROR: crypto authentication failed: certificate signature does not verify (error:0800009C:elliptic...
+  EC leaf, issuer the Ed25519 certificate          → CRYPTO-PROTOCOL:CRYPTO-AUTHENTICATION-ERROR: crypto authentication failed: certificate signature does not verify (error:068000C8:asn1 enc...
+  CA, issuer the RSA leaf                          → CRYPTO-PROTOCOL:CRYPTO-AUTHENTICATION-ERROR: crypto authentication failed: certificate signature does not verify (error:068000C8:asn1 enc...
+  [ok] each signals crypto-authentication-error
+
+-- tampered
+  one SAN letter changed (x509-demo.test → x509-dema.test), DER still parses:
+    SANs ((:DNS "localhost") (:DNS "x509-dema.test") (:IP "127.0.0.1")
+          (:IP "0:0:0:0:0:0:0:1"))
+    sha256 cd90e91d239aa1ba…  (was 39928c090885c14c…)
+    tampered TBS, issuer the CA                    → CRYPTO-PROTOCOL:CRYPTO-AUTHENTICATION-ERROR: crypto authentication failed: certificate signature does not verify (error:030000EA:digital ...
+  [ok] tampered TBS → crypto-authentication-error
+  one bit flipped near the end of the signature:
+    tampered signature, issuer the CA              → CRYPTO-PROTOCOL:CRYPTO-AUTHENTICATION-ERROR: crypto authentication failed: certificate signature does not verify (error:030000EA:digital ...
+  [ok] tampered signature → crypto-authentication-error
+
+========================================================================
+== 6. PKCS#8 key files: plain, encrypted, traditional; password conditions
+========================================================================
+  wrote <tmp>/leaf-key.pem (241 chars)
+  wrote <tmp>/leaf-key.der (138 octets)
+  wrote <tmp>/leaf-key-enc.pem (412 chars)
+  wrote <tmp>/leaf-key-enc.der (247 octets)
+  wrote <tmp>/leaf-key-ec.pem (227 chars)
+  wrote <tmp>/rsa-key-traditional.pem (1679 chars)
+  wrote <tmp>/leaf-pub.pem (178 chars)
+  wrote <tmp>/rsa-key.pem (1704 chars)
+  PKCS#8 PEM           "-----BEGIN PRIVATE KEY-----"
+  PKCS#8 DER           138 octets, starts 30 81 87 02
+  encrypted PKCS#8 PEM "-----BEGIN ENCRYPTED PRIVATE KEY-----"
+  encrypted PKCS#8 DER 247 octets
+  traditional EC       "-----BEGIN EC PRIVATE KEY-----"
+  traditional RSA      "-----BEGIN RSA PRIVATE KEY-----"
+  public key (SPKI)    "-----BEGIN PUBLIC KEY-----"
+  [ok] plain PKCS#8 DER = key-der
+  [ok] the encrypted file does not contain the plain key
+
+-- load them back
+  PKCS#8 PEM pathname                  → #<CRYPTO-PROTOCOL:PRIVATE-KEY :EC 256 :P-256>
+  [ok] PKCS#8 PEM pathname gives the same key
+  PKCS#8 DER octets                    → #<CRYPTO-PROTOCOL:PRIVATE-KEY :EC 256 :P-256>
+  [ok] PKCS#8 DER octets gives the same key
+  encrypted PEM + :password            → #<CRYPTO-PROTOCOL:PRIVATE-KEY :EC 256 :P-256>
+  [ok] encrypted PEM + :password gives the same key
+  encrypted DER + :password            → #<CRYPTO-PROTOCOL:PRIVATE-KEY :EC 256 :P-256>
+  [ok] encrypted DER + :password gives the same key
+  traditional EC (SEC1)                → #<CRYPTO-PROTOCOL:PRIVATE-KEY :EC 256 :P-256>
+  [ok] traditional EC (SEC1) gives the same key
+  plain PEM, a password given anyway   → #<CRYPTO-PROTOCOL:PRIVATE-KEY :EC 256 :P-256>
+  [ok] plain PEM, a password given anyway gives the same key
+  [ok] traditional RSA (PKCS#1) gives the RSA-2048 key
+  load-public-key leaf-pub.pem → #<PUBLIC-KEY :EC 256 :P-256>
+  [ok] load-public-key gives the same SPKI
+
+-- no password: crypto-password-required, then the use-password restart
+  no handler → CRYPTO-PROTOCOL:CRYPTO-PASSWORD-REQUIRED: password required: the private key is encrypted
+  [ok] no password signals crypto-password-required
+    handler: CRYPTO-PROTOCOL:CRYPTO-PASSWORD-REQUIRED: password required: the private key is encrypted
+    restarts: USE-PASSWORD (Try again with a password.)
+    handler: (use-password "demo-password-1" c)
+  → #<CRYPTO-PROTOCOL:PRIVATE-KEY :EC 256 :P-256>
+  [ok] handler-bind + use-password loads the key
+
+-- wrong passwords: crypto-bad-password, retried through the restart
+  :password "wrong-1", no handler → CRYPTO-PROTOCOL:CRYPTO-BAD-PASSWORD: wrong password: the private key did not decrypt (error:1C800064:Provider routines::bad decrypt; erro...
+  [ok] a wrong password signals crypto-bad-password
+    CRYPTO-PASSWORD-REQUIRED → (use-password "guess-1")
+    CRYPTO-BAD-PASSWORD → (use-password "guess-2")
+    CRYPTO-BAD-PASSWORD → (use-password "demo-password-1")
+  → #<CRYPTO-PROTOCOL:PRIVATE-KEY :EC 256 :P-256>
+  [ok] required, bad, bad, then the right one: the key loads
+
+-- the interactive restart (what the debugger would offer)
+  invoke-restart-interactively; *query-io* saw "Password: " and read the password line
+  → #<CRYPTO-PROTOCOL:PRIVATE-KEY :EC 256 :P-256>
+  [ok] the interactive use-password reads the password from *query-io*
+
+-- edge cases
+  use-password with no restart active → CRYPTO-PROTOCOL:CRYPTO-KEY-ERROR: crypto error: no USE-PASSWORD restart is active
+  [ok] → crypto-key-error
+  encode-private-key :format :traditional :password → CRYPTO-PROTOCOL:CRYPTO-UNSUPPORTED: crypto error: encrypted keys are PKCS#8 only
+  [ok] → crypto-unsupported (encrypted keys are PKCS#8 only)
+  load-private-key of a certificate PEM → CRYPTO-PROTOCOL:CRYPTO-FORMAT-ERROR: malformed crypto input: no private key found (error:1E08010C:DECODER routines::unsupported)
+  [ok] → crypto-format-error
+  load-public-key of a private key PEM → CRYPTO-PROTOCOL:CRYPTO-FORMAT-ERROR: malformed crypto input: no public key found (error:1E08010C:DECODER routines::unsupported)
+  encode-private-key :encoding :jwk → SIMPLE-TYPE-ERROR: The value of CRYPTO-PROTOCOL::ENCODING is :JWK, which is not of type (MEMBER                                          ...
+  [ok] → type-error
+
+========================================================================
+== 7. PKCS#12: write and read a bundle (key, leaf, CA)
+========================================================================
+  wrote <tmp>/leaf.p12 (1907 octets)
+  encode-pkcs12 → 1907 octets, starts 30 82 07 6f
+  load-pkcs12 :password → key #<PRIVATE-KEY :EC 256 :P-256>
+                            cert #<CERTIFICATE CN=localhost,O=x509 demo>
+                            extra (#<CRYPTO-PROTOCOL:CERTIFICATE CN=x509 demo root CA,O=x509 demo,C=NL>)
+  [ok] same key, same leaf DER, extra = (CA)
+
+-- password conditions and use-password
+  no password, no handler → CRYPTO-PROTOCOL:CRYPTO-PASSWORD-REQUIRED: password required: the PKCS#12 bundle needs a password
+  [ok] → crypto-password-required
+  "wrong-1", no handler → CRYPTO-PROTOCOL:CRYPTO-BAD-PASSWORD: wrong password: PKCS#12 MAC does not verify
+  [ok] → crypto-bad-password
+    CRYPTO-PASSWORD-REQUIRED → (use-password "wrong-2")
+    CRYPTO-BAD-PASSWORD → (use-password "demo-password-1")
+  → cert #<CRYPTO-PROTOCOL:CERTIFICATE CN=localhost,O=x509 demo>
+  [ok] required, bad, then right: the bundle loads
+
+-- no password, RSA, edge cases
+  wrote <tmp>/rsa-nopass.p12 (2554 octets)
+  encode-pkcs12 without :password → load-pkcs12 without one → #<PRIVATE-KEY :RSA 2048>, #<CERTIFICATE CN=rsa.x509-demo.test>, NIL
+  [ok] a bundle without a password loads without one
+  load-pkcs12 of a certificate DER → CRYPTO-PROTOCOL:CRYPTO-FORMAT-ERROR: malformed crypto input: PKCS#12 DER does not parse (error:068000A8:asn1 encoding routines::wrong tag...
+  [ok] → crypto-format-error
+  a certificate-only bundle → (NIL NIL (#<CRYPTO-PROTOCOL:CERTIFICATE CN=x509 demo root CA,O=x509 demo,C=NL>))
+
+========================================================================
+== 8. The leaf on a loopback TLS listener (io-socket tls-accept)
+========================================================================
+  server: certificate <tmp>/leaf.pem, key <tmp>/leaf-key-enc.pem (encrypted PKCS#8, :password)
+  clients trust only <tmp>/ca.pem, the Lisp-made CA
+  listening on 127.0.0.1:<port>
+
+-- Lisp client (cl+ssl), CA = ca.pem, host name localhost
+  server: read "hello from a Lisp client (localhost)"
+  client: verified; peer CN ("localhost")
+  client: peer sha256 39928c090885c14c71b7cb3b18e17841d38bb1e2194ffccb82e33f692b929fa6
+  client: reply "hello back from the Lisp server, leaf CN=localhost,O=x509 demo"
+  [ok] the client verified the chain and the name; the served certificate is the Lisp-made leaf
+
+-- Lisp client, host name wrong.test (not in the SANs)
+  client: CL+SSL::UNABLE-TO-MATCH-COMMON-NAME: Condition CL+SSL::UNABLE-TO-MATCH-COMMON-NAME was signalled.
+  server: IO-SOCKET:TLS-ERROR: TLS error: the peer closed the TLS connection
+  [ok] a name not in the SANs is refused by the client
+
+-- Lisp client that trusts another certificate (the Ed25519 one), not the CA
+  wrote <tmp>/other-ca.pem (558 chars)
+  client: CL+SSL::SSL-ERROR-SSL: certificate verify failed (X509_V_ERR_UNABLE_TO_GET_ISSUER_CERT_LOCALLY)
+  server: IO-SOCKET:TLS-HANDSHAKE-ERROR: tlsv1 alert unknown ca
+  [ok] an untrusted issuer is refused by the client
+
+-- Python ssl client, server_hostname 127.0.0.1, cafile = ca.pem
+  | python 3.13.18, OpenSSL 3.5.9 29 Sep 2026
+  | verified: TLSv1.3 TLS_AES_256_GCM_SHA384
+  | peer subject organizationName=x509 demo,commonName=localhost
+  | peer issuer countryName=NL,organizationName=x509 demo,commonName=x509 demo root CA
+  | peer SANs (('DNS', 'localhost'), ('DNS', 'x509-demo.test'), ('IP Address', '127.0.0.1'), ('IP Address', '0:0:0:0:0:0:0:1'))
+  | peer sha256 39928c090885c14c71b7cb3b18e17841d38bb1e2194ffccb82e33f692b929fa6
+  | reply 'hello back from the Lisp server, leaf CN=localhost,O=x509 demo'
+  server: read "hello from Python ssl (127.0.0.1)"
+  [ok] Python verified 127.0.0.1 and saw the same leaf (sha256)
+
+-- Python ssl client, server_hostname localhost, cafile = ca.pem
+  | python 3.13.18, OpenSSL 3.5.9 29 Sep 2026
+  | verified: TLSv1.3 TLS_AES_256_GCM_SHA384
+  | peer subject organizationName=x509 demo,commonName=localhost
+  | peer issuer countryName=NL,organizationName=x509 demo,commonName=x509 demo root CA
+  | peer SANs (('DNS', 'localhost'), ('DNS', 'x509-demo.test'), ('IP Address', '127.0.0.1'), ('IP Address', '0:0:0:0:0:0:0:1'))
+  | peer sha256 39928c090885c14c71b7cb3b18e17841d38bb1e2194ffccb82e33f692b929fa6
+  | reply 'hello back from the Lisp server, leaf CN=localhost,O=x509 demo'
+  server: read "hello from Python ssl (localhost)"
+  [ok] Python verified localhost and saw the same leaf (sha256)
+
+-- Python ssl client, server_hostname x509-demo.test, cafile = ca.pem
+  | python 3.13.18, OpenSSL 3.5.9 29 Sep 2026
+  | verified: TLSv1.3 TLS_AES_256_GCM_SHA384
+  | peer subject organizationName=x509 demo,commonName=localhost
+  | peer issuer countryName=NL,organizationName=x509 demo,commonName=x509 demo root CA
+  | peer SANs (('DNS', 'localhost'), ('DNS', 'x509-demo.test'), ('IP Address', '127.0.0.1'), ('IP Address', '0:0:0:0:0:0:0:1'))
+  | peer sha256 39928c090885c14c71b7cb3b18e17841d38bb1e2194ffccb82e33f692b929fa6
+  | reply 'hello back from the Lisp server, leaf CN=localhost,O=x509 demo'
+  server: read "hello from Python ssl (x509-demo.test)"
+  [ok] Python verified x509-demo.test and saw the same leaf (sha256)
+
+-- Python ssl client, server_hostname 127.0.0.1, system trust store
+  | python 3.13.18, OpenSSL 3.5.9 29 Sep 2026
+  | refused: SSLCertVerificationError: CERTIFICATE_VERIFY_FAILED (unable to get local issuer certificate)
+  server: IO-SOCKET:TLS-HANDSHAKE-ERROR: tlsv1 alert unknown ca
+  [ok] without the CA, Python refuses the certificate
+
+========================================================================
+== 9. Cross-check: PyCA cryptography and the openssl CLI read the Lisp-made files
+========================================================================
+  wrote <tmp>/rsa-leaf.pem (1054 chars)
+  wrote <tmp>/ed25519.pem (558 chars)
+  uv run --no-project --with cryptography python python/check.py <tmp> <password> → exit 0, 78 lines
+  # cryptography 51.0.1
+
+-- Lisp-made files: Lisp (this side) against PyCA, field by field
+    = ca.pem.subject CN=x509 demo root CA,O=x509 demo,C=NL
+    = ca.pem.issuer CN=x509 demo root CA,O=x509 demo,C=NL
+    = ca.pem.serial 2a962028f12aa9f16a3d08e211fd8afc03eed9ce
+    = ca.pem.not_before 2026-12-07T11:48:51Z
+    = ca.pem.not_after 2027-01-06T11:48:51Z
+    = ca.pem.san -
+    = ca.pem.key_usage crl-sign,digital-signature,key-cert-sign
+    = ca.pem.eku -
+    = ca.pem.basic_constraints ca=true path_length=0
+    = ca.pem.sig_oid 1.2.840.10045.4.3.3
+    = ca.pem.public_key ec p-384
+    = ca.pem.sha256 6c5caa6dc8d8ea083d0ea4ee46950d5d6e233b8828c4d1b45a3f2003f41381ce
+    = ca.pem.signed_by_issuer true
+    = leaf.der.subject CN=localhost,O=x509 demo
+    = leaf.der.issuer CN=x509 demo root CA,O=x509 demo,C=NL
+    = leaf.der.serial 5eed0001
+    = leaf.der.not_before 2026-12-07T11:48:51Z
+    = leaf.der.not_after 2026-12-14T11:48:51Z
+    ≠ leaf.der.san
+      lisp   DNS:localhost, DNS:x509-demo.test, IP:127.0.0.1, IP:0:0:0:0:0:0:0:1
+      python DNS:localhost, DNS:x509-demo.test, IP:127.0.0.1, IP:::1
+    = leaf.der.key_usage digital-signature
+    = leaf.der.eku server-auth,client-auth
+    = leaf.der.basic_constraints ca=false path_length=none
+    = leaf.der.sig_oid 1.2.840.10045.4.3.3
+    = leaf.der.public_key ec p-256
+    = leaf.der.sha256 39928c090885c14c71b7cb3b18e17841d38bb1e2194ffccb82e33f692b929fa6
+    = leaf.der.signed_by_issuer true
+    = rsa-leaf.pem.subject CN=rsa.x509-demo.test
+    = rsa-leaf.pem.issuer CN=x509 demo root CA,O=x509 demo,C=NL
+    = rsa-leaf.pem.serial 584f5b3578c480c29c7ab2f371bb4972d58d48f6
+    = rsa-leaf.pem.not_before 2026-12-07T11:48:51Z
+    = rsa-leaf.pem.not_after 2026-12-14T11:48:51Z
+    = rsa-leaf.pem.san DNS:rsa.x509-demo.test
+    = rsa-leaf.pem.key_usage digital-signature,key-encipherment
+    = rsa-leaf.pem.eku server-auth
+    = rsa-leaf.pem.basic_constraints ca=false path_length=none
+    = rsa-leaf.pem.sig_oid 1.2.840.10045.4.3.2
+    = rsa-leaf.pem.public_key rsa 2048
+    = rsa-leaf.pem.sha256 69cc4ab5c74a266b8a1c42b3eb54340b5322c4b9012614ae0c32d349cf40363f
+    = rsa-leaf.pem.signed_by_issuer true
+    = ed25519.pem.subject CN=ed25519 self-signed
+    = ed25519.pem.issuer CN=ed25519 self-signed
+    = ed25519.pem.serial 5f0abc2dc1b7edae9f3a28ab419f6289b1780151
+    = ed25519.pem.not_before 2026-12-07T11:48:51Z
+    = ed25519.pem.not_after 2026-12-08T11:48:51Z
+    = ed25519.pem.san URI:urn:x509-demo:ed25519
+    = ed25519.pem.key_usage -
+    = ed25519.pem.eku -
+    = ed25519.pem.basic_constraints ca=false path_length=none
+    = ed25519.pem.sig_oid 1.3.101.112
+    = ed25519.pem.public_key ed25519
+    = ed25519.pem.sha256 2ecdf4483fd8bdf6bd6d8df8c7612f61ddab99a983bd0ca59e79d8e96cae2b6e
+    = ed25519.pem.signed_by_issuer true
+    = leaf-key-enc.pem.matches_leaf true
+    = leaf-key-enc.der.matches_leaf true
+    = leaf-key.der.matches_leaf true
+    = leaf-pub.pem.matches_leaf true
+    = rsa-key-traditional.pem.matches_rsa_leaf true
+    = leaf-key-enc.pem.wrong_password refused
+    = leaf.p12.key_matches_leaf true
+    = leaf.p12.cert_sha256 39928c090885c14c71b7cb3b18e17841d38bb1e2194ffccb82e33f692b929fa6
+    = leaf.p12.extra_sha256 6c5caa6dc8d8ea083d0ea4ee46950d5d6e233b8828c4d1b45a3f2003f41381ce
+  [FAIL] PyCA reads all 61 Lisp-made fields the same (differ: leaf.der.san; IPv6 SAN text, ip-protocol#3)
+  PyCA also sees the bundle's friendly name (encode-pkcs12 :name; load-pkcs12 does not return it):
+    leaf.p12.friendly_name x509-demo
+
+-- PyCA-made files (EC P-384, SHA-384, IPv4 + IPv6 SANs, encrypted PKCS#8, PKCS#12) read by Lisp
+  py-key-enc.pem: #<PRIVATE-KEY :EC 384 :P-384>, password given through use-password (1 prompt)
+  py.p12: #<PRIVATE-KEY :EC 384 :P-384>, #<CERTIFICATE CN=py.x509-demo.test,O=PyCA side\, demo,C=NL>, 1 extra
+    = py-cert.pem.subject CN=py.x509-demo.test,O=PyCA side\, demo,C=NL
+    = py-cert.pem.issuer CN=py.x509-demo.test,O=PyCA side\, demo,C=NL
+    = py-cert.pem.serial 123456789abcdef
+    = py-cert.pem.not_before 2026-12-07T11:48:51Z
+    = py-cert.pem.not_after 2026-12-10T11:48:51Z
+    ≠ py-cert.pem.san
+      lisp   DNS:py.x509-demo.test, IP:10.0.0.7, IP:fd00:0:0:0:0:0:0:7
+      python DNS:py.x509-demo.test, IP:10.0.0.7, IP:fd00::7
+    = py-cert.pem.key_usage digital-signature,key-agreement
+    = py-cert.pem.eku client-auth,code-signing
+    = py-cert.pem.basic_constraints ca=false path_length=none
+    = py-cert.pem.sig_oid 1.2.840.10045.4.3.3
+    = py-cert.pem.public_key ec p-384
+    = py-cert.pem.sha256 0b2fde78b01d23908fe510e7e5dd5e17cc74b14e168b20c8e99551d19f3cf8cc
+    = py-cert.pem.signed_by_issuer true
+    = py-key-enc.pem.matches_cert true
+    = py.p12.extra_sha256 6c5caa6dc8d8ea083d0ea4ee46950d5d6e233b8828c4d1b45a3f2003f41381ce
+  [FAIL] Lisp reads all 15 PyCA-made fields the same (differ: py-cert.pem.san; IPv6 SAN text, ip-protocol#3)
+
+-- openssl CLI
+  OpenSSL 4.1.0 23 Oct 2026 (Library: OpenSSL 4.1.0 23 Oct 2026)
+  $ openssl verify -purpose sslserver -CAfile <tmp>/ca.pem <tmp>/leaf.pem  → exit 0
+    <tmp>/leaf.pem: OK
+  $ openssl verify -purpose sslserver -CAfile <tmp>/ca.pem <tmp>/rsa-leaf.pem  → exit 0
+    <tmp>/rsa-leaf.pem: OK
+  [ok] openssl verify: the EC and RSA leaves chain to the CA (purpose sslserver)
+  $ openssl verify -CAfile <tmp>/ed25519.pem <tmp>/leaf.pem  → exit 2
+    O=x509 demo, CN=localhost
+    error 20 at 0 depth lookup: unable to get local issuer certificate
+    error <tmp>/leaf.pem: verification failed
+  [ok] openssl verify: the leaf against the Ed25519 certificate as CA fails
+  $ openssl x509 -in <tmp>/leaf.der -inform DER -noout -subject -issuer -ext subjectAltName,keyUsage,extendedKeyUsage,basicConstraints  → exit 0
+    subject=O=x509 demo, CN=localhost
+    issuer=C=NL, O=x509 demo, CN=x509 demo root CA
+    X509v3 Basic Constraints: critical
+        CA:FALSE
+    X509v3 Key Usage: critical
+        Digital Signature
+    X509v3 Extended Key Usage: 
+        TLS Web Server Authentication, TLS Web Client Authentication
+    X509v3 Subject Alternative Name: 
+        DNS:localhost, DNS:x509-demo.test, IP Address:127.0.0.1, IP Address:0:0:0:0:0:0:0:1
+  [ok] openssl x509 reads the DER leaf: subject, SANs, key usage, EKU, CA:FALSE
+  $ openssl x509 -in <tmp>/leaf.der -inform DER -noout -fingerprint -sha256  → exit 0
+    sha256 Fingerprint=39:92:8C:09:08:85:C1:4C:71:B7:CB:3B:18:E1:78:41:D3:8B:B1:E2:19:4F:FC:CB:82:E3:3F:69:2B:92:9F:A6
+  [ok] openssl x509: same sha256 fingerprint as certificate-fingerprint
+  $ openssl pkey -in <tmp>/leaf-key-enc.pem -passin pass:<password> -pubout → exit 0, 4 lines
+  [ok] openssl decrypts the PKCS#8 key; its public key = Lisp's encode-public-key
+  $ openssl pkcs12 -in <tmp>/leaf.p12 -passin pass:demo-password-1 -info -noout  → exit 0
+    MAC: sha256, Iteration 2048
+    MAC length: 32, salt length: 8
+    PKCS7 Encrypted data: PBES2, PBKDF2, AES-256-CBC, Iteration 2048, PRF hmacWithSHA256
+    Certificate bag
+    Certificate bag
+    PKCS7 Data
+    Shrouded Keybag: PBES2, PBKDF2, AES-256-CBC, Iteration 2048, PRF hmacWithSHA256
+  [ok] openssl reads the PKCS#12 bundle (AES-256-CBC, PBKDF2)
+
+========================================================================
+== 10. The default backend (crypto-backend-ironclad) with the same calls
+========================================================================
+  backend #<IRONCLAD-CRYPTO-BACKEND {80078BFEA3}>
+  decode-pem                                   → CRYPTO-PROTOCOL:CRYPTO-UNSUPPORTED: crypto error: decode-pem not implemented — load crypto-backend-openssl
+  encode-pem                                   → CRYPTO-PROTOCOL:CRYPTO-UNSUPPORTED: crypto error: encode-pem not implemented — load crypto-backend-openssl
+  load-certificate                             → CRYPTO-PROTOCOL:CRYPTO-UNSUPPORTED: crypto error: load-certificate not implemented — load crypto-backend-openssl
+  encode-certificate :pem                      → CRYPTO-PROTOCOL:CRYPTO-UNSUPPORTED: crypto error: encode-pem not implemented — load crypto-backend-openssl
+  encode-certificate :der                      → 570
+  certificate-fingerprint                      → "39928c090885c14c71b7cb3b18e17841d38bb1e2194ffccb82e33f692b929fa6"
+  verify-certificate-signature                 → CRYPTO-PROTOCOL:CRYPTO-UNSUPPORTED: crypto error: verify-certificate-signature not implemented — load crypto-backend-openssl
+  load-private-key                             → CRYPTO-PROTOCOL:CRYPTO-UNSUPPORTED: crypto error: load-private-key not implemented — load crypto-backend-openssl
+  load-public-key                              → CRYPTO-PROTOCOL:CRYPTO-UNSUPPORTED: crypto error: load-public-key not implemented — load crypto-backend-openssl
+  encode-private-key                           → CRYPTO-PROTOCOL:CRYPTO-UNSUPPORTED: crypto error: encode-private-key not implemented — load crypto-backend-openssl
+  encode-public-key                            → CRYPTO-PROTOCOL:CRYPTO-UNSUPPORTED: crypto error: encode-public-key not implemented — load crypto-backend-openssl
+  make-self-signed-certificate                 → CRYPTO-PROTOCOL:CRYPTO-UNSUPPORTED: crypto error: make-certificate not implemented — load crypto-backend-openssl
+  load-pkcs12                                  → CRYPTO-PROTOCOL:CRYPTO-UNSUPPORTED: crypto error: load-pkcs12 not implemented — load crypto-backend-openssl
+  encode-pkcs12                                → CRYPTO-PROTOCOL:CRYPTO-UNSUPPORTED: crypto error: encode-pkcs12 not implemented — load crypto-backend-openssl
+  generate-key-pair :ed25519                   → #<IRONCLAD:ED25519-PRIVATE-KEY {800930D183}>
+  generate-key-pair :ecdsa-p256-sha256         → #<IRONCLAD:SECP256R1-PRIVATE-KEY {800567D073}>
+  generate-key-pair :ec                        → CRYPTO-PROTOCOL:CRYPTO-UNSUPPORTED: crypto error: unsupported signature algorithm :EC
+  generate-key-pair :rsa                       → CRYPTO-PROTOCOL:CRYPTO-UNSUPPORTED: crypto error: unsupported signature algorithm :RSA
+  generate-key-pair :rsa-pss-sha256 :bits 3072 → UNKNOWN-KEYWORD-ARGUMENT: Unknown &KEY argument: :BITS
+  [ok] 14 of 19 calls signal crypto-unsupported (encode :der and the fingerprint need no backend method)
+  [FAIL] an option Ironclad can't use (:bits) is a crypto-error (got UNKNOWN-KEYWORD-ARGUMENT: crypto-backend-ironclad#20)
+
+-- an Ironclad key in the X.509 calls
+  ironclad :ed25519 private key → ED25519-PRIVATE-KEY
+  make-self-signed-certificate with it (openssl backend) → SIMPLE-TYPE-ERROR: The value of CRYPTO-PROTOCOL:PRIVATE-KEY is #<IRONCLAD:ED25519-PRIVATE-KEY {80067A1583}>, which is not of type CRYPTO-...
+
+-- the README's mix: (defclass both (openssl-crypto-backend ironclad-crypto-backend) ())
+  load-certificate → #<CRYPTO-PROTOCOL:CERTIFICATE CN=localhost,O=x509 demo>
+  seal / unseal (ironclad AEAD) → "sealed by ironclad"
+  generate-key-pair :ed25519 → #<CRYPTO-PROTOCOL:PRIVATE-KEY :ED25519> (OpenSSL's method comes first)
+  sign :ed25519 with that key → SB-KERNEL:CASE-FAILURE: #<CRYPTO-PROTOCOL:PRIVATE-KEY :ED25519> fell through ETYPECASE expression. Wanted one of (IRONCLAD:ED25519-PRIVAT...
+  [FAIL] sign with an OpenSSL PRIVATE-KEY is a crypto-error (got CASE-FAILURE: crypto-backend-ironclad#20, crypto-protocol#18)
+  [ok] the mixed backend loads certificates and seals data
+
+========================================================================
+80 checks, 5 failed
+  FAILED: the IPv6 SAN reads back as "::1" (got "0:0:0:0:0:0:0:1": ip-protocol#3)
+  FAILED: PyCA reads all 61 Lisp-made fields the same (differ: leaf.der.san; IPv6 SAN text, ip-protocol#3)
+  FAILED: Lisp reads all 15 PyCA-made fields the same (differ: py-cert.pem.san; IPv6 SAN text, ip-protocol#3)
+  FAILED: an option Ironclad can't use (:bits) is a crypto-error (got UNKNOWN-KEYWORD-ARGUMENT: crypto-backend-ironclad#20)
+  FAILED: sign with an OpenSSL PRIVATE-KEY is a crypto-error (got CASE-FAILURE: crypto-backend-ironclad#20, crypto-protocol#18)
