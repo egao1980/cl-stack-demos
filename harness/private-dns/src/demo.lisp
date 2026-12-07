@@ -2,7 +2,8 @@
 
 ;;; Servers every section uses (started by RUN-DEMOS).
 (defvar *doh* nil)       ; Hunchentoot: /dns-query, /private/dns-query (token), /not-dns
-(defvar *doh-mtls* nil)  ; Hunchentoot asking for a client certificate
+(defvar *doh-mtls* nil)      ; Hunchentoot: client certificate optional, /mtls/dns-query needs one
+(defvar *doh-mtls-all* nil)  ; Hunchentoot: the whole listener needs one
 (defvar *doh-h2* nil)    ; HTTP/2 backend: /dns-query, /private/dns-query (token)
 (defvar *doh-rogue* nil) ; Hunchentoot with rogue.pem (untrusted CA)
 (defvar *dot* nil) (defvar *dot-batch* nil) (defvar *dot-silent* nil) (defvar *dot-closer* nil) (defvar *dot-rogue* nil)
@@ -84,11 +85,17 @@
                                      (cons "/private/dns-query" (dns-app "doh" :token +token+))
                                      (cons "/not-dns" (lambda (env) (declare (ignore env))
                                                         '(200 (:content-type "text/html") ("<html></html>"))))))
-        *doh-mtls* (start-doh "doh-mtls" (list (cons "/dns-query" (dns-app "doh-mtls")))
-                              :client-ca "ca.pem")
+        *doh-mtls* (start-doh "doh-mtls" (list (cons "/dns-query" (dns-app "doh-mtls"))
+                                               (cons "/mtls/dns-query" (dns-app "doh-mtls")))
+                              :client-ca "ca.pem" :client-verify :optional
+                              :mtls-paths '("/mtls/dns-query"))
+        *doh-mtls-all* (start-doh "mtls-all" (list (cons "/dns-query" (dns-app "mtls-all")))
+                                  :client-ca "ca.pem")
         *doh-h2* (start-doh "doh-h2" (list (cons "/dns-query" (dns-app "doh-h2"))
-                                           (cons "/private/dns-query" (dns-app "doh-h2" :token +token+)))
-                            :http2 t)
+                                           (cons "/private/dns-query" (dns-app "doh-h2" :token +token+))
+                                           (cons "/mtls/dns-query" (dns-app "doh-h2")))
+                            :http2 t :client-ca "ca.pem" :client-verify :optional
+                            :mtls-paths '("/mtls/dns-query"))
         *doh-rogue* (start-doh "rogue" (list (cons "/dns-query" (dns-app "rogue"))) :cert "rogue")
         *dot* (start-dot "dot")
         *dot-batch* (start-dot "dot-pipe" :mode 3)
@@ -100,8 +107,11 @@
   (note "DoH  Hunchentoot      ~a  (open)" (doh-url *doh*))
   (note "                      ~a  (wants Bearer token)" (doh-url *doh* "/private/dns-query"))
   (note "                      ~a  (answers text/html)" (doh-url *doh* "/not-dns"))
-  (note "DoH  Hunchentoot mTLS ~a  (:ssl-client-ca ca.pem)" (doh-url *doh-mtls*))
-  (note "DoH  HTTP/2 backend   ~a, /private/dns-query" (doh-url *doh-h2*))
+  (note "DoH  Hunchentoot mTLS ~a  (client certificate optional)" (doh-url *doh-mtls*))
+  (note "                      ~a  (:client-cert :required)" (doh-url *doh-mtls* "/mtls/dns-query"))
+  (note "DoH  Hunchentoot mTLS ~a  (the whole listener needs one)" (doh-url *doh-mtls-all*))
+  (note "DoH  HTTP/2 backend   ~a, /private/dns-query, /mtls/dns-query (client certificate optional)"
+        (doh-url *doh-h2*))
   (note "DoH  rogue            ~a  (rogue.pem)" (doh-url *doh-rogue*))
   (note "DoT  io-socket tls-accept: dot :~d, dot-pipe :~d (holds 3, answers newest first),"
         (dot-port *dot*) (dot-port *dot-batch*))
@@ -279,23 +289,44 @@
 ;;; --- 6 ---------------------------------------------------------------------------
 
 (defun demo-mtls ()
-  (banner "6. Mutual TLS: no client certificate, no answer")
-  (note "Hunchentoot asks for a client certificate on this whole listener (:ssl-client-ca);")
-  (note "per-route client certificates are not there yet (http-server-protocol#42), so the")
-  (note "mutual-TLS endpoint is its own listener.")
-  (section "without :certificate")
-  (with-doh (r (list (bootstrap (doh-url *doh-mtls*))) :attempts 1)
+  (banner "6. Mutual TLS per route")
+  (note "Two listeners ask for a client certificate but do not require one (:ssl-client-verify")
+  (note ":optional); their route /mtls/dns-query needs a verified one (:client-cert :required,")
+  (note "http-server-protocol 0.7.0, #42). The app sees the certificate in the env.")
+  (dolist (l (list *doh-mtls* *doh-h2*))
+    (let ((name (if (eq l *doh-h2*) "HTTP/2" "Hunchentoot")))
+      (section (format nil "~a, without :certificate" name))
+      (with-doh (r (list (bootstrap (doh-url l))) :attempts 1)
+        (show-resolve "nas.corp.test" :a r "10.0.0.8"))
+      (check (format nil "~a: the open route answers without a client certificate" name)
+             (= 1 (length (show-log))))
+      (with-doh (r (list (bootstrap (doh-url l "/mtls/dns-query"))) :attempts 1)
+        (multiple-value-bind (text c) (outcome "nas.corp.test" :a r)
+          (declare (ignore text))
+          (print-failures c)
+          (check (format nil "~a: /mtls/dns-query answers 403" name)
+                 (let ((e (first (failures c))))
+                   (and (typep e 'dns-http-error) (eql 403 (dns-http-error-status e)))))))
+      (check (format nil "~a: the DNS app saw no request on /mtls/dns-query" name) (null (show-log)))
+      (section (format nil "~a, :certificate client.pem :key client-key.pem" name))
+      (with-doh (r (list (bootstrap (doh-url l "/mtls/dns-query")))
+                    :certificate (tmp-file "client.pem") :key (tmp-file "client-key.pem"))
+        (show-resolve "nas.corp.test" :a r "10.0.0.8"))
+      (let ((log (show-log)))
+        (check (format nil "~a: /mtls/dns-query answers; the app sees a verified client certificate" name)
+               (and (= 1 (length log)) (equal "verified" (getf (first log) :cert)))))))
+  (section "the whole listener (:ssl-client-ca alone: :ssl-client-verify :required)")
+  (with-doh (r (list (bootstrap (doh-url *doh-mtls-all*))) :attempts 1)
     (multiple-value-bind (text c) (outcome "nas.corp.test" :a r)
       (declare (ignore text))
       (print-failures c)
-      (check "refused: a dns-transport-error, no answer"
+      (check "no certificate: the handshake fails (dns-transport-error)"
              (typep (first (failures c)) 'dns-transport-error))))
   (check "the server saw no request" (null (show-log)))
-  (section ":certificate client.pem :key client-key.pem")
-  (with-doh (r (list (bootstrap (doh-url *doh-mtls*)))
+  (with-doh (r (list (bootstrap (doh-url *doh-mtls-all*)))
                 :certificate (tmp-file "client.pem") :key (tmp-file "client-key.pem"))
     (show-resolve "nas.corp.test" :a r "10.0.0.8"))
-  (check "one request, over mutual TLS" (= 1 (length (show-log)))))
+  (check "with client.pem: one request, over mutual TLS" (= 1 (length (show-log)))))
 
 ;;; --- 7 ---------------------------------------------------------------------------
 
@@ -592,8 +623,11 @@
     (format t "~&dns-protocol ~a, dns-backend-doh ~a, dns-backend-dot ~a, http-backend-async ~a,~%"
             (version-of "dns-protocol") (version-of "dns-backend-doh") (version-of "dns-backend-dot")
             (version-of "http-backend-async"))
-    (format t "http-server-backend-hunchentoot ~a, io-socket ~a, crypto-protocol ~a on ~a ~a~%"
-            (version-of "http-server-backend-hunchentoot") (version-of "io-socket")
+    (format t "http-server-protocol ~a, http-server-backend-hunchentoot ~a, http-server-backend-http2 ~a,~%"
+            (version-of "http-server-protocol") (version-of "http-server-backend-hunchentoot")
+            (version-of "http-server-backend-http2"))
+    (format t "io-socket ~a, crypto-protocol ~a on ~a ~a~%"
+            (version-of "io-socket")
             (version-of "crypto-protocol") (lisp-implementation-type) (lisp-implementation-version))
     (unwind-protect
          (dolist (demo '(demo-setup demo-private-doh demo-post-get demo-http-versions demo-token demo-mtls
@@ -603,7 +637,7 @@
              (error (e)
                (check (format nil "~(~a~) ran to the end" demo) nil)
                (note "!! ~(~a~) stopped: ~a" demo (describe-condition e)))))
-      (dolist (s (list *doh* *doh-mtls* *doh-h2* *doh-rogue*)) (when (typep s 'doh-listener) (stop-doh s)))
+      (dolist (s (list *doh* *doh-mtls* *doh-mtls-all* *doh-h2* *doh-rogue*)) (when (typep s 'doh-listener) (stop-doh s)))
       (dolist (s (list *dot* *dot-batch* *dot-silent* *dot-closer* *dot-rogue*))
         (when (typep s 'dot-listener) (stop-dot s)))
       (stop-udp *plain*) (stop-udp *plain-53*)
