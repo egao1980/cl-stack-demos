@@ -1,0 +1,314 @@
+sat-protocol 0.6.0, sat-backend-cdcl 0.4.0, sat-backend-dpll 0.2.0, logic-backend-datalog 0.4.3, spec-protocol 0.1.1, spec-backend-quint 0.1.1 (SBCL 2.6.11)
+
+==============================================================================
+== 1. sat-backend-cdcl 0.4.0 :TRACE-HOOK: the search as an event stream
+==============================================================================
+A CDCL-BACKEND made with :TRACE-HOOK calls (funcall hook event . args) for each
+search event. Events below are indented by decision level.
+
+1a. PHP(3,2): 3 pigeons, 2 holes (variable (i-1)*2+j = pigeon i in hole j), 9 clauses
+    clauses: (1 2) (3 4) (5 6) (-1 -3) (-1 -5) (-3 -5) (-2 -4) (-2 -6) (-4 -6)
+     decide     -1  @1
+     propagate   2  @1  reason (1 2)
+     propagate  -4  @1  reason (-2 -4)
+     propagate  -6  @1  reason (-2 -6)
+     propagate   3  @1  reason (3 4)
+     propagate   5  @1  reason (5 6)
+     conflict  (-3 -5)  @1
+     learn     (-2)  lbd 1
+     backjump  -> @0
+     propagate  -2  @0  reason (-2)
+     propagate   1  @0  reason (1 2)
+     propagate  -3  @0  reason (-1 -3)
+     propagate  -5  @0  reason (-1 -5)
+     propagate   4  @0  reason (3 4)
+     propagate   6  @0  reason (5 6)
+     conflict  (-4 -6)  @0
+     answer    UNSAT
+    answer: UNSAT
+    events:     decide=1 propagate=11 conflict=2 learn=1 backjump=1 answer=1
+    statistics: decisions 1, propagations 11, conflicts 2, learnt-clauses 1, backjumps 0, restarts 0, reductions 0, deleted-clauses 0
+
+1b. Random 3-SAT, 6 variables, 22 clauses (seed 11; the formula of the frozen run
+    cdcl-default-sat in section 2d)
+     decide     -1  @1
+     decide     -2  @2
+     decide     -3  @3
+      propagate  -5  @3  reason (-5 3 1)
+      propagate  -6  @3  reason (-6 5 1)
+      propagate   4  @3  reason (4 5 2)
+      conflict  (-4 6 5)  @3
+      learn     (5 2 1)  lbd 3
+     backjump  -> @2
+     propagate   5  @2  reason (5 2 1)
+     propagate   3  @2  reason (3 -5 1)
+     propagate  -4  @2  reason (-4 -3 1)
+     propagate   6  @2  reason (6 4 1)
+     answer    SAT
+    answer: SAT, model -1 -2 5 3 -4 6
+    (the solver answers as soon as every clause has a true literal, so the model
+    may leave variables unassigned)
+    events:     decide=3 propagate=7 conflict=1 learn=1 backjump=1 answer=1
+    statistics: decisions 3, propagations 7, conflicts 1, learnt-clauses 1, backjumps 0, restarts 0, reductions 0, deleted-clauses 0
+
+1c. PHP(5,4) with :luby-unit 1 :reduce-base 1 :reduce-increment 0 (a restart and a
+    reduction schedule that fire often), counts only
+    answer: UNSAT, 2828 events
+    events:     decide=444 propagate=1760 conflict=145 learn=144 backjump=144 restart=61 forget=129 answer=1
+    statistics: decisions 444, propagations 1760, conflicts 145, learnt-clauses 144, backjumps 25, restarts 61, reductions 144, deleted-clauses 129
+
+1d. The hook changes nothing: answer, model and every statistic with and without it
+  PHP(3,2)                    17 events; with hook UNSAT, 2 conflicts; without UNSAT, 2 conflicts: same
+  PHP(6,5)                  2539 events; with hook UNSAT, 152 conflicts; without UNSAT, 152 conflicts: same
+  random 3-SAT n=60 m=256   2950 events; with hook UNSAT, 111 conflicts; without UNSAT, 111 conflicts: same
+  random 3-SAT n=60 m=210    490 events; with hook SAT, 18 conflicts; without SAT, 18 conflicts: same
+  PHP(6,5) :glucose         2403 events; with hook UNSAT, 146 conflicts; without UNSAT, 146 conflicts: same
+
+1e. :trace-hook must be a function or NIL. CHECK-TYPE signals a TYPE-ERROR with a
+    STORE-VALUE restart; a handler supplies a function instead.
+    signalled SIMPLE-TYPE-ERROR: The value of CDCL::TRACE-HOOK is PRINT, which is not of type (OR NULL FUNCTION).
+    invoking STORE-VALUE with a collecting lambda
+    the backend runs with the stored hook: 9 events on ((1 2) (-1 2) (1 -2) (-1 -2)), last (:ANSWER :UNSAT)
+
+==============================================================================
+== 2. The CDCL model (sat-backend-cdcl/spec): traced runs checked step by step
+==============================================================================
+sat-backend-cdcl/spec is a DEFSPEC of the search: a CLOS class plus a Quint module.
+A traced run is replayed on the class: each event must be an enabled action and
+every invariant must hold after it. Between a conflict and its learnt clause the
+model runs its own 1UIP resolution (ANALYSE) and the solver's clause must be that
+clause or a subset that still follows. (Mapping: sat-backend-cdcl/tests,
+REPLAY-ON-MODEL.)
+
+2a. The runs of section 1 on the model
+  PHP(3,2)              17 events ->    20 model steps (   4 ANALYSE), invariants held, model status UNSAT, solver UNSAT (0.06 s)
+  seed 11               14 events ->    16 model steps (   2 ANALYSE), invariants held, model status SAT, solver SAT (0.00 s)
+  PHP(4,3) luby-1      169 events ->   225 model steps (  57 ANALYSE), invariants held, model status UNSAT, solver UNSAT (3.09 s)
+
+2b. 15 random 3-SAT instances (4-7 variables, ratio 4.3) and PHP(4,3) in each of
+    the nine named configurations, every run checked on the model
+  configuration    runs ok  SAT   UNSAT  seconds
+  default          16/16       13      3 1.01
+  glucose          16/16       13      3 1.06
+  no-restarts      16/16       13      3 1.01
+  luby-1           16/16       13      3 3.13
+  basic-min        16/16       13      3 1.01
+  no-min           16/16       13      3 1.01
+  no-phase-saving  16/16       13      3 1.25
+  small-reduce     16/16       13      3 1.01
+  stress           16/16       13      3 1.25
+
+2c. Corrupted event streams are refused
+  ((1 2) (-1 3) (-2 -3)): 4 events; then a decision of 1 at level 9 is appended
+    refused: SPEC:SPEC-ACTION-DISABLED
+      action DECIDE is disabled: guard (= CDCL-SPEC::STATUS :SEARCHING) is false on #<CDCL-SPEC CLAUSES=##{ ##{ 3 -1 } ##{ 1 2 } ##{ -3 -2 } } LEARNED=##{ } TRAIL=#[  ...
+  ((1 2 3) (1 2 -3) (1 -2) (-1 3) (-1 -3)): the solver learns (1); the stream is
+    changed to learn (1 2 3), an input clause but not the 1UIP clause
+    refused: SPEC:SPEC-ACTION-DISABLED
+      action LEARN is disabled: guard (CDCL-SPEC::MATCH CDCL-SPEC::CONFLICT ((CDCL-SPEC::CONFLICTING CDCL-SPEC::K) (AND (= (CDCL-SPEC::SIZE (CDCL-SPEC::AT-LEVEL CDCL- ...
+
+2d. The six frozen runs (tests/fixtures/traces/*.itf.json, ITF of model states).
+    Each replays on the model's CLOS class with spec-protocol.mbt:make-clos-driver,
+    then the solver re-runs the formula with the run's decisions forced through
+    :order / :phase and must take the same steps.
+  run                    states model     solver     actions
+  cdcl-default-sat           17 OK        same       decide=3 propagate=7 detectconflict=1 analyse=2 learn=1 backjump=1 answersat=1
+  cdcl-default-unsat         43 OK        same       decide=4 propagate=15 detectconflict=5 analyse=10 learn=4 backjump=4
+  cdcl-restarts              46 OK        same       decide=4 propagate=18 detectconflict=4 analyse=11 learn=3 backjump=3 restart=2
+  cdcl-reductions            51 OK        same       decide=11 propagate=18 detectconflict=3 analyse=8 learn=3 backjump=3 restart=2 forget=1 answersat=1
+  cdcl-basic-min             17 OK        same       decide=2 propagate=8 detectconflict=1 analyse=2 learn=1 backjump=1 answersat=1
+  cdcl-stress                20 OK        same       decide=3 propagate=9 detectconflict=1 analyse=3 learn=1 backjump=1 answersat=1
+
+2e. cdcl-default-unsat with its first decision (state 1, decide -1) flipped to 1
+    divergence at state 1 after decide: variable trail
+      CONTINUE (ignore this variable, keep replaying)
+    divergence at state 2 after decide: variable trail
+      CONTINUE (ignore this variable, keep replaying)
+    divergence at state 3 after propagate: variable trail
+      ABORT-TRACE
+    replay status :ABORTED after 3 divergences
+
+==============================================================================
+== 3. sat-protocol 0.6.0 session model: frozen traces on every backend
+==============================================================================
+sat-protocol/spec models SAT-SESSION: a clause stack with push levels over
+variables 1..3, assumptions, the last answer, model and core, and every answer
+brute-forced. 12 `quint run --mbt` traces of it ship in sat-protocol's package
+(tests/conformance/traces/); sat-protocol/conformance:replay-session-traces replays
+them on a real session of any backend (push / pop as selector variables, models and
+cores compared by evaluation).
+
+3a. The traces, replayed one by one on sat-backend-cdcl
+  trace      states SAT UNSAT  replay   actions
+  session-01     31   5     3  OK       solve=8 pushlevel=3 addclause=6 readcore=5 poplevel=3 readmodel=5
+  session-02     31   6     4  OK       addclause=4 readcore=5 pushlevel=2 readmodel=7 solve=10 poplevel=2
+  session-03     31   7     3  OK       readcore=5 readmodel=7 pushlevel=2 solve=10 poplevel=2 addclause=4
+  session-04     31   8     3  OK       solve=11 readcore=6 readmodel=7 pushlevel=1 poplevel=1 addclause=4
+  session-05     31   3     4  OK       addclause=3 solve=7 readcore=5 pushlevel=5 poplevel=3 readmodel=7
+  session-06     31   4     4  OK       pushlevel=3 solve=8 poplevel=3 addclause=3 readcore=6 readmodel=7
+  session-07     31   6     3  OK       readcore=7 addclause=4 readmodel=8 solve=9 pushlevel=1 poplevel=1
+  session-08     31   4     3  OK       readcore=10 pushlevel=2 readmodel=6 poplevel=2 solve=7 addclause=3
+  session-09     31   7     3  OK       readcore=5 pushlevel=2 readmodel=7 solve=10 poplevel=2 addclause=4
+  session-10     31   5     2  OK       solve=7 pushlevel=3 addclause=6 readcore=5 poplevel=3 readmodel=6
+  session-11     31   7     3  OK       readmodel=8 pushlevel=2 solve=10 poplevel=2 addclause=4 readcore=4
+  session-12     31   6     3  OK       solve=9 readcore=8 pushlevel=3 poplevel=2 addclause=3 readmodel=5
+
+3b. All 12 traces on each backend, and on the DEFSPEC's own CLOS class
+  sat-backend-cdcl 0.4.0 (native sessions)   12/12 replay to the end  (0.001 s)
+  sat-backend-dpll 0.2.0 (protocol default)  12/12 replay to the end  (0.006 s)
+  reference-backend (stateless)              12/12 replay to the end  (0.002 s)
+  reference-session-backend (stateful)       12/12 replay to the end  (0.001 s)
+  sat-session-spec CLOS class (the model)    12/12 replay to the end  (0.009 s)
+
+3c. session-01 with its first SAT answer (state 2, after solve) changed to UNSAT
+  on sat-backend-cdcl 0.4.0 (native sessions), the handler invokes CONTINUE each time:
+    state  2 after solve      answer   expected :UNSAT, got :SAT
+    state  2 after solve      core     expected ##{ }, got :NONE
+    state  2 after solve      model    expected ##{ 1 2 3 }, got (-1 2 3)
+    3 divergences, traces replayed to the end: 1
+  on sat-backend-dpll 0.2.0 (protocol default), the handler invokes ABORT-TRACE:
+    state  2 after solve      answer   expected :UNSAT, got :SAT
+    1 divergence, traces replayed to the end: 0
+
+3d. session-01 with its first addClause (state 4) adding (-1 -2 -3) instead of (-2 -1)
+    on sat-backend-cdcl: state 4 addClause stack
+
+==============================================================================
+== 4. logic-backend-datalog 0.4.3: DRed incremental maintenance
+==============================================================================
+Rules:
+    (rule (path ?x ?y) :- (edge ?x ?y))
+    (rule (path ?x ?z) :- (edge ?x ?y) (path ?y ?z))
+    (rule (node ?x) :- (edge ?x ?y))
+    (rule (node ?y) :- (edge ?x ?y))
+    (rule (unreachable ?x) :- (node ?x) (not (path a ?x)))
+    (rule (served ?x) :- (node ?x) (not (unreachable ?x)))
+Base facts: edge(a,b) edge(a,c) edge(b,c) edge(c,d) edge(e,f)
+
+4a. An update session. After each step the model is compared with a fresh
+program built from the same rules and base facts, and the delta with new - old.
+
+  initial model (24 facts)
+    path:         path(a,b) path(a,c) path(a,d) path(b,c) path(b,d) path(c,d) path(e,f)
+    unreachable:  unreachable(a) unreachable(e) unreachable(f)
+    served:       served(b) served(c) served(d)
+
+  step 1. retract edge(a,c): path(a,c) keeps its other derivation
+    delta added:   -
+    delta removed: edge(a,c)
+    path:         path(a,b) path(a,c) path(a,d) path(b,c) path(b,d) path(c,d) path(e,f)
+    unreachable:  unreachable(a) unreachable(e) unreachable(f)
+    served:       served(b) served(c) served(d)
+    model = from-scratch recompute: yes (23 facts)
+
+  step 2. retract edge(b,c): c and d are cut off; negation adds unreachable(c), unreachable(d)
+    delta added:   unreachable(c) unreachable(d)
+    delta removed: edge(b,c) path(a,c) path(a,d) path(b,c) path(b,d) served(c) served(d)
+    path:         path(a,b) path(c,d) path(e,f)
+    unreachable:  unreachable(a) unreachable(c) unreachable(d) unreachable(e) unreachable(f)
+    served:       served(b)
+    model = from-scratch recompute: yes (18 facts)
+
+  step 3. assert edge(a,c), edge(d,a): a cycle a -> c -> d -> a
+    delta added:   edge(a,c) edge(d,a) path(a,a) path(a,c) path(a,d) path(c,a) path(c,b) path(c,c) path(d,a) path(d,b) path(d,c) path(d,d) served(a) served(c) served(d)
+    delta removed: unreachable(a) unreachable(c) unreachable(d)
+    path:         path(a,a) path(a,b) path(a,c) path(a,d) path(c,a) path(c,b) path(c,c) path(c,d) path(d,a) path(d,b) path(d,c) path(d,d) path(e,f)
+    unreachable:  unreachable(e) unreachable(f)
+    served:       served(a) served(b) served(c) served(d)
+    model = from-scratch recompute: yes (30 facts)
+
+  step 4. retract edge(c,d): the cycle must not keep path(a,d) alive
+    delta added:   unreachable(a) unreachable(d)
+    delta removed: edge(c,d) path(a,a) path(a,d) path(c,a) path(c,b) path(c,c) path(c,d) path(d,d) served(a) served(d)
+    path:         path(a,b) path(a,c) path(d,a) path(d,b) path(d,c) path(e,f)
+    unreachable:  unreachable(a) unreachable(d) unreachable(e) unreachable(f)
+    served:       served(b) served(c)
+    model = from-scratch recompute: yes (22 facts)
+
+  step 5. assert and retract edge(f,a) in one call: assert wins
+    delta added:   edge(f,a) path(e,a) path(e,b) path(e,c) path(f,a) path(f,b) path(f,c)
+    delta removed: -
+    path:         path(a,b) path(a,c) path(d,a) path(d,b) path(d,c) path(e,a) path(e,b) path(e,c) path(e,f) path(f,a) path(f,b) path(f,c)
+    unreachable:  unreachable(a) unreachable(d) unreachable(e) unreachable(f)
+    served:       served(b) served(c)
+    model = from-scratch recompute: yes (29 facts)
+
+  step 6. add-rules: path is symmetric
+    delta added:   path(a,a) path(a,d) path(a,e) path(a,f) path(b,a) path(b,d) path(b,e) path(b,f) path(c,a) path(c,d) path(c,e) path(c,f) path(d,d) path(d,e) path(d,f) path(e,d) path(e,e) path(f,d) path(f,e) path(f,f) served(a) served(d) served(e) served(f)
+    delta removed: unreachable(a) unreachable(d) unreachable(e) unreachable(f)
+    path:         path(a,a) path(a,b) path(a,c) path(a,d) path(a,e) path(a,f) path(b,a) path(b,d) path(b,e) path(b,f) path(c,a) path(c,d) path(c,e) path(c,f) path(d,a) path(d,b) path(d,c) path(d,d) path(d,e) path(d,f) path(e,a) path(e,b) path(e,c) path(e,d) path(e,e) path(e,f) path(f,a) path(f,b) path(f,c) path(f,d) path(f,e) path(f,f)
+    unreachable:  -
+    served:       served(a) served(b) served(c) served(d) served(e) served(f)
+    model = from-scratch recompute: yes (49 facts)
+
+  the same script under the :reference evaluator (0.1.0, the oracle): deltas identical
+
+4b. The DRed model (logic-backend-datalog/spec, constants 1..3, closure with a
+    cycle and a chord, mutual recursion, a fact with two derivations, negation over
+    lower strata, ADD-RULES and :NEXT rules). Its 12 frozen `quint run --mbt` traces
+    replay on programs of this backend; base, groups, model and delta must match at
+    every step.
+  trace    states re-derive  replay actions
+  dred_0       21         11 OK     tick=11 addrules=2 update=7
+  dred_1       21         13 OK     tick=5 addrules=2 update=13
+  dred_10      21         12 OK     update=11 tick=7 addrules=2
+  dred_11      21         10 OK     tick=7 addrules=2 update=11
+  dred_2       21          8 OK     update=11 addrules=2 tick=7
+  dred_3       21          9 OK     update=8 tick=10 addrules=2
+  dred_4       21          7 OK     addrules=2 update=11 tick=7
+  dred_5       21          9 OK     tick=8 update=10 addrules=2
+  dred_6       21         10 OK     tick=6 update=12 addrules=2
+  dred_7       21          6 OK     addrules=2 tick=14 update=4
+  dred_8       21          8 OK     tick=12 addrules=2 update=6
+  dred_9       21          8 OK     tick=5 update=13 addrules=2
+
+  every evaluator and set-at-a-time regime:
+    :reference (0.1.0 evaluator)       12/12 clean, 240 steps (0.01 s)
+    :auto, shipped thresholds          12/12 clean, 240 steps (0.01 s)
+    :auto, every phase set-at-a-time   12/12 clean, 240 steps (0.01 s)
+    :auto, every phase per fact        12/12 clean, 240 steps (0.01 s)
+
+4c. broken-no-rederive.itf.json: a trace of the model with the re-derive phase
+    removed. The backend keeps a fact the broken model drops, so the replay must
+    diverge there.
+    state 5 after update, variable deltaAdded
+      broken model only: cut(1) cut(3)
+      backend only:      -
+      (the update asserts -, retracts edge(2,3))
+      CONTINUE
+    state 5 after update, variable deltaRemoved
+      broken model only: even(1) odd(2) odd(3) ok(1) ok(2) ok(3) path(1,1) path(1,2) path(1,3) path(2,1) path(2,3) path(3,1) path(3,2) path(3,3) quiet(2) quiet(3)
+      backend only:      -
+      CONTINUE
+    state 5 after update, variable model
+      broken model only: cut(1) cut(3)
+      backend only:      even(1) odd(2) odd(3) ok(1) ok(2) ok(3) path(1,1) path(1,2) path(1,3) path(2,1) path(2,3) path(3,1) path(3,2) path(3,3) quiet(2) quiet(3)
+      ABORT-TRACE
+    replay status :ABORTED, 3 divergences
+
+==============================================================================
+== 5. Fresh traces from quint run --mbt
+==============================================================================
+quint 0.33.0. spec-backend-quint emits each DEFSPEC as Quint text, runs
+`quint run --mbt --invariants ...` and reads the ITF traces back; the simulator
+checks every invariant on the way. Short runs only (no Apalache, no TLC).
+
+  sat-session-spec: quint run --mbt (0.5 s): status :OK, seed 2240, 3 traces, 93 states
+    empty clauses added at a push level > 0 in these traces: 1
+    first divergence (sat-protocol#18):
+      state 17 after addClause, variable stack
+      expected ##{| (0 ##{ ##{ 1 -2 } }) (1 ##{ ##{ 1 } }) (2 ##{ ##{ } }) |}
+      got      ##{| (0 ##{ ##{ 1 -2 } }) (1 ##{ ##{ 1 } }) (2 ##{ }) |}
+    sat-backend-cdcl 0.4.0 (native sessions)   3/3 replay to the end with CONTINUE; 2 divergences, variables ("stack")
+    sat-backend-dpll 0.2.0 (protocol default)  3/3 replay to the end with CONTINUE; 2 divergences, variables ("stack")
+    reference-backend (stateless)              3/3 replay to the end with CONTINUE; 2 divergences, variables ("stack")
+    reference-session-backend (stateful)       3/3 replay to the end with CONTINUE; 2 divergences, variables ("stack")
+  cdcl-spec: quint run --mbt (0.6 s): status :OK, seed 1112, 3 traces, 123 states
+    the model's CLOS class follows 3/3 (actions: restart=60 decide=36 propagate=20 detectconflict=1 analyse=1 learn=1 backjump=1)
+  dred: quint run --mbt (0.8 s): status :OK, seed 1267, 3 traces, 39 states
+    logic-backend-datalog :auto 3/3 clean, :reference 3/3 clean (re-derive steps: 15)
+
+==============================================================================
+== Summary
+==============================================================================
+152 checks, 0 mismatches (17.3 s)
