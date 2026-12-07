@@ -1,0 +1,1043 @@
+{
+  "description": "Shared by the Lisp demo, node/check.mjs and python/check.py. Each group runs each instance once per draft in `drafts` and per value in `format` (format assertion off / on). `expect` is the result the JSON Schema spec asks for: a boolean, or an object keyed by draft or by off / on.",
+  "groups": [
+    {
+      "id": "order",
+      "title": "Order API, 2020-12",
+      "schema": "schemas/order-api.json",
+      "instances": [
+        {
+          "id": "person-ok",
+          "expect": true,
+          "data": {
+            "orderId": "ord_0001",
+            "placedAt": "2026-12-07T09:30:00Z",
+            "customer": {
+              "id": "u_ada001",
+              "name": "Ada",
+              "kind": "person"
+            },
+            "lines": [
+              {
+                "sku": "PEN-001",
+                "qty": 2,
+                "price": {
+                  "amount": 1.5,
+                  "currency": "EUR"
+                }
+              }
+            ],
+            "shipping": {
+              "method": "post",
+              "address": {
+                "street": "1 Main St"
+              }
+            },
+            "tags": [
+              "web",
+              "promo:winter"
+            ]
+          }
+        },
+        {
+          "id": "company-pickup-ok",
+          "expect": true,
+          "data": {
+            "orderId": "ord_0002",
+            "customer": {
+              "id": "u_acme01",
+              "name": "ACME",
+              "kind": "company",
+              "vatId": "DE123",
+              "companyName": "ACME GmbH"
+            },
+            "lines": [
+              {
+                "sku": "INK-010",
+                "qty": 10,
+                "price": {
+                  "amount": 12.5,
+                  "currency": "USD"
+                }
+              }
+            ],
+            "shipping": {
+              "method": "pickup",
+              "store": "Berlin 3"
+            },
+            "gift": true,
+            "giftMessage": "Thanks!",
+            "tags": [
+              "shop",
+              "promo:b2b",
+              "promo:loyal"
+            ],
+            "categories": [
+              {
+                "data": {
+                  "slug": "office"
+                },
+                "children": [
+                  {
+                    "data": {
+                      "slug": "ink"
+                    },
+                    "children": [
+                      {
+                        "data": {
+                          "slug": "ink-black"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "person-with-vat",
+          "expect": false,
+          "note": "vatId is only evaluated by the company branch: unevaluatedProperties",
+          "data": {
+            "orderId": "ord_0003",
+            "customer": {
+              "id": "u_bob001",
+              "name": "Bob",
+              "kind": "person",
+              "vatId": "DE9"
+            },
+            "lines": [
+              {
+                "sku": "PEN-001",
+                "qty": 1,
+                "price": {
+                  "amount": 1.5,
+                  "currency": "EUR"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "company-no-vat",
+          "expect": false,
+          "note": "if/then: a company needs vatId and companyName",
+          "data": {
+            "orderId": "ord_0004",
+            "customer": {
+              "id": "u_acme02",
+              "name": "ACME",
+              "kind": "company"
+            },
+            "lines": [
+              {
+                "sku": "PEN-001",
+                "qty": 1,
+                "price": {
+                  "amount": 1.5,
+                  "currency": "EUR"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "pickup-no-store",
+          "expect": false,
+          "note": "shipping if/then/else: pickup needs store",
+          "data": {
+            "orderId": "ord_0005",
+            "customer": {
+              "id": "u_ada001",
+              "name": "Ada",
+              "kind": "person"
+            },
+            "lines": [
+              {
+                "sku": "PEN-001",
+                "qty": 1,
+                "price": {
+                  "amount": 1.5,
+                  "currency": "EUR"
+                }
+              }
+            ],
+            "shipping": {
+              "method": "pickup"
+            }
+          }
+        },
+        {
+          "id": "gift-message-alone",
+          "expect": false,
+          "note": "dependentSchemas: giftMessage needs gift: true",
+          "data": {
+            "orderId": "ord_0006",
+            "customer": {
+              "id": "u_ada001",
+              "name": "Ada",
+              "kind": "person"
+            },
+            "lines": [
+              {
+                "sku": "PEN-001",
+                "qty": 1,
+                "price": {
+                  "amount": 1.5,
+                  "currency": "EUR"
+                }
+              }
+            ],
+            "giftMessage": "Happy birthday"
+          }
+        },
+        {
+          "id": "tags-no-promo",
+          "expect": false,
+          "note": "contains/minContains 1",
+          "data": {
+            "orderId": "ord_0007",
+            "customer": {
+              "id": "u_ada001",
+              "name": "Ada",
+              "kind": "person"
+            },
+            "lines": [
+              {
+                "sku": "PEN-001",
+                "qty": 1,
+                "price": {
+                  "amount": 1.5,
+                  "currency": "EUR"
+                }
+              }
+            ],
+            "tags": [
+              "web",
+              "src:newsletter"
+            ]
+          }
+        },
+        {
+          "id": "tags-three-promos",
+          "expect": false,
+          "note": "maxContains 2",
+          "data": {
+            "orderId": "ord_0008",
+            "customer": {
+              "id": "u_ada001",
+              "name": "Ada",
+              "kind": "person"
+            },
+            "lines": [
+              {
+                "sku": "PEN-001",
+                "qty": 1,
+                "price": {
+                  "amount": 1.5,
+                  "currency": "EUR"
+                }
+              }
+            ],
+            "tags": [
+              "app",
+              "promo:a",
+              "promo:b",
+              "promo:c"
+            ]
+          }
+        },
+        {
+          "id": "tags-bad-channel",
+          "expect": false,
+          "note": "prefixItems: the first tag is the channel",
+          "data": {
+            "orderId": "ord_0009",
+            "customer": {
+              "id": "u_ada001",
+              "name": "Ada",
+              "kind": "person"
+            },
+            "lines": [
+              {
+                "sku": "PEN-001",
+                "qty": 1,
+                "price": {
+                  "amount": 1.5,
+                  "currency": "EUR"
+                }
+              }
+            ],
+            "tags": [
+              "fax",
+              "promo:a"
+            ]
+          }
+        },
+        {
+          "id": "deep-category-slug",
+          "expect": false,
+          "note": "$dynamicRef: a grandchild is checked as a category, its slug fails",
+          "data": {
+            "orderId": "ord_0010",
+            "customer": {
+              "id": "u_ada001",
+              "name": "Ada",
+              "kind": "person"
+            },
+            "lines": [
+              {
+                "sku": "PEN-001",
+                "qty": 1,
+                "price": {
+                  "amount": 1.5,
+                  "currency": "EUR"
+                }
+              }
+            ],
+            "categories": [
+              {
+                "data": {
+                  "slug": "office"
+                },
+                "children": [
+                  {
+                    "data": {
+                      "slug": "ink"
+                    },
+                    "children": [
+                      {
+                        "data": {
+                          "slug": "Ink Black"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "deep-category-extra",
+          "expect": false,
+          "note": "$dynamicRef: unevaluatedProperties of category applies to a grandchild",
+          "data": {
+            "orderId": "ord_0011",
+            "customer": {
+              "id": "u_ada001",
+              "name": "Ada",
+              "kind": "person"
+            },
+            "lines": [
+              {
+                "sku": "PEN-001",
+                "qty": 1,
+                "price": {
+                  "amount": 1.5,
+                  "currency": "EUR"
+                }
+              }
+            ],
+            "categories": [
+              {
+                "data": {
+                  "slug": "office"
+                },
+                "children": [
+                  {
+                    "data": {
+                      "slug": "ink"
+                    },
+                    "color": "black"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "unknown-field",
+          "expect": false,
+          "note": "unevaluatedProperties at the root",
+          "data": {
+            "orderId": "ord_0012",
+            "customer": {
+              "id": "u_ada001",
+              "name": "Ada",
+              "kind": "person"
+            },
+            "lines": [
+              {
+                "sku": "PEN-001",
+                "qty": 1,
+                "price": {
+                  "amount": 1.5,
+                  "currency": "EUR"
+                }
+              }
+            ],
+            "coupon": "XMAS"
+          }
+        },
+        {
+          "id": "many-errors",
+          "expect": false,
+          "note": "several errors at once",
+          "data": {
+            "orderId": "42",
+            "customer": {
+              "id": "u_x",
+              "name": "",
+              "kind": "robot"
+            },
+            "lines": [
+              {
+                "sku": "pen",
+                "qty": 0,
+                "price": {
+                  "amount": -1,
+                  "currency": "JPY"
+                }
+              }
+            ],
+            "shipping": {
+              "method": "drone"
+            }
+          }
+        },
+        {
+          "id": "price-19.99",
+          "expect": true,
+          "note": "multipleOf 0.01 on 19.99: 19.99 / 0.01 is not an integer in binary floating point",
+          "data": {
+            "orderId": "ord_0013",
+            "customer": {
+              "id": "u_ada001",
+              "name": "Ada",
+              "kind": "person"
+            },
+            "lines": [
+              {
+                "sku": "PEN-001",
+                "qty": 1,
+                "price": {
+                  "amount": 19.99,
+                  "currency": "EUR"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "remote",
+      "title": "Remote $ref (registered ahead of time for the reference validators)",
+      "schema": "schemas/remote-order.json",
+      "registry": {
+        "http://127.0.0.1:18741/schemas/address.json": "schemas/remote/address.json",
+        "http://127.0.0.1:18741/schemas/country.json": "schemas/remote/country.json"
+      },
+      "instances": [
+        {
+          "id": "ok",
+          "expect": true,
+          "data": {
+            "orderId": "ord_0001",
+            "shipTo": {
+              "street": "1 Main St",
+              "city": "Oslo",
+              "zip": "0150",
+              "country": "NO"
+            }
+          }
+        },
+        {
+          "id": "zip-no-country",
+          "expect": false,
+          "note": "dependentRequired in the remote document",
+          "data": {
+            "orderId": "ord_0002",
+            "shipTo": {
+              "street": "1 Main St",
+              "city": "Oslo",
+              "zip": "0150"
+            }
+          }
+        },
+        {
+          "id": "bad-country",
+          "expect": false,
+          "note": "country.json, a relative $ref inside the remote document",
+          "data": {
+            "orderId": "ord_0003",
+            "shipTo": {
+              "street": "1 Main St",
+              "city": "Oslo",
+              "country": "no"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ref-siblings",
+      "title": "$ref with a sibling keyword",
+      "drafts": [
+        "draft-04",
+        "draft-07",
+        "2019-09",
+        "2020-12"
+      ],
+      "schema": {
+        "definitions": {
+          "pos": {
+            "minimum": 0
+          }
+        },
+        "properties": {
+          "n": {
+            "$ref": "#/definitions/pos",
+            "maximum": 10
+          }
+        }
+      },
+      "instances": [
+        {
+          "id": "n=50",
+          "data": {
+            "n": 50
+          },
+          "expect": {
+            "draft-04": true,
+            "draft-07": true,
+            "2019-09": false,
+            "2020-12": false
+          },
+          "note": "up to draft-07 the siblings of $ref are ignored"
+        }
+      ]
+    },
+    {
+      "id": "const",
+      "title": "const",
+      "drafts": [
+        "draft-04",
+        "draft-07",
+        "2019-09",
+        "2020-12"
+      ],
+      "schema": {
+        "const": "v1"
+      },
+      "instances": [
+        {
+          "id": "v2",
+          "data": "v2",
+          "expect": {
+            "draft-04": true,
+            "draft-07": false,
+            "2019-09": false,
+            "2020-12": false
+          },
+          "note": "const is new in draft-06; draft-04 ignores it"
+        }
+      ]
+    },
+    {
+      "id": "contains-min0",
+      "title": "contains with minContains 0",
+      "drafts": [
+        "draft-04",
+        "draft-07",
+        "2019-09",
+        "2020-12"
+      ],
+      "schema": {
+        "contains": {
+          "const": 1
+        },
+        "minContains": 0
+      },
+      "instances": [
+        {
+          "id": "[]",
+          "data": [],
+          "expect": {
+            "draft-04": true,
+            "draft-07": false,
+            "2019-09": true,
+            "2020-12": true
+          },
+          "note": "contains: draft-06+; minContains: 2019-09+"
+        }
+      ]
+    },
+    {
+      "id": "tuple",
+      "title": "prefixItems + items {not: {}}",
+      "drafts": [
+        "draft-04",
+        "draft-07",
+        "2019-09",
+        "2020-12"
+      ],
+      "schema": {
+        "prefixItems": [
+          {
+            "type": "integer"
+          }
+        ],
+        "items": {
+          "not": {}
+        }
+      },
+      "instances": [
+        {
+          "id": "[1]",
+          "data": [
+            1
+          ],
+          "expect": {
+            "draft-04": false,
+            "draft-07": false,
+            "2019-09": false,
+            "2020-12": true
+          },
+          "note": "before 2020-12 prefixItems is unknown and items {not: {}} allows no item at all"
+        }
+      ]
+    },
+    {
+      "id": "unevaluated",
+      "title": "unevaluatedProperties",
+      "drafts": [
+        "draft-04",
+        "draft-07",
+        "2019-09",
+        "2020-12"
+      ],
+      "schema": {
+        "allOf": [
+          {
+            "properties": {
+              "a": {}
+            }
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "instances": [
+        {
+          "id": "{a,b}",
+          "data": {
+            "a": 1,
+            "b": 2
+          },
+          "expect": {
+            "draft-04": true,
+            "draft-07": true,
+            "2019-09": false,
+            "2020-12": false
+          },
+          "note": "unevaluatedProperties: 2019-09+"
+        }
+      ]
+    },
+    {
+      "id": "dependencies",
+      "title": "dependencies (split in 2019-09)",
+      "drafts": [
+        "draft-04",
+        "draft-07",
+        "2019-09",
+        "2020-12"
+      ],
+      "schema": {
+        "dependencies": {
+          "vat": [
+            "country"
+          ]
+        }
+      },
+      "instances": [
+        {
+          "id": "{vat}",
+          "data": {
+            "vat": "X1"
+          },
+          "expect": {
+            "draft-04": false,
+            "draft-07": false,
+            "2019-09": false,
+            "2020-12": false
+          },
+          "note": "2019-09 split dependencies into dependentRequired / dependentSchemas; the suite optional/dependencies-compatibility.json still expects it checked"
+        }
+      ]
+    },
+    {
+      "id": "fmt-date-time",
+      "title": "format date-time",
+      "format": [
+        false,
+        true
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "format": "date-time"
+      },
+      "instances": [
+        {
+          "id": "utc",
+          "data": "2026-12-07T09:30:00Z",
+          "expect": {
+            "off": true,
+            "on": true
+          }
+        },
+        {
+          "id": "offset",
+          "data": "2026-12-07T09:30:00.25+05:30",
+          "expect": {
+            "off": true,
+            "on": true
+          }
+        },
+        {
+          "id": "no-zone",
+          "data": "2026-12-07T09:30:00",
+          "expect": {
+            "off": true,
+            "on": false
+          }
+        },
+        {
+          "id": "feb-30",
+          "data": "2026-02-30T09:30:00Z",
+          "expect": {
+            "off": true,
+            "on": false
+          }
+        },
+        {
+          "id": "leap-second",
+          "data": "2016-12-31T23:59:60Z",
+          "expect": {
+            "off": true,
+            "on": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "fmt-email",
+      "title": "format email",
+      "format": [
+        false,
+        true
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "format": "email"
+      },
+      "instances": [
+        {
+          "id": "plain",
+          "data": "ada@example.test",
+          "expect": {
+            "off": true,
+            "on": true
+          }
+        },
+        {
+          "id": "quoted",
+          "data": "\"ada lovelace\"@example.test",
+          "expect": {
+            "off": true,
+            "on": true
+          }
+        },
+        {
+          "id": "two-at",
+          "data": "ada@@example.test",
+          "expect": {
+            "off": true,
+            "on": false
+          }
+        },
+        {
+          "id": "no-at",
+          "data": "example.test",
+          "expect": {
+            "off": true,
+            "on": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "fmt-ipv4",
+      "title": "format ipv4",
+      "format": [
+        false,
+        true
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "format": "ipv4"
+      },
+      "instances": [
+        {
+          "id": "private",
+          "data": "192.168.10.1",
+          "expect": {
+            "off": true,
+            "on": true
+          }
+        },
+        {
+          "id": "256",
+          "data": "256.1.1.1",
+          "expect": {
+            "off": true,
+            "on": false
+          }
+        },
+        {
+          "id": "leading-zero",
+          "data": "010.1.1.1",
+          "expect": {
+            "off": true,
+            "on": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "fmt-ipv6",
+      "title": "format ipv6",
+      "format": [
+        false,
+        true
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "format": "ipv6"
+      },
+      "instances": [
+        {
+          "id": "loopback",
+          "data": "::1",
+          "expect": {
+            "off": true,
+            "on": true
+          }
+        },
+        {
+          "id": "doc",
+          "data": "2001:db8::8a2e:370:7334",
+          "expect": {
+            "off": true,
+            "on": true
+          }
+        },
+        {
+          "id": "v4-tail",
+          "data": "::ffff:192.0.2.1",
+          "expect": {
+            "off": true,
+            "on": true
+          }
+        },
+        {
+          "id": "nine-groups",
+          "data": "1:2:3:4:5:6:7:8:9",
+          "expect": {
+            "off": true,
+            "on": false
+          }
+        },
+        {
+          "id": "zone-id",
+          "data": "fe80::1%eth0",
+          "expect": {
+            "off": true,
+            "on": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "fmt-uri",
+      "title": "format uri",
+      "format": [
+        false,
+        true
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "format": "uri"
+      },
+      "instances": [
+        {
+          "id": "https",
+          "data": "https://shop.example/orders?id=1#top",
+          "expect": {
+            "off": true,
+            "on": true
+          }
+        },
+        {
+          "id": "urn",
+          "data": "urn:isbn:0451450523",
+          "expect": {
+            "off": true,
+            "on": true
+          }
+        },
+        {
+          "id": "relative",
+          "data": "/orders/1",
+          "expect": {
+            "off": true,
+            "on": false
+          }
+        },
+        {
+          "id": "space",
+          "data": "https://shop.example/a b",
+          "expect": {
+            "off": true,
+            "on": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "fmt-idn-hostname",
+      "title": "format idn-hostname",
+      "format": [
+        false,
+        true
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "format": "idn-hostname"
+      },
+      "instances": [
+        {
+          "id": "muenchen",
+          "data": "münchen.example",
+          "expect": {
+            "off": true,
+            "on": true
+          }
+        },
+        {
+          "id": "a-label",
+          "data": "xn--mnchen-3ya.example",
+          "expect": {
+            "off": true,
+            "on": true
+          }
+        },
+        {
+          "id": "hyphen-edge",
+          "data": "-shop.example",
+          "expect": {
+            "off": true,
+            "on": false
+          }
+        },
+        {
+          "id": "underscore",
+          "data": "shop_1.example",
+          "expect": {
+            "off": true,
+            "on": false
+          }
+        },
+        {
+          "id": "long-label",
+          "data": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example",
+          "expect": {
+            "off": true,
+            "on": false
+          }
+        }
+      ]
+    }
+  ],
+  "reasons": {
+    "order/person-ok": {
+      "ajv": "ajv bug: a dependentSchemas entry that is not triggered and has `properties` hides the root properties from unevaluatedProperties ({properties:{a:{}}, dependentSchemas:{b:{properties:{c:{}}}}, unevaluatedProperties:false} rejects {a:1})"
+    },
+    "order/price-19.99": {
+      "ajv": "multipleOf in binary floating point: 19.99 / 0.01 = 1998.9999999999998, not an integer (ajv has multipleOfPrecision, off by default); also the dependentSchemas bug above",
+      "python": "multipleOf in binary floating point: 19.99 / 0.01 = 1998.9999999999998, not an integer"
+    },
+    "ref-siblings/n=50@draft-04": {
+      "ajv": "ajv 8 applies the siblings of $ref in every draft"
+    },
+    "ref-siblings/n=50@draft-07": {
+      "ajv": "ajv 8 applies the siblings of $ref in every draft"
+    },
+    "const/v2@draft-04": {
+      "ajv": "ajv-draft-04 still applies const, a draft-06 keyword"
+    },
+    "contains-min0/[]@draft-04": {
+      "ajv": "ajv-draft-04 still applies contains, a draft-06 keyword"
+    },
+    "dependencies/{vat}@2019-09": {
+      "hyperjump": "no `dependencies` in 2019-09+; the suite checks it only in optional/dependencies-compatibility.json",
+      "python": "no `dependencies` in 2019-09+; the suite checks it only in optional/dependencies-compatibility.json"
+    },
+    "dependencies/{vat}@2020-12": {
+      "hyperjump": "no `dependencies` in 2019-09+; the suite checks it only in optional/dependencies-compatibility.json",
+      "python": "no `dependencies` in 2019-09+; the suite checks it only in optional/dependencies-compatibility.json"
+    },
+    "fmt-date-time/feb-30 on": {
+      "ours": "datetime-protocol#19: impossible dates are accepted"
+    },
+    "fmt-date-time/leap-second on": {
+      "ours": "datetime-protocol#19: leap seconds are refused",
+      "python": "rfc3339-validator refuses second 60"
+    },
+    "fmt-email/quoted on": {
+      "ajv": "ajv-formats email is one regex, without quoted local parts"
+    },
+    "fmt-email/two-at on": {
+      "python": "python-jsonschema email only looks for an @"
+    },
+    "fmt-email/no-at on": {
+      "ours": "mail-protocol#25: a bare local part is accepted (smtplib parity)"
+    },
+    "fmt-ipv6/v4-tail on": {
+      "ours": "ip-protocol#5: IPv6 with an IPv4 tail is refused"
+    },
+    "fmt-uri/space on": {
+      "ours": "cl-stack#672: quri parses leniently"
+    },
+    "fmt-idn-hostname/hyphen-edge on": {
+      "ajv": "ajv-formats has no idn-hostname; ajv skips unknown formats (strict: false)"
+    },
+    "fmt-idn-hostname/underscore on": {
+      "ajv": "ajv-formats has no idn-hostname; ajv skips unknown formats (strict: false)"
+    },
+    "fmt-idn-hostname/long-label on": {
+      "ours": "cl-stack-idna#6: label length (63) is not checked",
+      "ajv": "ajv-formats has no idn-hostname; ajv skips unknown formats (strict: false)"
+    }
+  },
+  "gaps": {
+    "fmt-date-time/feb-30 on": "datetime-protocol#19: impossible dates are accepted",
+    "fmt-date-time/leap-second on": "datetime-protocol#19: leap seconds are refused",
+    "fmt-email/no-at on": "mail-protocol#25: a bare local part is accepted (smtplib parity)",
+    "fmt-ipv6/v4-tail on": "ip-protocol#5: IPv6 with an IPv4 tail is refused",
+    "fmt-uri/space on": "cl-stack#672: quri parses leniently",
+    "fmt-idn-hostname/long-label on": "cl-stack-idna#6: label length (63) is not checked"
+  }
+}

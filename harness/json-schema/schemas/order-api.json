@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://shop.example/schemas/order",
+  "title": "order",
+  "description": "An order in a small shop API: customer, lines, shipping, tags and a category tree.",
+  "type": "object",
+  "required": ["orderId", "customer", "lines"],
+  "properties": {
+    "orderId": { "type": "string", "pattern": "^ord_[0-9]{4}$" },
+    "placedAt": { "type": "string", "format": "date-time" },
+    "customer": { "$ref": "user" },
+    "lines": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/line" } },
+    "shipping": { "$ref": "#/$defs/shipping" },
+    "tags": {
+      "description": "First the channel, then free tags; one or two promo: tags.",
+      "type": "array",
+      "prefixItems": [ { "enum": ["web", "app", "shop"] } ],
+      "items": { "type": "string", "pattern": "^[a-z]+:[a-z0-9-]+$" },
+      "contains": { "pattern": "^promo:" },
+      "minContains": 1,
+      "maxContains": 2
+    },
+    "gift": { "type": "boolean" },
+    "giftMessage": { "type": "string", "maxLength": 140 },
+    "categories": { "type": "array", "items": { "$ref": "category" } }
+  },
+  "dependentSchemas": {
+    "giftMessage": { "required": ["gift"], "properties": { "gift": { "const": true } } }
+  },
+  "unevaluatedProperties": false,
+  "$defs": {
+    "money": {
+      "type": "object",
+      "required": ["amount", "currency"],
+      "properties": {
+        "amount": { "type": "number", "exclusiveMinimum": 0, "multipleOf": 0.01 },
+        "currency": { "enum": ["EUR", "USD", "GBP"] }
+      },
+      "additionalProperties": false
+    },
+    "line": {
+      "type": "object",
+      "required": ["sku", "qty", "price"],
+      "properties": {
+        "sku": { "type": "string", "pattern": "^[A-Z]{3}-[0-9]{3}$" },
+        "qty": { "type": "integer", "minimum": 1 },
+        "price": { "$ref": "#/$defs/money" }
+      },
+      "additionalProperties": false
+    },
+    "shipping": {
+      "type": "object",
+      "required": ["method"],
+      "properties": {
+        "method": { "enum": ["post", "courier", "pickup"] },
+        "address": { "type": "object" },
+        "store": { "type": "string" }
+      },
+      "if": { "properties": { "method": { "const": "pickup" } } },
+      "then": { "required": ["store"] },
+      "else": { "required": ["address"] },
+      "unevaluatedProperties": false
+    },
+    "user": {
+      "$id": "user",
+      "type": "object",
+      "required": ["id", "name", "kind"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^u_[0-9a-z]{6}$" },
+        "name": { "type": "string", "minLength": 1 },
+        "email": { "type": "string", "format": "email" },
+        "kind": { "enum": ["person", "company"] }
+      },
+      "if": { "properties": { "kind": { "const": "company" } } },
+      "then": {
+        "required": ["vatId", "companyName"],
+        "properties": { "vatId": { "type": "string" }, "companyName": { "type": "string" } }
+      },
+      "unevaluatedProperties": false
+    },
+    "tree": {
+      "$id": "tree",
+      "$dynamicAnchor": "node",
+      "type": "object",
+      "properties": {
+        "data": true,
+        "children": { "type": "array", "items": { "$dynamicRef": "#node" } }
+      }
+    },
+    "category": {
+      "$id": "category",
+      "$dynamicAnchor": "node",
+      "$ref": "tree",
+      "required": ["data"],
+      "properties": {
+        "data": {
+          "type": "object",
+          "required": ["slug"],
+          "properties": { "slug": { "type": "string", "pattern": "^[a-z]+(-[a-z]+)*$" } },
+          "additionalProperties": false
+        }
+      },
+      "unevaluatedProperties": false
+    }
+  }
+}
