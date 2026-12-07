@@ -1,7 +1,7 @@
 ==============================================================================
 == 0. Versions and what this backend supports
 ==============================================================================
-sysinfo-protocol 0.1.2, sysinfo-backend-darwin 0.1.0, process-protocol 0.4.2 (process-backend-uiop 0.3.5), SBCL 2.6.11 on Darwin
+sysinfo-protocol 0.1.3, sysinfo-backend-darwin 0.1.1, process-protocol 0.4.2 (process-backend-uiop 0.3.5), SBCL 2.6.11 on Darwin
 *sysinfo-backend* = DARWIN-SYSINFO-BACKEND (set by loading the backend)
 
 supports-p over sysinfo-protocol:+metrics+:
@@ -20,7 +20,7 @@ supports-p over sysinfo-protocol:+metrics+:
   PROCESS-INFO           yes
   PROCESS-CMDLINE        yes
 
-Not in the 0.1.2 protocol at all (egao1980/sysinfo-protocol#5); supports-p says NIL
+Not in the 0.1.3 protocol at all (egao1980/sysinfo-protocol#5); supports-p says NIL
 for any keyword it does not know:
   DISK-IO-COUNTERS       no
   NET-IF-ADDRS           no
@@ -37,67 +37,67 @@ for any keyword it does not know:
 (cpu-count :logical nil) -> 10 physical cores
 
 (cpu-times), seconds since boot, all CPUs together:
-  total        user     91744.11  system     52501.16  idle   1318265.72  nice     0.00
+  total        user     93376.59  system     53397.46  idle   1341292.64  nice     0.00
   iowait/irq/softirq/steal/guest: (NIL NIL NIL NIL NIL) (macOS does not report them)
-  cpu-times-total 1462510.99 s, cpu-times-busy 144245.27 s -> 9.9% busy since boot
+  cpu-times-total 1488066.69 s, cpu-times-busy 146774.05 s -> 9.9% busy since boot
 
 (per-cpu-times) -> 10 records:
-  cpu0         user     16282.39  system     11078.81  idle    118399.88  nice     0.00
-  cpu1         user     12757.99  system      7722.03  idle    125407.88  nice     0.00
-  cpu2         user      8815.71  system      4630.83  idle    132637.39  nice     0.00
-  cpu3         user      6338.81  system      2865.80  idle    137052.92  nice     0.00
-  cpu4         user      4860.86  system      1933.32  idle    139565.02  nice     0.00
-  cpu5         user      4070.29  system      1451.98  idle    140893.71  nice     0.00
-  cpu6         user     10734.89  system      6393.97  idle    129296.56  nice     0.00
-  cpu7         user      9819.58  system      6042.23  idle    130565.43  nice     0.00
-  cpu8         user      9152.08  system      5282.68  idle    132007.66  nice     0.00
-  cpu9         user      8911.51  system      5099.51  idle    132439.27  nice     0.00
-  sum of per-CPU user = 91744.11 s, host user = 91744.11 s
+  cpu0         user     16574.26  system     11263.40  idle    120470.78  nice     0.00
+  cpu1         user     13026.77  system      7864.03  idle    127547.09  nice     0.00
+  cpu2         user      9012.26  system      4718.52  idle    134906.33  nice     0.00
+  cpu3         user      6488.55  system      2922.98  idle    139401.77  nice     0.00
+  cpu4         user      4978.00  system      1972.08  idle    141966.40  nice     0.00
+  cpu5         user      4169.76  system      1482.74  idle    143321.64  nice     0.00
+  cpu6         user     10896.45  system      6503.48  idle    131583.70  nice     0.00
+  cpu7         user      9951.13  system      6134.88  idle    132899.48  nice     0.00
+  cpu8         user      9262.21  system      5361.43  idle    134377.44  nice     0.00
+  cpu9         user      9017.20  system      5173.92  idle    134818.01  nice     0.00
+  sum of per-CPU user = 93376.59 s, host user = 93376.59 s
 
 (cpu-frequency):
   -> SYSINFO-PROTOCOL:UNSUPPORTED-METRIC
      report:   :CPU-FREQUENCY is not supported by this sysinfo backend
      metric:   :CPU-FREQUENCY
-     restarts at the signal point: continue, abort, abort, exit
+     restarts at the signal point: use-value, continue, abort, abort, exit
 
-(load-average) -> 1.95 2.17 2.28 (1, 5, 15 min)
+(load-average) -> 2.68 2.46 2.27 (1, 5, 15 min)
 
 ==============================================================================
 == 2. cpu-percent and process-cpu-percent, idle and with CPU burned in threads
 ==============================================================================
-(cpu-percent :interval 0.5) -> 2.8%  (and a sample)
-(cpu-percent :since sample) -> 2.2% over the 0.5 s since, returned in 0.000 s (no sleep)
-(cpu-percent :interval 0.5 :percpu t) -> 3.9 9.8 3.8 0.0 0.0 0.0 5.8 0.0 0.0 0.0
+(cpu-percent :interval 0.5) -> 7.5%  (and a sample)
+(cpu-percent :since sample) -> 1.6% over the 0.5 s since, returned in 0.000 s (no sleep)
+(cpu-percent :interval 0.5 :percpu t) -> 4.0 5.9 3.8 0.0 0.0 0.0 0.0 0.0 0.0 0.0
 
-Idle:   system   5.1%   this process   0.2% (of one CPU)
+Idle:   system   2.9%   this process   0.1% (of one CPU)
 4 threads spinning in this SBCL:
-Busy:   system  43.0%   this process 399.7%   (expect about +40% and 400%)
-        per CPU 26.3 24.8 15.0 10.0 7.0 7.9 100.0 100.0 100.0 100.0
+Busy:   system  41.8%   this process 399.3%   (expect about +40% and 400%)
+        per CPU 6.0 6.0 3.0 2.0 0.0 0.0 100.0 99.0 100.0 100.0
 psutil, same moment (cpu_percent(interval=1.0), Process.cpu_percent):
-Busy:   system  44.7%   this process 399.1%
-Stopped: system   4.7%   this process   0.0%
+Busy:   system  42.9%   this process 399.8%
+Stopped: system   7.8%   this process   0.0%
 
 ==============================================================================
 == 3. virtual-memory and swap-memory
 ==============================================================================
 (virtual-memory):
   total      16.00 GiB   
-  available  7.05 GiB    
-  used       6.47 GiB    
-  free       2.16 GiB    
-  active     4.89 GiB    
-  inactive   4.85 GiB    
+  available  6.85 GiB    
+  used       6.71 GiB    
+  free       1.67 GiB    
+  active     5.12 GiB    
+  inactive   5.14 GiB    
   wired      1.59 GiB    
   buffers    NIL         
   cached     NIL         
   shared     NIL         
   slab       NIL         
-  percent    56.0%
-  (usage-percent (- total available) total) -> 56.0%
+  percent    57.2%
+  (usage-percent (- total available) total) -> 57.2%
 
 (swap-memory):
-  total 8.00 GiB  used 7.05 GiB  free 0.95 GiB  percent 88.2%
-  swapped in since boot 606.37 GiB, out 0.47 GiB
+  total 8.00 GiB  used 7.05 GiB  free 0.95 GiB  percent 88.1%
+  swapped in since boot 615.26 GiB, out 0.47 GiB
 
 ==============================================================================
 == 4. disk-partitions and disk-usage
@@ -116,16 +116,16 @@ Stopped: system   4.7%   this process   0.0%
   only in :all t: ~/OrbStack, /System/Volumes/Data/home, /dev
 
   (disk-usage path)    total        used         free         percent
-  /                    228.27 GiB   12.81 GiB    18.05 GiB    41.5%
-  ~/                   228.27 GiB   178.81 GiB   18.05 GiB    90.8%
-  /System/Volumes/Data 228.27 GiB   178.81 GiB   18.05 GiB    90.8%
+  /                    228.27 GiB   12.81 GiB    17.63 GiB    42.1%
+  ~/                   228.27 GiB   179.23 GiB   17.63 GiB    91.0%
+  /System/Volumes/Data 228.27 GiB   179.23 GiB   17.63 GiB    91.0%
 
 (disk-usage "/no/such/dir"):
   -> SYSINFO-PROTOCOL:SYSINFO-ERROR
      report:   sysinfo error: statfs /no/such/dir: No such file or directory (2)
-     restarts at the signal point: continue, abort, abort, exit
+     restarts at the signal point: use-value, continue, abort, abort, exit
 
-Disk I/O counters (psutil disk_io_counters) are not in the 0.1.2 protocol
+Disk I/O counters (psutil disk_io_counters) are not in the 0.1.3 protocol
 (egao1980/sysinfo-protocol#5).
 
 ==============================================================================
@@ -133,41 +133,41 @@ Disk I/O counters (psutil disk_io_counters) are not in the 0.1.2 protocol
 ==============================================================================
 (net-io-counters) -> 26 interfaces; the ones with traffic:
   name           bytes-sent     bytes-recv    pkts-sent    pkts-recv  errin errout   dropin
-  lo0         1,037,042,688  1,037,042,688    9,652,970    9,652,970      0      0        0
-  en0         3,747,103,744  4,074,933,248   15,311,980   35,626,630      0      0        0
-  en1               642,048     60,510,208        2,677      695,158      0      0        0
+  lo0         1,040,012,288  1,040,012,288    9,674,751    9,674,751      0      0        0
+  en0         3,987,334,144    908,176,384   15,761,902   36,601,775      0      0        0
+  en1               650,240     62,066,688        2,715      713,667      0      0        0
   awdl0             216,064        201,728          958          853      0      0        0
-  utun2           3,141,632      4,568,064       41,212       27,358      0      0        0
-  vmenet0           435,200         12,288        1,747          109      0      0 306374333710
-  bridge100         871,424              0        3,494            1      0      0        0
-(net-io-counters :pernic nil) -> name NIL, bytes sent 4,789,452,800, recv 5,177,268,224
+  utun2           3,225,600      4,696,064       42,291       28,084      0      0        0
+  vmenet0           442,368         12,288        1,775          110      0      0 309237645240
+  bridge100         884,736              0        3,550            1      0      0        0
+(net-io-counters :pernic nil) -> name NIL, bytes sent 5,032,765,440, recv 2,015,165,440
 
 ping -c 5 -i 0.2 -s 1000 127.0.0.1 through process-protocol:
   exit 0, 5 packets transmitted, 5 packets received, 0.0% packet loss
   lo0 packets-sent +10, bytes-sent +10,240 (5 requests + 5 replies of 1,008 ICMP bytes each)
 
 Interface addresses / stats (net_if_addrs, net_if_stats) and sockets (net_connections)
-are not in the 0.1.2 protocol (egao1980/sysinfo-protocol#5).
+are not in the 0.1.3 protocol (egao1980/sysinfo-protocol#5).
 
 ==============================================================================
 == 6. boot-time; users and sensors
 ==============================================================================
-(boot-time) -> 1796497245.0 (Unix seconds) = 2026-12-05 19:00:45 UTC, up 1d 16h 45m
+(boot-time) -> 1796497245.0 (Unix seconds) = 2026-12-05 19:00:45 UTC, up 1d 17h 27m
 (unix-time-to-universal-time boot) -> 4005486045
 
-users(), sensors_temperatures(), sensors_fans(), sensors_battery(): not in the 0.1.2
+users(), sensors_temperatures(), sensors_fans(), sensors_battery(): not in the 0.1.3
 protocol (egao1980/sysinfo-protocol#5).
 
 ==============================================================================
 == 7. Processes: the list, this process, its ancestors, pid 1, process-iterate
 ==============================================================================
-(pids) -> 663 pids, first 0 1 193 197 443 613, last 99498
-(current-pid) -> 24412, in (pids): yes
-(pid-exists-p 24412) -> T, (pid-exists-p 1) -> T, (pid-exists-p 4000000) -> NIL
+(pids) -> 685 pids, first 0 1 193 197 443 613, last 99498
+(current-pid) -> 63845, in (pids): yes
+(pid-exists-p 63845) -> T, (pid-exists-p 1) -> T, (pid-exists-p 4000000) -> NIL
 
 (process-info nil), this SBCL:
-  pid          24412
-  ppid         24362
+  pid          63845
+  ppid         63817
   name         "sbcl"
   exe          "/opt/homebrew/Cellar/sbcl/2.6.11/libexec/bin/sbcl"
   status       :RUNNING
@@ -175,13 +175,13 @@ protocol (egao1980/sysinfo-protocol#5).
   username     "<user>"
   num-threads  2
   nice         0
-  create-time  1796643952.856 = 2026-12-07 11:45:53 UTC
-  rss / vms    120.8 MiB / 467.16 GiB
-  cpu u / s    18.554 s / 0.569 s
+  create-time  1796646512.595 = 2026-12-07 12:28:33 UTC
+  rss / vms    119.7 MiB / 467.16 GiB
+  cpu u / s    18.726 s / 0.577 s
 (process-cmdline nil) -> 11 strings:
   "/opt/homebrew/Cellar/sbcl/2.6.11/libexec/bin/sbcl"
   "--eval"
-  "(progn (require \"asdf\") (UNLESS (OR (MEMBER :QUICKLISP *FEAT... (12,108 chars)"
+  "(progn (require \"asdf\") (UNLESS (OR (MEMBER :QUICKLISP *FEAT... (12,302 chars)"
   "--non-interactive"
   "--no-userinit"
   "--eval"
@@ -190,24 +190,24 @@ protocol (egao1980/sysinfo-protocol#5).
   "(asdf:load-system \"harness-demos-sysinfo\")"
   "--eval"
   "(harness-demos-sysinfo:run-demos)"
-(process-cpu-percent 24412 :interval 0.5) -> 0.0%
+(process-cpu-percent 63845 :interval 0.5) -> 0.1%
 
 Ancestors, following ppid:
-   24362 sbcl             RUNNING    <user>
-   24361 zsh              RUNNING    <user>
+   63817 sbcl             RUNNING    <user>
+   63809 zsh              SLEEPING   <user>
     9089 2.1.337          RUNNING    <user>
     1629 zsh              RUNNING    <user>
-    1625 login            RUNNING    <user>
-    1622 iTermServer-3.7.7 RUNNING    <user>
+    1625 login            SLEEPING   <user>
+    1622 iTermServer-3.7.7 SLEEPING   <user>
      987 iTerm2           RUNNING    <user>
-       1 launchd          RUNNING    root
+       1 launchd          SLEEPING   root
 
 (process-info 1), launchd, another user's process; the fields the OS refuses are NIL:
   pid          1
   ppid         0
   name         "launchd"
   exe          "/sbin/launchd"
-  status       :RUNNING
+  status       :SLEEPING
   uid          0
   username     "root"
   num-threads  NIL
@@ -216,25 +216,23 @@ Ancestors, following ppid:
   rss / vms    NIL / NIL
   cpu u / s    NIL / NIL
 
-(process-iterate fn) -> called 665 times (665 pids listed; the ones that exited
-meanwhile or refused every field are skipped); 422 are this user's.
-  by status: running 665
-  (every pid reads :running, where psutil reports about half as sleeping:
-   egao1980/sysinfo-backend-darwin#1)
+(process-iterate fn) -> called 681 times (686 pids listed; the ones that exited
+meanwhile or refused every field are skipped); 426 are this user's.
+  by status: running 358, sleeping 322, idle 1
   largest RSS among readable processes:
-      9089 2.1.337              766.3 MiB
-      1773 OrbStack Helper      375.5 MiB
-     24650 sbcl                 354.5 MiB
-     24362 sbcl                 350.8 MiB
-      9002 2.1.337              304.7 MiB
+      9089 2.1.337              771.2 MiB
+      1773 OrbStack Helper      381.0 MiB
+     53206 mediaanalysisd       350.4 MiB
+     63817 sbcl                 350.1 MiB
+      9002 2.1.337              306.0 MiB
 
 ==============================================================================
 == 8. A child spawned through process-protocol, watched until it is gone
 ==============================================================================
-(proc:launch '("sleep" "30")) -> pid 25610
+(proc:launch '("sleep" "30")) -> pid 65116
 in (pids): yes
-  pid          25610
-  ppid         24412
+  pid          65116
+  ppid         63845
   name         "sleep"
   exe          "/bin/sleep"
   status       :RUNNING
@@ -242,32 +240,32 @@ in (pids): yes
   username     "<user>"
   num-threads  1
   nice         0
-  create-time  1796643965.568 = 2026-12-07 11:46:06 UTC
-  rss / vms    0.7 MiB / 442.06 GiB
-  cpu u / s    0.005 s / 0.002 s
-(process-cmdline 25610) -> ("sleep" "30")
-process-iterate, children of 24412: 25610 sleep
-child CPU while sleeping: (process-cpu-percent 25610 :interval 0.3) -> 0.0%
+  create-time  1796646525.366 = 2026-12-07 12:28:45 UTC
+  rss / vms    0.1 MiB / 442.06 GiB
+  cpu u / s    0.006 s / 0.002 s
+(process-cmdline 65116) -> ("sleep" "30")
+process-iterate, children of 63845: 65116 sleep
+child CPU while sleeping: (process-cpu-percent 65116 :interval 0.3) -> 0.0%
 
 (proc:kill h) sends SIGTERM; then (proc:wait h) -> 143
-  (pid-exists-p 25610) -> NIL
-  (process-info 25610):
+  (pid-exists-p 65116) -> NIL
+  (process-info 65116):
   -> SYSINFO-PROTOCOL:NO-SUCH-PROCESS
-     report:   no such process: pid 25610
-     pid:      25610
-     restarts at the signal point: continue, abort, abort, exit
-  (process-cmdline 25610):
+     report:   no such process: pid 65116
+     pid:      65116
+     restarts at the signal point: use-value, continue, abort, abort, exit
+  (process-cmdline 65116):
   -> SYSINFO-PROTOCOL:NO-SUCH-PROCESS
-     report:   no such process: pid 25610
-     pid:      25610
-     restarts at the signal point: continue, abort, abort, exit
+     report:   no such process: pid 65116
+     pid:      65116
+     restarts at the signal point: use-value, continue, abort, abort, exit
 
 A zombie: (proc:launch '("sh" "-c" "sleep 0.2 & exec sleep 30")).
 The background sleep exits after 0.2 s; its parent is now `sleep 30`, which never
 calls wait, so it stays a zombie.
-  zombie pid 25620, child of 25619:
-    pid          25620
-    ppid         25619
+  zombie pid 65156, child of 65151:
+    pid          65156
+    ppid         65151
     name         "sleep"
     exe          NIL
     status       :ZOMBIE
@@ -275,18 +273,18 @@ calls wait, so it stays a zombie.
     username     "<user>"
     num-threads  NIL
     nice         0
-    create-time  1796643965.965 = 2026-12-07 11:46:06 UTC
+    create-time  1796646525.764 = 2026-12-07 12:28:46 UTC
     rss / vms    NIL / NIL
     cpu u / s    NIL / NIL
-  (pid-exists-p 25620) -> T
-  (process-cmdline 25620):
+  (pid-exists-p 65156) -> T
+  (process-cmdline 65156):
   -> SYSINFO-PROTOCOL:ZOMBIE-PROCESS
-     report:   zombie process: pid 25620
-     pid:      25620
-     restarts at the signal point: continue, abort, abort, exit
-  killed its parent: launchd adopts and reaps it; (pid-exists-p 25620) -> NIL
+     report:   zombie process: pid 65156
+     pid:      65156
+     restarts at the signal point: use-value, continue, abort, abort, exit
+  killed its parent: launchd adopts and reaps it; (pid-exists-p 65156) -> NIL
 
-Per-process open files, connections and I/O counters are not in the 0.1.2 protocol
+Per-process open files, connections and I/O counters are not in the 0.1.3 protocol
 (egao1980/sysinfo-protocol#5).
 
 ==============================================================================
@@ -299,112 +297,123 @@ Hierarchy: sysinfo-error > unsupported-metric | process-lookup-error > no-such-p
   -> SYSINFO-PROTOCOL:NO-SUCH-PROCESS
      report:   no such process: pid 4000000
      pid:      4000000
-     restarts at the signal point: continue, abort, abort, exit
+     restarts at the signal point: use-value, continue, abort, abort, exit
 
 (process-cmdline 1), launchd's argv, not ours to read:
   -> SYSINFO-PROTOCOL:ACCESS-DENIED
      report:   access denied: pid 1 (KERN_PROCARGS2)
      pid:      1
-     restarts at the signal point: continue, abort, abort, exit
+     restarts at the signal point: use-value, continue, abort, abort, exit
 
 (cpu-frequency) on Apple silicon:
   -> SYSINFO-PROTOCOL:UNSUPPORTED-METRIC
      report:   :CPU-FREQUENCY is not supported by this sysinfo backend
      metric:   :CPU-FREQUENCY
-     restarts at the signal point: continue, abort, abort, exit
+     restarts at the signal point: use-value, continue, abort, abort, exit
 
 (cpu-count) with *sysinfo-backend* bound to NIL:
   -> SYSINFO-PROTOCOL:SYSINFO-ERROR
      report:   sysinfo error: *sysinfo-backend* is nil — load sysinfo-backend-darwin, -linux or -windows
-     restarts at the signal point: continue, abort, abort, exit
+     restarts at the signal point: use-value, continue, abort, abort, exit
 
-sysinfo-protocol establishes no restarts of its own: at each signal point above the
-only restarts are the ones outside the call (SBCL's toplevel ones here). So handler-bind
-can only unwind; it cannot say "use this value" or "skip this pid" (egao1980/sysinfo-protocol#4).
+Each public call offers USE-VALUE (sysinfo-protocol 0.1.3, #4). handler-bind invokes it,
+the call returns the value and nothing unwinds:
+  (process-info 4000000), use-value :gone -> :GONE
+  (process-cmdline 1), use-value ("?")   -> ("?")
+  (cpu-frequency), use-value nil         -> NIL
+  (cpu-count), no backend, use-value 0   -> 0
+
+process-iterate signals SKIPPING-PROCESS (a plain condition, not an error) before it
+skips a pid; unhandled, the pid is skipped as before. On macOS kinfo_proc answers for
+every pid, so a refusal is rare; a backend subclass here refuses pids 0 and 1 the way
+Linux hidepid=2 would (access-denied). A handler sees each skip: pid 0 gets CONTINUE,
+pid 1 gets USE-VALUE with a stand-in record:
+  skipping-process: pid 0, cause access-denied
+  skipping-process: pid 1, cause access-denied
+  function got 685 records; pid 0 absent, pid 1 -> name "<refused>"
+  same walk with no handler: 684 records (pids 0 and 1 skipped silently)
 
 The one restart on offer is check-type's STORE-VALUE in pid-exists-p.
 (pid-exists-p -5) under handler-bind that invokes store-value with this pid:
   type-error: datum -5, expected UNSIGNED-BYTE
   restarts: store-value, continue, abort, abort, exit
-  invoked store-value 24412 -> T
+  invoked store-value 63845 -> T
 
 ==============================================================================
 == 10. Side by side with Python psutil on the same Mac
 ==============================================================================
 psutil 7.2.2 through uv run --with psutil; psutil sampled before and after ours.
 
-  !! MISMATCH psutil row process_iter() share sleeping: ours "0.0%", psutil "48.0%"
-  !! MISMATCH psutil row Process(1).status(): ours "running", psutil "sleeping"
 psutil                                 sysinfo-protocol           psutil                              rule
 cpu_count()                            10                         10                             ok   equal
 cpu_count(logical=False)               10                         10                             ok   equal
 len(cpu_times(percpu=True))            10                         10                             ok   equal
-cpu_times().user                       91766.11                   91766.11 .. 91766.15           ok   between, slack 0.05
-cpu_times().system                     52504.95                   52504.94 .. 52504.98           ok   between, slack 0.05
-cpu_times().idle                       1318361.90                 1318361.74 .. 1318362.29       ok   between, slack 0.05
+cpu_times().user                       93397.06                   93397.03 .. 93397.10           ok   between, slack 0.05
+cpu_times().system                     53400.87                   53400.85 .. 53400.92           ok   between, slack 0.05
+cpu_times().idle                       1341392.81                 1341392.30 .. 1341393.23       ok   between, slack 0.05
 cpu_times().nice                       0.00                       0.00 .. 0.00                   ok   between, slack 0.05
-getloadavg()[0]                        2.19                       2.19                           ok   within 1.50
+getloadavg()[0]                        2.79                       2.79                           ok   within 1.50
 boot_time()                            1796497245.00              1796497245.00                  ok   equal
 virtual_memory().total                 17,179,869,184             17,179,869,184                 ok   equal
-virtual_memory().available             7,607,975,936              7,584,907,264                  ok   within 0.5 GiB
-virtual_memory().used                  6,911,459,328              6,934,528,000                  ok   within 0.5 GiB
-virtual_memory().free                  2,331,213,824              2,309,783,552                  ok   within 0.5 GiB
-virtual_memory().active                5,280,841,728              5,303,238,656                  ok   within 0.5 GiB
-virtual_memory().inactive              5,235,425,280              5,233,786,880                  ok   within 0.5 GiB
-virtual_memory().wired                 1,630,617,600              1,631,289,344                  ok   within 0.5 GiB
-virtual_memory().percent               55.70                      55.90                          ok   within 3.00
+virtual_memory().available             7,351,943,168              7,330,414,592                  ok   within 0.5 GiB
+virtual_memory().used                  7,209,172,992              7,230,701,568                  ok   within 0.5 GiB
+virtual_memory().free                  1,783,054,336              1,761,312,768                  ok   within 0.5 GiB
+virtual_memory().active                5,499,813,888              5,520,687,104                  ok   within 0.5 GiB
+virtual_memory().inactive              5,521,604,608              5,521,817,600                  ok   within 0.5 GiB
+virtual_memory().wired                 1,709,359,104              1,710,014,464                  ok   within 0.5 GiB
+virtual_memory().percent               57.20                      57.30                          ok   within 3.00
 swap_memory().total                    8,589,934,592              8,589,934,592                  ok   equal
-swap_memory().used                     7,574,913,024              7,574,913,024                  ok   within 0.5 GiB
-swap_memory().sin                      651,095,080,960            651,095,080,960 .. 651,095,... ok   between
+swap_memory().used                     7,566,524,416              7,566,524,416                  ok   within 0.5 GiB
+swap_memory().sin                      660,646,658,048            660,646,658,048 .. 660,646,... ok   between
 swap_memory().sout                     506,986,496                506,986,496 .. 506,986,496     ok   between
 disk_partitions() mountpoints          / /System/Volumes/VM /S... / /System/Volumes/VM /Syste... ok   equal
 len(disk_partitions(all=True))         12                         12                             ok   equal
 disk_usage(~).total                    245,107,195,904            245,107,195,904                ok   equal
-disk_usage(~).used                     192,000,528,384            192,000,602,112                ok   within 256 MiB
-disk_usage(~).percent                  90.80                      90.80                          ok   within 0.20
+disk_usage(~).used                     192,450,093,056            192,450,154,496                ok   within 256 MiB
+disk_usage(~).percent                  91.00                      91.00                          ok   within 0.20
 len(net_io_counters(pernic=True))      26                         26                             ok   equal
-net_io_counters().bytes-sent           4,789,527,552              4,789,527,552 .. 4,789,527,552 ok   between
-net_io_counters()['lo0'].bytes-sent    1,037,053,952              1,037,053,952 .. 1,037,053,952 ok   between
-net_io_counters().bytes-recv           5,177,546,752              5,177,546,752 .. 5,177,576,448 ok   between
-net_io_counters()['lo0'].bytes-recv    1,037,053,952              1,037,053,952 .. 1,037,053,952 ok   between
-net_io_counters().packets-sent         25,015,287                 25,015,286 .. 25,015,293       ok   between
-net_io_counters()['lo0'].packets-sent  9,652,986                  9,652,986 .. 9,652,986         ok   between
-net_io_counters().packets-recv         46,003,460                 46,003,459 .. 46,003,482       ok   between
-net_io_counters()['lo0'].packets-recv  9,652,986                  9,652,986 .. 9,652,986         ok   between
+net_io_counters().bytes-sent           5,032,787,968              5,032,787,968 .. 5,032,787,968 ok   between
+net_io_counters()['lo0'].bytes-sent    1,040,024,576              1,040,024,576 .. 1,040,024,576 ok   between
+net_io_counters().bytes-recv           2,015,207,424              2,015,207,424 .. 2,015,207,424 ok   between
+net_io_counters()['lo0'].bytes-recv    1,040,024,576              1,040,024,576 .. 1,040,024,576 ok   between
+net_io_counters().packets-sent         25,488,073                 25,488,072 .. 25,488,073       ok   between
+net_io_counters()['lo0'].packets-sent  9,674,767                  9,674,767 .. 9,674,767         ok   between
+net_io_counters().packets-recv         47,019,364                 47,019,362 .. 47,019,364       ok   between
+net_io_counters()['lo0'].packets-recv  9,674,767                  9,674,767 .. 9,674,767         ok   between
 net_io_counters().errin                0                          0 .. 0                         ok   between
-net_io_counters().dropin               306,374,333,710            306,374,333,710 .. 306,374,... ok   between
+net_io_counters().dropin               309,237,645,240            309,237,645,240 .. 309,237,... ok   between
 net_io_counters().dropout              0                          0 .. 0                         ok   between
-len(pids())                            661                        663                            ok   within 15
-process_iter() share sleeping          0.0%                       48.0%                          DIFF within 10 points; sysinfo-backend-darwin#1
-Process(me).ppid()                     24,362                     24,362                         ok   equal
+len(pids())                            686                        688                            ok   within 15
+process_iter() share sleeping          46.9%                      46.8%                          ok   within 10 points
+Process(me).ppid()                     63,817                     63,817                         ok   equal
 Process(me).name()                     sbcl                       sbcl                           ok   equal
 Process(me).exe()                      /opt/homebrew/Cellar/sb... /opt/homebrew/Cellar/sbcl/2... ok   equal
 Process(me).status()                   running                    running                        ok   equal
 Process(me).username()                 <user>                     <user>                         ok   equal
 Process(me).uids().real                501                        501                            ok   equal
-Process(me).create_time()              1796643952.86              1796643952.86                  ok   within 0.01
+Process(me).create_time()              1796646512.60              1796646512.60                  ok   within 0.01
 Process(me).nice()                     0                          0                              ok   equal
 Process(me).num_threads()              2                          4                              ok   psutil = ours + 2 drain threads
-Process(me).memory_info().rss          73,973,760                 73,629,696                     ok   within 32 MiB
-Process(me).memory_info().vms          501,612,658,688            501,612,724,224                ok   within 256 MiB
-Process(me).cpu_times().user           18.61                      18.60 .. 18.61                 ok   between, slack 0.02
+Process(me).memory_info().rss          84,574,208                 84,213,760                     ok   within 32 MiB
+Process(me).memory_info().vms          501,612,412,928            501,612,478,464                ok   within 256 MiB
+Process(me).cpu_times().user           18.80                      18.80 .. 18.80                 ok   between, slack 0.02
 Process(me).cmdline()                  /opt/homebrew/Cellar/sb... /opt/homebrew/Cellar/sbcl/2... ok   equal
-Process(ppid).ppid()                   24,361                     24,361                         ok   equal
+Process(ppid).ppid()                   63,809                     63,809                         ok   equal
 Process(ppid).name()                   sbcl                       sbcl                           ok   equal
 Process(ppid).exe()                    /opt/homebrew/Cellar/sb... /opt/homebrew/Cellar/sbcl/2... ok   equal
 Process(ppid).status()                 running                    running                        ok   equal
 Process(ppid).username()               <user>                     <user>                         ok   equal
 Process(ppid).uids().real              501                        501                            ok   equal
-Process(ppid).create_time()            1796643951.16              1796643951.16                  ok   within 0.01
+Process(ppid).create_time()            1796646510.96              1796646510.96                  ok   within 0.01
 Process(ppid).nice()                   0                          0                              ok   equal
 Process(ppid).num_threads()            3                          3                              ok   within 1
-Process(ppid).memory_info().rss        367,788,032                367,788,032                    ok   within 32 MiB
-Process(ppid).memory_info().vms        504,868,913,152            504,868,913,152                ok   within 256 MiB
-Process(ppid).cpu_times().user         0.98                       0.98 .. 0.98                   ok   between, slack 0.02
+Process(ppid).memory_info().rss        367,132,672                367,132,672                    ok   within 32 MiB
+Process(ppid).memory_info().vms        504,869,158,912            504,869,158,912                ok   within 256 MiB
+Process(ppid).cpu_times().user         0.94                       0.94 .. 0.94                   ok   between, slack 0.02
 Process(1).ppid()                      0                          0                              ok   equal
 Process(1).name()                      launchd                    launchd                        ok   equal
 Process(1).exe()                       /sbin/launchd              /sbin/launchd                  ok   equal
-Process(1).status()                    running                    sleeping                       DIFF equal; sysinfo-backend-darwin#1
+Process(1).status()                    sleeping                   sleeping                       ok   equal
 Process(1).username()                  root                       root                           ok   equal
 Process(1).uids().real                 0                          0                              ok   equal
 Process(1).create_time()               1796497248.41              1796497248.41                  ok   within 0.01
@@ -415,13 +424,13 @@ Process(1).memory_info().vms           NIL                        NIL           
 Process(1).cpu_times().user            NIL                        NIL                            ok   equal
 Process(1).cmdline()                   NIL                        NIL                            ok   equal
 
-78 rows, 2 differ.
+78 rows, 0 differ.
 
 ==============================================================================
 == 11. The protocol's own checkers: run-sysinfo-suite and run-psutil-parity
 ==============================================================================
 sysinfo-protocol/suite:run-sysinfo-suite: 13 passed, 0 failed, 1 skipped (cpu-frequency)
-sysinfo-protocol/parity:run-psutil-parity: 14 passed, 0 failed, 0 skipped
+sysinfo-protocol/parity:run-psutil-parity: 15 passed, 0 failed, 0 skipped
 
 ==============================================================================
-Summary: 126 checks, 2 mismatches.
+Summary: 134 checks, 0 mismatches.
