@@ -1,0 +1,297 @@
+rove 0.13.2 with rove/mock, cl-stack-http 0.2.1, datetime-protocol 0.5.1 (SBCL 2.6.11, Darwin)
+
+==============================================================================
+== 1. Setup: rove 0.13.2 from cl-repo, the app, a real run
+==============================================================================
+rove 0.13.2, rove/mock loaded: yes; closer-mop 1.0.0 from
+  ~/.local/share/cl-repository/systems/closer-mop/1.0.0/
+
+The app (src/app.lisp) quotes US cents in another currency. It asks a rates
+service with cl-stack-http's GET, caches each rate for 60 s by the datetime-protocol
+clock (DT:NOW), and converts with the inlined TO-CENTS. A real run against the
+loopback rates service on http://127.0.0.1:50394, no mocks:
+
+  (quote-price 1999 "EUR") => 2167 EUR at rate 5421/5000
+  (quote-price 1999 "JPY") => 302589 JPY at rate 15137/100
+  origin log: (("/rate/EUR" "text/plain") ("/rate/JPY" "text/plain"))
+
+==============================================================================
+== 2. WITH-MOCKED-FUNCTIONS: replacement, :returns, nothing, :wraps, :create
+==============================================================================
+a. A replacement function. HTTP:GET is answered by FAKE-GET, no network:
+   (quote-price 1999 "EUR") => 2167, (quote-price 1999 "JPY") => 302589
+   the :as handle prints as #<MOCK CL-STACK-HTTP:GET 2 calls {8006F91BC3}>
+   (mock-name get) => CL-STACK-HTTP:GET
+
+b. :returns is evaluated once; every call returns its values.
+   three fetches => (9/10 9/10 9/10); the :returns form ran 1 time, the mock was called 3 times
+   multiple values: (multiple-value-list (rate-url "EUR")) => ("http://mirror.test/rate/EUR" :MIRROR)
+
+c. No option: the mock returns NIL and records the call.
+   (clear-cache) => NIL, calls 1; the cache still holds EUR: yes
+
+d. :wraps t, a spy: the real cl-stack-http GET runs against the loopback origin.
+   (quote-price 1999 "GBP") => 1585
+   recorded args:   http://127.0.0.1:50394/rate/GBP Accept=text/plain
+   recorded values: (#<response 200 "0.7931">), returned-p T
+   the origin saw:  (("/rate/GBP" "text/plain"))
+
+e. :create t: PAGE-ONCALL is not defined here (the ops module defines it).
+   before: fboundp NIL
+   inside: fboundp T, calls (("test page"))
+   after:  fboundp NIL
+
+f. Two options at once are refused when the form is expanded:
+   WITH-MOCKED-FUNCTIONS CL-STACK-HTTP:GET: give one of a replacement, :returns or :wraps
+
+==============================================================================
+== 3. Call records and the unittest.mock-style checks
+==============================================================================
+Three fetches through a mocked GET; the third (XXX) signals an error.
+
+  (fetch-rate "XXX") signalled: no route to http://rates.test/rate/XXX
+
+  #  args                                           values                 returned-p thread
+  1  http://rates.test/rate/EUR Accept=text/plain   (#<response 200 "1.0842">) T          <demo thread>
+  2  http://rates.test/rate/GBP Accept=text/plain   (#<response 200 "0.7931">) T          <demo thread>
+  3  http://rates.test/rate/XXX Accept=text/plain   NIL                    NIL        <demo thread>
+
+  check                                  unittest.mock               result
+  (mock-call-count get)                  call_count                  3
+  (mock-called-p get)                    called                      T
+  (mock-last-call-args get)              call_args                   "http://rates.test/rate/XXX Accept=text/plain"
+  (mock-call-args-list get) URLs         call_args_list              ("http://rates.test/rate/EUR"
+                                                                      "http://rates.test/rate/GBP"
+                                                                      "http://rates.test/rate/XXX")
+  (mock-called-with-p get EUR..)         assert_called_with          NIL
+  (mock-any-call-p get GBP..)            assert_any_call             T
+  (mock-any-call-p get JPY..)            assert_any_call             NIL
+  (mock-called-once-with-p get EUR..)    assert_called_once_with     NIL
+  after (mock-reset get): count          reset_mock()                0
+  after (mock-reset get): called-p       called                      NIL
+  one CHF fetch: called-once-with-p      assert_called_once_with     T
+
+  MAKE-MOCK gives a standalone recording callback:
+    (mapcar (mock-function m) '(100 250)) => (200 500)
+    #<MOCK HARNESS-DEMOS-MOCKS::ON-QUOTE 2 calls {80079B5953}>, args ((100) (250))
+
+==============================================================================
+== 4. A mocked clock: the rate cache expires after *MAX-AGE*
+==============================================================================
+DT:NOW is mocked with a clock that reads 1000, 1030, ... and HTTP:GET with
+FAKE-GET. *MAX-AGE* is 60 s.
+
+  t      currency  quote  GET called
+  1000   EUR        2167  yes
+  1030   EUR        2167  -
+  1059   EUR        2167  -
+  1060   EUR        2167  yes
+  1090   GBP        1585  yes
+  1150   EUR        2167  yes
+
+  clock calls 6, GET calls 4 (t=1000, 1060, 1090 for GBP, 1150)
+
+==============================================================================
+== 5. The original comes back on error, THROW, RETURN-FROM, GO
+==============================================================================
+  error "boom" escaped the form
+  after an error:              original back: T
+  the failing call was recorded, returned-p NIL
+  after THROW:                 original back: T
+  after RETURN-FROM:           original back: T
+  after GO:                    original back: T
+  inside the form the original is installed: NIL
+
+==============================================================================
+== 6. Nested mocks
+==============================================================================
+Outer GET returns "1.10", inner GET returns "2.20".
+
+  inner level: rate 11/5, inner calls 1, outer calls 1
+  outer level again: rate 11/10, outer calls 2 (the inner call is not in it)
+  rates outer / inner / outer: (11/10 11/5 11/10); original back at the end: T
+
+  Two names in one form, the clock and GET, are put back in reverse order:
+    inside: now-seconds 5, fetch-rate CHF 441/500
+    after: both originals back: T
+
+==============================================================================
+== 7. Calls from real threads, each with its thread
+==============================================================================
+FETCH-RATES starts one thread per currency. The swap is global, so each thread
+calls the mock, and each record keeps its calling thread.
+
+  result: (("EUR" . 5421/5000) ("GBP" . 7931/10000) ("JPY" . 15137/100) ("CHF" . 441/500))
+  recorded: http://rates.test/rate/CHF rate CHF
+  recorded: http://rates.test/rate/EUR rate EUR
+  recorded: http://rates.test/rate/GBP rate GBP
+  recorded: http://rates.test/rate/JPY rate JPY
+
+  8 threads x 50 GETs each into one mock:
+    call count 400, records 400, per thread (50 50 50 50 50 50 50 50), all returned: T
+
+==============================================================================
+== 8. WITH-MOCKED-METHODS: eql, :around, a replaced method, a new generic function
+==============================================================================
+DT:CLOCK-NOW is the datetime-protocol clock's generic function; DT:NOW calls it
+on DT:*CLOCK*. Real clock now: after 2026-01-01.
+
+a. An eql specializer: only the ambient clock object is stopped.
+   (now-seconds) => 1800000000; another SYSTEM-CLOCK still reads the real time: yes
+   #<MOCK DATETIME-PROTOCOL:CLOCK-NOW 1 call {800B1B8BB3}>, arg classes (DATETIME-PROTOCOL:SYSTEM-CLOCK)
+
+b. :around with CALL-NEXT-METHOD: every SYSTEM-CLOCK runs one hour ahead.
+   (now-seconds) - real = 3600 s (3600 plus the seconds since); around calls 1
+   after: (now-seconds) - real = 0 s
+
+c. Replacing an existing method (FIXED-CLOCK's) and putting it back.
+   inside:  with-fixed-clock 7 reads 42; methods 2
+   after:   with-fixed-clock 7 reads 7; methods 2 (before: 2); same method object: T
+
+d. A generic function that did not exist (RATE-AUDIT) is made, then removed.
+   before: fboundp NIL
+   inside: "EUR=5421/5000 from cache", "GBP=7931/10000 from http"
+           generic function: T, recorded (("EUR" 5421/5000) ("GBP" 7931/10000 :SOURCE :HTTP))
+   after:  fboundp NIL
+
+e. A plain function given to WITH-MOCKED-METHODS:
+   ROVE/MOCK:MOCK-ERROR: Cannot mock HARNESS-DEMOS-MOCKS/APP:FETCH-RATE: it is not a generic function
+
+==============================================================================
+== 9. MOCK-INLINE-WARNING: compiled-in callers keep the original
+==============================================================================
+TO-CENTS is declaimed inline in app.lisp, so QUOTE-PRICE has its code compiled in.
+
+  MOCK-INLINE-WARNING: Mocking HARNESS-DEMOS-MOCKS/APP:TO-CENTS: it is declaimed inline, so compiled callers may not see the mock
+  reason: "it is declaimed inline"
+
+  (quote-price 1999 "EUR")  compiled-in caller       => 2167
+  (funcall 'to-cents 1999 2)  through the symbol     => 0
+  (funcall captured 1999 2)   #'to-cents taken before => 3998
+  compiled now, plain call (cl-stack#661)            => 3998
+  compiled now, (declare (notinline to-cents))       => 0
+  mock calls recorded: 2
+
+  Code compiled while the mock is in place still inlines the original: the inline
+  expansion is kept with the declamation. Only a NOTINLINE call sees the mock. The
+  README says code compiled later sees it (cl-stack#661).
+
+  A DEFSTRUCT accessor (SBCL source transform):
+    MOCK-INLINE-WARNING: Mocking HARNESS-DEMOS-MOCKS::RATE-ROW-RATE: SBCL has a source transform for it (e.g. a DEFSTRUCT accessor), so compiled callers may not see the mock
+    the mock returns 1; the real slot holds 5421/5000.
+    (rate-row-rate row)                     => 5421/5000
+    (funcall 'rate-row-rate row)            => 5421/5000   (cl-stack#661)
+    (funcall name row), NAME a variable     => 1
+    (funcall (fdefinition name) row)        => 1
+    mock calls recorded: 2
+  SBCL compiles (funcall 'accessor x) with a constant symbol as a direct call, and
+  the source transform applies, so it misses the mock (cl-stack#661).
+
+==============================================================================
+== 10. MOCK-UNDEFINED-FUNCTION, the CREATE-FUNCTION restart, MOCK-ERROR
+==============================================================================
+PAGE-ONCALL is undefined and the binding has no :create t. A handler-bind
+picks the CREATE-FUNCTION restart:
+
+  signalled ROVE/MOCK:MOCK-UNDEFINED-FUNCTION: Cannot mock HARNESS-DEMOS-MOCKS/APP:PAGE-ONCALL: it is not defined (use :create t)
+  mock-error-name HARNESS-DEMOS-MOCKS/APP:PAGE-ONCALL; restarts: (ROVE/MOCK:CREATE-FUNCTION CONTINUE ABORT
+                                                                  ABORT EXIT)
+  invoking CREATE-FUNCTION
+  inside: (quote-or-page 1999 "EUR") => NIL; page-oncall got (("rates down for EUR"))
+  after: fboundp NIL
+
+  Unhandled, it is an error of type MOCK-ERROR:
+    handler-case MOCK-ERROR caught ROVE/MOCK:MOCK-UNDEFINED-FUNCTION
+
+  MOCK-ERROR for names that cannot be mocked:
+    get-universal-time     Cannot mock GET-UNIVERSAL-TIME: functions in COMMON-LISP cannot be redefined
+    dt:with-fixed-clock    Cannot mock DATETIME-PROTOCOL:WITH-FIXED-CLOCK: it is a macro or special operator
+    if                     Cannot mock IF: it is a macro or special operator
+  The clock is why the app reads DT:NOW: GET-UNIVERSAL-TIME is in COMMON-LISP.
+
+==============================================================================
+== 11. Mocks in a Rove suite: Rove's report
+==============================================================================
+src/suite.lisp is an ordinary Rove test package. Five tests hold; CACHE-NEVER-
+REFETCHES is wrong on purpose (the clock passes *MAX-AGE*, so GET runs twice).
+ROVE:RUN-SUITE, :style :spec, colors off; its report follows unedited.
+
+  | 
+  | ;; testing 'harness-demos-mocks/suite'
+  | fetch-rate-asks-the-rates-service
+  |   ✓ Expect (= 5421/5000 (FETCH-RATE "EUR")) to be true.
+  |   ✓ Expect (MOCK-CALLED-ONCE-WITH-P GET +EUR+ :HEADERS '(("Accept" . "text/plain"))) to be true.
+  | cache-expires-after-max-age
+  |   ✓ fetched at t=1000 and t=1060 only
+  | fetch-rates-uses-one-thread-per-currency
+  |   ✓ Expect (= 4 (LENGTH (REMOVE-DUPLICATES THREADS))) to be true.
+  |   ✓ Expect (MEMBER (BT2:CURRENT-THREAD) THREADS) to be false.
+  | outage-pages-oncall
+  |   ✓ Expect (NULL (QUOTE-OR-PAGE 1999 "EUR")) to be true.
+  |   ✓ Expect (MOCK-CALLED-ONCE-WITH-P PAGE "rates down for EUR") to be true.
+  |   ✓ PAGE-ONCALL is unbound again
+  | unknown-currency-signals
+  |   ✓ Expect (FETCH-RATE "XXX") to signal HTTP-ERROR.
+  | cache-never-refetches
+  |   × 0) Expect (MOCK-CALLED-ONCE-WITH-P GET +EUR+ :HEADERS '(("Accept" . "text/plain"))) to be true.
+  | 
+  | × 1 of 6 tests failed
+  | 
+  | 0) CACHE-NEVER-REFETCHES
+  |    Expect (MOCK-CALLED-ONCE-WITH-P GET +EUR+ :HEADERS '(("Accept" . "text/plain"))) to be true.
+  |        at ./src/suite.lisp:65:4
+  |      (MOCK-CALLED-ONCE-WITH-P GET +EUR+ :HEADERS '(("Accept" . "text/plain")))
+  |          GET = #<MOCK HTTP:GET 2 calls {800715B363}>
+  |          +EUR+ = "http://rates.test/rate/EUR"
+  | 
+  | Summary:
+  |   1 test failed.
+  |     - CACHE-NEVER-REFETCHES
+
+  ROVE:RUN-SUITE returned NIL (one test fails, as intended).
+
+==============================================================================
+== 12. The same scenarios in Python unittest.mock
+==============================================================================
+python/xcheck.py has the same app (http_get, now, cached_rate, fetch_rates,
+quote_or_page) and runs the same scenarios with unittest.mock.patch.object:
+side_effect for a replacement, wraps= for the spy (against Python's own loopback
+http.server), create=True for page_oncall. Both sides print their records as
+plists; each key is compared.
+
+  Python 3.13.18 (uv run --no-project python -I, stdlib only)
+
+  scenario  key                      same  value
+  cache     :COUNT                   yes   4
+  cache     :CALLS                   yes   ("http://rates.test/rate/EUR Accept=text/plain" "http://r...
+  cache     :QUOTES                  yes   (2167 2167 2167 2167 1585 2167)
+  cache     :CALLED-WITH-EUR         yes   T
+  cache     :CALLED-ONCE             yes   NIL
+  cache     :ANY-CALL-GBP            yes   T
+  records   :RATES                   yes   (5421/5000 7931/10000)
+  records   :COUNT                   yes   3
+  records   :LAST                    yes   "http://rates.test/rate/XXX Accept=text/plain"
+  records   :COUNT-AFTER-RESET       yes   0
+  records   :CALLED-ONCE-AFTER-RESET yes   T
+  threads   :COUNT                   yes   4
+  threads   :CALLS                   yes   ("http://rates.test/rate/CHF rate CHF" "http://rates.test...
+  threads   :DISTINCT-THREADS        yes   4
+  threads   :MAIN-THREAD-CALLED      yes   NIL
+  spy       :CENTS                   yes   1585
+  spy       :COUNT                   yes   1
+  spy       :CALL                    yes   "http://127.0.0.1:<port>/rate/GBP Accept=text/plain"
+  spy       :ORIGIN-LOG              yes   ("/rate/GBP text/plain")
+  outage    :RESULT                  yes   NIL
+  outage    :PAGES                   yes   ("rates down for EUR")
+  outage    :DEFINED-AFTER           yes   NIL
+  nesting   :AFTER-ERROR             yes   T
+  nesting   :RATES                   yes   (11/10 11/5 11/10)
+  nesting   :RESTORED                yes   T
+
+  25 of 25 recorded values agree with unittest.mock.
+
+==============================================================================
+== Summary
+==============================================================================
+100 results checked against their expected values: 0 mismatched.
+Every section ran to the end.
