@@ -1,7 +1,7 @@
 ==============================================================================
 == Versions
 ==============================================================================
-  cl-repo 0.30.0 (~/.cl-repository-client.releases/20261207T144739Z.ojlMCe/cl-oci-0.30.0/)
+  cl-repo 0.30.1 (~/.cl-repository-client.releases/20261207T160318Z.lpE2zd/cl-oci-0.30.1/)
   SBCL 2.6.11 (the image cl-repo test and cl-repo bundle start)
   uv 0.13.6 (Homebrew 2026-10-26 aarch64-apple-darwin)
   Darwin arm64 27.2.1
@@ -17,7 +17,7 @@
       .github/workflows/publish-checkout.yml
       .github/workflows/test.yml
     … 9 more lines
-    [exit 0, 1.0 s]
+    [exit 0, 0.9 s]
   ok  init demo-lib exits 0
   The tree:
     .gitattributes
@@ -264,7 +264,7 @@
         ✓ Expect (EQ :DEFAULT
     ✓ 1 test completed
       All 1 test passed.
-    [exit 0, 2.6 s]
+    [exit 0, 2.5 s]
   ok  cl-repo test passes in kv-protocol as created
   ok  the workflows are the library's, byte for byte
   ok  the conditions are named after the protocol: kv-error, kv-not-found
@@ -399,7 +399,7 @@
       tests/main.lisp
       tests/package.lisp
     Next: cl-repo test
-    [exit 0, 1.1 s]
+    [exit 0, 1.0 s]
   ok  init in an existing directory exits 0
   .gitignore after:
     | node_modules/
@@ -424,7 +424,7 @@
   4b. A clash: a clone that already has src/package.lisp.
   $ cl-repo init
     Error: cl-repo init: <tmp>/work/clash/ already has src/package.lisp; nothing written
-    [exit 1, 1.1 s]
+    [exit 1, 1.0 s]
   ok  init exits non-zero
   ok  and says nothing was written
   ok  the directory is byte for byte as it was
@@ -441,11 +441,11 @@
   4d. A name that is not an ASDF system name, and an unknown template.
   $ cl-repo init My_App
     Error: cl-repo init: "My_App" is not a project name (lower-case letters, digits, and . _ + - after the first character)
-    [exit 1, 1.0 s]
+    [exit 1, 0.9 s]
   ok  My_App is refused
   $ cl-repo init web-thing --template web
     Error: cl-repo init: no template "web" (one of: library, protocol, app)
-    [exit 1, 1.0 s]
+    [exit 1, 0.9 s]
   ok  --template web is refused
   ok  and neither wrote a file
 
@@ -456,27 +456,31 @@
     ; cl-repo: dependencies from cl-repo.lock (13 packages)
     ; cl-repo: bundling hello (hello:main) in a fresh image
     ; cl-repo: 0 native libraries bundled
+    ; cl-repo: the SBCL runtime links libzstd.1.dylib: copied, linked from lib/
     Bundled hello: <tmp>/work/hello/dist/hello/hello
-    [exit 0, 1.6 s]
+    [exit 0, 2.2 s]
   ok  cl-repo bundle exits 0
   dist/:
-    hello                               40.5 MB
-  ok  no native libraries: the executable alone, no lib/
+    hello                               40.6 MB
+    lib/libzstd.1.dylib                 810,736 bytes
+  ok  the executable, and lib/ only for what the SBCL runtime links from outside the OS
 
   The same with --output and --compression:
   $ cl-repo bundle --output dist-z/ --compression
     ; cl-repo: dependencies from cl-repo.lock (13 packages)
     ; cl-repo: bundling hello (hello:main) in a fresh image
     ; cl-repo: 0 native libraries bundled
+    ; cl-repo: the SBCL runtime links libzstd.1.dylib: copied, linked from lib/
     compressed 65536 bytes into 590 at level 9
     compressed 0 bytes into 9 at level 9
-    compressed 42008576 bytes into 10889128 at level 9
+    compressed 42008576 bytes into 10921075 at level 9
     compressed 65536 bytes into 1320 at level 9
     compressed 0 bytes into 9 at level 9
     Bundled hello: <tmp>/work/hello/dist-z/hello
-    [exit 0, 2.0 s]
+    [exit 0, 2.8 s]
   ok  exits 0
     hello                               11.1 MB
+    lib/libzstd.1.dylib                 810,736 bytes
   ok  the compressed executable is smaller
 
   Copied to <tmp>/elsewhere/, run from an empty directory with only PATH=/usr/bin:/bin,
@@ -484,7 +488,7 @@
   (store hidden: <tmp>/data/ renamed to <tmp>/data-hidden/; <tmp>/data/ exists: no)
   $ <tmp>/elsewhere/hello/hello --name Ada
     Hello, Ada!
-    [exit 0, 0.36 s]
+    [exit 0, 0.42 s]
   ok  prints Hello, Ada! and exits 0
   $ <tmp>/elsewhere/hello/hello
     Hello, world!
@@ -502,24 +506,27 @@
     [exit 0, 0.10 s]
   $ <tmp>/elsewhere/hello/hello --bogus
     stderr: Unknown option --bogus of kind LONG
-    [exit 2, 0.07 s]
+    [exit 2, 0.06 s]
   ok  an unknown option: cli-protocol's usage error, exit 2
-  startup ("--name Ada", 5 runs): first 0.063 s, median 0.063 s
+  startup ("--name Ada", 5 runs): first 0.059 s, median 0.057 s
   $ <tmp>/elsewhere/hello-z/hello --name Ada
     Hello, Ada!
-    [exit 0, 0.22 s]
+    [exit 0, 0.53 s]
   ok  the compressed one runs too
-  startup ("--name Ada", 5 runs): first 0.110 s, median 0.105 s
+  startup ("--name Ada", 5 runs): first 0.100 s, median 0.097 s
   otool -L <tmp>/work/hello/dist/hello/hello:
     /usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)
-    /opt/homebrew/opt/zstd/lib/libzstd.1.dylib (compatibility version 1.0.0, current version 1.6.0)
-  ok  the executable links Homebrew's libzstd: the SBCL runtime's, not copied into the bundle
+    @executable_path/lib/libzstd.1.dylib (compatibility version 1.0.0, current version 1.6.0)
+  ok  the executable links nothing from Homebrew: the runtime's libzstd is in lib/ (cl-repository#353)
+  otool -L <tmp>/work/hello/dist/hello/lib/libzstd.1.dylib:
+    @loader_path/libzstd.1.dylib (compatibility version 1.0.0, current version 1.6.0)
+    /usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)
 
   5b. A system without :entry-point (the library of section 1):
   $ cl-repo bundle
     ; cl-repo: dependencies from cl-repo.lock (5 packages)
     Error: cl-repo bundle: demo-lib has no entry point; add :entry-point "demo-lib:main" to its defsystem
-    [exit 1, 1.1 s]
+    [exit 1, 0.9 s]
   ok  bundle-no-entry-point, exit non-zero
   ok  no dist/ written
 
@@ -544,15 +551,16 @@
     Pulling egao1980/cl-systems/compression-protocol:0.8.0 from https://ghcr.io...
     Installed compression-protocol 0.8.0 to <tmp>/data/cl-repository/systems/compression-protocol/0.8.0/
     ; cl-repo: found encoding-protocol:0.6.2 in https://ghcr.io (CL-REPO)
-    … 6 more lines
-    [exit 0, 9.5 s]
+    … 7 more lines
+    [exit 0, 11.2 s]
   ok  cl-repo bundle exits 0
   dist/:
-    lib/libsnappy.1.dylib               61,528 bytes
-    snappy-tool                         45.7 MB
+    lib/libsnappy.1.dylib               61,280 bytes
+    lib/libzstd.1.dylib                 810,736 bytes
+    snappy-tool                         45.9 MB
   ok  libsnappy is copied into lib/
   otool -L <tmp>/work/snappy-tool/dist/snappy-tool/lib/libsnappy.1.dylib:
-    @loader_path/libsnappy.1.3.1.dylib (compatibility version 1.0.0, current version 1.3.1)
+    @loader_path/libsnappy.1.dylib (compatibility version 1.0.0, current version 1.3.1)
     /usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 2100.43.0)
     /usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)
 
@@ -560,30 +568,29 @@
   (store hidden: <tmp>/data/ renamed to <tmp>/data-hidden/; <tmp>/data/ exists: no)
   $ <tmp>/elsewhere/snappy-tool/snappy-tool 'the quick brown fox the quick brown fox the quick brown fox'
     59 bytes -> 25 compressed -> 59 back, same
-    [exit 0, 0.40 s]
+    [exit 0, 0.58 s]
   ok  the round trip works, exit 0
   dyld loaded, outside /usr/lib and /System (84 libraries in all):
     <tmp>/elsewhere/snappy-tool/snappy-tool
-    /opt/homebrew/Cellar/zstd/1.6.0/lib/libzstd.1.6.0.dylib
+    <tmp>/elsewhere/snappy-tool/lib/libzstd.1.dylib
     <tmp>/elsewhere/snappy-tool/lib/libsnappy.1.dylib
   ok  libsnappy comes from the bundle's lib/
   ok  nothing from a cl-repo store
   Exit codes:
   $ <tmp>/elsewhere/snappy-tool/snappy-tool --nil
-    [exit 1, 0.05 s]
+    [exit 1, 0.07 s]
   ok  main returns NIL: exit 1
   $ <tmp>/elsewhere/snappy-tool/snappy-tool --error
     stderr: Fatal condition:
     stderr: snappy-tool: asked to fail
-    stderr: Backtrace for: #<SB-THREAD:THREAD tid=259 "main thread" RUNNING {8005D90003}>
+    stderr: Backtrace for: #<SB-THREAD:THREAD tid=259 "main thread" RUNNING {8005DD0003}>
     stderr: 0: ((LAMBDA NIL :IN UIOP/IMAGE:PRINT-BACKTRACE))
     stderr: … 16 more lines
-    [exit 99, 0.05 s]
-  ok  an unhandled error: the message and a backtrace on stderr, a failing exit code
-    -> exit 99; the reference says 1 (cl-repository#352)
+    [exit 1, 0.04 s]
+  ok  an unhandled error: the message and a backtrace on stderr, exit 1 as documented (cl-repository#352)
 
 ==============================================================================
-== 7. cl-repo bundle: a TLS app (cl-stack-ssl), the #350 limit (#351)
+== 7. cl-repo bundle: a TLS app (cl-stack-ssl), run from a clean directory
 ==============================================================================
   tls-tool.asd (src/main.lisp: a usocket listener on 127.0.0.1, a thread as the TLS
   server with a throwaway self-signed certificate, the main thread as the client):
@@ -597,84 +604,52 @@
     ; cl-repo: wrote cl-repo.lock (7 packages)
     ; cl-repo: bundling tls-tool (tls-tool:main) in a fresh image
     ; cl-repo: 2 native libraries bundled
-    ;   libssl.3.dylib
     ;   libcrypto.3.dylib
+    ;   libssl.3.dylib
+    ; cl-repo: the SBCL runtime links libzstd.1.dylib: copied, linked from lib/
     Bundled tls-tool: <tmp>/work/tls-tool/dist/tls-tool/tls-tool
-    [exit 0, 5.0 s]
+    [exit 0, 5.3 s]
   ok  cl-repo bundle exits 0
     lib/libcrypto.3.dylib               4.7 MB
     lib/libssl.3.dylib                  984,288 bytes
+    lib/libzstd.1.dylib                 810,736 bytes
     tls-tool                            49.6 MB
+  ok  libssl and libcrypto are copied into lib/
+  otool -L <tmp>/work/tls-tool/dist/tls-tool/lib/libssl.3.dylib:
+    @loader_path/libssl.3.dylib (compatibility version 3.0.0, current version 3.0.0)
+    @loader_path/libcrypto.3.dylib (compatibility version 3.0.0, current version 3.0.0)
+    /usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
 
   7a. Run from elsewhere, the store hidden:
   (store hidden: <tmp>/data/ renamed to <tmp>/data-hidden/; <tmp>/data/ exists: no)
   $ <tmp>/elsewhere/tls-tool/tls-tool <tmp>/certs/cert.pem <tmp>/certs/key.pem
-    stderr: CORRUPTION WARNING in SBCL pid 94008 pthread 0x20cca5300:
-    stderr: Memory fault at 0x7100051fb9400008 (pc=0x7100051fb9400008)
-    stderr: The integrity of this image is possibly compromised.
-    stderr: Continuing with fingers crossed.
-    stderr: Unhandled SIMPLE-ERROR in thread #<SB-THREAD:THREAD tid=259 "main thread" RUNNING
-    stderr:                                     {8006160003}>:
-    stderr:   Problem running initialization hook CL-STACK-SSL:RESTORE-SSL-STATE:
-    stderr:   Unhandled memory fault at #x7100051FB9400008.
-    stderr: 5: (SB-INT:CALL-HOOKS "initialization" (CL-REPO-BUNDLE::REOPEN-LIBRARIES CL-STACK-SSL:RESTORE-SSL-STATE) :ON-ERROR :ERROR)
-    stderr: unhandled condition in --disable-debugger mode, quitting
-    [exit 1, 0.63 s]
-    -> exit 1: the bundled TLS app does not run (cl-repository#351, see the README)
+    OpenSSL: OpenSSL 3.5.9 29 Sep 2026
+    libssl: <tmp>/elsewhere/tls-tool/lib/libssl.3.dylib
+    TLS on 127.0.0.1: sent ping, got "echo: ping"
+    [exit 0, 0.69 s]
+  ok  the bundled OpenSSL 3, the TLS round trip works, exit 0 (cl-repository#351)
+  ok  CFFI's libssl record names the bundled copy (cl-repository#350)
 
-  7b. The same with the store in place: is the store what it misses?
-  $ <tmp>/elsewhere/tls-tool/tls-tool <tmp>/certs/cert.pem <tmp>/certs/key.pem
-    stderr: CORRUPTION WARNING in SBCL pid 94015 pthread 0x20cca5300:
-    stderr: Memory fault at 0x7100051fb9400008 (pc=0x7100051fb9400008)
-    stderr: The integrity of this image is possibly compromised.
-    stderr: Continuing with fingers crossed.
-    stderr: Unhandled SIMPLE-ERROR in thread #<SB-THREAD:THREAD tid=259 "main thread" RUNNING
-    stderr:                                     {8006160003}>:
-    stderr:   Problem running initialization hook CL-STACK-SSL:RESTORE-SSL-STATE:
-    stderr:   Unhandled memory fault at #x7100051FB9400008.
-    stderr: 5: (SB-INT:CALL-HOOKS "initialization" (CL-REPO-BUNDLE::REOPEN-LIBRARIES CL-STACK-SSL:RESTORE-SSL-STATE) :ON-ERROR :ERROR)
-    stderr: unhandled condition in --disable-debugger mode, quitting
-    [exit 1, 0.10 s]
-    -> exit 1 with the store present too
-
-  7c. With cl-stack-ssl's start-up work switched off (no trust store, no TLS defaults),
-  main runs and prints which OpenSSL its calls reach:
-  $ <tmp>/elsewhere/tls-tool/tls-tool <tmp>/certs/cert.pem <tmp>/certs/key.pem
-    OpenSSL: LibreSSL 3.3.6
-    stderr: CORRUPTION WARNING in SBCL pid 94017 pthread 0x16aff3000 "Anonymous thread":
-    stderr: Memory fault at 0x7100051fb9400008 (pc=0x7100051fb9400008)
-    stderr: The integrity of this image is possibly compromised.
-    stderr: Continuing with fingers crossed.
-    stderr: Unhandled SB-SYS:MEMORY-FAULT-ERROR in thread #<SB-THREAD:THREAD tid=4883 "Anonymous thread" RUNNING
-    stderr:                                                  {80065A2A83}>:
-    stderr:   Unhandled memory fault at #x7100051FB9400008.
-    stderr: unhandled condition in --disable-debugger mode, quitting
-    [exit 1, 0.06 s]
-
-  7d. DYLD_PRINT_LIBRARIES: the ssl and crypto libraries in load order:
+  7b. DYLD_PRINT_LIBRARIES: the ssl and crypto libraries in load order:
     /usr/lib/system/libcorecrypto.dylib
-    /System/Library/Frameworks/Security.framework/Versions/A/Security
-    /System/Library/PrivateFrameworks/MessageSecurity.framework/Versions/A/MessageSecurity
+    <tmp>/elsewhere/tls-tool/lib/libcrypto.3.dylib
+    <tmp>/elsewhere/tls-tool/lib/libssl.3.dylib
     /usr/lib/libboringssl.dylib
     /usr/lib/libcrypto.46.dylib
     /usr/lib/libssl.48.dylib
-    <tmp>/elsewhere/tls-tool/lib/libssl.3.dylib
-    <tmp>/elsewhere/tls-tool/lib/libcrypto.3.dylib
+  ok  the bundle's libcrypto loads before macOS's LibreSSL, so the OpenSSL symbols are its own
 
-  7e. Control: the same system saved with plain sb-ext:save-lisp-and-die (no bundle),
+  7c. Control: the same system saved with plain sb-ext:save-lisp-and-die (no bundle),
   which reopens each library from the path the build opened:
   $ cl-repo run -- sbcl … --eval '(sb-ext:save-lisp-and-die "plain/tls-tool" …)'
     [exit 0]
   $ <tmp>/work/tls-tool/plain/tls-tool <tmp>/certs/cert.pem <tmp>/certs/key.pem
     OpenSSL: OpenSSL 3.5.9 29 Sep 2026
+    libssl: ~/.cl-repository-client.releases/20261207T160318Z.lpE2zd/cl-stack-ssl-3.5.9.9/native/libssl.3.dylib
     TLS on 127.0.0.1: sent ping, got "echo: ping"
-    [exit 0, 0.45 s]
-  ok  the plain image: OpenSSL 3 from the store, the round trip works, exit 0
-  Where the plain image's libssl comes from (DYLD_PRINT_LIBRARIES):
-    ~/.cl-repository-client.releases/20261207T144739Z.ojlMCe/cl-stack-ssl-3.5.9.9/native/libcrypto.3.dylib
-    ~/.cl-repository-client.releases/20261207T144739Z.ojlMCe/cl-stack-ssl-3.5.9.9/native/libssl.3.dylib
-  cl-stack-ssl, cl+ssl and cffi resolve from the client's own tree (~/.cl-repository-client…),
-  which hiding <tmp>/data does not hide; the bundle copied its libssl from there too.
+    [exit 0, 0.53 s]
+  ok  the plain image: the same OpenSSL 3 and round trip, from the store's paths
+  The bundle now matches the plain image, without the store.
 
 ==============================================================================
 == 8. The same in Python: uv init and PyInstaller
@@ -712,16 +687,16 @@
     hello                               1.8 MB
   $ <tmp>/elsewhere/py-hello--onedir/hello --name Ada
     Hello, Ada!
-    [exit 0, 0.34 s]
+    [exit 0, 0.58 s]
   ok  the same line as the Lisp bundle
-  startup ("--name Ada", 5 runs): first 0.069 s, median 0.067 s
-  $ uv run --no-project --with pyinstaller pyinstaller --onefile hello.py   [exit 0, 1.7 s]
+  startup ("--name Ada", 5 runs): first 0.062 s, median 0.058 s
+  $ uv run --no-project --with pyinstaller pyinstaller --onefile hello.py   [exit 0, 1.6 s]
     hello                               10.1 MB
   $ <tmp>/elsewhere/py-hello--onefile/hello --name Ada
     Hello, Ada!
-    [exit 0, 0.46 s]
+    [exit 0, 0.58 s]
   ok  the same line as the Lisp bundle
-  startup ("--name Ada", 5 runs): first 0.287 s, median 0.287 s
+  startup ("--name Ada", 5 runs): first 0.320 s, median 0.320 s
 
 ==============================================================================
 == Summary
@@ -739,9 +714,9 @@
   Executables of the hello program (run from <tmp>/elsewhere with a minimal environment):
   | build                          | build s  | files | size MB  | first s   | median s  |
   |--------------------------------|----------|-------|----------|-----------|-----------|
-  | cl-repo bundle                 |      1.6 |     1 |     40.5 |     0.063 |     0.063 |
-  | cl-repo bundle --compression   |      2.0 |     1 |     11.1 |     0.110 |     0.105 |
-  | PyInstaller --onedir           |      2.5 |     3 |     22.0 |     0.069 |     0.067 |
-  | PyInstaller --onefile          |      1.7 |     1 |     10.1 |     0.287 |     0.287 |
+  | cl-repo bundle                 |      2.2 |     2 |     41.4 |     0.059 |     0.057 |
+  | cl-repo bundle --compression   |      2.8 |     2 |     11.8 |     0.100 |     0.097 |
+  | PyInstaller --onedir           |      2.5 |     3 |     22.0 |     0.062 |     0.058 |
+  | PyInstaller --onefile          |      1.6 |     1 |     10.1 |     0.320 |     0.320 |
 
-  51 checks, 0 failed. 62 s in all.
+  55 checks, 0 failed. 65 s in all.

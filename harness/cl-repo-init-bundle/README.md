@@ -1,13 +1,13 @@
-# cl-repo init and cl-repo bundle (client 0.29.0 / 0.30.0)
+# cl-repo init and cl-repo bundle (client 0.29.0 / 0.30.1)
 
 `harness-demos-cl-repo-init-bundle` drives the installed `cl-repo` client as a subprocess (through process-protocol) and shows the two commands new in 0.29.0 and 0.30.0:
 
 - `cl-repo init` ([cl-repository#322](https://github.com/egao1980/cl-repository/issues/322), PR [#348](https://github.com/egao1980/cl-repository/pull/348)): a new project in the first-party shape, for each template.
-- `cl-repo bundle` ([#321](https://github.com/egao1980/cl-repository/issues/321), PR [#349](https://github.com/egao1980/cl-repository/pull/349); follow-up [#350](https://github.com/egao1980/cl-repository/issues/350)): an SBCL executable with its native libraries.
+- `cl-repo bundle` ([#321](https://github.com/egao1980/cl-repository/issues/321), PR [#349](https://github.com/egao1980/cl-repository/pull/349); fixes in 0.30.1, PR [#354](https://github.com/egao1980/cl-repository/pull/354); follow-up [#350](https://github.com/egao1980/cl-repository/issues/350)): an SBCL executable with its native libraries.
 
 Then the same two steps in Python, `uv init` and PyInstaller, for scale.
 
-Everything happens in a temp directory. Every `cl-repo` call gets `XDG_DATA_HOME=<tmp>/data/`, so the store starts empty and this run fills it from GHCR. The environment that `cl-repo run` set for the demo image (`CL_SOURCE_REGISTRY`, `SBCL_HOME`, `ROS_OPTS`, ...) is removed for the child, as for a user's shell. Bundles are copied to `<tmp>/elsewhere/` and run from an empty directory with only `PATH=/usr/bin:/bin:/usr/sbin:/sbin`, an empty `HOME`, and `<tmp>/data/` renamed away. [`demo-output.txt`](demo-output.txt) is the last run (macOS 27 arm64, Homebrew SBCL 2.6.11, cl-repo 0.30.0, uv 0.13.6, Python 3.15.2, PyInstaller 6.22.3). Home and temp paths are printed as `~` and `<tmp>`. The code is in [`src/`](src/): `init.lisp` (sections 1 to 4), `bundle.lisp` (5 to 7), `compare.lisp` (8 and `run-demos`).
+Everything happens in a temp directory. Every `cl-repo` call gets `XDG_DATA_HOME=<tmp>/data/`, so the store starts empty and this run fills it from GHCR. The environment that `cl-repo run` set for the demo image (`CL_SOURCE_REGISTRY`, `SBCL_HOME`, `ROS_OPTS`, ...) is removed for the child, as for a user's shell. Bundles are copied to `<tmp>/elsewhere/` and run from an empty directory with only `PATH=/usr/bin:/bin:/usr/sbin:/sbin`, an empty `HOME`, and `<tmp>/data/` renamed away. [`demo-output.txt`](demo-output.txt) is the last run (macOS 27 arm64, Homebrew SBCL 2.6.11, cl-repo 0.30.1, uv 0.13.6, Python 3.15.2, PyInstaller 6.22.3). Home and temp paths are printed as `~` and `<tmp>`. The code is in [`src/`](src/): `init.lisp` (sections 1 to 4), `bundle.lisp` (5 to 7), `compare.lisp` (8 and `run-demos`).
 
 ## Run
 
@@ -18,7 +18,7 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
   --eval '(harness-demos-cl-repo-init-bundle:run-demos)' > demo-output.txt 2>&1
 ```
 
-It needs `cl-repo` 0.30.0 or later on `PATH` (or `HARNESS_CL_REPO=<launcher>`), `uv`, `openssl` (for a throwaway loopback certificate) and network access to GHCR. It takes about a minute once the fasl cache is warm. `HARNESS_KEEP=1` keeps `<tmp>`. The `otool` and `DYLD_PRINT_LIBRARIES` parts run on macOS only. `run-demos` returns NIL when a check fails or a section stops.
+It needs `cl-repo` 0.30.1 or later on `PATH` (or `HARNESS_CL_REPO=<launcher>`), `uv`, `openssl` (for a throwaway loopback certificate) and network access to GHCR. It takes about a minute once the fasl cache is warm. `HARNESS_KEEP=1` keeps `<tmp>`. The `otool` and `DYLD_PRINT_LIBRARIES` parts run on macOS only. `run-demos` returns NIL when a check fails or a section stops.
 
 ## What each section shows
 
@@ -31,22 +31,20 @@ It needs `cl-repo` 0.30.0 or later on `PATH` (or `HARNESS_CL_REPO=<launcher>`), 
    - `init` again in `my-clone/`: refused, with the seven clashing files listed.
    - `My_App` (not an ASDF system name) and `--template web` are refused. Neither writes a file.
 5. **`cl-repo bundle` on the app template.**
-   - `dist/hello/hello`, 40.5 MB, no `lib/`. `--output dist-z/ --compression` gives 11.1 MB.
-   - From elsewhere, with the store hidden: `--name Ada` prints `Hello, Ada!` and exits 0, the default name works, `--help` prints the usage, an unknown option exits 2 (cli-protocol's usage error). Startup median is 0.06 s (0.11 s compressed).
-   - `otool -L` shows the executable links `/opt/homebrew/opt/zstd/lib/libzstd.1.dylib`: Homebrew SBCL's runtime. That library is not in the bundle ([#353](https://github.com/egao1980/cl-repository/issues/353)).
+   - `dist/hello/hello`, 40.6 MB, and `lib/libzstd.1.dylib`: Homebrew SBCL's runtime links Homebrew's zstd, so the bundle carries it. `--output dist-z/ --compression` gives 11.1 MB.
+   - From elsewhere, with the store hidden: `--name Ada` prints `Hello, Ada!` and exits 0, the default name works, `--help` prints the usage, an unknown option exits 2 (cli-protocol's usage error). Startup median is 0.06 s (0.10 s compressed).
+   - `otool -L` shows the executable links `@executable_path/lib/libzstd.1.dylib`, and nothing from `/opt/homebrew` ([#353](https://github.com/egao1980/cl-repository/issues/353), fixed in 0.30.1).
    - **5b.** `cl-repo bundle` on the library of section 1: `demo-lib has no entry point; add :entry-point "demo-lib:main"`, exit 1, no `dist/`.
 6. **An app with a native library** (`snappy-tool` on cl-stack-snappy, as in the PR's CI step).
-   - The bundle pulls cl-stack-snappy and its closure into the fresh store and copies `lib/libsnappy.1.dylib` (61 KB) next to the 45.7 MB executable.
-   - From elsewhere, store hidden, `DYLD_PRINT_LIBRARIES=1`: the round trip works. Outside `/usr/lib` and `/System`, dyld loads the executable, Homebrew's libzstd and `<tmp>/elsewhere/snappy-tool/lib/libsnappy.1.dylib`, and nothing from a store.
-   - Exit codes: `main` returning NIL exits 1. An unhandled error prints `Fatal condition:` and a backtrace and exits **99**, where the reference says 1 ([#352](https://github.com/egao1980/cl-repository/issues/352)).
-7. **A TLS app** (`tls-tool`: cl-stack-ssl, usocket and bordeaux-threads; a TLS echo on 127.0.0.1 with a thread as the server). This is the known limit of #350, shown as it happens:
-   - The bundle builds (exit 0) and copies `libssl.3.dylib` and `libcrypto.3.dylib` into `lib/`.
-   - **7a/7b.** It does not start, with the store hidden or not. `CL-STACK-SSL:RESTORE-SSL-STATE` hits a memory fault in the init hooks, which run `(CL-REPO-BUNDLE::REOPEN-LIBRARIES CL-STACK-SSL:RESTORE-SSL-STATE)` in that order. So the bundle's hook already runs first.
-   - **7c.** With cl-stack-ssl's start-up work switched off (`CL_STACK_SSL_NO_SYSTEM_CERTS`, `CL_STACK_SSL_NO_TLS_DEFAULTS`), `main` runs and `OpenSSL_version` answers **`LibreSSL 3.3.6`**, then the handshake faults.
-   - **7d.** `DYLD_PRINT_LIBRARIES` shows why: Security.framework (opened for the OS trust store) brings `/usr/lib/libcrypto.46.dylib` and `/usr/lib/libssl.48.dylib` (macOS's LibreSSL) in before the bundle's `libssl.3.dylib`, and the OpenSSL symbols resolve to them.
-   - **7e.** Control: the same system saved with a plain `sb-ext:save-lisp-and-die`, where SBCL reopens the libraries itself, prints `OpenSSL 3.5.9` and completes the round trip.
-   - Filed as [#351](https://github.com/egao1980/cl-repository/issues/351).
-   - Also visible here: cl-stack-ssl, cl+ssl and cffi resolve from the client's own tree (`~/.cl-repository-client…`, see [#172](https://github.com/egao1980/cl-repository/issues/172)), so hiding `<tmp>/data/` does not hide them. The bundle copied its libssl from there.
+   - The bundle pulls cl-stack-snappy and its closure into the fresh store and copies `lib/libsnappy.1.dylib` (61 KB, linked as `@loader_path`) next to the executable.
+   - From elsewhere, store hidden, `DYLD_PRINT_LIBRARIES=1`: the round trip works. Outside `/usr/lib` and `/System`, dyld loads the executable and `<tmp>/elsewhere/snappy-tool/lib/` (libzstd, libsnappy), nothing from a store or Homebrew.
+   - Exit codes: `main` returning NIL exits 1. An unhandled error prints `Fatal condition:` and a backtrace and exits 1, as the reference says ([#352](https://github.com/egao1980/cl-repository/issues/352), 0.30.0 exited 99).
+7. **A TLS app** (`tls-tool`: cl-stack-ssl, usocket and bordeaux-threads; a TLS echo on 127.0.0.1 with a thread as the server).
+   - The bundle builds (exit 0) and copies `libssl.3.dylib` and `libcrypto.3.dylib` into `lib/` (linked to each other as `@loader_path`).
+   - **7a.** From elsewhere, store hidden: `OpenSSL 3.5.9`, the round trip (`echo: ping`), exit 0. CFFI's libssl record names `<tmp>/elsewhere/tls-tool/lib/libssl.3.dylib`, so a library that reloads itself finds the bundled copy (#350).
+   - **7b.** `DYLD_PRINT_LIBRARIES`: the bundle's `libcrypto.3` and `libssl.3` load before the `/usr/lib/libcrypto.46` / `libssl.48` (macOS's LibreSSL) that Security.framework brings. In 0.30.0 the bundle reopened the libraries in reverse, LibreSSL came first, its symbols won, and the app hit a memory fault in `CL-STACK-SSL:RESTORE-SSL-STATE` ([#351](https://github.com/egao1980/cl-repository/issues/351), fixed in 0.30.1).
+   - **7c.** Control: the same system saved with a plain `sb-ext:save-lisp-and-die` prints the same `OpenSSL 3.5.9` and round trip, from the paths the build used (the client's own tree, `~/.cl-repository-client…`: cl-stack-ssl resolves there, [#172](https://github.com/egao1980/cl-repository/issues/172)).
+   - Not fixed here: `cl+ssl:reload` after cl-stack-ssl loaded faults on macOS in any image, bundled or not ([cl-stack-ssl#38](https://github.com/egao1980/cl-stack-ssl/issues/38)).
 8. **Python.**
    - `uv init` (default, `--package`, `--lib`) writes 4 or 5 files: `pyproject.toml`, `.python-version`, a README and the package. There are no tests, no CI workflow and no LICENSE. `uv run py-app` runs the stub.
    - PyInstaller on [`python/hello.py`](python/hello.py) (argparse, the app template's program): `--onedir` is 22.0 MB in 3 files, `--onefile` is 10.1 MB. Both print the same `Hello, Ada!` from elsewhere.
@@ -55,10 +53,10 @@ The summary table, from the last run (bundle build times with a warm fasl cache 
 
 | build | build s | files | size MB | first s | median s |
 |---|---|---|---|---|---|
-| `cl-repo bundle` | 1.6 | 1 | 40.5 | 0.063 | 0.063 |
-| `cl-repo bundle --compression` | 2.0 | 1 | 11.1 | 0.110 | 0.105 |
-| PyInstaller `--onedir` | 2.5 | 3 | 22.0 | 0.069 | 0.067 |
-| PyInstaller `--onefile` | 1.7 | 1 | 10.1 | 0.287 | 0.287 |
+| `cl-repo bundle` | 2.2 | 2 | 41.4 | 0.059 | 0.057 |
+| `cl-repo bundle --compression` | 2.8 | 2 | 11.8 | 0.100 | 0.097 |
+| PyInstaller `--onedir` | 2.5 | 3 | 22.0 | 0.062 | 0.058 |
+| PyInstaller `--onefile` | 1.6 | 1 | 10.1 | 0.320 | 0.320 |
 
 | command | files | tests | CI workflows | LICENSE |
 |---|---|---|---|---|
@@ -67,7 +65,9 @@ The summary table, from the last run (bundle build times with a warm fasl cache 
 
 ## Issues found
 
-- [cl-repository#351](https://github.com/egao1980/cl-repository/issues/351): a bundled cl-stack-ssl app faults at start on macOS. Its OpenSSL calls reach the system LibreSSL that Security.framework loaded, not the bundled OpenSSL 3. A plain saved image works (section 7).
-- [cl-repository#352](https://github.com/egao1980/cl-repository/issues/352): an unhandled error in a bundle exits 99 (UIOP's fatal-condition handler), not 1 as documented (section 6).
-- [cl-repository#353](https://github.com/egao1980/cl-repository/issues/353): with Homebrew SBCL, the executable links Homebrew's `libzstd`, which is not bundled. A Mac without it can't start the program (section 5).
+- [cl-repository#351](https://github.com/egao1980/cl-repository/issues/351): a bundled cl-stack-ssl app faulted at start on macOS, its OpenSSL calls reaching the system LibreSSL. Fixed in 0.30.1 (section 7).
+- [cl-repository#352](https://github.com/egao1980/cl-repository/issues/352): an unhandled error exited 99. Fixed in 0.30.1: exit 1 (section 6).
+- [cl-repository#353](https://github.com/egao1980/cl-repository/issues/353): with Homebrew SBCL the executable linked Homebrew's `libzstd`. Fixed in 0.30.1: copied into `lib/` (section 5).
+- [cl-stack-ssl#38](https://github.com/egao1980/cl-stack-ssl/issues/38): `cl+ssl:reload` faults on macOS after cl-stack-ssl loaded (found while fixing #351).
+- Left for later ([#350](https://github.com/egao1980/cl-repository/issues/350)): `.app` / Windows GUI / AppImage packaging, CCL and ECL.
 - Known, not new: every cl-repo command prints the trivial-garbage `.asd` warning ([#297](https://github.com/egao1980/cl-repository/issues/297)); the demo hides that line.
