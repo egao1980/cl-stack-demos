@@ -1,18 +1,6 @@
-WARNING: System definition file #P"~/.cl-repository-client/trivial-garbage-0.21/trivial-garbage.asd" contains definition for system "trivial-garbage-tests". Please only define "trivial-garbage" and secondary systems with a name starting with "trivial-garbage/" (e.g. "trivial-garbage/test") in that file.
-;;; Computing Hangul syllable names
-; cl-repo: dependencies from cl-repo.lock (19 packages)
-This is SBCL 2.6.9, an implementation of ANSI Common Lisp.
-More information about SBCL is available at <http://www.sbcl.org/>.
-
-SBCL is free software, provided as is, with absolutely no warranty.
-It is mostly in the public domain; some portions are provided under
-BSD-style licenses.  See the CREDITS and COPYING files in the
-distribution for more information.
-WARNING: System definition file #P"~/.local/share/cl-repository/systems/trivial-garbage/0.21/trivial-garbage.asd" contains definition for system "trivial-garbage-tests". Please only define "trivial-garbage" and secondary systems with a name starting with "trivial-garbage/" (e.g. "trivial-garbage/test") in that file.
-WARNING: redefining IRONCLAD:BLOCK-LENGTH in DEFGENERIC
-doc-extract-backend-pdf 0.2.0, image-protocol 0.1.0, image-backend-stb 0.2.1
-(Darwin ARM64, SBCL 2.6.9)
-libpdfium loaded: T (~/.local/share/cl-repository/systems/doc-extract-backend-pdf/0.2.0/native/libpdfium.1.dylib)
+doc-extract-backend-pdf 0.3.0, image-protocol 0.4.0, image-backend-stb 0.3.1, browser-protocol 0.4.0
+(Darwin ARM64, SBCL 2.6.11)
+libpdfium loaded: T (~/.local/share/cl-repository/systems/doc-extract-backend-pdf/0.3.0/native/libpdfium.1.dylib)
 
 ==============================================================================
 == 1. The input: three pages written for this demo
@@ -35,15 +23,15 @@ on a white background. Each side is points x dpi / 72 pixels, to the nearest
 pixel, halves up. The expected sizes were worked out by hand.
 
   page  dpi   width x height      pixels       ms  probes (top-left points)
-     0   72     300 x    200      60,000     29.5  red, green, blue, white
+     0   72     300 x    200      60,000     14.9  red, green, blue, white
      0  150     625 x    417     260,625      0.8  red, green, blue, white
-     0  300    1250 x    833   1,041,250      2.1  red, green, blue, white
-     1   72     595 x    842     500,990      1.3  black square, white
-     1  150    1240 x   1754   2,174,960      4.3  black square, white
-     1  300    2480 x   3508   8,699,840     16.8  black square, white
-     2   72     200 x    300      60,000      1.5  red top half, white bottom half
-     2  150     417 x    625     260,625      0.5  red top half, white bottom half
-     2  300     833 x   1250   1,041,250      1.6  red top half, white bottom half
+     0  300    1250 x    833   1,041,250      2.4  red, green, blue, white
+     1   72     595 x    842     500,990      1.5  black square, white
+     1  150    1240 x   1754   2,174,960      4.5  black square, white
+     1  300    2480 x   3508   8,699,840     24.0  black square, white
+     2   72     200 x    300      60,000      0.2  red top half, white bottom half
+     2  150     417 x    625     260,625      0.4  red top half, white bottom half
+     2  300     833 x   1250   1,041,250      1.7  red top half, white bottom half
 
 Every render is opaque (alpha 255 after the white fill). Page 0 has dark text
 pixels: pdfium found a font for the non-embedded Helvetica. Page 2 has no blue
@@ -77,7 +65,7 @@ up: red 76, green 150, blue 29, checked at every probe. Each format equals
 Page 1 (A4) at 300 dpi is 2480 x 3508 = 8,699,840 pixels. Both limits are checked
 after the page size is known and before pdfium allocates a bitmap.
 
-(render-page pdf 1 :dpi 300 :max-pixels 4000000), refused after 0.2 ms
+(render-page pdf 1 :dpi 300 :max-pixels 4000000), refused after 0.3 ms
   → IMAGE-PROTOCOL:IMAGE-LIMIT-EXCEEDED: Image pixels 8,699,840 exceeds the limit 4,000,000
     limit :PIXELS, allowed 4,000,000, actual 8,699,840, format :PDF
 
@@ -117,28 +105,53 @@ without it, the demo binds the backend's internal *PDFIUM-LOADED* and
 *PDFIUM-SEARCH-ENABLED* to NIL, as the library's own missing-library tests do.
   pdfium-available-p → NIL
 (render-page pdf 0)
-  → DOC-EXTRACT-BACKEND-PDF:PDFIUM-NOT-LOADED: libpdfium is not loaded format PDF: libpdfium is not loaded
-    (the report repeats its message: doc-extract-backend-pdf#16)
+  → DOC-EXTRACT-BACKEND-PDF:PDFIUM-NOT-LOADED: libpdfium is not loaded (PDF)
     a dx:doc-extract-unsupported: T
-    restarts: (USE-VALUE DOC-EXTRACT-BACKEND-PDF::RETRY)
-    RETRY is internal in DOC-EXTRACT-BACKEND-PDF, so a caller finds it by name
-    (doc-extract-protocol#9: (invoke-restart 'retry) is a CONTROL-ERROR)
+    restarts: (USE-VALUE DOC-EXTRACT-PROTOCOL:RETRY)
+    RETRY is dx:retry, now exported by doc-extract-protocol (doc-extract-protocol#9),
+    so a caller writes (invoke-restart 'dx:retry).
 
 A handler on dx:doc-extract-unsupported calls (use-value blank c), BLANK a white
 300 x 200 image made by the caller → render-page returns BLANK itself: T
 
-A handler calls (load-pdfium) → T, then invokes RETRY
+A handler calls (load-pdfium) → T, then invokes DX:RETRY
   → 300 x 200, the same pixels as the normal render: T (handler ran 1 time)
 
 ==============================================================================
 == 6. One page as PNG through image-backend-stb
 ==============================================================================
-Page 0 at 150 dpi as :rgb (625 x 417), (encode-image image :png) on stb-backend: 5.8 ms
+Page 0 at 150 dpi as :rgb (625 x 417), (encode-image image :png) on stb-backend: 6.4 ms
 wrote output/page-1-150dpi.png: 12,818 bytes, sha256 5dcccf345b4366e09e67c3d53a73279d3c3e9a91deb73b60148b52dd638d01c5
 decode-image of the file → 625 x 417 :RGB, the same pixels: T
 
 ==============================================================================
+== 7. A PDF printed from HTML by headless Chrome, rendered back
+==============================================================================
+The fixture above is written by hand, so its numbers are exact. This section
+prints a real document instead: HTML on headless Chrome through browser-protocol
+0.4.0 (print-pdf :page-size :a4 :margins 0.5 :print-background t), saved, and
+rendered by the same backend.
+
+wrote output/from-html.pdf: 19,085 bytes
+extract-metadata: 2 pages, producer "Skia/PDF m158"
+
+Paper (render-page at 72 dpi, one pixel a point), A4 = 595.4 x 841.7 pt:
+  page 0  596 x 842 pt  (210 x 297 mm)
+  page 1  596 x 842 pt  (210 x 297 mm)
+
+Page 0 at 72 dpi (596 x 842), probes in points from the top-left corner:
+  (500,  72) pt   31  78 140  blue band (#1f4e8c)
+  (180, 324) pt  224 122  31  orange box (#e07a1f)
+  ( 18,  18) pt  255 255 255  white margin
+  (180, 450) pt  255 255 255  white below the box
+
+The same print without :print-background: the band probe is 255 255 255,
+Chrome's default drops background colours.
+
+wrote output/from-html-72dpi.png: 22,363 bytes
+
+==============================================================================
 == Summary
 ==============================================================================
-100 results checked against their expected values: 0 mismatched.
+110 results checked against their expected values: 0 mismatched.
 Every section ran to the end.

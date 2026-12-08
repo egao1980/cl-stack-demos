@@ -1,6 +1,6 @@
 (in-package #:harness-demos-browser)
 
-;;;; browser-protocol 0.2.0 against a real headless Chrome: the Playwright /
+;;;; browser-protocol 0.4.0 against a real headless Chrome: the Playwright /
 ;;;; Selenium jobs from the python-to-cl page (launch, goto that waits for the
 ;;;; page, evaluate, screenshot, PDF), and the three fixes behind it:
 ;;;; browser-protocol#1 (stack JSON and base64), #2 (launch, replies by id,
@@ -218,17 +218,143 @@
                (check "the handler saw both" (reverse logged) '("hello from the page" "later"))
                (b:off-cdp-event browser "Runtime.consoleAPICalled")))))
 
+(defun output-file (name)
+  (ensure-directories-exist (asdf:system-relative-pathname "harness-demos-browser" "output/"))
+  (asdf:system-relative-pathname "harness-demos-browser" (concatenate 'string "output/" name)))
+
+(defun save (name octets)
+  "Write OCTETS to output/NAME and print where."
+  (with-open-file (o (output-file name) :direction :output :element-type '(unsigned-byte 8)
+                                        :if-exists :supersede)
+    (write-sequence octets o))
+  (show (format nil "saved output/~a" name) (format nil "~:d bytes" (length octets))))
+
+(defun html-url (html)
+  "A data: URL for the HTML string, percent-encoded by encoding-protocol."
+  (concatenate 'string "data:text/html;charset=utf-8," (stack-encoding:percent-encode html)))
+
 (defun demo-octets (browser)
-  (section "6. Screenshot and PDF: base64 through encoding-protocol (#1)"
-    (b:navigate browser "data:text/html,<title>shot</title><body style='background:%23336'><h1 style='color:white'>browser-protocol 0.2.0</h1>")
-    (let ((png (b:screenshot browser)))
-      (show "screenshot" (format nil "~:d bytes, ~{~d×~d~} px" (length png) (png-size png)))
-      (check "PNG signature" (coerce (subseq png 0 4) 'list) '(137 80 78 71)))
-    (let ((pdf (b:print-pdf browser)))
-      (show "print-pdf" (format nil "~:d bytes" (length pdf)))
-      (check "PDF header" (map 'string #'code-char (subseq pdf 0 5)) "%PDF-"))
+  (section "6. Screenshots: viewport, :full-page, :selector"
+    (para "SCREENSHOT returns PNG octets (base64 decoded by encoding-protocol). With no options"
+          "it is the viewport; :full-page t is the whole scrollable page; :selector is the"
+          "box of the first element it matches. The page is 1,600 CSS px tall with a"
+          "320 × 160 card.")
+    (b:navigate browser (html-url "<title>shot</title><body style='margin:0;background:#334'><div style='height:1600px'><div id='card' style='position:absolute;left:40px;top:60px;width:320px;height:160px;background:#e07a1f;color:#fff;font:24px sans-serif;padding:0;box-sizing:border-box'>browser-protocol 0.4.0</div></div></body>"))
+    (let ((client-width (b:eval-js browser "document.documentElement.clientWidth"))
+          (png (b:screenshot browser)))
+      (show "clientWidth (less the scrollbar)" client-width)
+      (show "viewport" (format nil "~:d bytes, ~{~d×~d~} px" (length png) (png-size png)))
+      (check "PNG signature" (coerce (subseq png 0 4) 'list) '(137 80 78 71))
+      (let ((full (b:screenshot browser :full-page t)))
+        (show ":full-page t" (format nil "~:d bytes, ~{~d×~d~} px" (length full) (png-size full)))
+        (check ":full-page height is the page's 1600 px" (second (png-size full)) 1600)
+        (check ":full-page width is the page's clientWidth" (first (png-size full)) client-width)
+        (let ((after (b:eval-js browser "document.documentElement.clientWidth")))
+          (show "clientWidth after the :full-page shot"
+                (if (eql after client-width)
+                    after
+                    (format nil "~a: the scrollbar is gone until the next navigate (browser-protocol#23)" after))))
+        (save "full-page.png" full)))
+    (let ((card (b:screenshot browser :selector "#card")))
+      (show ":selector \"#card\"" (format nil "~:d bytes, ~{~d×~d~} px" (length card) (png-size card)))
+      (check ":selector size is the card's" (png-size card) '(320 160))
+      (save "card.png" card))
+    (handler-case (b:screenshot browser :selector "#nope")
+      (b:browser-error (c)
+        (show ":selector \"#nope\" →" (type-of c))
+        (check "no element is a BROWSER-ERROR" (and (search "no element" (princ-to-string c)) t) t)))
     (show "dom-snapshot" (let ((dom (b:dom-snapshot browser)))
-                           (subseq dom (search "<h1" dom) (+ (search "</h1>" dom) 5))))))
+                           (subseq dom (search "<div id" dom) (+ (search "</div>" dom) 6))))))
+
+;;; 6b. print-pdf ---------------------------------------------------------------
+
+(defparameter *document*
+  "<!doctype html><html><head><meta charset='utf-8'><title>print-pdf demo</title>
+<style>
+ body { margin: 0; font: 12pt Helvetica, Arial, sans-serif; }
+ .band { height: 1in; background: #1f4e8c; color: #fff; padding: 0 .25in; line-height: 1in; font-size: 20pt; }
+ .box { position: absolute; left: 1in; top: 3in; width: 2in; height: 2in; background: #e07a1f; }
+ .next { break-before: page; }
+</style></head><body>
+<div class='band'>Invoice 2026-12</div>
+<p>Printed by browser-protocol print-pdf on headless Chrome.</p>
+<div class='box'></div>
+<div class='next'><p>Page two: terms and notes.</p></div>
+</body></html>"
+  "A two-page document: a blue band, an orange 2 in box at (1 in, 3 in) of the
+content box, a page break.")
+
+(defparameter *a5-document*
+  "<!doctype html><title>a5</title><style>@page { size: A5; margin: 0 }</style><p>An A5 page from CSS @page.</p>")
+
+(defun pdf-pages (pdf)
+  "Each page of the PDF octets as (width height) in points: render-page at 72 dpi
+(doc-extract-backend-pdf), one pixel a point."
+  (loop for i below (getf (dx:extract-metadata (pdf:make-pdf-doc-extract-backend) pdf :format :pdf)
+                          :page-count)
+        collect (let ((image (pdf:render-page pdf i :dpi 72 :format :gray)))
+                  (list (stack-image:image-width image) (stack-image:image-height image)))))
+
+(defun mm (points) (round (* points 25.4) 72))
+
+(defun show-pages (label pdf)
+  (let ((pages (pdf-pages pdf)))
+    (show label (format nil "~:d bytes, ~d page~:p: ~{~{~d × ~d pt~}~^, ~}~@[ (~{~d × ~d mm~})~]"
+                        (length pdf) (length pages) pages
+                        (and pages (mapcar #'mm (first pages)))))
+    pages))
+
+(defun near (got want)
+  "Every number in GOT within 1 of WANT's (Chrome rounds paper sizes)."
+  (flet ((flat (x) (if (consp (first x)) (reduce #'append x) x)))
+    (and (= (length got) (length want))
+         (every (lambda (g w) (<= (abs (- g w)) 1)) (flat got) (flat want)))))
+
+(defun demo-print-pdf (browser)
+  (section "6b. PRINT-PDF: paper size, margins, backgrounds (0.4.0)"
+    (para "0.2.0's PRINT-PDF took no options, so every PDF was Chrome's Letter with no"
+          "backgrounds (browser-protocol#5). 0.4.0 adds :page-size (:a3 :a4 :a5 :letter"
+          ":legal :tabloid), :margins (inches: one number or top right bottom left),"
+          ":prefer-css-page-size, :print-background and the rest of Page.printToPDF."
+          "The paper is read back from each PDF with doc-extract-backend-pdf: page count"
+          "from extract-metadata, size from render-page at 72 dpi (one pixel a point).")
+    (b:navigate browser (html-url *document*))
+    (let ((pdf (b:print-pdf browser)))
+      (check "no options: Chrome's Letter, 612 × 792 pt" (pdf-pages pdf) '((612 792) (612 792))
+             :test #'near))
+    (let ((pdf (b:print-pdf browser :page-size :a4 :margins 0.5 :print-background t)))
+      (show "options" ":page-size :a4 :margins 0.5 :print-background t")
+      (check "A4 on both pages, 595 × 842 pt" (show-pages "print-pdf" pdf) '((595 842) (595 842))
+             :test #'near)
+      (let ((text (dx:extract-text (pdf:make-pdf-doc-extract-backend) pdf :format :pdf)))
+        (check "extract-text finds the band's text" (and (search "Invoice 2026-12" text) t) t)
+        (check "and page two's" (and (search "Page two" text) t) t))
+      (check "PDF header" (map 'string #'code-char (subseq pdf 0 5)) "%PDF-")
+      (let ((info (first (dx:extracted-document-pages
+                          (dx:extract-document (pdf:make-pdf-doc-extract-backend) pdf :format :pdf)))))
+        (show "extract-document page-info width"
+              (handler-case (dx:page-info-width info)
+                (unbound-slot () "unset (doc-extract-backend-pdf#22)"))))
+      (save "page.pdf" pdf))
+    (check ":page-size :a4 :landscape t: 842 × 595 pt"
+           (first (pdf-pages (b:print-pdf browser :page-size :a4 :landscape t))) '(842 595)
+           :test #'near)
+    (check ":paper-width 4 :paper-height 6 (inches): 288 × 432 pt"
+           (first (pdf-pages (b:print-pdf browser :paper-width 4 :paper-height 6))) '(288 432)
+           :test #'near)
+    (b:navigate browser (html-url *a5-document*))
+    (check "@page { size: A5 } without :prefer-css-page-size: Letter"
+           (pdf-pages (b:print-pdf browser)) '((612 792)) :test #'near)
+    (let ((pdf (b:print-pdf browser :prefer-css-page-size t)))
+      (check "with :prefer-css-page-size t: A5, 420 × 595 pt" (pdf-pages pdf) '((420 595))
+             :test #'near)
+      (save "a5-from-css.pdf" pdf))
+    (dolist (bad '((:page-size :b5) (:margins (1 0.5))))
+      (handler-case (progn (apply #'b:print-pdf browser bad)
+                           (check (format nil "~s refused" bad) :printed :browser-error))
+        (b:browser-error (c)
+          (show (format nil "~s →" bad) (princ-to-string c))
+          (check (format nil "~s is a BROWSER-ERROR" bad) (type-of c) 'b:browser-error))))))
 
 (defun demo-route (browser)
   (section "7. page.route: commands from an event handler (#2, round 2)"
@@ -360,6 +486,7 @@
             (demo-navigate-own-document browser)
             (demo-events browser)
             (demo-octets browser)
+            (demo-print-pdf browser)
             (demo-route browser)
             (demo-js-values browser)
             (demo-threads browser)
