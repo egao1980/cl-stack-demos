@@ -25,9 +25,9 @@ page with a flattened session: one socket, page commands carry the sessionId.
 
   find-browser-executable                /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
   process alive-p                        T
-  profile                                <tmp>/browser-protocol-1U85RRK-QT4ECY/profile/
-  browser websocket                      ws://127.0.0.1:54847
-  session id (flatten)                   EBA10A65… (32 chars)
+  profile                                <tmp>/browser-protocol-1U8X2SY-KUQWAM/profile/
+  browser websocket                      ws://127.0.0.1:49164
+  session id (flatten)                   809C49E2… (32 chars)
   user agent                             Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
   ok       connected: T
 
@@ -39,7 +39,7 @@ Target.targetCreated event per target before the reply. 0.1.0 took the first eve
 as the reply and every later EVAL-JS read the next event (NIL, NIL, NIL). 0.2.0
 reads until the reply with its id and keeps the events in a bounded buffer.
 
-  Target.targetCreated events buffered   3: page, service_worker, browser_ui
+  Target.targetCreated events buffered   3: page, browser_ui, service_worker
   ok       at least the page: T
   ok       eval-js 1+1, 2+2, 3+3: (2 4 6)
 
@@ -99,13 +99,56 @@ previous command is not missed. :test narrows the wait.
   ok       the handler saw both: ("hello from the page" "later")
 
 ========================================================================
-== 6. Screenshot and PDF: base64 through encoding-protocol (#1)
+== 6. Screenshots: viewport, :full-page, :selector
 ========================================================================
-  screenshot                             8,173 bytes, 756×469 px
+SCREENSHOT returns PNG octets (base64 decoded by encoding-protocol). With no options
+it is the viewport; :full-page t is the whole scrollable page; :selector is the
+box of the first element it matches. The page is 1,600 CSS px tall with a
+320 × 160 card.
+
+  clientWidth (less the scrollbar)       741
+  viewport                               7,162 bytes, 756×469 px
   ok       PNG signature: (137 80 78 71)
-  print-pdf                              10,321 bytes
+  :full-page t                           12,123 bytes, 741×1600 px
+  ok       :full-page height is the page's 1600 px: 1600
+  ok       :full-page width is the page's clientWidth: 741
+  clientWidth after the :full-page shot  756: the scrollbar is gone until the next navigate (browser-protocol#23)
+  saved output/full-page.png             12,123 bytes
+  :selector "#card"                      4,904 bytes, 320×160 px
+  ok       :selector size is the card's: (320 160)
+  saved output/card.png                  4,904 bytes
+  :selector "#nope" →                    BROWSER-ERROR
+  ok       no element is a BROWSER-ERROR: T
+  dom-snapshot                           <div id="card" style="position:absolute;left:40px;top:60px;width:320px;height:160px;background:#e07a1f;color:#fff;font:24px sans-serif;padding:0;box-sizing:border-box">browser-protocol 0.4.0</div>
+
+========================================================================
+== 6b. PRINT-PDF: paper size, margins, backgrounds (0.4.0)
+========================================================================
+0.2.0's PRINT-PDF took no options, so every PDF was Chrome's Letter with no
+backgrounds (browser-protocol#5). 0.4.0 adds :page-size (:a3 :a4 :a5 :letter
+:legal :tabloid), :margins (inches: one number or top right bottom left),
+:prefer-css-page-size, :print-background and the rest of Page.printToPDF.
+The paper is read back from each PDF with doc-extract-backend-pdf: page count
+from extract-metadata, size from render-page at 72 dpi (one pixel a point).
+
+  ok       no options: Chrome's Letter, 612 × 792 pt: ((612 792) (612 792))
+  options                                :page-size :a4 :margins 0.5 :print-background t
+  print-pdf                              19,085 bytes, 2 pages: 596 × 842 pt, 596 × 842 pt (210 × 297 mm)
+  ok       A4 on both pages, 595 × 842 pt: ((596 842) (596 842))
+  ok       extract-text finds the band's text: T
+  ok       and page two's: T
   ok       PDF header: "%PDF-"
-  dom-snapshot                           <h1 style="color:white">browser-protocol 0.2.0</h1>
+  extract-document page-info width       unset (doc-extract-backend-pdf#22)
+  saved output/page.pdf                  19,085 bytes
+  ok       :page-size :a4 :landscape t: 842 × 595 pt: (842 596)
+  ok       :paper-width 4 :paper-height 6 (inches): 288 × 432 pt: (288 432)
+  ok       @page { size: A5 } without :prefer-css-page-size: Letter: ((612 792))
+  ok       with :prefer-css-page-size t: A5, 420 × 595 pt: ((420 595))
+  saved output/a5-from-css.pdf           11,148 bytes
+  (:PAGE-SIZE :B5) →                     browser error (Page.printToPDF): page-size :B5: want one of :LETTER :LEGAL :TABLOID :A3 :A4 :A5
+  ok       (:PAGE-SIZE :B5) is a BROWSER-ERROR: BROWSER-PROTOCOL:BROWSER-ERROR
+  (:MARGINS (1 0.5)) →                   browser error (Page.printToPDF): margins (1 0.5): want inches, or (top right bottom left)
+  ok       (:MARGINS (1 0.5)) is a BROWSER-ERROR: BROWSER-PROTOCOL:BROWSER-ERROR
 
 ========================================================================
 == 7. page.route: commands from an event handler (#2, round 2)
@@ -185,4 +228,4 @@ use *BROWSER-BACKEND* (0.1.0 ignored it).
   ok       (eval-js nil "document.title"): "with-browser"
   ok       closed on the way out: NIL
 
-50 checks, 0 mismatched
+64 checks, 0 mismatched

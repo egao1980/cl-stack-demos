@@ -1,11 +1,12 @@
-;;;; A tour of doc-extract-backend-pdf 0.2.0 RENDER-PAGE: PDF pages rasterized by
+;;;; A tour of doc-extract-backend-pdf 0.3.0 RENDER-PAGE: PDF pages rasterized by
 ;;;; libpdfium (the package's native overlay, from GHCR) into image-protocol
 ;;;; images. The input is fixtures/pages.pdf, three pages written byte by byte for
 ;;;; this demo (fixtures/PROVENANCE.md). Every number printed is computed by this
 ;;;; run. The self-checks compare the sizes with ones worked out by hand, probe
 ;;;; pixels with the fixture's colors, every format with image-protocol's own
 ;;;; conversion, and the PNG with its decoded pixels. The summary reports the
-;;;; mismatches.
+;;;; mismatches. Section 7 prints an A4 PDF from HTML on headless Chrome
+;;;; (browser-protocol PRINT-PDF) and renders it back; it skips without a browser.
 
 (in-package #:harness-demos-pdf-render)
 
@@ -58,12 +59,6 @@
   "Restarts visible for CONDITION that were not in OUTER, innermost first: the
 ones established between the caller and the signal."
   (remove-if (lambda (r) (member r outer)) (compute-restarts condition)))
-
-(defun find-restart-named (name condition)
-  "The restart for CONDITION whose name is NAME (a string), in any package."
-  (find name (compute-restarts condition)
-        :key (lambda (r) (and (restart-name r) (symbol-name (restart-name r))))
-        :test #'equal))
 
 (defun tidy (namestring)
   "NAMESTRING with the home directory written as ~/."
@@ -361,15 +356,14 @@ scales the dpi by a factor and tries again. Returns the image and its dpi."
                                    (setf names (mapcar #'restart-name (new-restarts c outer)))
                                    (return-from probe c))))
                   (pdf:render-page *pdf* 0)))))
-      (out "(render-page pdf 0)~%  → ~s: ~a~%    (the report repeats its message: doc-extract-backend-pdf#16)~%    ~
+      (out "(render-page pdf 0)~%  → ~s: ~a~%    ~
             a dx:doc-extract-unsupported: ~s~%    restarts: ~s~%"
            (type-of c) c (typep c 'dx:doc-extract-unsupported) names)
       (check (typep c 'dx:doc-extract-unsupported) t "pdfium-not-loaded is doc-extract-unsupported")
       (check (mapcar #'symbol-name names) '("USE-VALUE" "RETRY") "use-value and retry offered")
-      (out "    RETRY is ~(~a~) in ~a, so a caller finds it by name~%    ~
-            (doc-extract-protocol#9: (invoke-restart 'retry) is a CONTROL-ERROR)~%"
-           (nth-value 1 (find-symbol "RETRY" (symbol-package (second names))))
-           (package-name (symbol-package (second names)))))
+      (out "    RETRY is dx:retry, now exported by doc-extract-protocol (doc-extract-protocol#9),~%    ~
+            so a caller writes (invoke-restart 'dx:retry).~%")
+      (check (second names) 'dx:retry "the restart is dx:retry"))
     ;; USE-VALUE, from a handler on the protocol's parent condition.
     (let* ((blank (img:make-image :width 300 :height 200 :format :rgba
                                   :pixels (make-array (* 4 300 200) :element-type '(unsigned-byte 8)
@@ -386,9 +380,9 @@ scales the dpi by a factor and tries again. Returns the image and its dpi."
                                  (lambda (c)
                                    (incf attempts)
                                    (let ((pdf::*pdfium-search-enabled* t))
-                                     (out "~%A handler calls (load-pdfium) → ~s, then invokes RETRY~%"
+                                     (out "~%A handler calls (load-pdfium) → ~s, then invokes DX:RETRY~%"
                                           (pdf:load-pdfium)))
-                                   (invoke-restart (find-restart-named "RETRY" c)))))
+                                   (invoke-restart 'dx:retry))))
                   (pdf:render-page *pdf* 0))))
       (out "  → ~d x ~d, the same pixels as the normal render: ~s (handler ran ~d time~:p)~%"
            (img:image-width got) (img:image-height got)
@@ -421,6 +415,101 @@ scales the dpi by a factor and tries again. Returns the image and its dpi."
                '(625 417 :rgb) "decoded size and format")
         (check (equalp (img:image-pixels back) (img:image-pixels image)) t "lossless round trip")))))
 
+;;; 7. A PDF printed from HTML ----------------------------------------------------
+
+(defparameter *html*
+  "<!doctype html><html><head><meta charset='utf-8'><title>print-pdf demo</title>
+<style>
+ body { margin: 0; font: 12pt Helvetica, Arial, sans-serif; }
+ .band { height: 1in; background: #1f4e8c; color: #fff; padding: 0 .25in; line-height: 1in; font-size: 20pt; }
+ .box { position: absolute; left: 1in; top: 3in; width: 2in; height: 2in; background: #e07a1f; }
+ .next { break-before: page; }
+</style></head><body>
+<div class='band'>Invoice 2026-12</div>
+<p>Printed by browser-protocol print-pdf on headless Chrome.</p>
+<div class='box'></div>
+<div class='next'><p>Page two: terms and notes.</p></div>
+</body></html>"
+  "Two pages. With 0.5 in margins, page 0 has a blue 1 in band from 36 to 108 pt
+down, and an orange 2 in box from (108, 252) to (252, 396) pt.")
+
+(defparameter *html-probes*
+  ;; (x-pt y-pt rgb label): points from the top-left corner of the A4 page.
+  '((500  72 (31 78 140) "blue band (#1f4e8c)")
+    (180 324 (224 122 31) "orange box (#e07a1f)")
+    ( 18  18 (255 255 255) "white margin")
+    (180 450 (255 255 255) "white below the box")))
+
+(defun print-html (browser &rest options)
+  (b:navigate browser (concatenate 'string "data:text/html;charset=utf-8,"
+                                   (stack-encoding:percent-encode *html*)))
+  (apply #'b:print-pdf browser options))
+
+(defun print-or-skip ()
+  "Two PDFs of *HTML* printed by headless Chrome (with and without backgrounds),
+or NIL and the reason it could not."
+  (unless (b:find-browser-executable)
+    (return-from print-or-skip
+      (values nil "no Chrome, Chromium or Edge found (set CHROME_PATH)")))
+  (let ((browser (handler-case (b:launch-browser)
+                   (error (c)
+                     (return-from print-or-skip
+                       (values nil (format nil "headless Chrome did not start: ~a" c)))))))
+    (unwind-protect
+         (list (print-html browser :page-size :a4 :margins 0.5 :print-background t)
+               (print-html browser :page-size :a4 :margins 0.5))
+      (b:close-browser browser))))
+
+(defun demo-from-html (dir)
+  (out "The fixture above is written by hand, so its numbers are exact. This section~%~
+        prints a real document instead: HTML on headless Chrome through browser-protocol~%~
+        ~a (print-pdf :page-size :a4 :margins 0.5 :print-background t), saved, and~%~
+        rendered by the same backend.~%~%" (version-of "browser-protocol"))
+  (multiple-value-bind (pdfs reason) (print-or-skip)
+    (unless pdfs
+      (out "SKIPPED: ~a. The other sections do not need a browser.~%" reason)
+      (return-from demo-from-html))
+    (destructuring-bind (pdf plain) pdfs
+      (let ((path (merge-pathnames "from-html.pdf" dir)))
+        (with-open-file (o path :direction :output :element-type '(unsigned-byte 8)
+                                :if-exists :supersede)
+          (write-sequence pdf o))
+        (out "wrote output/from-html.pdf: ~:d bytes~%" (length pdf))
+        (let ((meta (dx:extract-metadata (pdf:make-pdf-doc-extract-backend) path :format :pdf)))
+          (out "extract-metadata: ~d pages, producer ~s~%"
+               (getf meta :page-count) (getf meta :producer))
+          (check (getf meta :page-count) 2 "two pages")))
+      ;; A4 is 210 x 297 mm = 8.27 x 11.69 in = 595.4 x 841.7 pt: at 72 dpi one
+      ;; pixel is a point. Chrome stores the paper in its own units, so allow 1 pt.
+      (out "~%Paper (render-page at 72 dpi, one pixel a point), A4 = 595.4 x 841.7 pt:~%")
+      (dotimes (i 2)
+        (let* ((image (pdf:render-page pdf i :dpi 72 :format :gray))
+               (size (list (img:image-width image) (img:image-height image))))
+          (out "  page ~d  ~{~d x ~d~} pt  (~{~d x ~d~} mm)~%" i size
+               (mapcar (lambda (pt) (round (* pt 25.4) 72)) size))
+          (check (every (lambda (got want) (<= (abs (- got want)) 1)) size '(595 842)) t
+                 (format nil "page ~d is A4" i))))
+      (let* ((dpi 72)
+             (image (pdf:render-page pdf 0 :dpi dpi :format :rgb))
+             (plain-image (pdf:render-page plain 0 :dpi dpi :format :rgb))
+             (png (img:encode-image image :png))
+             (png-path (merge-pathnames "from-html-72dpi.png" dir)))
+        (out "~%Page 0 at ~d dpi (~d x ~d), probes in points from the top-left corner:~%"
+             dpi (img:image-width image) (img:image-height image))
+        (loop for (x y rgb label) in *html-probes*
+              for got = (at image x y dpi)
+              do (out "  (~3d, ~3d) pt  ~{~3d ~3d ~3d~}  ~a~%" x y got label)
+                 (check got rgb (format nil "from-html probe ~a" label)))
+        (let ((band (at plain-image 500 72 dpi)))
+          (out "~%The same print without :print-background: the band probe is ~{~d ~d ~d~},~%~
+                Chrome's default drops background colours.~%" band)
+          (check band '(255 255 255) "no :print-background: band is white"))
+        (with-open-file (o png-path :direction :output :element-type '(unsigned-byte 8)
+                                    :if-exists :supersede)
+          (write-sequence png o))
+        (out "~%wrote output/~a: ~:d bytes~%" (file-namestring png-path) (length png))
+        (check (coerce (subseq png 0 8) 'list) '(137 80 78 71 13 10 26 10) "PNG signature")))))
+
 ;;; Entry point -------------------------------------------------------------------
 
 (defun run-demos (&key (dir (here "output/")))
@@ -434,10 +523,10 @@ matched and no section failed."
     (let ((*pdf* (read-octets *pdf-path*))
           (library (uiop:symbol-call :asdf-native :library-loaded-path
                                      "doc-extract-backend-pdf" "pdfium")))
-      (format t "~&doc-extract-backend-pdf ~a, image-protocol ~a, image-backend-stb ~a~%~
+      (format t "~&doc-extract-backend-pdf ~a, image-protocol ~a, image-backend-stb ~a, browser-protocol ~a~%~
                  (~a ~a, ~a ~a)~%libpdfium loaded: ~s~@[ (~a)~]~%"
               (version-of "doc-extract-backend-pdf") (version-of "image-protocol")
-              (version-of "image-backend-stb") (software-type) (machine-type)
+              (version-of "image-backend-stb") (version-of "browser-protocol") (software-type) (machine-type)
               (lisp-implementation-type) (lisp-implementation-version)
               (pdf:pdfium-available-p) (and library (tidy (namestring library))))
       (section "1. The input: three pages written for this demo" (demo-input))
@@ -449,6 +538,7 @@ matched and no section failed."
         (demo-argument-check)
         (demo-pdfium-not-loaded))
       (section "6. One page as PNG through image-backend-stb" (demo-png dir))
+      (section "7. A PDF printed from HTML by headless Chrome, rendered back" (demo-from-html dir))
       (banner "Summary")
       (format t "~d results checked against their expected values: ~d mismatched.~%~
                  ~:[Every section ran to the end.~;Sections that stopped on an error: ~:*~{~a~^; ~}.~]~%"
