@@ -1,0 +1,254 @@
+;;;; cli-protocol 0.3.0 shell completion (cli-protocol#14): a static script
+;;;; from the command tree, sourced in a real bash. Every result with a
+;;;; known answer is checked: RUN-DEMOS returns NIL when one differs or a
+;;;; section stops on an error.
+
+(in-package #:harness-demos-cli-completion)
+
+;;; Output and checks ---------------------------------------------------------
+
+(defvar *checks* 0)
+(defvar *mismatches* 0)
+(defvar *failed-sections* '())
+
+(defun out (control &rest args)
+  (apply #'format t control args))
+
+(defun banner (title)
+  (format t "~&~%~78,,,'=a~%== ~a~%~78,,,'=a~%" "" title ""))
+
+(defun check (actual expected label &key (test #'equal))
+  "Count one self-check; print it only when it fails. Returns ACTUAL."
+  (incf *checks*)
+  (unless (funcall test actual expected)
+    (incf *mismatches*)
+    (let ((*print-pretty* nil))
+      (out "  !! MISMATCH ~a: got ~s, expected ~s~%" label actual expected)))
+  actual)
+
+(defmacro section (title &body body)
+  `(progn
+     (banner ,title)
+     (handler-case (progn ,@body)
+       (error (c)
+         (push ,title *failed-sections*)
+         (out "~&!! section stopped on an error: ~a~%   (~s)~%" c (type-of c))))
+     (finish-output)))
+
+;;; The app -------------------------------------------------------------------
+
+(defun make-app ()
+  "notes: a small note tool. export has a choice option and file arguments."
+  (cli-backend-clingon:use-clingon-backend)
+  (flet ((cmd (name help &rest keys)
+           (apply #'cli:make-command :name name :description help
+                                     :handler (lambda (opts free) (list opts free))
+                                     keys)))
+    (cmd "notes" "Keep notes in Markdown"
+         :version "1.2.0"
+         :options (list (cli:make-option :name "config" :long "config" :complete :file
+                                         :help "Config file")
+                        (cli:make-option :name "quiet" :short #\q :long "quiet"
+                                         :kind :flag :help "Less output"))
+         :subcommands
+         (list (cmd "new" "Start a note"
+                    :options (list (cli:make-option :name "title" :short #\t :long "title"
+                                                    :help "Note title")))
+               (cmd "export" "Export notes"
+                    :arguments :file
+                    :options (list (cli:make-option :name "format" :short #\f :long "format"
+                                                    :kind :choice
+                                                    :choices '("html" "pdf" "epub")
+                                                    :help "Output format")
+                                   (cli:make-option :name "out-dir" :short #\o :long "out-dir"
+                                                    :complete :directory
+                                                    :help "Output directory")))
+               (cmd "sync" "Sync with a remote"
+                    :arguments '("origin" "backup"))))))
+
+;;; Running shells ------------------------------------------------------------
+
+(defun program (name)
+  "Absolute path of NAME on PATH (or NAME when absolute), or NIL."
+  (when (char= #\/ (char name 0))
+    (return-from program (and (probe-file name) name)))
+  (loop for dir in (uiop:split-string (or (uiop:getenv "PATH") "") :separator ":")
+        for c = (and (plusp (length dir))
+                     (merge-pathnames name (uiop:ensure-directory-pathname dir)))
+        for p = (and c (probe-file c) c)
+        when (and p (not (uiop:directory-pathname-p p)))
+          return (uiop:native-namestring p)))
+
+(defun sh-word (s)
+  (with-output-to-string (o)
+    (write-char #\' o)
+    (loop for c across s
+          do (if (char= c #\') (write-string "'\\''" o) (write-char c o)))
+    (write-char #\' o)))
+
+(defun run (argv directory)
+  "ARGV → (values exit-code stdout stderr)."
+  (proc:run argv :directory directory :input nil
+                 :output :string :error-output :string :timeout 30))
+
+(defun lines (string)
+  (remove "" (uiop:split-string (string-right-trim '(#\Newline) string)
+                                :separator '(#\Newline))
+          :test #'string=))
+
+(defun complete-bash (bash script dir words)
+  "COMPREPLY of the sourced SCRIPT for the command line WORDS (last = cursor word)."
+  (lines (nth-value 1 (run (list bash "--norc" "--noprofile" "-c"
+                                 (format nil "source ~a~%COMP_WORDS=(~{~a~^ ~})~%COMP_CWORD=~d~%_notes_completion~%printf '%s\\n' \"${COMPREPLY[@]}\"~%"
+                                         (sh-word (uiop:native-namestring script))
+                                         (mapcar #'sh-word words) (1- (length words))))
+                           dir))))
+
+(defun fixture-dir ()
+  "A temp dir with two notes, a picture and an out/ directory."
+  (let ((dir (uiop:ensure-directory-pathname
+              (format nil "~anotes-completion-~d/"
+                      (uiop:native-namestring (uiop:temporary-directory)) (random 1000000)))))
+    (ensure-directories-exist (merge-pathnames "out/" dir))
+    (dolist (f '("ideas.md" "todo.md" "cat.png"))
+      (with-open-file (o (merge-pathnames f dir) :direction :output :if-exists :supersede)
+        (write-line "x" o)))
+    dir))
+
+(defparameter *bash-cases*
+  ;; words (cursor word last) → expected COMPREPLY, sorted
+  '(("subcommands"           ("notes" "")                      ("export" "new" "sync"))
+    ("subcommand prefix"     ("notes" "ex")                    ("export"))
+    ("root options"          ("notes" "--")                    ("--config" "--help" "--quiet" "--version"))
+    ("export options"        ("notes" "export" "-")            ("--format" "--help" "--out-dir" "-f" "-o"))
+    ("choice values"         ("notes" "export" "--format" "")  ("epub" "html" "pdf"))
+    ("choice prefix"         ("notes" "export" "-f" "p")       ("pdf"))
+    ("--opt=value form"      ("notes" "export" "--format" "=" "e") ("epub"))
+    ("file arguments"        ("notes" "export" "")             ("cat.png" "ideas.md" "out" "todo.md"))
+    ("file prefix"           ("notes" "export" "--format" "pdf" "t") ("todo.md"))
+    ("directory option"      ("notes" "export" "-o" "")        ("out"))
+    ("--config file"         ("notes" "--config" "i")          ("ideas.md"))
+    ("fixed arguments"       ("notes" "sync" "")               ("backup" "origin"))
+    ("no free args for new"  ("notes" "new" "")                ())))
+
+;;; Sections -------------------------------------------------------------------
+
+(defun show-script (label script n)
+  (let ((ls (lines script)))
+    (out "  ~a: ~d lines, first ~d:~%" label (length ls) n)
+    (loop for l in ls repeat n do (out "    | ~a~%" l))))
+
+(defun section-emit (app)
+  (let ((bash (cli:emit-completion app :bash))
+        (zsh (cli:emit-completion app :zsh)))
+    (out "  completion-shells -> ~(~s~)~%~%" (cli:completion-shells))
+    (show-script "bash" bash 3)
+    (out "    ...~%")
+    (loop for l in (lines bash)
+          when (or (search "compgen -W" l) (search "complete -F" l))
+            do (out "    | ~a~%" (string-trim " " l)))
+    (terpri)
+    (show-script "zsh" zsh 12)
+    (check (and (search "complete -F _notes_completion 'notes'" bash) t) t "bash registers notes")
+    (check (and (search "#compdef notes" zsh) t) t "zsh #compdef line")
+    (check (and (search "html pdf epub" bash) t) t "choices in the bash script")))
+
+(defun section-bash (app bash-name)
+  (let ((bash (program bash-name)))
+    (if (null bash)
+        (out "  ~a not installed: skipped~%" bash-name)
+        (let* ((dir (fixture-dir))
+               (script (merge-pathnames (format nil "notes-~d.bash" (random 1000000))
+                                       (uiop:temporary-directory)))
+               (agree 0))
+          (unwind-protect
+               (progn
+                 (with-open-file (o script :direction :output :if-exists :supersede)
+                   (cli:emit-completion app :bash :stream o))
+                 (out "  ~a: ~a~%" bash
+                      (first (lines (nth-value 1 (run (list bash "--version") dir)))))
+                 (out "  complete -p notes -> ~a~%"
+                      (first (lines (nth-value 1 (run (list bash "--norc" "--noprofile" "-c"
+                                                            (format nil "source ~a; complete -p notes"
+                                                                    (sh-word (uiop:native-namestring script))))
+                                                      dir)))))
+                 (out "  cwd holds: cat.png ideas.md todo.md out/~%~%")
+                 (out "  ~22a ~38a COMPREPLY~%" "case" "command line (| = cursor)")
+                 (loop for (label words expected) in *bash-cases*
+                       for got = (sort (complete-bash bash script dir words) #'string<)
+                       do (when (equal got expected) (incf agree))
+                          (out "  ~22a ~38a ~{~a~^ ~}~:[~; (none)~]~%"
+                               label (format nil "~{~a~^ ~}|" words) got (null got))
+                          (check got expected (format nil "~a ~a" bash-name label)))
+                 (out "~%  ~d of ~d cases as expected~%" agree (length *bash-cases*)))
+            (uiop:delete-file-if-exists script)
+              (uiop:delete-directory-tree dir :validate t))))))
+
+(defun section-zsh (app)
+  (let ((zsh (program "zsh")))
+    (if (null zsh)
+        (out "  zsh not installed: skipped~%")
+        (let* ((dir (fixture-dir))
+               (script (uiop:native-namestring (merge-pathnames "_notes" dir))))
+          (unwind-protect
+               (progn
+                 (with-open-file (o script :direction :output :if-exists :supersede)
+                   (cli:emit-completion app :zsh :stream o))
+                 (multiple-value-bind (code stdout stderr) (run (list zsh "-n" script) dir)
+                   (out "  zsh -n _notes          -> exit ~d~:[~;, ~a~]~a~%" code
+                        (plusp (length stderr)) stderr stdout)
+                   (check code 0 "zsh -n"))
+                 (let ((reg (string-trim '(#\Newline)
+                                         (nth-value 1 (run (list zsh "-f" "-c"
+                                                                 (format nil "autoload -Uz compinit; compinit -u -D; source ~a; print -r -- $_comps[notes]"
+                                                                         (sh-word script)))
+                                                           dir)))))
+                   (out "  compinit + source      -> $_comps[notes] = ~a~%" reg)
+                   (check reg "_notes" "compdef registers _notes")))
+            (uiop:delete-directory-tree dir :validate t))))))
+
+(defun section-parse (app)
+  (multiple-value-bind (opts free)
+      (cli:parse app (quote ("export" "--format" "pdf" "todo.md")) :styles (quote (:posix)))
+    (out "  parse export --format pdf todo.md -> :format ~s, free ~s~%"
+         (cli:get-option opts :format) free)
+    (check (cli:get-option opts :format) "pdf" "choice parsed")
+    (check free (quote ("todo.md")) "free args"))
+  (handler-case
+      (progn (cli:parse app '("export" "--format" "docx") :styles '(:posix))
+             (check :no-error :cli-error "docx refused"))
+    (cli:cli-error (e)
+      (out "  parse export --format docx        -> ~(~a~): ~a~%" (type-of e) e)
+      (check t t "docx refused"))))
+
+(defun section-restart (app)
+  (handler-case (cli:emit-completion app :tcsh)
+    (cli:cli-usage-error (e)
+      (out "  emit-completion :tcsh -> ~(~a~): ~a~%" (type-of e) e)))
+  (let ((script (handler-bind ((cli:cli-usage-error
+                                 (lambda (c) (declare (ignore c))
+                                   (invoke-restart 'use-value :bash))))
+                  (cli:emit-completion app :tcsh))))
+    (out "  with (use-value :bash) -> ~d chars, ~a~%" (length script)
+         (car (last (lines script))))
+    (check (string= script (cli:emit-completion app :bash)) t "use-value gives bash")))
+
+(defun run-demos ()
+  (setf *checks* 0 *mismatches* 0 *failed-sections* '())
+  (out "cli-protocol 0.3.0 + cli-backend-clingon 0.3.0 (~a ~a, ~a): shell completion~%"
+       (lisp-implementation-type) (lisp-implementation-version) (software-type))
+  (let ((app (make-app)))
+    (section "1. emit-completion: one tree, two shells" (section-emit app))
+    (section "2. bash: the script sourced, COMPREPLY per command line" (section-bash app "bash"))
+    (section "3. macOS /bin/bash 3.2 (no compopt)" (section-bash app "/bin/bash"))
+    (section "4. zsh: syntax and compdef" (section-zsh app))
+    (section "5. The choice option at parse time" (section-parse app))
+    (section "6. Unknown shell: cli-usage-error, use-value restart" (section-restart app)))
+  (banner "Parity")
+  (out "  cli-protocol's own tests replay Click 8.5's completions for the same tree~%")
+  (out "  (tests/completion/click_reference.py, 23 cases): bash 21 of 23 agree; the~%")
+  (out "  2 are options Click hides once given, which static scripts still offer.~%")
+  (out "  pwsh 17 of 23 (PowerShell falls back to path completion).~%")
+  (out "~%~d checks, ~d mismatches~:[~;, sections stopped: ~:*~{~a~^; ~}~]~%"
+       *checks* *mismatches* (reverse *failed-sections*))
+  (and (zerop *mismatches*) (null *failed-sections*)))

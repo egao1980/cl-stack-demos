@@ -297,6 +297,70 @@ polled without sleeping."
            r (cache:cache-get c "config"))
       (check (list r (cache:cache-get c "config")) '(:stale-ok "v2") "use-value restart"))))
 
+;;; 8. defmemo: a bounded, expiring memoized function (0.3.0) -----------------
+
+(defvar *slow-calls* 0 "Calls that reached SLOW-SQUARE's body.")
+(defvar *evict-log* '() "(key value reason) per ON-EVICT call, newest first.")
+
+(cache:defmemo (slow-square :max-entries 3 :ttl 2
+                            :on-evict (lambda (k v reason)
+                                        (push (list k v reason) *evict-log*)))
+    (n)
+  "N squared, after a 0.2 s pause: the stand-in for a slow lookup."
+  (incf *slow-calls*)
+  (sleep 0.2)
+  (* n n))
+
+(defun memo-call (n)
+  "Call SLOW-SQUARE on N and print hit or miss, the time and any evictions.
+→ :HIT or :MISS."
+  (let* ((cache (cache:memo-cache 'slow-square))
+         (before (getf (cache:cache-stats cache) :hits))
+         (log-before (length *evict-log*))
+         (start (get-internal-real-time))
+         (value (slow-square n))
+         (ms (round (* 1000 (- (get-internal-real-time) start))
+                    internal-time-units-per-second))
+         (hit (if (> (getf (cache:cache-stats cache) :hits) before) :hit :miss))
+         (new (reverse (subseq *evict-log* 0 (- (length *evict-log*) log-before)))))
+    (out "    (slow-square ~d) -> ~3d  ~4a ~4d ms~{~a~}~%" n value hit
+         (if (eq hit :hit) 0 (* 100 (round ms 100)))
+         (mapcar (lambda (e) (format nil "   on-evict ~s ~s ~s" (first e) (second e) (third e)))
+                 new))
+    hit))
+
+(defun demo-defmemo ()
+  (setf *slow-calls* 0 *evict-log* '())
+  (let ((cache (cache:memo-cache 'slow-square)))
+    (cache:cache-reset-stats cache)
+    (say "(defmemo (slow-square :max-entries 3 :ttl 2 :on-evict #'log-it) (n) (sleep 0.2) (* n n))"
+         "Each miss runs the body (0.2 s, times rounded to 100 ms); a hit returns at once."
+         "")
+    (out "  fill, reuse, then go past :max-entries 3 (LRU order):~%")
+    (let ((pattern (mapcar #'memo-call '(1 2 3 1 4 2 1))))
+      (check pattern '(:miss :miss :miss :hit :miss :miss :hit) "hit/miss pattern"))
+    (check (reverse *evict-log*) '(((2) 4 :size) ((3) 9 :size)) "LRU evictions")
+    (out "  cache-stats: ~s~%" (cache:cache-stats cache))
+    (check (cache:cache-stats cache)
+           '(:hits 2 :misses 5 :evictions 2 :expirations 0 :entries 3 :weight 3)
+           "stats before expiry")
+    (out "  sleep 2.1 s, past :ttl 2~%")
+    (sleep 2.1)
+    (setf *evict-log* '())
+    (let ((r (memo-call 4)))
+      (check r :miss "expired entry is a miss"))
+    (out "  cache-stats: ~s~%" (cache:cache-stats cache))
+    (out "  (cachetools TTLCache(3, 2) has 1 entry here: each set purges every expired key.~%   ~
+           Here only the key read is dropped: open issue egao1980/cache-protocol#8.)~%")
+    (check (getf (cache:cache-stats cache) :hits) 2 "no new hits after expiry")
+    (check (find '(4) *evict-log* :key #'first :test #'equal) '((4) 16 :expired)
+           "expired entry reported to on-evict")
+    (out "  body ran ~d times for 8 calls~%" *slow-calls*)
+    (check *slow-calls* 6 "body calls")
+    (say ""
+         "Parity: cache-protocol's tests/parity replays 52 seeded cachetools runs (LRUCache,"
+         "TTLCache, functools.lru_cache, cachetools.cached): 52 of 52 agree.")))
+
 ;;; Run ---------------------------------------------------------------------------
 
 (defun run-demos ()
@@ -313,6 +377,7 @@ polled without sleeping."
     (section "5. cache-incr keeps the TTL: a rate-limit window (#2)" (demo-incr-ttl))
     (section "6. cache-incr follows Redis INCR: text rules and int64 range (#4)" (demo-incr-rules))
     (section "7. cache-cas-mismatch and its USE-VALUE restart" (demo-cas-condition))
+    (section "8. defmemo: LRU bound, on-evict, cache-stats, expiry (0.3.0)" (demo-defmemo))
     (banner "Summary")
     (format t "~d results checked against their expected values: ~d mismatched.~%~
                ~:[Every section ran to the end.~;Sections that stopped on an error: ~:*~{~a~^; ~}.~]~%"

@@ -1,0 +1,69 @@
+; cl-repo: dependencies from cl-repo.lock (21 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+; compiling file "<tmp>" (written 08 DEC 2026 11:55:31 PM):
+
+; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64<tmp>
+; compilation finished in 0:00:00.017
+compression-protocol 0.10.0 (SBCL 2.6.11, Darwin): zip deflate + dates, read by CPython zipfile
+
+==============================================================================
+== 1. One set of entries, stored and deflated
+==============================================================================
+  Five entries, one :date of 2026-12-08 14:30:17 UTC. In the deflated
+  archive data/random.bin keeps :method :stored (an entry's own key).
+
+  demo-stored.zip  (write-archive-bytes … :method :STORED)
+    entry                  size   in zip  method   CRC-32
+    README.txt             2720     2720  stored   AA5881CC
+    data/weather.csv       9531     9531  stored   49DB18F8
+    data/random.bin        4096     4096  stored   D282166E
+    notes/größe.txt          15       15  stored   0BED31B5
+    empty.txt                 0        0  stored   00000000
+    archive: 16898 bytes for 16362 bytes of data
+
+  demo-deflate.zip  (write-archive-bytes … :method :DEFLATE)
+    entry                  size   in zip  method   CRC-32
+    README.txt             2720       94  deflate  AA5881CC
+    data/weather.csv       9531     3476  deflate  49DB18F8
+    data/random.bin        4096     4096  stored   D282166E
+    notes/größe.txt          15       17  deflate  0BED31B5
+    empty.txt                 0        2  deflate  00000000
+    archive: 8221 bytes for 16362 bytes of data
+
+  deflate saves 8677 bytes (51%)
+  archive-entry-date: 2026-12-08 14:30:16 UTC (odd second rounded down)
+
+==============================================================================
+== 2. CPython zipfile opens both (uv run python)
+==============================================================================
+  CPython 3.15.2, zipfile.ZipFile("demo-stored.zip"):
+    testzip() -> None
+    README.txt         ZIP_STORED    2720/ 2720  (2026 12 8 14 30 16)  CRC as written
+    data/weather.csv   ZIP_STORED    9531/ 9531  (2026 12 8 14 30 16)  CRC as written
+    data/random.bin    ZIP_STORED    4096/ 4096  (2026 12 8 14 30 16)  CRC as written
+    notes/größe.txt    ZIP_STORED      15/   15  (2026 12 8 14 30 16)  CRC as written  utf-8 flag
+    empty.txt          ZIP_STORED       0/    0  (2026 12 8 14 30 16)  CRC as written
+
+  CPython 3.15.2, zipfile.ZipFile("demo-deflate.zip"):
+    testzip() -> None
+    README.txt         ZIP_DEFLATED    94/ 2720  (2026 12 8 14 30 16)  CRC as written
+    data/weather.csv   ZIP_DEFLATED  3476/ 9531  (2026 12 8 14 30 16)  CRC as written
+    data/random.bin    ZIP_STORED    4096/ 4096  (2026 12 8 14 30 16)  CRC as written
+    notes/größe.txt    ZIP_DEFLATED    17/   15  (2026 12 8 14 30 16)  CRC as written  utf-8 flag
+    empty.txt          ZIP_DEFLATED     2/    0  (2026 12 8 14 30 16)  CRC as written
+
+
+==============================================================================
+== 3. Dates out of range
+==============================================================================
+  DOS dates cover 1980..2107; a date outside is an archive-error:
+    :date 1979-12-31 -> archive-error: compression error: zip entry old.txt: year 1979 is outside 1980-2107
+
+Parity (compression-protocol tests): 5 of 5 entries agree with zipfile both ways.
+90 checks, 0 mismatches

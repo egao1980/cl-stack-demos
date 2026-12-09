@@ -1,0 +1,92 @@
+; cl-repo: dependencies from cl-repo.lock (1 package)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+markdown-protocol 0.3.0 (SBCL 2.6.11, Darwin): a GFM note
+
+==============================================================================
+== 1. Parse with +gfm-extensions+: the AST
+==============================================================================
+  The note (Markdown source):
+  | Release notes
+  | =============
+  | 
+  | Shipped in **0.3.0**:
+  | 
+  | - [x] GFM tables
+  | - [x] Footnotes[^spec]
+  | - [ ] ~~Definition lists~~ (not in GFM)
+  | 
+  | | Corpus     | Passed | Total |
+  | |:-----------|-------:|:-----:|
+  | | CommonMark |    652 |   652 |
+  | | GFM        |     23 |    23 |
+  | 
+  | Docs at www.commonmark.org and https://github.github.com/gfm/.
+  | 
+  | [^spec]: Footnotes follow cmark-gfm.
+
+  (parse-markdown note :extensions +gfm-extensions+)  ; (:TABLE :STRIKETHROUGH :AUTOLINK :TASK-LIST :FOOTNOTE)
+  
+  (:heading 1 ("Release notes"))
+  
+  (:paragraph ("Shipped in " (:strong ("0.3.0")) ":"))
+  
+  (:bullet-list t
+   (((:paragraph ((:checkbox t) "GFM tables")))
+    ((:paragraph ((:checkbox t) "Footnotes" (:footnote-ref "spec" 1))))
+    ((:paragraph ((:checkbox nil) (:strike ("Definition lists")) " (not in GFM)")))))
+  
+  (:table (:left :right :center) (("Corpus") ("Passed") ("Total"))
+   ((("CommonMark") ("652") ("652")) (("GFM") ("23") ("23"))))
+  
+  (:paragraph
+   ("Docs at " (:link "http://www.commonmark.org" ("www.commonmark.org")) " and "
+    (:link "https://github.github.com/gfm/" ("https://github.github.com/gfm/")) "."))
+  
+  (:footnotes (("spec" 1 ((:paragraph ("Footnotes follow cmark-gfm."))))))
+
+  Plain CommonMark (:extensions ()) for contrast: 6 blocks, kinds (:HEADING :PARAGRAPH :BULLET-LIST :PARAGRAPH :PARAGRAPH :PARAGRAPH)
+
+==============================================================================
+== 2. write-markdown and parse again: an EQUAL AST
+==============================================================================
+  (write-markdown ast):
+  | # Release notes
+  | 
+  | Shipped in **0.3.0**:
+  | 
+  | - [x] GFM tables
+  | - [x] Footnotes[^spec]
+  | - [ ] ~~Definition lists~~ (not in GFM)
+  | 
+  | | Corpus | Passed | Total |
+  | | :-- | --: | :-: |
+  | | CommonMark | 652 | 652 |
+  | | GFM | 23 | 23 |
+  | 
+  | Docs at [www.commonmark.org](http://www.commonmark.org) and [https://github.github.com/gfm/](https://github.github.com/gfm/).
+  | 
+  | [^spec]: Footnotes follow cmark-gfm.
+
+  (equal ast (parse-markdown (write-markdown ast) :extensions +gfm-extensions+)) -> T
+  writing the re-parsed AST gives the same text: T
+
+==============================================================================
+== 3. Conformance (the library's own numbers)
+==============================================================================
+  From markdown-protocol's own tests (tests/spec-test.lisp, corpora in tests/corpus/):
+    CommonMark 0.31.2 spec.json                  652 / 652
+    cmark-gfm 0.29.0.gfm.13 extension examples    23 / 23
+    markdown-it-py 4.3.0 + mdit-py-plugins GFM    34 / 38 (4 follow GFM)
+    round trip parse . write . parse = parse      100%
+
+==============================================================================
+== Summary
+==============================================================================
+7 results checked against their expected values: 0 mismatched.
+Every section ran to the end.

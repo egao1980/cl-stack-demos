@@ -1,12 +1,14 @@
 # Cache demo: the in-memory TTL cache, sub-second and atomic
 
-`harness-demos-cache-ttl` is a tour of **cache-protocol 0.2.0** from GHCR: its in-memory TTL cache, the `cachetools.TTLCache` / redis-py-shaped job behind the [Python to Common Lisp](https://egao1980.github.io/python-to-cl/) cache page. It shows the fixes for three issues that page linked:
+`harness-demos-cache-ttl` is a tour of **cache-protocol 0.3.0** from GHCR: its in-memory TTL cache, the `cachetools.TTLCache` / redis-py-shaped job behind the [Python to Common Lisp](https://egao1980.github.io/python-to-cl/) cache page. It shows the fixes for three issues that page linked:
 
 - [cache-protocol#1](https://github.com/egao1980/cache-protocol/issues/1): a TTL lived up to a second too long (the clock was `get-universal-time`), and `cache-incr` / `cache-cas` were not atomic (lost increments, double CAS winners, a GC crash under 8 threads);
 - [cache-protocol#2](https://github.com/egao1980/cache-protocol/issues/2): `cache-incr` dropped the entry's TTL, so a rate-limit window never ended;
 - [cache-protocol#4](https://github.com/egao1980/cache-protocol/issues/4): `cache-incr` took `"007"`, `"-0"` and results past int64, which Redis `INCR` refuses.
 
-Every result with a known answer is checked (48 checks), and the summary line reports the mismatches. Everything is in [`src/demo.lisp`](src/demo.lisp). [`demo-output.txt`](demo-output.txt) is the output of the last run, on macOS arm64 with SBCL 2.6.9, home and temp paths replaced by `~` and `<tmp>`.
+Section 8 shows 0.3.0's `defmemo` (LRU bound, `on-evict`, `cache-stats`, expiry; [cache-protocol#5](https://github.com/egao1980/cache-protocol/issues/5)).
+
+Every result with a known answer is checked (55 checks), and the summary line reports the mismatches. Everything is in [`src/demo.lisp`](src/demo.lisp). [`demo-output.txt`](demo-output.txt) is the output of the last run, on macOS arm64 with SBCL 2.6.11, home and temp paths replaced by `~` and `<tmp>`.
 
 ## Run
 
@@ -17,7 +19,7 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
   --eval '(harness-demos-cache-ttl:run-demos)' > demo-output.txt 2>&1
 ```
 
-No server and no network step after the packages are installed. A run takes about five seconds, most of it the 1.1 s and 0.35 s sleeps of section 1 and the thread races of section 4. `run-demos` returns `NIL` when a check fails or a section stops on an error, and CI then exits 1.
+No server and no network step after the packages are installed. A run takes about nine seconds, most of it the 1.1 s and 0.35 s sleeps of section 1, the 2.1 s sleep and 0.2 s calls of section 8 and the thread races of section 4. `run-demos` returns `NIL` when a check fails or a section stops on an error, and CI then exits 1.
 
 ## What each section shows
 
@@ -28,7 +30,8 @@ No server and no network step after the packages are installed. A run takes abou
 5. **`cache-incr` keeps the TTL.** A 3-requests-per-60-s rate limiter on an injected clock: the first request creates the counter with `cache-cas` `nil → 1 :ttl 60`, the next ones `cache-incr` it. The fourth request in the window is refused (429), and at t+60 the window starts again.
 6. **Redis `INCR` rules.** A table of 19 values and deltas: decimal text as Redis's `string2ll` accepts it (`"41"`, `"-1"`, `"0"`), refusals for `"007"`, `"-0"`, `"00"`, `" 1"`, `"+1"`, `"1-2"`, `""`, `"abc"`, `1.5`, `:keyword`, and the int64 edges (`9223372036854775806 + 1` is fine, `9223372036854775807 + 1` overflows, the same at the negative end, a 20-digit value is out of range). A refused `incr` leaves the value as it was.
 7. **`cache-cas-mismatch`.** The condition's expected and actual values, and the `use-value` restart taken from `handler-bind`.
+8. **`defmemo`.** `slow-square` with `:max-entries 3 :ttl 2` and an `:on-evict` logger; its body sleeps 0.2 s. Calls 1 2 3 1 4 2 1 give miss miss miss hit miss miss hit; 4 evicts `(2)` (least recently used, `:size`), then 2 evicts `(3)`. `cache-stats` → `:hits 2 :misses 5 :evictions 2`. After 2.1 s the call on 4 is a miss and `on-evict` gets `(4) 16 :expired`. The body ran 6 times for 8 calls. `cache-stats` still says `:entries 3` there: the other two expired keys stay until read, where cachetools `TTLCache` purges all of them on each set ([cache-protocol#8](https://github.com/egao1980/cache-protocol/issues/8), open). Parity: the library's own replay of 52 seeded cachetools runs, 52 of 52 agree.
 
 ## Issues found
 
-None. The demo found no bug in cache-protocol 0.2.0. The redis backend's connect work ([cache-backend-redis#3](https://github.com/egao1980/cache-backend-redis/issues/3), PR [#6](https://github.com/egao1980/cache-backend-redis/pull/6)) is still open, so this demo does not cover Redis; [`services/`](../services/) (cl-stack-demos#60) does once it is published.
+None in 0.2.0. In 0.3.0: [cache-protocol#8](https://github.com/egao1980/cache-protocol/issues/8) (`:entries` counts expired keys that cachetools would have purged; section 8). The redis backend's connect work ([cache-backend-redis#3](https://github.com/egao1980/cache-backend-redis/issues/3), PR [#6](https://github.com/egao1980/cache-backend-redis/pull/6)) is still open, so this demo does not cover Redis; [`services/`](../services/) (cl-stack-demos#60) does once it is published.
