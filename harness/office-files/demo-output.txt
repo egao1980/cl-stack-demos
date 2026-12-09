@@ -1,0 +1,100 @@
+; cl-repo: dependencies from cl-repo.lock (30 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+WARNING: redefining IRONCLAD:BLOCK-LENGTH in DEFGENERIC
+doc-extract-render-ooxml 0.3.0 (SBCL 2.6.11, Darwin)
+
+==============================================================================
+== 1. Render one document to XLSX and DOCX
+==============================================================================
+  report.xlsx: 3,453 bytes
+    run 1 sha256 7295a7fc6b601b4e779c85b30b66ec8acb867d89f9c215651b379a65e3abf2af
+    run 2 sha256 7295a7fc6b601b4e779c85b30b66ec8acb867d89f9c215651b379a65e3abf2af
+  report.docx: 4,346 bytes
+    run 1 sha256 fdb601ce7502b00069247032fbdb1f7d33253719649a61d25a706a426e2b31c2
+    run 2 sha256 fdb601ce7502b00069247032fbdb1f7d33253719649a61d25a706a426e2b31c2
+  (zip entries carry the fixed date *package-date*, so the bytes never change)
+
+==============================================================================
+== 2. openpyxl and python-docx read the files
+==============================================================================
+  openpyxl 3.1.5, python-docx 1.2.0
+  sheet 'Sales' state=visible dims=A1:E4
+    column widths {'A': 30.0, 'D': 21.0, 'E': 9.0}
+    merged []
+    A1 str 'Region' fmt='General' bold
+    B1 str 'Units' fmt='General' bold
+    C1 str 'Share' fmt='General' bold
+    D1 str 'Booked' fmt='General' bold
+    E1 str 'Shipped' fmt='General' bold
+    A2 str 'North and the Northern Isles' fmt='General'
+    B2 int 120 fmt='General'
+    C2 float 0.625 fmt='0.0%'
+    D2 datetime datetime.datetime(2026, 11, 30, 0, 0) fmt='yyyy-mm-dd'
+    E2 bool True fmt='General'
+    A3 str 'South' fmt='General'
+    B3 int 72 fmt='General'
+    C3 float 0.375 fmt='0.0%'
+    D3 datetime datetime.datetime(2026, 12, 1, 14, 5, 9) fmt='yyyy-mm-dd h:mm:ss'
+    E3 bool False fmt='General'
+    A4 str 'Code 007' fmt='General'
+    B4 str '007' fmt='General'
+  core title='Q4 report' creator='Ada'
+  docx core title='Q4 report' author='Ada'
+    Title          'Q4 report'
+    Heading 1      'Sales'
+    Normal         'Units are up, mostly in the north.' runs up[b] north[i]
+    Heading 2      'Next steps'
+    List Bullet    'Restock the north'
+    List Number 2  'order'
+    List Number 2  'ship'
+    List Bullet    'Review prices'
+    Heading 1      'Notes'
+    Normal         'Figures are provisional.'
+    table Table Grid, 4 rows: [['Region', 'Units', 'Share', 'Booked', 'Shipped'], ['North and the Northern Isles', '120', '62.5%', '2026-11-30', 'TRUE'], ['South', '72', '37.5%', '2026-12-01 14:05:09', 'FALSE'], ['Code 007', '007', '', '', '']]
+
+==============================================================================
+== 3. parse-document reads them back
+==============================================================================
+  report.xlsx: title "Q4 report", sections ("Sales")
+    cell (1 0): "North and the Northern Isles" NIL
+    cell (1 1): "120" NIL
+    cell (1 2): "62.5%" (:VALUE-TYPE :NUMBER :VALUE 0.625d0 :NUMBER-FORMAT
+                         "0.0%")
+    cell (1 3): "2026-11-30" (:VALUE-TYPE :DATETIME :VALUE
+                              "2026-11-30T00:00:00" :NUMBER-FORMAT "yyyy-mm-dd")
+    cell (1 4): "TRUE" NIL
+    cell (2 3): "2026-12-01 14:05:09" (:VALUE-TYPE :DATETIME :VALUE
+                                       "2026-12-01T14:05:09" :NUMBER-FORMAT
+                                       "yyyy-mm-dd h:mm:ss")
+    cell (3 1): "007" NIL
+    (booleans and General numbers come back as text with no attrs, and :date as
+     :datetime: open issue egao1980/doc-extract-protocol#14 covers the first two)
+
+  report.docx: title "Q4 report"
+    para "Q4 report"
+    section 1 "Sales"
+      para "Units are up, mostly in the north."
+      table 4x5
+      section 2 "Next steps"
+        list bulleted
+          para "Restock the north"
+          list numbered
+            para "order"
+            para "ship"
+          para "Review prices"
+    section 1 "Notes"
+      para "Figures are provisional."
+
+==============================================================================
+== LibreOffice
+==============================================================================
+  Not installed here: the headless soffice check is skipped. The library's
+  own tests run it when soffice is present.
+
+26 checks, 0 mismatches

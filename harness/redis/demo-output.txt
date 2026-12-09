@@ -1,0 +1,130 @@
+; cl-repo: dependencies from cl-repo.lock (23 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+;;; Computing Hangul syllable names
+redis-protocol 0.1.0 + cache-backend-redis 0.4.0 (SBCL 2.6.11, Darwin)
+server: valkey-server (9.2.1), port <free port>, scratch dir, no persistence
+
+==============================================================================
+== 1. A hash and a sorted set with scores
+==============================================================================
+  (redis-hset c "user:1" "name" "Ada" "lang" "lisp" "visits" 1)
+    -> 3
+  (redis-hincrby c "user:1" "visits" 41)
+    -> 42
+  (sort (redis-hgetall c "user:1") #'string< :key #'car)
+    -> (("lang" . "lisp") ("name" . "Ada") ("visits" . "42"))
+
+  (redis-zadd c "board" '((120 . "ada") (95.5 . "grace") (300 . "alan")))
+    -> 3
+  (redis-zincrby c "board" 200 "grace")
+    -> 295.5d0
+  (redis-zrange c "board" 0 -1 :rev t :withscores t)
+    -> (("alan" . 300.0d0) ("grace" . 295.5d0) ("ada" . 120.0d0))
+  (redis-zrank c "board" "ada")
+    -> 0
+  (redis-zscore c "board" "alan")
+    -> 300.0d0
+  (redis-zrange c "board" 100 296 :byscore t :withscores t)
+    -> (("ada" . 120.0d0) ("grace" . 295.5d0))
+
+==============================================================================
+== 2. A stream with a consumer group
+==============================================================================
+  (redis-xgroup-create c "orders" "workers" :id "0" :mkstream t)
+    -> T
+  the same group again -> redis-server-error, code "BUSYGROUP"
+  (redis-xadd c "orders" '(("item" . "tea")) :id "1-1") -> "1-1"
+  (redis-xadd c "orders" '(("item" . "cake")) :id "1-2") -> "1-2"
+  (redis-xadd c "orders" '(("item" . "soup")) :id "1-3") -> "1-3"
+
+  (redis-xreadgroup c "workers" "alice" '(("orders" . ">")) :count 2)
+    -> (("orders" ("1-1" ("item" . "tea")) ("1-2" ("item" . "cake"))))
+  (redis-xreadgroup c "workers" "bob" '(("orders" . ">")))
+    -> (("orders" ("1-3" ("item" . "soup"))))
+  (redis-xpending c "orders" "workers")
+    -> (3 "1-1" "1-3" (("alice" . 2) ("bob" . 1)))
+  (redis-xack c "orders" "workers" "1-1" "1-2")
+    -> 2
+  (redis-xpending c "orders" "workers")
+    -> (1 "1-3" "1-3" (("bob" . 1)))
+  (redis-xack c "orders" "workers" "1-3")
+    -> 1
+  (redis-xpending c "orders" "workers")
+    -> (0 NIL NIL NIL)
+
+==============================================================================
+== 3. run-transaction: WATCH, a second writer, retry
+==============================================================================
+  run-transaction on c, :watch ("stock"): read, take 3, write back
+    attempt 1: read stock = 10
+    second connection: SET stock 7 (another buyer)
+    attempt 2: read stock = 7
+    EXEC result -> (T "4") after 2 attempts
+  a key changed on every attempt, :attempts 3 -> redis-watch-error
+
+==============================================================================
+== 4. Pub/sub: a background run-subscriber
+==============================================================================
+  subscriber thread: SUBSCRIBE news, PSUBSCRIBE log.*
+  (redis-publish c "news" "hello")
+    -> 1
+  (redis-publish c "log.error" "disk full")
+    -> 1
+  (redis-publish c "log.info" "started")
+    -> 1
+  (redis-publish c "other" "nobody listens")
+    -> 0
+  received in the subscriber thread:
+    news handler: :MESSAGE on "news": "hello"
+    log.* handler: :PMESSAGE on "log.error" (pattern "log.*"): "disk full"
+    log.* handler: :PMESSAGE on "log.info" (pattern "log.*"): "started"
+
+==============================================================================
+== 5. The same through cache-backend-redis
+==============================================================================
+  with-redis-cache (c :url "redis://127.0.0.1:<port>/1")
+  cache-protocol:
+  (cache-put c "session" "s-1" :ttl 60)
+    -> "s-1"
+  (cache-get c "session")
+    -> "s-1"
+  (redis-ttl c "session")
+    -> 60
+  (cache-incr c "hits")
+    -> 1
+  (cache-incr c "hits" :delta 9)
+    -> 10
+  (cache-cas c "session" "s-1" "s-2" :ttl 30)
+    -> "s-2"
+
+  redis-protocol commands on the same backend object:
+  (redis-hset c "user:1" "name" "Ada")
+    -> 1
+  (redis-hgetall c "user:1")
+    -> (("name" . "Ada"))
+  (redis-zadd c "board" '((1 . "a") (2 . "b")))
+    -> 2
+  (redis-zrange c "board" 0 -1 :withscores t)
+    -> (("a" . 1.0d0) ("b" . 2.0d0))
+  (redis-xadd c "ev" '(("k" . "v")) :id "5-1")
+    -> "5-1"
+  run-transaction on the backend, :watch ("hits"); another client sets hits 15 on attempt 1
+    attempt 1: read hits = 10, queue SET hits 20
+    attempt 2: read hits = 15, queue SET hits 30
+    attempts: 2; hits now "30"
+
+server stopped, scratch dir removed
+
+==============================================================================
+== Parity
+==============================================================================
+  redis-protocol's own tests: tests/parity/redis-py.sexp, replies recorded
+  through redis-py's RESP3 parser (parity/gen_redis_py.py); 123 of 123 agree.
+
+40 checks, 0 mismatches

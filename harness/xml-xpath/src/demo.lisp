@@ -1,4 +1,4 @@
-;;;; xml-protocol 0.3.0's XPath 1.0 over a namespaced
+;;;; xml-protocol 0.3.1's XPath 1.0 over a namespaced
 ;;;; book catalogue, side by side with lxml. Every result with a known answer
 ;;;; is checked: RUN-DEMOS returns NIL when one differs or a section stops
 ;;;; on an error.
@@ -172,25 +172,59 @@
                (xml:xpath-select "//x:book/@id" doc :namespaces *ns*))))
     (out "    -> ~s~%" (texts got))
     (check (texts got) '("b1" "b2" "b3" "b4") "use-value prefix"))
+  ;; x: used twice in one expression: one signal (xml-protocol#20).
+  (let* ((calls 0)
+         (got (handler-bind ((xml:xpath-unbound-prefix
+                               (lambda (c) (incf calls) (use-value "urn:books" c))))
+                (xml:xpath-value "count(//x:book | //x:book/self::x:book)" doc
+                                 :namespaces *ns*))))
+    (out "  count(//x:book | //x:book/self::x:book) -> ~s; prefix handler ran ~d time~:p~%"
+         got calls)
+    (check (list got calls) '(4d0 1) "unbound prefix used twice, signalled once"))
   (let* ((calls 0)
          (got (handler-bind ((xml:xpath-unbound-variable
                               (lambda (c)
-                                (when (zerop calls)
-                                  (out "  $currency unbound: handler -> use-value \"USD\" (name ~s)~%"
-                                       (xml:xpath-error-name c)))
+                                (out "  $currency unbound: handler -> use-value \"USD\" (name ~s)~%"
+                                     (xml:xpath-error-name c))
                                 (incf calls)
                                 (use-value "USD" c))))
                (xml:xpath-value "count(//p:price[@currency = $currency])" doc
                                 :namespaces *ns*))))
     (out "    count(//p:price[@currency = $currency]) -> ~s~%" got)
-    (out "    the handler ran ~d times: once per p:price node (xml-protocol#20)~%" calls)
-    (check got 2d0 "use-value variable"))
+    (out "    the handler ran ~d time~:p for 4 p:price nodes (xml-protocol#20, fixed in 0.3.1)~%"
+         calls)
+    (check (list got calls) '(2d0 1) "use-value variable, signalled once"))
+  (let* ((vars (make-hash-table :test 'equal))
+         (expr "count(//p:price[@currency = $currency])")
+         (calls 0)
+         (got (handler-bind ((xml:xpath-unbound-variable
+                               (lambda (c)
+                                 (incf calls)
+                                 (out "  free variables: ~s~%"
+                                      (xml:xpath-expression-variables
+                                       (xml:xpath-compile expr :namespaces *ns*)))
+                                 (out "  $~a unbound, :variables is an EQUAL hash table: ~
+                                       handler -> store-value \"EUR\"~%"
+                                      (xml:xpath-error-name c))
+                                 (store-value "EUR" c))))
+                (xml:xpath-value expr doc :namespaces *ns* :variables vars))))
+    (out "    ~a -> ~s (handler ran ~d time~:p)~%" expr got calls)
+    (out "    table now: ~s~%" (table-alist vars))
+    (check (list got calls (gethash "currency" vars)) '(1d0 1 "EUR") "store-value")
+    (let ((again (xml:xpath-value expr doc :namespaces *ns* :variables vars)))
+      (out "    second run, same table, no handler -> ~s~%" again)
+      (check again 1d0 "store-value persists")))
   (dolist (bad '("//b:book[" "nosuch(1)" "count(//b:book)"))
     (handler-case (progn (xml:xpath-select bad doc :namespaces *ns*)
                          (check :no-error :error bad))
       (xml:xpath-error (e)
         (out "  ~a -> ~(~a~)~%" bad (type-of e))
         (check t t bad)))))
+
+(defun table-alist (table)
+  "TABLE's entries as an alist, keys sorted."
+  (sort (loop for k being the hash-keys of table using (hash-value v) collect (cons k v))
+        #'string< :key #'car))
 
 (defun tmp-file (name)
   (merge-pathnames (format nil "~d-~a" (random 1000000) name) (uiop:temporary-directory)))
@@ -262,8 +296,8 @@
 
 (defun run-demos ()
   (setf *checks* 0 *mismatches* 0 *failed-sections* '())
-  (out "xml-protocol 0.3.0 + xml-backend-native 0.1.2 (~a ~a, ~a): XPath 1.0~%"
-       (lisp-implementation-type) (lisp-implementation-version) (software-type))
+  (out "xml-protocol ~a + xml-backend-native 0.1.2 (~a ~a, ~a): XPath 1.0~%"
+       (asdf:component-version (asdf:find-system "xml-protocol")) (lisp-implementation-type) (lisp-implementation-version) (software-type))
   (let ((doc (xml:decode *catalog*)))
     (section "1. xpath-select: namespaces, predicates, axes, variables" (section-select doc))
     (section "2. xpath-value: count, string, boolean, sum, :as" (section-value doc))
