@@ -1,0 +1,227 @@
+; cl-repo: dependencies from cl-repo.lock (24 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+mysql-protocol 0.3.0, sql-orm 0.5.0, sql-query-mysql 0.2.0 (SBCL 2.6.11, Darwin)
+
+==============================================================================
+== 0. The wire stub (crosscheck/mysql_stub.py through uv)
+==============================================================================
+listening on a free port (loopback and the LAN address)
+
+==============================================================================
+== 1. caching_sha2_password logins on plain TCP (RSA-OAEP SHA-1)
+==============================================================================
+
+Cold cache, plain TCP, the server's RSA key given as PEM:
+  (connect :HOST "127.0.0.1" :USER "app" :PASSWORD "s3cret" :TLS NIL :SERVER-PUBLIC-KEY #:|<server-key.pub.pem>|)
+  => connected: server "8.4.0-stub", plugin "caching_sha2_password", tls NIL
+    stub| connection from 127.0.0.1
+    stub|   HandshakeResponse41: user='app' db=None plugin=caching_sha2_password auth-response=32 octets, tls=False
+    stub|   fast-auth scramble matches SHA256(pw) XOR SHA256(SHA256(SHA256(pw)) + scramble)
+    stub|   not cached -> perform full auth (0x04)
+    stub|   full auth on plain TCP: RSA-OAEP(SHA-1) 256 octets, decrypted and XORed with the scramble
+    stub|   password matches -> OK (user cached)
+    stub|   COM_QUERY "SET time_zone = '+00:00'"
+    stub|   COM_PING
+    stub|   COM_QUIT
+
+Same user again: the stub has it cached, so fast auth is enough:
+  (connect :HOST "127.0.0.1" :USER "app" :PASSWORD "s3cret" :TLS NIL)
+  => connected: server "8.4.0-stub", plugin "caching_sha2_password", tls NIL
+    stub| connection from 127.0.0.1
+    stub|   HandshakeResponse41: user='app' db=None plugin=caching_sha2_password auth-response=32 octets, tls=False
+    stub|   fast-auth scramble matches SHA256(pw) XOR SHA256(SHA256(SHA256(pw)) + scramble)
+    stub|   cached -> fast auth success (0x03), OK
+    stub|   COM_QUERY "SET time_zone = '+00:00'"
+    stub|   COM_PING
+    stub|   COM_QUIT
+
+Cold user, :get-server-public-key t (the key comes from the server):
+  (connect :HOST "127.0.0.1" :USER "fetch" :PASSWORD "s3cret" :TLS NIL :GET-SERVER-PUBLIC-KEY T)
+  => connected: server "8.4.0-stub", plugin "caching_sha2_password", tls NIL
+    stub| connection from 127.0.0.1
+    stub|   HandshakeResponse41: user='fetch' db=None plugin=caching_sha2_password auth-response=32 octets, tls=False
+    stub|   fast-auth scramble matches SHA256(pw) XOR SHA256(SHA256(SHA256(pw)) + scramble)
+    stub|   not cached -> perform full auth (0x04)
+    stub|   client asked for the public key (0x02) -> sent PEM
+    stub|   full auth on plain TCP: RSA-OAEP(SHA-1) 256 octets, decrypted and XORed with the scramble
+    stub|   password matches -> OK (user cached)
+    stub|   COM_QUERY "SET time_zone = '+00:00'"
+    stub|   COM_PING
+    stub|   COM_QUIT
+
+Cold user, plain TCP, no key at all:
+  (connect :HOST "127.0.0.1" :USER "nokey" :PASSWORD "s3cret" :TLS NIL)
+  => mysql-auth-error: MySQL error: caching_sha2_password full authentication on a plain connection needs the server's RSA key: connect with :tls, :server-public-key (PEM), or :get-server-public-key t (the key then comes unauthenticated over the wire)
+    stub| connection from 127.0.0.1
+    stub|   HandshakeResponse41: user='nokey' db=None plugin=caching_sha2_password auth-response=32 octets, tls=False
+    stub|   fast-auth scramble matches SHA256(pw) XOR SHA256(SHA256(SHA256(pw)) + scramble)
+    stub|   not cached -> perform full auth (0x04)
+    stub|   connection ended: EOFError: client closed
+
+Wrong password (full auth, RSA):
+  (connect :HOST "127.0.0.1" :USER "nokey" :PASSWORD "wrong" :TLS NIL :SERVER-PUBLIC-KEY #:|<server-key.pub.pem>|)
+  => mysql-server-error: MySQL 1045 (28000): Access denied for user 'nokey' (using password: YES)
+    stub| connection from 127.0.0.1
+    stub|   HandshakeResponse41: user='nokey' db=None plugin=caching_sha2_password auth-response=32 octets, tls=False
+    stub|   fast-auth scramble does not match SHA256(pw) XOR SHA256(SHA256(SHA256(pw)) + scramble)
+    stub|   not cached -> perform full auth (0x04)
+    stub|   full auth on plain TCP: RSA-OAEP(SHA-1) 256 octets, decrypted and XORed with the scramble
+    stub|   password does not match -> ERR 1045
+
+Empty password, with a database name:
+  (connect :HOST "127.0.0.1" :USER "nopw" :PASSWORD "" :DATABASE "app" :TLS NIL)
+  => connected: server "8.4.0-stub", plugin "caching_sha2_password", tls NIL
+    stub| connection from 127.0.0.1
+    stub|   HandshakeResponse41: user='nopw' db='app' plugin=caching_sha2_password auth-response=0 octets, tls=False
+    stub|   empty password -> OK
+    stub|   COM_QUERY "SET time_zone = '+00:00'"
+    stub|   COM_PING
+    stub|   COM_QUIT
+
+==============================================================================
+== 2. TLS: :tls-verify :auto, loopback and LAN, :tls-ca-file
+==============================================================================
+
+TLS to 127.0.0.1, default :tls-verify :auto (loopback: no check, self-signed is fine):
+  (connect :HOST "127.0.0.1" :USER "tls" :PASSWORD "s3cret" :TLS :REQUIRED)
+  => connected: server "8.4.0-stub", plugin "caching_sha2_password", tls T
+    stub| connection from 127.0.0.1
+    stub|   SSLRequest -> TLS TLSv1.3
+    stub|   HandshakeResponse41: user='tls' db=None plugin=caching_sha2_password auth-response=32 octets, tls=True
+    stub|   fast-auth scramble matches SHA256(pw) XOR SHA256(SHA256(SHA256(pw)) + scramble)
+    stub|   not cached -> perform full auth (0x04)
+    stub|   full auth over TLS: cleartext 7 octets
+    stub|   password matches -> OK (user cached)
+    stub|   COM_QUERY "SET time_zone = '+00:00'"
+    stub|   COM_PING
+    stub|   COM_QUIT
+
+TLS to 127.0.0.1 with :tls-verify :required and no CA (the OS store does not know the stub's CA):
+  (connect :HOST "127.0.0.1" :USER "tls" :PASSWORD "s3cret" :TLS :REQUIRED :TLS-VERIFY :REQUIRED)
+  => mysql-connection-error: MySQL connection error: connect 127.0.0.1:56889 (SSL verify error: 20 X509_V_ERR_UNABLE_TO_GET_ISSUER_CERT_LOCALLY)
+    stub| connection from 127.0.0.1
+    stub|   SSLRequest -> TLS TLSv1.3
+    stub|   connection ended: EOFError: client closed
+
+TLS to localhost with :tls-verify :required and :tls-ca-file (chain and host name checked):
+  (connect :HOST "localhost" :USER "tls" :PASSWORD "s3cret" :TLS :REQUIRED :TLS-VERIFY :REQUIRED :TLS-CA-FILE #:|<tmp>/ca.pem|)
+  => connected: server "8.4.0-stub", plugin "caching_sha2_password", tls T
+    stub| connection from 127.0.0.1
+    stub|   SSLRequest -> TLS TLSv1.3
+    stub|   HandshakeResponse41: user='tls' db=None plugin=caching_sha2_password auth-response=32 octets, tls=True
+    stub|   fast-auth scramble matches SHA256(pw) XOR SHA256(SHA256(SHA256(pw)) + scramble)
+    stub|   cached -> fast auth success (0x03), OK
+    stub|   COM_QUERY "SET time_zone = '+00:00'"
+    stub|   COM_PING
+    stub|   COM_QUIT
+
+(The stub also listens on this machine's LAN address, shown here as <lan-ip>.)
+
+TLS to <lan-ip>, default :tls-verify :auto (not loopback: verified, fails):
+  (connect :HOST #:|<lan-ip>| :USER "lan" :PASSWORD "s3cret" :TLS :REQUIRED)
+  => mysql-connection-error: MySQL connection error: connect <lan-ip>:56889 (SSL verify error: 20 X509_V_ERR_UNABLE_TO_GET_ISSUER_CERT_LOCALLY)
+    stub| connection from <lan-ip>
+    stub|   SSLRequest -> TLS TLSv1.3
+    stub|   connection ended: EOFError: client closed
+
+TLS to <lan-ip> with :tls-ca-file:
+  (connect :HOST #:|<lan-ip>| :USER "lan" :PASSWORD "s3cret" :TLS :REQUIRED :TLS-CA-FILE #:|<tmp>/ca.pem|)
+  => connected: server "8.4.0-stub", plugin "caching_sha2_password", tls T
+    stub| connection from <lan-ip>
+    stub|   SSLRequest -> TLS TLSv1.3
+    stub|   HandshakeResponse41: user='lan' db=None plugin=caching_sha2_password auth-response=32 octets, tls=True
+    stub|   fast-auth scramble matches SHA256(pw) XOR SHA256(SHA256(SHA256(pw)) + scramble)
+    stub|   not cached -> perform full auth (0x04)
+    stub|   full auth over TLS: cleartext 7 octets
+    stub|   password matches -> OK (user cached)
+    stub|   COM_QUERY "SET time_zone = '+00:00'"
+    stub|   COM_PING
+    stub|   COM_QUIT
+
+:tls :preferred to <lan-ip> with :tls-verify nil (check off):
+  (connect :HOST #:|<lan-ip>| :USER "lan" :PASSWORD "s3cret" :TLS-VERIFY NIL)
+  => connected: server "8.4.0-stub", plugin "caching_sha2_password", tls T
+    stub| connection from <lan-ip>
+    stub|   SSLRequest -> TLS TLSv1.3
+    stub|   HandshakeResponse41: user='lan' db=None plugin=caching_sha2_password auth-response=32 octets, tls=True
+    stub|   fast-auth scramble matches SHA256(pw) XOR SHA256(SHA256(SHA256(pw)) + scramble)
+    stub|   cached -> fast auth success (0x03), OK
+    stub|   COM_QUERY "SET time_zone = '+00:00'"
+    stub|   COM_PING
+    stub|   COM_QUIT
+
+==============================================================================
+== 3. A refused connect and the RETRY restart
+==============================================================================
+(connect :port <closed>) on a port nobody listens on, RETRY counted, then given up:
+  try 1: mysql-connection-error: MySQL connection error: connect 127.0.0.1:56916 (Socket error 61: connect to 127.0.0.1:56916 failed: Connection refused)
+  restarts: retry, continue, abort, abort, exit
+  try 2: mysql-connection-error: MySQL connection error: connect 127.0.0.1:56916 (Socket error 61: connect to 127.0.0.1:56916 failed: Connection refused)
+  restarts: retry, continue, abort, abort, exit
+
+==============================================================================
+== 4. escape-string
+==============================================================================
+  O'Reilly         -> O\'Reilly
+  a\b              -> a\\b
+  line1<LF>line2   -> line1\nline2
+  nul<NUL>byte     -> nul\0byte
+  "quoted"         -> \"quoted\"
+  ctrl-z<SUB>      -> ctrl-z\Z
+
+==============================================================================
+== 5. sql-orm 0.5.0 for :mysql / :mariadb (no connection)
+==============================================================================
+canonical-type-sql folds MySQL / MariaDB COLUMN_TYPE spellings:
+  "int(11)"              :mysql "INT"              :mariadb "INT"
+  "INTEGER"              :mysql "INT"              :mariadb "INT"
+  "tinyint(1)"           :mysql "BOOLEAN"          :mariadb "BOOLEAN"
+  "bigint(20) unsigned"  :mysql "BIGINT UNSIGNED"  :mariadb "BIGINT UNSIGNED"
+  "double precision"     :mysql "DOUBLE"           :mariadb "DOUBLE"
+  "INT AUTO_INCREMENT"   :mysql "INT"              :mariadb "INT"
+  "varchar(255)"         :mysql "VARCHAR(255)"     :mariadb "VARCHAR(255)"
+  "decimal(10, 2)"       :mysql "DECIMAL(10,2)"    :mariadb "DECIMAL(10,2)"
+
+last-insert-id-sql:
+  :MYSQL     "SELECT LAST_INSERT_ID() AS id"
+  :MARIADB   "SELECT LAST_INSERT_ID() AS id"
+  :SQLITE3   "SELECT last_insert_rowid() AS id"
+
+(reflection-query :mysql :columns :schema "app"):
+SELECT c.TABLE_NAME AS table_name, c.COLUMN_NAME AS column_name,
+       c.COLUMN_TYPE AS data_type, (c.IS_NULLABLE = 'NO') AS not_null,
+       c.COLUMN_DEFAULT AS column_default, c.EXTRA AS extra,
+       EXISTS (SELECT 1 FROM information_schema.STATISTICS s
+               WHERE s.TABLE_SCHEMA = c.TABLE_SCHEMA AND s.TABLE_NAME = c.TABLE_NAME
+                 AND s.COLUMN_NAME = c.COLUMN_NAME AND s.NON_UNIQUE = 0
+                 AND s.INDEX_NAME = 'PRIMARY'
+                 AND (SELECT COUNT(*) FROM information_schema.STATISTICS s2
+                      WHERE s2.TABLE_SCHEMA = s.TABLE_SCHEMA AND s2.TABLE_NAME = s.TABLE_NAME
+                        AND s2.INDEX_NAME = s.INDEX_NAME) = 1) AS is_primary_key,
+       EXISTS (SELECT 1 FROM information_schema.STATISTICS s
+               WHERE s.TABLE_SCHEMA = c.TABLE_SCHEMA AND s.TABLE_NAME = c.TABLE_NAME
+                 AND s.COLUMN_NAME = c.COLUMN_NAME AND s.NON_UNIQUE = 0
+                 AND s.INDEX_NAME <> 'PRIMARY'
+                 AND (SELECT COUNT(*) FROM information_schema.STATISTICS s2
+                      WHERE s2.TABLE_SCHEMA = s.TABLE_SCHEMA AND s2.TABLE_NAME = s.TABLE_NAME
+                        AND s2.INDEX_NAME = s.INDEX_NAME) = 1) AS is_unique
+FROM information_schema.COLUMNS c
+WHERE c.TABLE_SCHEMA = ?
+ORDER BY c.TABLE_NAME, c.ORDINAL_POSITION
+  params ("app")
+
+CREATE TABLE for the NOTE model, compiled per dialect:
+  mysql    CREATE TABLE `notes` (`id` INT AUTO_INCREMENT PRIMARY KEY NOT NULL, `title` TEXT NOT NULL, `pinned` BOOLEAN, `score` DOUBLE)
+  mariadb  CREATE TABLE `notes` (`id` INT AUTO_INCREMENT PRIMARY KEY NOT NULL, `title` TEXT NOT NULL, `pinned` BOOLEAN, `score` DOUBLE)
+
+==============================================================================
+== Summary
+==============================================================================
+23 results checked: 0 mismatched.
+Every section ran to the end.

@@ -1,0 +1,213 @@
+; cl-repo: dependencies from cl-repo.lock (7 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+schema-protocol-proto 0.3.0 on schema-protocol 0.3.1 (SBCL 2.6.11, Darwin)
+
+==============================================================================
+== 1. parse-schema :format :proto
+==============================================================================
+(parse-schema #p"protos/shop.proto" :format :proto :message "Order")
+  => #<SCHEMA-PROTOCOL:SCHEMA-CLASS SCHEMA-PROTOCOL-PROTO.MESSAGES::SHOP.V1.ORDER>
+  all types: (SCHEMA-PROTOCOL-PROTO.MESSAGES::SHOP.V1.STATUS
+              #<SCHEMA-PROTOCOL:SCHEMA-CLASS SCHEMA-PROTOCOL-PROTO.MESSAGES::SHOP.V1.ORDER>
+              #<SCHEMA-PROTOCOL:SCHEMA-CLASS SCHEMA-PROTOCOL-PROTO.MESSAGES::SHOP.V1.ORDER.LINE>
+              #<SCHEMA-PROTOCOL:SCHEMA-CLASS SCHEMA-PROTOCOL-PROTO.MESSAGES::SHOP.V1.GET-ORDER-REQUEST>)
+
+Order's slots (Lisp name <- proto name):
+  %EXTRAS                        <- NIL
+  ID                             <- id
+  STATUS                         <- status
+  LINES                          <- lines
+  DELTAS                         <- deltas
+  LABELS                         <- labels
+  CREATED-AT                     <- created_at
+  CARD-TOKEN                     <- card_token
+  VOUCHER-CODE                   <- voucher_code
+
+Class annotation (schema-annotation 'shop.v1.Order :proto):
+  (:FULL-NAME "shop.v1.Order" :NAME "Order" :PARENT NIL :PACKAGE "shop.v1" :SYNTAX "proto3"
+   :EDITION NIL :FILE "shop.proto" :FILE-OPTIONS (("java_package" . "com.example.shop")) :EXTENDS
+   NIL :ONEOFS ("payment") :RESERVED (9 (15 . 17) "legacy_note") :EXTENSION-RANGES NIL :OPTIONS NIL)
+
+==============================================================================
+== 2. :proto slot annotations
+==============================================================================
+  id            (:NAME "id" :NUMBER 1 :LABEL NIL :SCALAR "string" :ENCODING :BYTES)
+  status        (:NAME "status" :NUMBER 2 :LABEL NIL :ENUM "shop.v1.Status" :TYPE :I32 :ENCODING :VARINT)
+  lines         (:NAME "lines" :NUMBER 3 :LABEL :REPEATED :MESSAGE "shop.v1.Order.Line" :ENCODING :BYTES)
+  deltas        (:NAME "deltas" :NUMBER 4 :LABEL :REPEATED :SCALAR "sint32" :TYPE :I32 :ENCODING :ZIGZAG :PACKED T)
+  labels        (:NAME "labels" :NUMBER 5 :LABEL :REPEATED :MAP (:KEY "string" :VALUE "string") :ENCODING :BYTES)
+  created_at    (:NAME "created_at" :NUMBER 6 :LABEL NIL :WELL-KNOWN "google.protobuf.Timestamp" :ENCODING :BYTES)
+  card_token    (:NAME "card_token" :NUMBER 7 :LABEL NIL :SCALAR "string" :ENCODING :BYTES :ONEOF "payment")
+  voucher_code  (:NAME "voucher_code" :NUMBER 8 :LABEL NIL :SCALAR "string" :ENCODING :BYTES :ONEOF "payment")
+
+Nested Order.Line:
+  sku           (:NAME "sku" :NUMBER 1 :LABEL NIL :SCALAR "string" :ENCODING :BYTES)
+  quantity      (:NAME "quantity" :NUMBER 2 :LABEL NIL :SCALAR "uint32" :TYPE :U32 :ENCODING :VARINT)
+  price_cents   (:NAME "price_cents" :NUMBER 3 :LABEL NIL :SCALAR "sint64" :TYPE :I64 :ENCODING :ZIGZAG)
+
+==============================================================================
+== 3. find-proto-file and proto-enum-info
+==============================================================================
+(find-proto-file "shop.proto"):
+  :NAME "shop.proto"
+  :PACKAGE "shop.v1"
+  :SYNTAX "proto3"
+  :EDITION NIL
+  :IMPORTS (("google/protobuf/timestamp.proto"))
+  :OPTIONS (("java_package" . "com.example.shop"))
+  :MESSAGES ("shop.v1.Order" "shop.v1.GetOrderRequest")
+  :ENUMS ("shop.v1.Status")
+  :EXTENDS NIL
+  :SERVICES ((:NAME "OrderService" :FULL-NAME "shop.v1.OrderService" :OPTIONS NIL :METHODS
+              ((:NAME "GetOrder" :INPUT "shop.v1.GetOrderRequest" :INPUT-STREAM NIL :OUTPUT
+                "shop.v1.Order" :OUTPUT-STREAM NIL :OPTIONS NIL)
+               (:NAME "WatchOrders" :INPUT "shop.v1.GetOrderRequest" :INPUT-STREAM NIL :OUTPUT
+                "shop.v1.Order" :OUTPUT-STREAM T :OPTIONS NIL))))
+
+(proto-enum-info 'shop.v1.status):
+  (:FULL-NAME "shop.v1.Status" :NAME "Status" :PARENT NIL :PACKAGE "shop.v1" :FILE "shop.proto"
+   :VALUES (("STATUS_UNSPECIFIED" 0 NIL) ("STATUS_OPEN" 1 NIL) ("STATUS_SHIPPED" 2 NIL)) :RESERVED
+   NIL :OPTIONS NIL)
+
+==============================================================================
+== 4. An instance from a hash table
+==============================================================================
+(parse 'shop.v1.order <hash table>) => #<SCHEMA-PROTOCOL-PROTO.MESSAGES::SHOP.V1.ORDER {8006D88EE3}>
+  %EXTRAS                        NIL
+  ID                             "ord-42"
+  STATUS                         :STATUS-OPEN
+  LINES                          #(#<SCHEMA-PROTOCOL-PROTO.MESSAGES::SHOP.V1.ORDER.LINE {8006D882E3}>
+                                   #<SCHEMA-PROTOCOL-PROTO.MESSAGES::SHOP.V1.ORDER.LINE {8006D88A83}>)
+  DELTAS                         #(3 -1 4)
+  LABELS                         #<HASH-TABLE :TEST EQUAL :COUNT 1 {8006D17B03}>
+  CREATED-AT                     :UNBOUND
+  CARD-TOKEN                     "tok_visa"
+  VOUCHER-CODE                   :UNBOUND
+
+(dump order :as :alist), nested tables shown as sorted alists:
+  "id"           "ord-42"
+  "status"       :STATUS-OPEN
+  "lines"        ((("price_cents" . 1250) ("quantity" . 2) ("sku" . "BOOK-1")) (("price_cents" . 99) ("quantity" . 10) ("sku" . "PEN-7")))
+  "deltas"       (3 -1 4)
+  "labels"       (("gift" . "yes"))
+  "card_token"   "tok_visa"
+
+(dump order :as :plist) puts values before keys (schema-protocol#20):
+  ("ord-42" :ID :STATUS-OPEN :STATUS ((("price_cents" . 1250) ("quantity" . 2) ("sku" . "BOOK-1")) (("price_cents" . 99) ("quantity" . 10) ("sku" . "PEN-7"))) :LINES (3 -1 4) :DELTAS
+   (("gift" . "yes")) :LABELS "tok_visa" :CARD_TOKEN)
+
+Both oneof members set (card_token and voucher_code):
+  accepted: (("card_token" . "t") ("voucher_code" . "v"))
+
+(find-proto-type "google.protobuf.Timestamp") => #S(SCHEMA-PROTOCOL-PROTO:PROTO-TYPE
+                                                    :NAME "google.protobuf.Timestamp"
+                                                    :LISP-TYPE T
+                                                    :FILE "google/protobuf/timestamp.proto"
+                                                    :DECODE NIL
+                                                    :ENCODE NIL)
+  lisp type T, file "google/protobuf/timestamp.proto"
+
+==============================================================================
+== 5. emit-proto and the round trip
+==============================================================================
+(emit-proto "shop.proto"):
+
+syntax = "proto3";
+
+package shop.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option java_package = "com.example.shop";
+
+enum Status {
+  STATUS_UNSPECIFIED = 0;
+  STATUS_OPEN = 1;
+  STATUS_SHIPPED = 2;
+}
+
+message Order {
+  reserved 9, 15 to 17;
+  reserved "legacy_note";
+  message Line {
+    string sku = 1;
+    uint32 quantity = 2;
+    sint64 price_cents = 3;
+  }
+  string id = 1;
+  Status status = 2;
+  repeated Line lines = 3;
+  repeated sint32 deltas = 4;
+  map<string, string> labels = 5;
+  google.protobuf.Timestamp created_at = 6;
+  oneof payment {
+    string card_token = 7;
+    string voucher_code = 8;
+  }
+}
+
+message GetOrderRequest {
+  string id = 1;
+}
+
+service OrderService {
+  rpc GetOrder (GetOrderRequest) returns (Order);
+  rpc WatchOrders (GetOrderRequest) returns (stream Order);
+}
+
+emit -> parse-schema: #<SCHEMA-PROTOCOL:SCHEMA-CLASS SCHEMA-PROTOCOL-PROTO.MESSAGES::SHOP.V1.ORDER>
+
+(emit-proto 'shop.v1.order) (one message with its nested types):
+
+syntax = "proto3";
+
+package shop.v1;
+
+option java_package = "com.example.shop";
+
+import "google/protobuf/timestamp.proto";
+
+message Order {
+  reserved 9, 15 to 17;
+  reserved "legacy_note";
+  message Line {
+    string sku = 1;
+    uint32 quantity = 2;
+    sint64 price_cents = 3;
+  }
+  string id = 1;
+  Status status = 2;
+  repeated Line lines = 3;
+  repeated sint32 deltas = 4;
+  map<string, string> labels = 5;
+  google.protobuf.Timestamp created_at = 6;
+  oneof payment {
+    string card_token = 7;
+    string voucher_code = 8;
+  }
+}
+
+enum Status {
+  STATUS_UNSPECIFIED = 0;
+  STATUS_OPEN = 1;
+  STATUS_SHIPPED = 2;
+}
+
+
+==============================================================================
+== 6. proto-schema-error with line and column
+==============================================================================
+proto-schema-error: <string>:3:13: expected an integer, got ";"
+  line 3, column 13, file "<string>"
+
+==============================================================================
+== Summary
+==============================================================================
+16 results checked: 0 mismatched.
+Every section ran to the end.
