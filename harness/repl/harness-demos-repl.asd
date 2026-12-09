@@ -1,7 +1,7 @@
 (defsystem "harness-demos-repl"
   :version "0.1.0"
   :description "Demo of the non-Lisp repl-protocol 0.4.1 backends: one CLOS API over a Lisp image (Swank), Python, Node.js, a browser page, bash, zsh, sh and PowerShell; a capability matrix read from the live connections; fix-and-retry in Python, pause / live edit / restart-frame in Node.js, a headless Chrome page, a persistent shell session"
-  :author "egao1980"
+  :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ((:version "repl-protocol" "0.4.1")
                (:version "repl-backend-swank" "0.3.0")

@@ -1,7 +1,7 @@
 (defsystem "harness-demos-isolation"
   :version "0.3.0"
   :description "Live demos of R4c (cl-stack-pathlib 0.10.0 fs-clone-tree + copy rung, fs-backend-darwin 0.2.0 :clonefile, fs-backend-linux 0.2.0 :ficlone), R4d (compute-protocol 0.3.2 confinement + confinement suite, compute-backend-seatbelt 0.1.1 on macOS, compute-backend-landlock 0.1.0 on Linux) and R4d-4a (agent-tools 0.4.0 confined shell tools: sandbox-aware bash description and [sandbox: …] notes, refusals; a live model meeting the sandbox) and R4d-4b (cl-stack-code 0.10.0 plan mode confined: -p --permission-mode plan on Seatbelt, --allow-network, no sandbox, a live model fixing a test)"
-  :author "egao1980"
+  :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ((:version "cl-stack-pathlib" "0.10.0")
                ;; Both clone backends load and register on every OS; each is

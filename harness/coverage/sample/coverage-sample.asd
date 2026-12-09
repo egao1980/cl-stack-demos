@@ -1,7 +1,7 @@
 (defsystem "coverage-sample"
   :version "0.1.0"
   :description "A tiny library for the cl-repo test --coverage demo: one well-tested function, one with a branch the tests never take, one with no test."
-  :author "egao1980"
+  :author "Nikolai Matiushev"
   :license "MIT"
   :pathname "src"
   :components ((:file "grades"))

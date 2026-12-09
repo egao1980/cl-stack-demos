@@ -1,7 +1,7 @@
 (defsystem "harness-demos-eval"
   :version "0.1.0"
   :description "Demo of agent-eval 0.1.0 (E0): a three-task Terminal-Bench-format dataset run locally by the nop, oracle and cl-stack-code (-p, live model) agents; rewards, pass@1, tokens, cost and time; run records and reports; run comparisons; REWARD-MISSING resolved with SCORE-ZERO"
-  :author "egao1980"
+  :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ((:version "agent-eval" "0.1.0")
                (:version "eval-protocol" "0.3.0")

@@ -1,7 +1,7 @@
 (defsystem "harness-demos-agent"
   :version "0.3.0"
   :description "Live demos of the coding-agent harness: permissions, file and shell tools, TUI widgets, markdown and diff rendering, tty backend, OpenAI prompt cache"
-  :author "egao1980"
+  :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ((:version "ai-agent-protocol" "0.10.0")
                (:version "agent-tools" "0.2.0")

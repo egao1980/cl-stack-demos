@@ -1,7 +1,7 @@
 (defsystem "harness-demos-unix-sockets"
   :version "0.1.0"
   :description "Demo of io-socket 0.8.0 Unix-domain sockets (io-protocol#21) and tls-stream-info (io-protocol#31) on macOS: WITH-UNIX-LISTENER with :MODE, UNIX-CONNECT echo, SOCKET-PEER-CREDENTIALS against this process and child processes, timeouts and *IO-DEADLINE* with EXTEND-DEADLINE, stale socket files replaced, live listeners and non-socket files refused, CLOSE-LISTENER removing the file, TLS-ACCEPT over a Unix socket with TLS-STREAM-INFO, many concurrent clients, and Python socket.AF_UNIX / multiprocessing.connection / ssl peers"
-  :author "egao1980"
+  :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ((:version "io-socket" "0.8.0")
                "io-socket/tls"

@@ -1,7 +1,7 @@
 (defsystem "harness-demos-middleware-ops"
   :version "0.2.0"
   :description "Demo of middleware-metrics 0.1.1 (METRICS-HANDLER, HEALTH-HANDLER; middleware-protocol#7) and middleware-rate-limit 0.1.1 (RATE-LIMIT-HANDLER; middleware-protocol#5) on two loopback Hunchentoot servers through http-server-protocol, driven by http-backend-async on libuv: /metrics in Prometheus text 0.0.4 and OpenMetrics 1.0 by Accept, route labels from :ROUTE, mapped 500s and 429s counted, /healthz and /readyz flipping 200 to 503 with HEALTH-CHECK-FAILED seen by HANDLER-BIND; token buckets: a full burst at one instant (middleware-rate-limit#2 fixed), a burst then 429 with Retry-After and RateLimit-* headers, refill on the real clock, two keys, a policy layer with a stricter route limit and a banned key, EXPLAIN-RATE-LIMIT, RATE-LIMITED seen by HANDLER-BIND, RATE-LIMIT-STATE-ERROR with CONTINUE, 8 client threads against one bucket; prometheus_client's parsers on the scrape as the cross-check"
-  :author "egao1980"
+  :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ((:version "middleware-metrics" "0.1.1")
                (:version "middleware-rate-limit" "0.1.1")

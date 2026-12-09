@@ -1,7 +1,7 @@
 (defsystem "harness-demos-fs"
   :version "0.3.0"
   :description "Live demos of cl-stack-pathlib 0.6.1 (H2a, R4a, fnmatch globs, final-symlink probes) and 0.9.0 (R4b change journals on fs-backend-darwin / fs-backend-linux 0.1.0), process-protocol 0.4.0 (process groups, tree kill), revision-backend-git / -jj 0.2.0"
-  :author "egao1980"
+  :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ((:version "cl-stack-pathlib" "0.9.0")
                "cl-stack-pathlib/journal-suite"

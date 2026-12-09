@@ -1,7 +1,7 @@
 (defsystem "harness-demos-audio"
   :version "0.1.0"
   :description "Demo of audio-protocol 0.1.0 (slice AU0, batch audio): a C-major triad built in code as one sine buffer per voice, mixed with per-voice gain and pan, written to a 16-bit WAV and read back (header fields, a sample checksum, a byte-for-byte round trip), resampled from 44.1 kHz to 16 kHz, a hand-built SMF (midi-protocol 0.1.0) rendered by the reference engine to a mix and to stems, and the conditions and restarts: a truncated WAV with USE-PARTIAL-DATA, a non-finite float32 sample on read with USE-VALUE, and a non-finite sample on write as AUDIO-ENCODE-ERROR"
-  :author "egao1980"
+  :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ((:version "audio-protocol" "0.1.0")
                (:version "midi-protocol" "0.1.0")

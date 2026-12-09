@@ -1,7 +1,7 @@
 (defsystem "harness-demos-code-resilience"
   :version "0.1.0"
   :description "Demo of cl-stack-code 0.14.0's H3f resilience, headless (-p --output-format stream-json) against a scripted loopback OpenAI-compatible server: retry events for 529 and a 429 with Retry-After, retries exhausted as a typed error result with exit 3, a silent server under requestTimeoutMs / turnTimeoutMs, and --continue --retry re-sending a failed turn"
-  :author "egao1980"
+  :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ((:version "cl-stack-code" "0.14.0")
                (:version "ai-agent-protocol" "0.16.0")

@@ -1,7 +1,7 @@
 (defsystem "harness-demos-image"
   :version "0.5.0"
   :description "Live demo of lisp-mcp/agent (H4a: form-resources, a spawned Swank image through the native tool source, observe mode, agent runs with permission rules; H4b: image events, a background debugger in the agent inbox, restarts under restart: rules, job events, observe; #+sbcl / #-sbcl top-level forms through the source and edit tools, lisp-source-protocol#9; comments and layout of edit code, lisp-source-protocol#11, #14, #15); LM Studio or a scripted model"
-  :author "egao1980"
+  :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ((:version "lisp-mcp" "0.7.3")
                (:version "lisp-mcp/agent" "0.7.3")

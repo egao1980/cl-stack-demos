@@ -1,7 +1,7 @@
 (defsystem "harness-demos-plan"
   :version "0.1.0"
   :description "Demo of cl-stack-code 0.15.0's H5c-0 plan mode, headless (-p --output-format stream-json) against a scripted loopback OpenAI-compatible server: exploration in a confined copy, edits refused by the plan-mode-tools policy, propose_plan writing plan.md outside the project and ending the run, a user edit recorded as a revision, --approve-plan executing it with an update_plan checklist and plan versus diff, a revision and a rejected plan, and preview mode (H5a renamed) as the fifth permission mode"
-  :author "egao1980"
+  :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ((:version "cl-stack-code" "0.15.0")
                (:version "ai-agent-protocol" "0.16.1")

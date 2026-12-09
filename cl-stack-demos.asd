@@ -1,7 +1,7 @@
 (defsystem "cl-stack-demos"
   :version "0.1.0"
   :description "Thin ports of real GitHub Python apps onto cl-stack (showcase / bugs / gaps)"
-  :author "egao1980"
+  :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ("alexandria"
                "cl-stack-pathlib"
