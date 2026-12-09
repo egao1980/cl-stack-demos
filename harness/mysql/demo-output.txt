@@ -1,0 +1,95 @@
+; cl-repo: dependencies from cl-repo.lock (24 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+mysql-protocol 0.1.0 + sql-backend-mysql 0.1.0 + sql-query-mysql 0.1.0 + sql-query 0.3.0 (SBCL 2.6.11, Darwin)
+server: mariadbd (13.1.2-MariaDB)
+  port <free port>, scratch data dir, self-signed cert made with openssl
+
+==============================================================================
+== 1. Login over TLS, no native client library
+==============================================================================
+  sql:connect :driver :mysql, user demo, :options (:tls t :tls-verify nil)
+  server version:  13.1.2-MariaDB
+  auth plugin:     mysql_native_password
+  TLS:             on
+  server side:     Ssl_version TLSv1.3, Ssl_cipher TLS_AES_256_GCM_SHA384
+  foreign libraries loaded: corefoundation, security, libssl, libcrypto
+  of them MySQL / MariaDB client libraries: none
+
+  NOTE: the cert is self-signed, so this connects with :tls-verify nil.
+  The library default is :tls :preferred, :tls-verify nil, like the mysql CLI;
+  whether to verify by default is open: egao1980/mysql-protocol#4.
+
+==============================================================================
+== 2. A typed table, an insert and an upsert through sql-query-mysql
+==============================================================================
+  CREATE TABLE `items` (`id` INT AUTO_INCREMENT PRIMARY KEY, `sku` VARCHAR(20) NOT NULL UNIQUE, `price` DECIMAL(10,2), `made` DATETIME(6), `seen` TIMESTAMP(6), `took` TIME(6), `meta` JSON, `raw` LONGBLOB, `flags` BIT(8), `big` BIGINT UNSIGNED, `qty` INT DEFAULT 0)
+
+  INSERT INTO `items` (`sku`, `price`, `made`, `seen`, `took`, `meta`, `raw`, `flags`, `big`, `qty`) VALUES ('A-1', ?, ?, ?, ?, '{"tags": ["lisp", "sql"]}', ?, ?, ?, 3)
+    -> affected rows 1, last insert id 1
+
+  The same sku again, as an upsert: qty adds up, price takes the new value
+  INSERT INTO `items` (`sku`, `price`, `qty`) VALUES ('A-1', ?, 4) ON DUPLICATE KEY UPDATE `qty` = (`qty` + VALUES(`qty`)), `price` = VALUES(`price`)
+    -> affected rows 2 (2 = an existing row was updated)
+
+  A plain INSERT of the same sku:
+  INSERT INTO `items` (`sku`) VALUES ('A-1')
+    -> sql-integrity-error: MySQL 1062 (23000): Duplicate entry 'A-1' for key 'sku'
+
+==============================================================================
+== 3. The row read back: Lisp values and types
+==============================================================================
+  SELECT `id`, `sku`, `price`, `made`, `seen`, `took`, `meta`, `raw`, `flags`, `big`, `qty` FROM `items` WHERE (`sku` = 'A-1')
+
+  id     1                                                                 fixnum
+  sku    "A-1"                                                             simple-character-string
+  price  49/2                                                              ratio
+  made   #<DATETIME-PROTOCOL:MOMENT 2026-12-09T10:30:00.123456000>         moment
+  seen   #<DATETIME-PROTOCOL:ZONED-MOMENT #<MOMENT 2026-12-09T10:30:00.123456000>+00:00> zoned-moment
+  took   #<DATETIME-PROTOCOL:DURATION 3723.500000000 s>                    duration
+  meta   "{\"tags\": [\"lisp\", \"sql\"]}"                                 simple-character-string
+  raw    #(0 1 2 255)                                                      simple-array-unsigned-byte-8
+  flags  165                                                               fixnum
+  big    18446744073709551615                                              bignum
+  qty    7                                                                 fixnum
+
+==============================================================================
+== 4. A backslash and a quote (hex literal)
+==============================================================================
+  Lisp string: "C:\\temp\\it's \"here\"\\"
+  as a literal: SELECT _utf8mb4 X'433A5C74656D705C69742773202268657265225C'
+  read back:   "C:\\temp\\it's \"here\"\\"
+
+  INSERT INTO `items` (`sku`, `qty`) VALUES (_utf8mb4 X'425C32', 1)
+    -> stored sku "B\\2"
+
+==============================================================================
+== 5. A rolled-back transaction and a lock wait
+==============================================================================
+  rows before: 2
+  INSERT INTO `items` (`sku`) VALUES ('C-3')
+    rows inside the transaction: 3
+  with-transaction left on: simulated failure after the insert
+  rows after the rollback: 2
+
+  Lock wait: connection A holds the A-1 row, B waits 1 s
+  A: SELECT qty FROM items WHERE sku = 'A-1' FOR UPDATE
+  UPDATE `items` SET `qty` = 0 WHERE (`sku` = 'A-1')
+    -> sql-busy-error: MySQL 1205 (HY000): Lock wait timeout exceeded; try restarting transaction
+
+server stopped, scratch dir removed
+
+==============================================================================
+== Parity
+==============================================================================
+  mysql-protocol's own tests: parity/pymysql-mysql.sexp and pymysql-mariadb.sexp,
+  values recorded through PyMySQL 2.2.8 (parity/gen_pymysql.py), each case read
+  through the text and the binary protocol: 226/226 on MySQL 26.10,
+  226/226 on MariaDB 13.1.
+
+18 checks, 0 mismatches
