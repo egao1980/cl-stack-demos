@@ -1,0 +1,153 @@
+; cl-repo: dependencies from cl-repo.lock (9 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+; compiling file "<repo>/harness/xml-xpath/src/demo.lisp" (written 08 DEC 2026 11:56:47 PM):
+
+; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64<repo>/harness/xml-xpath/src/demo-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.012
+xml-protocol 0.3.0 + xml-backend-native 0.1.2 (SBCL 2.6.11, Darwin): XPath 1.0
+
+==============================================================================
+== 1. xpath-select: namespaces, predicates, axes, variables
+==============================================================================
+  root: {urn:books}catalog, 3 namespace decls
+  prefixes passed: b=urn:books, dc=http://purl.org/dc/elements/1.1/, p=urn:price
+
+  no prefix: XPath 1.0 has no default namespace, so nothing matches
+    //book
+    -> NIL
+  predicate on a child
+    //b:book[b:year > 2000]/dc:title
+    -> ("Practical Common Lisp" "実践Common Lisp" "Let Over Lambda")
+  following:: from the second book (document order)
+    //b:book[@id='b2']/following::dc:title
+    -> ("実践Common Lisp" "Let Over Lambda")
+  preceding-sibling:: and an attribute
+    //b:book[@id='b3']/preceding-sibling::b:book/@id
+    -> ("b1" "b2")
+  variables $since and $lang
+    //b:book[b:year >= $since and @lang = $lang]/dc:title
+    -> ("Practical Common Lisp" "Let Over Lambda")
+  a node-set variable
+    $picked/dc:creator
+    -> ("Paul Graham")
+
+==============================================================================
+== 2. xpath-value: count, string, boolean, sum, :as
+==============================================================================
+  count(//b:book)
+    -> 4.0d0  :number
+  string(//b:book[last()]/dc:creator)
+    -> "Doug Hoyte"  :string
+  boolean(//p:price[@currency='JPY'])
+    -> T  :boolean
+  boolean(//p:price[@currency='GBP'])
+    -> NIL  :boolean
+  sum(//p:price[@currency='USD'])
+    -> 40.0d0  :number
+  //b:book[1]/b:year :as :number
+    -> 2005.0d0  :number
+  //b:book/@id :as :string
+    -> "b1"  :string
+  count(//dc:creator[. = 'Peter Seibel']) = 2
+    -> T  :boolean
+  concat(//b:book[@lang='ja']/dc:title, ' (', //b:book[@lang='ja']/b:year, ')')
+    -> "実践Common Lisp (2008)"  :string
+  //b:book[p:price = 0] :as :boolean
+    -> T  :boolean
+
+  compiled once: //b:book[b:year = $y]/dc:title
+    $y = 1993 -> ("On Lisp")
+    $y = 2005 -> ("Practical Common Lisp")
+    $y = 2008 -> ("実践Common Lisp" "Let Over Lambda")
+
+==============================================================================
+== 3. Restarts: unbound prefix and variable
+==============================================================================
+  //x:book -> xpath-unbound-prefix: XPath error: unbound namespace prefix "x" in "//x:book" (prefix "x")
+    handler: prefix "x" -> use-value "urn:books"
+    -> ("b1" "b2" "b3" "b4")
+  $currency unbound: handler -> use-value "USD" (name "currency")
+    count(//p:price[@currency = $currency]) -> 2.0d0
+    the handler ran 4 times: once per p:price node (xml-protocol#20)
+  //b:book[ -> xpath-syntax-error
+  nosuch(1) -> xpath-unknown-function
+  count(//b:book) -> xpath-type-error
+
+==============================================================================
+== 4. The same expressions through lxml
+==============================================================================
+  lxml 6.2.1.0 libxml2 2.14.6 (uv run --with lxml)
+
+  //b:book[b:year > 2000]/dc:title
+    xml-protocol nodes: Practical Common Lisp | 実践Common Lisp | Let Over Lambda
+    lxml         nodes: Practical Common Lisp | 実践Common Lisp | Let Over Lambda
+  //b:book[@id='b2']/following::dc:title
+    xml-protocol nodes: 実践Common Lisp | Let Over Lambda
+    lxml         nodes: 実践Common Lisp | Let Over Lambda
+  //b:book[b:year >= $since and @lang = $lang]/dc:title
+    xml-protocol nodes: Practical Common Lisp | Let Over Lambda
+    lxml         nodes: Practical Common Lisp | Let Over Lambda
+  count(//b:book)
+    xml-protocol number: 4.0
+    lxml         number: 4.0
+  string(//b:book[last()]/dc:creator)
+    xml-protocol string: Doug Hoyte
+    lxml         string: Doug Hoyte
+  boolean(//p:price[@currency='JPY'])
+    xml-protocol boolean: true
+    lxml         boolean: true
+  sum(//p:price)
+    xml-protocol number: 4879.99
+    lxml         number: 4879.99
+  number(//p:price[@currency='EUR']) * 3
+    xml-protocol number: 119.97
+    lxml         number: 119.97
+  0.1 + 0.2
+    xml-protocol number: 0.30000000000000004
+    lxml         number: 0.30000000000000004
+  string(0.1 + 0.2)
+    xml-protocol string: 0.30000000000000004
+    lxml         string: 0.3   <- differs
+  string(1 div 3)
+    xml-protocol string: 0.3333333333333333
+    lxml         string: 0.333333333333333   <- differs
+  string(sum(//p:price))
+    xml-protocol string: 4879.99
+    lxml         string: 4879.99
+
+  10 of 12 agree
+
+==============================================================================
+== 5. string(0.1 + 0.2): the XPath 1.0 text vs libxml2
+==============================================================================
+  XPath 1.0 section 4.2: string() of a number is its decimal form with as
+  many digits as tell the double apart. libxml2 formats with 15 digits.
+
+  string(0.1 + 0.2)                -> "0.30000000000000004"
+  string(1 div 3)                  -> "0.3333333333333333"
+  string(2 div 3)                  -> "0.6666666666666666"
+  string(1 div 0)                  -> "Infinity"
+  string(0 div 0)                  -> "NaN"
+  string(-0)                       -> "0"
+  string(1e0)                      -> xpath-syntax-error
+  string(1.0)                      -> "1"
+  string(100000000000000000000)    -> "100000000000000000000"
+
+  in lxml-parity: "0.3" (libxml2) vs "0.30000000000000004" (spec),
+  one of the 13 recorded departures.
+
+==============================================================================
+== Parity
+==============================================================================
+  xml-protocol's own tests: tests/xpath-parity.sexp, 451 cases recorded from
+  lxml (tests/gen-xpath-parity.py). 438 agree; 13 follow the XPath 1.0 text
+  where libxml2 departs (number formatting, attribute following::,
+  xmlns="", top-level position()).
+
+26 checks, 0 mismatches

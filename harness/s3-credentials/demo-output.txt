@@ -1,0 +1,110 @@
+; cl-repo: dependencies from cl-repo.lock (70 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+;;; Computing Hangul syllable namesWARNING:
+   redefining LOAD-PROXY-SYSTEM-PLATFORM (#<STANDARD-CLASS HTTP-PROTOCOL:HTTP-PROXY-CONFIG>) in DEFMETHOD
+
+; compiling file "<tmp>" (written 08 DEC 2026 11:58:32 PM):
+
+; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64<tmp>
+; compilation finished in 0:00:00.025
+crypto-protocol 0.8.0 + object-store-backend-s3 0.5.0 (SBCL 2.6.11, Darwin)
+
+==============================================================================
+== 1. SHA-1, HMAC-SHA1 and TOTP with no crypto backend
+==============================================================================
+  crypto-protocol:*crypto-backend* = NIL (built-in code only)
+
+  digest "abc" :sha1            a9993e364706816aba3e25717850c26c9cd0d89d
+  make-hasher, "a" then "bc"     a9993e364706816aba3e25717850c26c9cd0d89d
+  hmac "Jefe" (RFC 2202 case 2)  effcdf6ae5eb2fa2d27416d5f184df9c259a7c79
+  sha1 "my-sso" (the SSO cache file name in section 2)
+    0ad374308c5a4e22f723adf10145eafad7c4031c.json
+
+  TOTP, RFC 6238 appendix B (SHA-1, key "12345678901234567890", 30 s, 8 digits):
+    HMAC at T=59 (counter 1): 75a48a19d4cbe100644e8ac1397eea747a2d33ab
+               T  code      RFC
+              59  94287082  same
+      1111111109  07081804  same
+      1111111111  14050471  same
+      1234567890  89005924  same
+      2000000000  69279037  same
+     20000000000  65353130  same
+
+==============================================================================
+== 2. The botocore credential chain: which provider wins
+==============================================================================
+  HOME is a temp dir with .aws/config (profiles dev-sso, dev-role, an
+  [sso-session my-sso]) and .aws/credentials ([base] keys). Every AWS
+  variable starts unset. Each step makes a fresh backend; the stub on
+  127.0.0.1 answers for the container endpoint, IMDS, STS and SSO.
+  Chain order: environment-credentials, assume-role-credentials, web-identity-credentials, sso-credentials, shared-credentials-file-credentials, credential-process-credentials, config-file-credentials, container-credentials, instance-metadata-credentials
+
+  1. nothing set (AWS_EC2_METADATA_DISABLED=true)
+    object-store-error: object-store error: S3: no AWS credentials. Pass :access-key / :secret-key, set AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY, or add [default] to ~/.aws/credentials
+
+  2. + IMDS endpoint (an EC2 instance role, IMDSv2)
+    winner: instance-metadata-credentials
+    key id: AKIDIMDS  token: TOKENIMDS  expires 2099-01-01T00:00:00Z
+    stub served: PUT /imds/latest/api/token, GET /imds/latest/meta-data/iam/security-credentials/, GET /imds/latest/meta-data/iam/security-credentials/demo-role
+
+  3. + AWS_CONTAINER_CREDENTIALS_FULL_URI (ECS task role / EKS Pod Identity)
+    winner: container-credentials
+    key id: AKIDCONTAINER-tok123  token: TOKENCONTAINER-tok123  expires 2099-01-01T00:00:00Z
+    stub served: GET /container/creds
+
+  4. + AWS_PROFILE=dev-role (role_arn + source_profile base → STS AssumeRole)
+    winner: assume-role-credentials
+    key id: ASIA-deployer-AKIDBASE  token: TOKEN-STS  expires 2099-01-01T00:00:00Z
+    stub served: POST /sts/
+
+  5. AWS_PROFILE=dev-sso, a cached sso-session token 5 minutes from expiry
+    cache file before: accessToken "oldtok", refreshToken "rt1",
+      expiresAt 2026-12-09T00:03:37Z
+
+     (the token is inside *sso-token-refresh-seconds*: CreateToken, then GetRoleCredentials)
+    winner: sso-credentials
+    key id: AKIDSSO-123456789012-Admin-REFRESHED-rt1  token: TOKENSSO  expires 2099-01-01T00:00:00Z
+    stub served: POST /oidc/token, GET /sso/federation/credentials
+    cache file after : accessToken "REFRESHED-rt1", refreshToken "NEW-rt1",
+      expiresAt 2026-12-09T00:58:37Z
+
+  6. + AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY (a profile from AWS_PROFILE keeps them first)
+    winner: environment-credentials
+    key id: AKIDENV  token: NIL
+
+  7. the same environment, the profile passed explicitly (env keys skipped;
+     the refreshed token has an hour left, so no CreateToken)  (make-s3-backend :profile "dev-sso")
+    winner: sso-credentials
+    key id: AKIDSSO-123456789012-Admin-REFRESHED-rt1  token: TOKENSSO  expires 2099-01-01T00:00:00Z
+    stub served: GET /sso/federation/credentials
+
+  8. AWS_PROFILE=dev-typo (a named profile must exist, even with env keys)
+    s3-profile-not-found: object-store error: S3: profile [dev-typo] is in neither <tmp>/s3-credentials-P1SIZI/.aws/config nor <tmp>/s3-credentials-P1SIZI/.aws/credentials
+
+==============================================================================
+== 3. Region and endpoint: AWS_ENDPOINT_URL_S3
+==============================================================================
+  s3-backend-endpoint / s3-backend-region of (make-s3-backend :profile "dev-sso"):
+    profile region us-east-1                             https://s3.amazonaws.com  (us-east-1)
+    + AWS_DEFAULT_REGION=eu-central-1                    https://s3.eu-central-1.amazonaws.com  (eu-central-1)
+    + AWS_ENDPOINT_URL=http://127.0.0.1:9                http://127.0.0.1:9  (eu-central-1)
+    + AWS_ENDPOINT_URL_S3=<stub> (service-specific wins) http://127.0.0.1:55421  (eu-central-1)
+    + AWS_IGNORE_CONFIGURED_ENDPOINT_URLS=true           https://s3.eu-central-1.amazonaws.com  (eu-central-1)
+
+  get-object "hello.txt" with AWS_ENDPOINT_URL_S3 at the stub:
+    stub served: GET /sso/federation/credentials, GET /demo-bucket/hello.txt
+    body: "hello from the stub's S3"
+    host: 127.0.0.1:55421
+    Credential=AKIDSSO-123456789012-Admin-REFRESHED-rt1/20261208/eu-central-1/s3/aws4_request
+    x-amz-security-token: TOKENSSO
+
+Parity (the libraries' own tests): crypto-protocol SHA-1 = NIST CAVP + RFC 2202
+  + RFC 6238 + 80 JDK / Bouncy Castle vectors; object-store-backend-s3 = 72 of 72
+  botocore chain cases (19 SSO) and 22 of 22 region / endpoint cases.
+37 checks, 0 mismatches

@@ -1,15 +1,12 @@
-WARNING: System definition file #P"~/.cl-repository-client/trivial-garbage-0.21/trivial-garbage.asd" contains definition for system "trivial-garbage-tests". Please only define "trivial-garbage" and secondary systems with a name starting with "trivial-garbage/" (e.g. "trivial-garbage/test") in that file.
-;;; Computing Hangul syllable names
-; cl-repo: dependencies from cl-repo.lock (6 packages)
-This is SBCL 2.6.9, an implementation of ANSI Common Lisp.
+; cl-repo: dependencies from cl-repo.lock (2 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
 More information about SBCL is available at <http://www.sbcl.org/>.
 
 SBCL is free software, provided as is, with absolutely no warranty.
 It is mostly in the public domain; some portions are provided under
 BSD-style licenses.  See the CREDITS and COPYING files in the
 distribution for more information.
-WARNING: System definition file #P"~/.local/share/cl-repository/systems/trivial-garbage/0.21/trivial-garbage.asd" contains definition for system "trivial-garbage-tests". Please only define "trivial-garbage" and secondary systems with a name starting with "trivial-garbage/" (e.g. "trivial-garbage/test") in that file.
-cache-protocol 0.2.0 (SBCL 2.6.9, Darwin): the in-memory TTL cache
+cache-protocol 0.3.0 (SBCL 2.6.11, Darwin): the in-memory TTL cache
 
 ==============================================================================
 == 1. The default clock: sub-second, never early (#1)
@@ -24,7 +21,7 @@ cache-protocol 0.2.0 (SBCL 2.6.9, Darwin): the in-memory TTL cache
     read at once        -> "t-1"
     read 0.35 s later   -> NIL
   :ttl 1/200 (5 ms), 200 puts: gone before 5 ms had elapsed in 0 of them
-  :ttl 1/50 (20 ms), 20 puts polled without sleeping: lifetime 20.000 ms .. 20.002 ms
+  :ttl 1/50 (20 ms), 20 puts polled without sleeping: lifetime 20.001 ms .. 20.005 ms
 
 ==============================================================================
 == 2. An injected clock is exact
@@ -62,7 +59,7 @@ cache-protocol 0.2.0 (SBCL 2.6.9, Darwin): the in-memory TTL cache
 ==============================================================================
   8 threads x 20000 cache-incr          -> 160000 (0.1.0: 30609 .. 56113 of 160000)
   4 threads :delta 3 and 4 threads :delta -2, 10000 each -> 40000
-  8 threads racing cas N -> N+1, 5000 tries each: 27613 wins, value 27613
+  8 threads racing cas N -> N+1, 5000 tries each: 19953 wins, value 19953
     (equal: one winner per value; 0.1.0 had 33983 wins for value 31100)
   8 threads: cas "lock" nil -> "worker-i" (create if absent): 1 winner, held by "worker-0"
 
@@ -117,7 +114,32 @@ cache-protocol 0.2.0 (SBCL 2.6.9, Darwin): the in-memory TTL cache
   the same cas under handler-bind with the USE-VALUE restart -> :STALE-OK; value still "v2"
 
 ==============================================================================
+== 8. defmemo: LRU bound, on-evict, cache-stats, expiry (0.3.0)
+==============================================================================
+  (defmemo (slow-square :max-entries 3 :ttl 2 :on-evict #'log-it) (n) (sleep 0.2) (* n n))
+  Each miss runs the body (0.2 s, times rounded to 100 ms); a hit returns at once.
+
+  fill, reuse, then go past :max-entries 3 (LRU order):
+    (slow-square 1) ->   1  MISS  200 ms
+    (slow-square 2) ->   4  MISS  200 ms
+    (slow-square 3) ->   9  MISS  200 ms
+    (slow-square 1) ->   1  HIT     0 ms
+    (slow-square 4) ->  16  MISS  200 ms   on-evict (2) 4 :SIZE
+    (slow-square 2) ->   4  MISS  200 ms   on-evict (3) 9 :SIZE
+    (slow-square 1) ->   1  HIT     0 ms
+  cache-stats: (:HITS 2 :MISSES 5 :EVICTIONS 2 :EXPIRATIONS 0 :ENTRIES 3 :WEIGHT 3)
+  sleep 2.1 s, past :ttl 2
+    (slow-square 4) ->  16  MISS  200 ms   on-evict (4) 16 :EXPIRED
+  cache-stats: (:HITS 2 :MISSES 6 :EVICTIONS 2 :EXPIRATIONS 1 :ENTRIES 3 :WEIGHT 3)
+  (cachetools TTLCache(3, 2) has 1 entry here: each set purges every expired key.
+   Here only the key read is dropped: open issue egao1980/cache-protocol#8.)
+  body ran 6 times for 8 calls
+
+  Parity: cache-protocol's tests/parity replays 52 seeded cachetools runs (LRUCache,
+  TTLCache, functools.lru_cache, cachetools.cached): 52 of 52 agree.
+
+==============================================================================
 == Summary
 ==============================================================================
-48 results checked against their expected values: 0 mismatched.
+55 results checked against their expected values: 0 mismatched.
 Every section ran to the end.

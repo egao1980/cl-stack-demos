@@ -1,0 +1,154 @@
+; cl-repo: dependencies from cl-repo.lock (3 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+; compiling file "<tmp>/cl-stack-demos/harness/tui-progress/src/demo.lisp" (written 08 DEC 2026 11:57:49 PM):
+
+; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64<tmp>/cl-stack-demos/harness/tui-progress/src/demo-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.012
+tui-protocol 0.3.0 (SBCL 2.6.11, Darwin): progress and tables without a terminal
+
+==============================================================================
+== 1. do-progress on a stream that is not a TTY
+==============================================================================
+  (do-progress (f 8-files :description "copy" :stream s :clock fake) ...)
+  S is a string stream (interactive-stream-p: NIL); each file takes 0.5 s on a
+  fake clock. Plain lines, at most one a second, no \r and no escapes:
+  | copy:   0%|          | 0/8 [00:00<?, ?it/s]
+  | copy:  25%|██▌       | 2/8 [00:01<00:03,  2.00it/s]
+  | copy:  50%|█████     | 4/8 [00:02<00:02,  2.00it/s]
+  | copy:  75%|███████▌  | 6/8 [00:03<00:01,  2.00it/s]
+  | copy: 100%|██████████| 8/8 [00:04<00:00,  2.00it/s]
+  | copy: 100%|██████████| 8/8 [00:04<00:00,  2.00it/s]
+  (the 100% line twice: the update at 4.0 s draws it, then the close does;
+   tqdm writes both too, \r-separated)
+
+==============================================================================
+== 2. format-meter: tqdm's line
+==============================================================================
+  (format-meter n total elapsed &key ...) -> the line tqdm prints;
+  each checked against tqdm 4.70.1's format_meter on the same arguments
+  42 of 100 in 3.36 s      copy:  42%|████▏     | 42/100 [00:03<00:04, 12.50it/s]
+  ASCII bar                copy:  42%|####2     | 42/100 [00:03<00:04, 12.50it/s]
+  unknown total            42it [00:03, 12.50it/s]
+  bytes, SI 1024            35%|███▌      | 3.34M/9.54M [00:07<00:13, 500kB/s]
+  slow: s/it                30%|███       | 3/10 [00:12<00:28,  4.00s/it]
+  fixed width :ncols 60    copy:  42%|██████▋         | 42/100 [00:03<00:04, 12.50it/s]
+  hours                    train:  50%|█████     | 500/1000 [1:06:40<1:06:40,  8.00s/it]
+
+==============================================================================
+== 3. print-table at 80 and 40 columns, two box styles
+==============================================================================
+
+  (print-table table :width 80)  ; :box :ROUNDED
+  |                                      Parity                                     
+  | ╭───────────────────┬─────────┬──────────────────────────────────────┬─────────╮
+  | │ Library           │ Version │ Python reference                     │   Agree │
+  | ├───────────────────┼─────────┼──────────────────────────────────────┼─────────┤
+  | │ cache-protocol    │   0.3.0 │ cachetools 8.0.5,                    │   52/52 │
+  | │                   │         │ functools.lru_cache                  │         │
+  | │ markdown-protocol │   0.3.0 │ CommonMark 0.31.2 spec, cmark-gfm    │ 675/675 │
+  | │ tui-protocol      │   0.3.0 │ tqdm 4.70.1 format_meter, rich       │ 406/406 │
+  | │                   │         │ 15.0.0 Table                         │         │
+  | ╰───────────────────┴─────────┴──────────────────────────────────────┴─────────╯
+  rich 15.0.0, same table and width (fixtures/rich-tables.txt): same lines
+
+  (print-table table :width 40)  ; :box :ROUNDED
+  |                  Parity                 
+  | ╭─────────┬─────────┬─────────┬────────╮
+  | │         │         │ Python  │        │
+  | │         │         │ referen │        │
+  | │ Library │ Version │ ce      │  Agree │
+  | ├─────────┼─────────┼─────────┼────────┤
+  | │ cache-… │   0.3.0 │ cacheto │  52/52 │
+  | │         │         │ ols     │        │
+  | │         │         │ 8.0.5,  │        │
+  | │         │         │ functoo │        │
+  | │         │         │ ls.lru_ │        │
+  | │         │         │ cache   │        │
+  | │ markdo… │   0.3.0 │ CommonM │ 675/6… │
+  | │         │         │ ark     │        │
+  | │         │         │ 0.31.2  │        │
+  | │         │         │ spec,   │        │
+  | │         │         │ cmark-g │        │
+  | │         │         │ fm      │        │
+  | │ tui-pr… │   0.3.0 │ tqdm    │ 406/4… │
+  | │         │         │ 4.70.1  │        │
+  | │         │         │ format_ │        │
+  | │         │         │ meter,  │        │
+  | │         │         │ rich    │        │
+  | │         │         │ 15.0.0  │        │
+  | │         │         │ Table   │        │
+  | ╰─────────┴─────────┴─────────┴────────╯
+  rich 15.0.0, same table and width (fixtures/rich-tables.txt): same lines
+
+  (print-table table :width 80)  ; :box :ASCII
+  |                                      Parity                                     
+  | +------------------------------------------------------------------------------+
+  | | Library           | Version | Python reference                     |   Agree |
+  | |-------------------+---------+--------------------------------------+---------|
+  | | cache-protocol    |   0.3.0 | cachetools 8.0.5,                    |   52/52 |
+  | |                   |         | functools.lru_cache                  |         |
+  | | markdown-protocol |   0.3.0 | CommonMark 0.31.2 spec, cmark-gfm    | 675/675 |
+  | | tui-protocol      |   0.3.0 | tqdm 4.70.1 format_meter, rich       | 406/406 |
+  | |                   |         | 15.0.0 Table                         |         |
+  | +------------------------------------------------------------------------------+
+  rich 15.0.0, same table and width (fixtures/rich-tables.txt): same lines
+
+  (print-table table :width 40)  ; :box :ASCII
+  |                  Parity                 
+  | +--------------------------------------+
+  | |         |         | Python  |        |
+  | |         |         | referen |        |
+  | | Library | Version | ce      |  Agree |
+  | |---------+---------+---------+--------|
+  | | cache-… |   0.3.0 | cacheto |  52/52 |
+  | |         |         | ols     |        |
+  | |         |         | 8.0.5,  |        |
+  | |         |         | functoo |        |
+  | |         |         | ls.lru_ |        |
+  | |         |         | cache   |        |
+  | | markdo… |   0.3.0 | CommonM | 675/6… |
+  | |         |         | ark     |        |
+  | |         |         | 0.31.2  |        |
+  | |         |         | spec,   |        |
+  | |         |         | cmark-g |        |
+  | |         |         | fm      |        |
+  | | tui-pr… |   0.3.0 | tqdm    | 406/4… |
+  | |         |         | 4.70.1  |        |
+  | |         |         | format_ |        |
+  | |         |         | meter,  |        |
+  | |         |         | rich    |        |
+  | |         |         | 15.0.0  |        |
+  | |         |         | Table   |        |
+  | +--------------------------------------+
+  rich 15.0.0, same table and width (fixtures/rich-tables.txt): same lines
+
+  19 box styles: ascii ascii2 ascii-double-head square square-double-head minimal minimal-heavy-head minimal-double-head simple simple-head simple-heavy horizontals rounded heavy heavy-edge heavy-head double double-edge markdown
+
+==============================================================================
+== 4. A progress-group drawn on a headless canvas
+==============================================================================
+  three bars on a 64x3 canvas after 4 s (worker messages: +90 to bar 0,
+  +3 to bar 1, +1234 to bar 2):
+  download:  75%|████████████    | 90.0/120 [00:04<00:01, 22.5B/s]
+  unpack:  38%|███████▉             | 3/8 [00:04<00:06,  1.33s/it]
+  index: 1234it [00:04, 308.50it/s]
+
+==============================================================================
+== 5. Parity (the library's own numbers)
+==============================================================================
+  From tui-protocol's own tests (tests/widgets, fixtures from gen_parity.py,
+  tqdm 4.70.1 + rich 15.0.0):
+    format_meter 300, format_interval 14, format_sizeof 36, table layouts 56
+    -> 406 of 406 equal
+
+==============================================================================
+== Summary
+==============================================================================
+16 results checked against their expected values: 0 mismatched.
+Every section ran to the end.
