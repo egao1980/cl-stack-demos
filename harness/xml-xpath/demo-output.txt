@@ -6,10 +6,6 @@ SBCL is free software, provided as is, with absolutely no warranty.
 It is mostly in the public domain; some portions are provided under
 BSD-style licenses.  See the CREDITS and COPYING files in the
 distribution for more information.
-; compiling file "<repo>/harness/xml-xpath/src/demo.lisp" (written 08 DEC 2026 11:56:47 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64<repo>/harness/xml-xpath/src/demo-tmpGHU3ALSV.fasl
-; compilation finished in 0:00:00.012
 xml-protocol 0.3.0 + xml-backend-native 0.1.2 (SBCL 2.6.11, Darwin): XPath 1.0
 
 ==============================================================================
@@ -72,9 +68,15 @@ xml-protocol 0.3.0 + xml-backend-native 0.1.2 (SBCL 2.6.11, Darwin): XPath 1.0
   //x:book -> xpath-unbound-prefix: XPath error: unbound namespace prefix "x" in "//x:book" (prefix "x")
     handler: prefix "x" -> use-value "urn:books"
     -> ("b1" "b2" "b3" "b4")
+  count(//x:book | //x:book/self::x:book) -> 4.0d0; prefix handler ran 1 time
   $currency unbound: handler -> use-value "USD" (name "currency")
     count(//p:price[@currency = $currency]) -> 2.0d0
-    the handler ran 4 times: once per p:price node (xml-protocol#20)
+    the handler ran 1 time for 4 p:price nodes (xml-protocol#20, fixed in 0.3.1)
+  free variables: ("currency")
+  $currency unbound, :variables is an EQUAL hash table: handler -> store-value "EUR"
+    count(//p:price[@currency = $currency]) -> 1.0d0 (handler ran 1 time)
+    table now: (("currency" . "EUR"))
+    second run, same table, no handler -> 1.0d0
   //b:book[ -> xpath-syntax-error
   nosuch(1) -> xpath-unknown-function
   count(//b:book) -> xpath-type-error
@@ -150,4 +152,4 @@ xml-protocol 0.3.0 + xml-backend-native 0.1.2 (SBCL 2.6.11, Darwin): XPath 1.0
   where libxml2 departs (number formatting, attribute following::,
   xmlns="", top-level position()).
 
-26 checks, 0 mismatches
+29 checks, 0 mismatches
