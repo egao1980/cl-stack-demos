@@ -1,0 +1,217 @@
+; cl-repo: cl-repo.lock is not current (harness-demos-value-records.asd changed); resolving
+; cl-repo: ensure deps for local harness-demos-value-records → value-protocol
+; cl-repo: found value-protocol:0.2.2 in https://ghcr.io (CL-REPO)
+Pulling egao1980/cl-systems/value-protocol:0.2.2 from https://ghcr.io...
+  Recorded file manifest (19 files)
+Installed value-protocol 0.2.2 to /Users/nikolaimatiushev/.local/share/cl-repository/systems/value-protocol/0.2.2/
+; cl-repo: wrote cl-repo.lock (3 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/value-protocol/0.2.2/src/package.lisp" (written 09 DEC 2026 10:51:24 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/value-protocol/0.2.2/src/package-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.001
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/value-protocol/0.2.2/src/conditions.lisp" (written 09 DEC 2026 10:51:24 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/value-protocol/0.2.2/src/conditions-tmpAAURSO1.fasl
+; compilation finished in 0:00:00.002
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/value-protocol/0.2.2/src/registry.lisp" (written 09 DEC 2026 10:51:24 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/value-protocol/0.2.2/src/registry-tmp5GEXGEG5.fasl
+; compilation finished in 0:00:00.024
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/value-protocol/0.2.2/src/equality.lisp" (written 09 DEC 2026 10:51:24 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/value-protocol/0.2.2/src/equality-tmpAR3FSGEY.fasl
+; compilation finished in 0:00:00.002
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/value-protocol/0.2.2/src/table.lisp" (written 09 DEC 2026 10:51:24 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/value-protocol/0.2.2/src/table-tmpJAIDFZTC.fasl
+; compilation finished in 0:00:00.015
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/value-protocol/0.2.2/src/vector.lisp" (written 09 DEC 2026 10:51:24 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/value-protocol/0.2.2/src/vector-tmp8V3J6PE9.fasl
+; compilation finished in 0:00:00.003
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/value-protocol/0.2.2/src/record.lisp" (written 09 DEC 2026 10:51:24 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/value-protocol/0.2.2/src/record-tmp9V47YWQF.fasl
+; compilation finished in 0:00:00.031
+; compiling file "/private/tmp/claude-501/s/479120446352/scratchpad/demos-wt/harness/value-records/src/package.lisp" (written 09 DEC 2026 10:35:13 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/private/tmp/claude-501/s/479120446352/scratchpad/demos-wt/harness/value-records/src/package-tmp9BN22RMA.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/private/tmp/claude-501/s/479120446352/scratchpad/demos-wt/harness/value-records/src/demo.lisp" (written 09 DEC 2026 10:51:17 PM):
+
+; file: /private/tmp/claude-501/s/479120446352/scratchpad/demos-wt/harness/value-records/src/demo.lisp
+; in: DEFUN MIDI-SUM-RECORDS
+;     (HARNESS-DEMOS-VALUE-RECORDS::MIDI
+;      (HARNESS-DEMOS-VALUE-RECORDS::PITCH-LETTER HARNESS-DEMOS-VALUE-RECORDS::P)
+;      (HARNESS-DEMOS-VALUE-RECORDS::PITCH-ALTER HARNESS-DEMOS-VALUE-RECORDS::P)
+;      (HARNESS-DEMOS-VALUE-RECORDS::PITCH-OCTAVE HARNESS-DEMOS-VALUE-RECORDS::P))
+; --> BLOCK 
+; ==>
+;   (+ (* 12 (+ HARNESS-DEMOS-VALUE-RECORDS::OCTAVE 1))
+;      (AREF HARNESS-DEMOS-VALUE-RECORDS::+LETTER-SEMITONES+
+;            HARNESS-DEMOS-VALUE-RECORDS::LETTER)
+;      HARNESS-DEMOS-VALUE-RECORDS::ALTER)
+; 
+; note: unable to
+;   avoid runtime dispatch on array element type
+; because:
+;   Upgraded element type of array is not known at compile time.
+; 
+; note: unable to
+;   optimize
+; due to type uncertainty:
+;   The first argument is a VECTOR, not a SIMPLE-ARRAY.
+; 
+; note: unable to
+;   optimize
+; due to type uncertainty:
+;   The second argument is a NUMBER, not a RATIONAL.
+; 
+; note: forced to do full call
+;       unable to do inline fixnum arithmetic (cost 2) because:
+;       The second argument is a T, not a FIXNUM.
+;       The result is a (VALUES NUMBER &OPTIONAL), not a (VALUES FIXNUM &OPTIONAL).
+;       unable to do inline (unsigned-byte 64) arithmetic (cost 5) because:
+;       The first argument is a (OR (INTEGER -1524 -12) (INTEGER 0 0)
+;                                   (INTEGER 12 1536)), not a (UNSIGNED-BYTE 64).
+;       The second argument is a T, not a (UNSIGNED-BYTE 64).
+;       The result is a (VALUES NUMBER &OPTIONAL), not a (VALUES
+;                                                         (UNSIGNED-BYTE 64)
+;                                                         &OPTIONAL).
+;       etc.
+
+; in: DEFUN MIDI-SUM-FLAT
+;     (HARNESS-DEMOS-VALUE-RECORDS::MIDI
+;      (HARNESS-DEMOS-VALUE-RECORDS::PITCH-LETTER
+;       HARNESS-DEMOS-VALUE-RECORDS::PITCH)
+;      (HARNESS-DEMOS-VALUE-RECORDS::PITCH-ALTER
+;       HARNESS-DEMOS-VALUE-RECORDS::PITCH)
+;      (HARNESS-DEMOS-VALUE-RECORDS::PITCH-OCTAVE
+;       HARNESS-DEMOS-VALUE-RECORDS::PITCH))
+; --> BLOCK 
+; ==>
+;   (+ (* 12 (+ HARNESS-DEMOS-VALUE-RECORDS::OCTAVE 1))
+;      (AREF HARNESS-DEMOS-VALUE-RECORDS::+LETTER-SEMITONES+
+;            HARNESS-DEMOS-VALUE-RECORDS::LETTER)
+;      HARNESS-DEMOS-VALUE-RECORDS::ALTER)
+; 
+; note: unable to
+;   avoid runtime dispatch on array element type
+; because:
+;   Upgraded element type of array is not known at compile time.
+; 
+; note: unable to
+;   optimize
+; due to type uncertainty:
+;   The first argument is a VECTOR, not a SIMPLE-ARRAY.
+; 
+; note: unable to
+;   optimize
+; due to type uncertainty:
+;   The second argument is a NUMBER, not a RATIONAL.
+; 
+; note: forced to do full call
+;       unable to do inline fixnum arithmetic (cost 2) because:
+;       The second argument is a T, not a FIXNUM.
+;       The result is a (VALUES NUMBER &OPTIONAL), not a (VALUES FIXNUM &OPTIONAL).
+;       unable to do inline (unsigned-byte 64) arithmetic (cost 5) because:
+;       The first argument is a (OR (INTEGER -1524 -12) (INTEGER 0 0)
+;                                   (INTEGER 12 1536)), not a (UNSIGNED-BYTE 64).
+;       The second argument is a T, not a (UNSIGNED-BYTE 64).
+;       The result is a (VALUES NUMBER &OPTIONAL), not a (VALUES
+;                                                         (UNSIGNED-BYTE 64)
+;                                                         &OPTIONAL).
+;       etc.
+
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/private/tmp/claude-501/s/479120446352/scratchpad/demos-wt/harness/value-records/src/demo-tmp1CXFJSK9.fasl
+; compilation finished in 0:00:00.121
+; 
+; compilation unit finished
+;   printed 8 notes
+value-protocol 0.2.2 (SBCL 2.6.11, Darwin): value records and flat vectors
+
+==============================================================================
+== 1. Records are values
+==============================================================================
+(pitch 3 1 4)               → #S(HARNESS-DEMOS-VALUE-RECORDS::PITCH :LETTER 3 :ALTER 1 :OCTAVE 4)
+(make-pitch :letter 3 :alter 1) → #S(HARNESS-DEMOS-VALUE-RECORDS::PITCH :LETTER 3 :ALTER 1 :OCTAVE 4)
+value= T, same hash T, value-hash 836954951044459490
+writer function for a field: NIL
+(with a :octave 5)          → #S(HARNESS-DEMOS-VALUE-RECORDS::PITCH :LETTER 3 :ALTER 1 :OCTAVE 5), a is still #S(HARNESS-DEMOS-VALUE-RECORDS::PITCH
+                                                                                                                 :LETTER 3
+                                                                                                                 :ALTER 1
+                                                                                                                 :OCTAVE 4)
+(setf (pitch-octave (note-pitch n)) 2) → #S(HARNESS-DEMOS-VALUE-RECORDS::NOTE
+                                            :PITCH #S(HARNESS-DEMOS-VALUE-RECORDS::PITCH
+                                                      :LETTER 3
+                                                      :ALTER 1
+                                                      :OCTAVE 2)
+                                            :ONSET 0.0d0
+                                            :DURATION 1.0)
+another holder of the old note       → #S(HARNESS-DEMOS-VALUE-RECORDS::NOTE
+                                          :PITCH #S(HARNESS-DEMOS-VALUE-RECORDS::PITCH
+                                                    :LETTER 3
+                                                    :ALTER 1
+                                                    :OCTAVE 4)
+                                          :ONSET 0.0d0
+                                          :DURATION 1.0)
+printed and read back: T
+value table over five pitches: 2 keys, F#4 seen 3 times
+
+==============================================================================
+== 2. Interning: equal records are EQ
+==============================================================================
+(eq (interned-pitch 3 1 4) (interned-pitch 3 1 4)) → T
+as an EQL hash table key: :F-SHARP
+printed: #<INTERNED-PITCH 3 1 4>
+
+==============================================================================
+== 3. Flat storage and the boxed fallback
+==============================================================================
+record       flat     fields
+pitch        T        (letter alter octave)
+note         T        (pitch onset duration)
+lyric        NIL      (text at)
+#<HARNESS-DEMOS-VALUE-RECORDS::NOTE-VECTOR 4 flat>
+element 1 after a store by fields and two field writes: #S(HARNESS-DEMOS-VALUE-RECORDS::NOTE
+                                                           :PITCH #S(HARNESS-DEMOS-VALUE-RECORDS::PITCH
+                                                                     :LETTER 4
+                                                                     :ALTER -1
+                                                                     :OCTAVE 3)
+                                                           :ONSET 1.75d0
+                                                           :DURATION 0.5)
+#<HARNESS-DEMOS-VALUE-RECORDS::LYRIC-VECTOR 2 boxed>
+
+==============================================================================
+== 4. A score of a million notes
+==============================================================================
+sum of MIDI numbers over 1,000,000 notes: 77,428,565
+
+1,000,000 notes, flat: T
+                                      vector of records            note-vector
+fill                                 40 ms      91.9 MB      2 ms       0.0 MB
+octave up, half a beat later         29 ms      92.0 MB      1 ms       0.0 MB
+sum of MIDI numbers, 10 passes       47 ms       0.0 MB     49 ms       0.0 MB
+full GC with the data live           40 ms                   5 ms             
+
+==============================================================================
+== 5. What still builds a record
+==============================================================================
+100,000 reads written as (note-onset (note-vref v i)):   0 bytes
+100,000 elements passed to a function that reads a field: 9,631,440 bytes
+A record that is passed on is built first. Fused access needs the read
+written at the vector access, or DO-VALUE-VECTOR.
+
+==============================================================================
+== Summary
+==============================================================================
+30 results checked against their expected values: 0 mismatched.
+Every section ran to the end.
