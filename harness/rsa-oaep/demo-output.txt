@@ -1,0 +1,80 @@
+; cl-repo: dependencies from cl-repo.lock (13 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+crypto-protocol 0.9.1 (SBCL 2.6.11, Darwin): RSA-OAEP encryption
+
+==============================================================================
+== 1. PEM public keys from the openssl CLI
+==============================================================================
+OpenSSL 4.1.0 23 Oct 2026 (Library: OpenSSL 4.1.0 23 Oct 2026)
+openssl genpkey RSA 2048, pkey -pubout -> (load-public-key #p"rsa-2048.pub.pem") => #<CRYPTO-PROTOCOL:PUBLIC-KEY :RSA 2048>
+openssl genpkey RSA 3072, pkey -pubout -> (load-public-key #p"rsa-3072.pub.pem") => #<CRYPTO-PROTOCOL:PUBLIC-KEY :RSA 3072>
+openssl rsa -RSAPublicKey_out (-----BEGIN RSA PUBLIC KEY-----) as a string => #<CRYPTO-PROTOCOL:PUBLIC-KEY :RSA 2048>
+
+==============================================================================
+== 2. rsa-encrypt: SHA-1, SHA-256, SHA-512, labels, edge lengths
+==============================================================================
+(rsa-encrypt plaintext public-key :hash h [:label l]) with no *crypto-backend*
+(built-in SHA-1/256/512; seed from OpenSSL RAND_bytes through cl+ssl):
+
+  MySQL-style password (NUL-terminated)  rsa-2048 sha1    12 octets in -> 256 out  3381b2a6138f239b...
+  short text, SHA-256 (default)          rsa-2048 sha256  11 octets in -> 256 out  6af229d772b1be8a...
+  short text, SHA-512                    rsa-3072 sha512  11 octets in -> 384 out  447a37c030dff8c2...
+  with a label                           rsa-2048 sha256   8 octets in -> 256 out  3bc54ecf7fef9011...
+  empty message                          rsa-2048 sha256   0 octets in -> 256 out  9f962729fe0048d6...
+  longest message, SHA-1 (214 = 256-42)  rsa-2048 sha1   214 octets in -> 256 out  3a78f593bab77647...
+  longest message, SHA-256 (190)         rsa-2048 sha256 190 octets in -> 256 out  73f2293a7d72ec50...
+  longest message, 3072/SHA-256 (318)    rsa-3072 sha256 318 octets in -> 384 out  6af9c6f95aa29263...
+
+Two encryptions of "same" differ (random OAEP seed): T
+
+==============================================================================
+== 3. Decrypted by PyCA cryptography (uv)
+==============================================================================
+PyCA cryptography 50.0.0, private_key.decrypt(ct, OAEP(MGF1(h), h, label)):
+
+  MySQL-style password (NUL-terminated)  sha1   decrypts to the plaintext
+  short text, SHA-256 (default)          sha256 decrypts to the plaintext
+  with a label                           sha256 decrypts to the plaintext
+  empty message                          sha256 decrypts to the plaintext
+  longest message, SHA-1 (214 = 256-42)  sha1   decrypts to the plaintext
+  longest message, SHA-256 (190)         sha256 decrypts to the plaintext
+
+==============================================================================
+== 4. Decrypted by openssl pkeyutl
+==============================================================================
+openssl pkeyutl -decrypt -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:h
+-pkeyopt rsa_mgf1_md:h [-pkeyopt rsa_oaep_label:hex]:
+
+  MySQL-style password (NUL-terminated)  rsa-2048 sha1   decrypts to the plaintext
+  short text, SHA-256 (default)          rsa-2048 sha256 decrypts to the plaintext
+  short text, SHA-512                    rsa-3072 sha512 decrypts to the plaintext
+  with a label                           rsa-2048 sha256 decrypts to the plaintext
+  empty message                          rsa-2048 sha256 decrypts to the plaintext
+  longest message, SHA-1 (214 = 256-42)  rsa-2048 sha1   decrypts to the plaintext
+  longest message, SHA-256 (190)         rsa-2048 sha256 decrypts to the plaintext
+  longest message, 3072/SHA-256 (318)    rsa-3072 sha256 decrypts to the plaintext
+
+==============================================================================
+== 5. Errors
+==============================================================================
+  191 octets, SHA-256, 2048-bit key (one too many)
+    (rsa-encrypt (make-array 191 ...) key)
+    => crypto-error: crypto error: message of 191 octets too long for RSA-OAEP-SHA256 with a 2048-bit key
+  an EC P-256 public key
+    (rsa-encrypt #(1 2 3) ec-key)
+    => crypto-key-error: crypto error: RSA encryption needs an :rsa public key, got #<CRYPTO-PROTOCOL:PUBLIC-KEY :EC 256 :P-256>
+  PKCS#1 v1.5 padding
+    (rsa-encrypt #(1 2 3) key :padding :pkcs1)
+    => crypto-unsupported: crypto error: RSA padding :PKCS1
+
+==============================================================================
+== Summary
+==============================================================================
+29 results checked: 0 mismatched.
+Every section ran to the end.
