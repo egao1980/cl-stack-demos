@@ -32,20 +32,23 @@
        (list (chart :line "Taxi trips per hour, January 2024"
                     (format nil "Hourly pickups from DuckDB GROUP BY; FFT periods ~{~,1f~^, ~} h" periods)
                     (list (canvas:make-series "trips per hour"
-                                              (pts (loop for i below (length hourly) collect (/ i 24d0)) hourly))
+                                              (pts (loop for i below (length hourly) collect (/ i 24d0)) hourly)
+                                              :markers nil)
                           (canvas:make-series "24 h moving average"
-                                              (pts (loop for i below (length day) collect (/ (+ i 12) 24d0)) day)))
+                                              (pts (loop for i below (length day) collect (/ (+ i 12) 24d0)) day)
+                                              :markers nil))
                     :x-label "day of January" :y-label "trips" :x-min 0 :x-max 31))))
    (when (result :distance-density)
      (destructuring-bind (mids density grid kde) (result :distance-density)
        (let ((half (/ (- (second mids) (first mids)) 2)))
          (list (chart :line "Trip distance: histogram and KDE"
                       "numpy histogram (density, 0.5 mi bins) and scipy gaussian_kde"
+                      ;; :step goes step-after: each bin's left edge, then the last bin's right edge.
                       (list (canvas:make-series "histogram (density)"
-                                                (loop for m in mids for d in density
-                                                      nconc (list (cons (float (- m half) 1d0) (float d 1d0))
-                                                                  (cons (float (+ m half) 1d0) (float d 1d0)))))
-                            (canvas:make-series "gaussian KDE" (pts grid kde)))
+                                                (append (pts (mapcar (lambda (m) (- m half)) mids) density)
+                                                        (pts (last (mapcar (lambda (m) (+ m half)) mids)) (last density)))
+                                                :mark :step :markers nil)
+                            (canvas:make-series "gaussian KDE" (pts grid kde) :mark :line :markers nil))
                       :x-label "miles" :y-label "density" :x-min 0 :x-max 20)))))
    (when (result :taxi-stats)
      (let* ((s (result :taxi-stats))
@@ -56,9 +59,9 @@
                     (list (canvas:make-series "trips (every 1,500th)"
                                               (remove-if (lambda (p) (or (> (car p) top) (> (cdr p) 150))) sample))
                           (canvas:make-series (format nil "fit: $~,2f + $~,2f/mi" (funcall s "intercept") (funcall s "slope"))
-                                              (loop for i from 0 to 60
-                                                    for x = (* i (/ top 60))
-                                                    collect (cons x (+ (funcall s "intercept") (* x (funcall s "slope")))))))
+                                              (loop for x in (list 0d0 top)
+                                                    collect (cons x (+ (funcall s "intercept") (* x (funcall s "slope")))))
+                                              :mark :line :markers nil))
                     :x-label "miles" :y-label "fare ($)" :x-min 0 :x-max top :y-min 0 :y-max 150))))))
 
 (defun penguin-charts ()
@@ -89,18 +92,19 @@
           (trace (result :ecg-trace)))
       (list (chart :line "ECG, seconds 10 to 16"
                    "MIT-BIH record 208 at 360 Hz: raw, and Butterworth 0.5-40 Hz band-passed (filtfilt)"
-                   (list (canvas:make-series "raw (mV)" (pts (mapcar #'first trace) (mapcar #'second trace)))
-                         (canvas:make-series "filtered (mV)" (pts (mapcar #'first trace) (mapcar #'third trace))))
+                   (list (canvas:make-series "raw (mV)" (pts (mapcar #'first trace) (mapcar #'second trace)) :markers nil)
+                         (canvas:make-series "filtered (mV)" (pts (mapcar #'first trace) (mapcar #'third trace)) :markers nil))
                    :x-label "seconds" :y-label "mV")
             (chart :line "Beat-to-beat heart rate"
                    (format nil "60 / RR interval from scipy find_peaks, ~d beats" (funcall s "peaks"))
-                   (list (canvas:make-series "bpm" (pts (funcall s "peak_times") (funcall s "hr"))))
+                   (list (canvas:make-series "bpm" (pts (funcall s "peak_times") (funcall s "hr")) :markers nil))
                    :x-label "seconds" :y-label "bpm" :y-min 0 :width 310 :height 240)
             (chart :line "Power spectrum (Welch)"
                    "scipy.signal.welch of the filtered signal, 4,096-sample segments"
                    (list (canvas:make-series "PSD (mV²/Hz)"
                                              (remove-if-not (lambda (p) (plusp (cdr p)))
-                                                            (pts (funcall s "welch_f") (funcall s "welch_p")))))
+                                                            (pts (funcall s "welch_f") (funcall s "welch_p")))
+                                             :markers nil))
                    :x-label "Hz" :y-label "mV²/Hz" :y-scale :log :width 310 :height 240)))))
 
 (defun build-charts ()

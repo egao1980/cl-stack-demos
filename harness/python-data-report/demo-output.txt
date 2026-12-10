@@ -18,55 +18,44 @@ WARNING:
    redefining CLOSE-CONNECTION (#<STANDARD-CLASS WEBSOCKET-DRIVER.WS.CLIENT:CLIENT>) in DEFMETHOD
 WARNING:
    redefining START-WS-SERVER (#<STANDARD-CLASS WS-PROTOCOL:WS-SERVER>) in DEFMETHOD
-python-backend-cffi 0.3.0, cl-stack-duckdb 2.0.1.6 (DuckDB v2.0.1), SBCL 2.6.11, Darwin ARM64
+python-backend-cffi 0.4.1, cl-stack-duckdb 2.0.1.6 (DuckDB v2.0.1), SBCL 2.6.11, Darwin ARM64
 
 == 1. Data in DuckDB
   Palmer Penguins: fixtures/penguins.csv, SHA-256 f204db2c753b0937caac3cb35258562c14f073e4bbc76be24b4c51ce22767a93
   penguins rows (read_csv, NA = NULL) => 344
   penguins with body mass and flipper length => 342
   NYC TLC yellow taxi trips, January 2024: https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_2024-01.parquet
-WARNING: redefining HTTP2/CORE::GET-STATE in DEFGENERIC
-STYLE-WARNING:
-   Generic function HTTP2/CORE:GET-MAX-PEER-FRAME-SIZE clobbers an earlier FTYPE proclamation
-   (FUNCTION (T) (VALUES (UNSIGNED-BYTE 24) &REST T)) for the same name with (FUNCTION (T) *).
-STYLE-WARNING:
-   Generic function HTTP2/CORE:GET-PEER-WINDOW-SIZE clobbers an earlier FTYPE proclamation
-   (FUNCTION (HTTP2/CORE:FLOW-CONTROL-MIXIN) (VALUES (SIGNED-BYTE 32) &REST T)) for the same name with
-   (FUNCTION (T) *).
-STYLE-WARNING:
-   Generic function HTTP2/CORE::GET-OUTPUT-BUFFER clobbers an earlier FTYPE proclamation
-   (FUNCTION (T) (VALUES (VECTOR (UNSIGNED-BYTE 8)) &REST T)) for the same name with (FUNCTION (T) *).
-STYLE-WARNING:
-   Generic function HTTP2/CORE::GET-FLUSH-MARK clobbers an earlier FTYPE proclamation
-   (FUNCTION (T) (VALUES (MOD 35184372088833) &REST T)) for the same name with (FUNCTION (T) *).
-WARNING: redefining HTTP2/CORE:DO-PONG in DEFGENERIC
-  downloaded 49,961,641 octets in 24.2 s with http-backend-async 0.5.2
+  cached: ~/.cache/harness-demos/python-data-report/yellow_tripdata_2024-01.parquet (SHA-256 matches)
   rows in the Parquet file (read_parquet, no httpfs) => 2964624
   table trips: 2,869,620 rows kept (January pickups, 0 < distance < 100 mi, 0 < fare < $500), 0.1 s
   MIT-BIH ECG from scipy.datasets.electrocardiogram() (pooch caches the download)
   ECG samples (5 min at 360 Hz) => 108000
-  loaded in Python in 10 ms
+  loaded in Python in 9 ms
 
 == 2. Arrow on the Lisp side (DuckDB's buffers, :storage :foreign)
-  (query-arrow conn "SELECT distance, fare, tip FROM trips" :storage :foreign): 38.1 ms
+  (query-arrow conn "SELECT distance, fare, tip FROM trips" :storage :foreign): 40.9 ms
   schema: distance float64, fare float64, tip float64
   2,869,620 rows in 1,403 record batches (one per DuckDB data chunk, 2,048 rows at most)
   buffer kinds: distance (:foreign), fare (:foreign), tip (:foreign)
   Arrow rows = table rows => 2869620
   every buffer is DuckDB's (:foreign) => T
-  the same query with :storage :lisp (one more copy, into Lisp vectors): 44.9 ms
+  the same query with :storage :lisp (one more copy, into Lisp vectors): 54.7 ms
   first fare, both storages => 17.7
-  DuckDB aggregates for the cross-check (count, avg, var_samp, regr_slope, regr_intercept, corr, ...): 27.4 ms
+  DuckDB aggregates for the cross-check (count, avg, var_samp, regr_slope, regr_intercept, corr, ...): 23.7 ms
 
 == 3. Columns to numpy with no copy
   numpy ctypes.data = Arrow buffer address, all 1,403 batches => T
-  first batch: numpy 0x7626CE0000, DuckDB buffer 0x7626CE0000; 1,403 views handed over in 1.2 ms
-  sum(distance) over the batch views: scipy 9449338.900, DuckDB 9449338.900, rel. diff 5.3e-15
+  first batch: numpy 0x7CB4C08000, DuckDB buffer 0x7CB4C08000; 1,403 views handed over in 1.2 ms
+  sum(distance) over the batch views: scipy 9449338.900, DuckDB 9449338.900, rel. diff 5.5e-15
   scipy needs each column in one piece. Three ways to get it:
-    one memcpy per batch into a :static buffer (3 columns): 13.0 ms
-    arrow:combine-batches (copies each batch into Lisp, then again into one Lisp vector, all columns): 36.1 ms
-    numpy.concatenate over the batch views (one column): 4.3 ms
+    arrow:table-column :storage :static (one memcpy per batch from DuckDB's buffers, 3 columns): 10.1 ms
+    arrow:combine-batches :storage :static (all 3 columns): 9.9 ms
+    arrow:combine-batches :storage :lisp (into Lisp vectors, all 3 columns): 17.8 ms
+    numpy.concatenate over the batch views (one column): 2.9 ms
+  table-column :static buffers => (:STATIC :STATIC :STATIC)
   numpy ctypes.data = the :static buffer => T
+  column addresses: 0x76ACC20040, 0x76AE424040, 0x76AFC28040
+  every :static column 64-byte aligned (static-alignment-supported-p 64) => T
   gathered column length => 2869620
 
 == 4a. scipy on 2.9M taxi trips, checked against DuckDB SQL
@@ -74,13 +63,13 @@ WARNING: redefining HTTP2/CORE:DO-PONG in DEFGENERIC
   fare: mean $18.49, sd $17.05, skewness 3.46, excess kurtosis 26.4, range $0.01 to $495.10
   fare = $6.36 + $3.684 × miles (r = 0.9448, stderr 7.5e-4); Spearman rho 0.9295
   count (describe nobs = count(*)) => 2869620
-  mean fare = avg(fare): scipy 18.48945936, DuckDB 18.48945936, rel. diff 1.5e-14
-  variance = var_samp(fare): scipy 290.7028954, DuckDB 290.7028954, rel. diff 6.3e-15
-  linregress slope = regr_slope: scipy 3.684431447, DuckDB 3.684431447, rel. diff 2.0e-14
-  linregress intercept = regr_intercept: scipy 6.357037159, DuckDB 6.357037159, rel. diff 4.5e-15
-  pearsonr = corr: scipy 0.9448063393, DuckDB 0.9448063393, rel. diff 1.9e-14
-  linregress r = corr: scipy 0.9448063393, DuckDB 0.9448063393, rel. diff 1.1e-14
-  mean distance = avg(distance): scipy 3.292888571, DuckDB 3.292888571, rel. diff 5.9e-15
+  mean fare = avg(fare): scipy 18.48945936, DuckDB 18.48945936, rel. diff 5.4e-15
+  variance = var_samp(fare): scipy 290.7028954, DuckDB 290.7028954, rel. diff 7.8e-15
+  linregress slope = regr_slope: scipy 3.684431447, DuckDB 3.684431447, rel. diff 1.3e-14
+  linregress intercept = regr_intercept: scipy 6.357037159, DuckDB 6.357037159, rel. diff 2.2e-14
+  pearsonr = corr: scipy 0.9448063393, DuckDB 0.9448063393, rel. diff 1.7e-14
+  linregress r = corr: scipy 0.9448063393, DuckDB 0.9448063393, rel. diff 9.5e-15
+  mean distance = avg(distance): scipy 3.292888571, DuckDB 3.292888571, rel. diff 6.1e-15
   mean tip = avg(tip): scipy 3.401940891, DuckDB 3.401940891, rel. diff 1.3e-13
   fares with |z| > 4 (over $86.69), scipy zscore = SQL => 15850
   distance histogram (40 bins to 20 mi) and gaussian_kde on every 50th trip (57,393 points)
@@ -127,27 +116,28 @@ WARNING: redefining HTTP2/CORE:DO-PONG in DEFGENERIC
 == 5. Charts in Lisp (canvas-backend-svg)
   charts drawn => 8
   Penguin body mass by species: 1,968 characters of SVG
-  Flipper length and body mass: 31,591 characters of SVG
-  Taxi trips per hour, January 2024: 148,922 characters of SVG
-  Trip distance: histogram and KDE: 18,087 characters of SVG
-  Fare against distance: 169,723 characters of SVG
-  ECG, seconds 10 to 16: 221,155 characters of SVG
-  Beat-to-beat heart rate: 52,774 characters of SVG
-  Power spectrum (Welch): 70,691 characters of SVG
-  built in 261.6 ms by canvas-backend-svg 0.1.0
+  Flipper length and body mass: 31,561 characters of SVG
+  Taxi trips per hour, January 2024: 14,265 characters of SVG
+  Trip distance: histogram and KDE: 3,889 characters of SVG
+  Fare against distance: 164,400 characters of SVG
+  ECG, seconds 10 to 16: 19,684 characters of SVG
+  Beat-to-beat heart rate: 5,293 characters of SVG
+  Power spectrum (Welch): 7,282 characters of SVG
+  built in 144.3 ms by canvas-backend-svg 0.2.0
   no inline scripts or style= in the charts (canvas:csp-violations) => 0
 
 == 6. PDF report (html-protocol → headless Chrome print-pdf)
-  report HTML: 719,841 characters (html-protocol serialize), written to the temporary directory
-  headless Chrome: launch, load, print in 1.0 s
-  browser-protocol 0.4.0 print-pdf (:prefer-css-page-size t, @page { size: A4 }): 1,433,417 octets → output/report.pdf
+  report HTML: 253,272 characters (html-protocol serialize), written to the temporary directory
+  headless Chrome: launch, load, print in 0.8 s
+  browser-protocol 0.4.0 print-pdf (:prefer-css-page-size t, @page { size: A4 }): 596,627 octets → output/report.pdf
   PDF header => "%PDF-"
   extract-metadata: 3 pages, producer "Skia/PDF m158"
   page count 2 to 4 => T
-  page 1 at 110 dpi: 909 x 1286 px → output/report-page-1.png (261,921 octets)
+  page 1 at 110 dpi: 909 x 1286 px → output/report-page-1.png (262,532 octets)
   page 1 is A4 (210 x 297 mm, ±1 mm) => T
+  taxi :static columns released (release-arrow) => T
 
 == Summary
 Python 3.14.10, numpy 2.5.5, scipy 1.18.1, DuckDB v2.0.1
-python-backend-cffi 0.3.0, asdf-python 0.4.2, buffer-protocol 0.2.0, cl-stack-duckdb 2.0.1.6, arrow-protocol 0.5.1, canvas-protocol 0.5.0, canvas-backend-svg 0.1.0, html-protocol 0.1.3, browser-protocol 0.4.0, doc-extract-backend-pdf 0.3.0, http-backend-async 0.5.2, crypto-protocol 0.10.0
-52 checks, 0 mismatches
+python-backend-cffi 0.4.1, asdf-python 0.4.2, buffer-protocol 0.3.0, cl-stack-duckdb 2.0.1.6, arrow-protocol 0.6.1, canvas-protocol 0.6.0, canvas-backend-svg 0.2.0, html-protocol 0.1.3, browser-protocol 0.4.0, doc-extract-backend-pdf 0.3.0, http-backend-async 0.5.2, crypto-protocol 0.10.0
+55 checks, 0 mismatches
