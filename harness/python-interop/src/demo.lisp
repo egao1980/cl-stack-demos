@@ -72,6 +72,34 @@ async def wait_long():
 def to_json(data, encoder):
     return json.dumps(data, cls=encoder, sort_keys=True)
 
+def use_account():
+    from lisp.types import Account
+    a = Account(owner='ann')
+    a.deposit(10)
+    a.balance += 5
+    return a
+
+def describe_account(a):
+    return f'{type(a).__name__} {a.owner} {a.balance} {isinstance(a, lisp.Object)}'
+
+def triple_sum(mv):
+    a = np.asarray(mv)
+    a *= 3
+    return float(a.sum())
+
+def view_address(mv):
+    return np.asarray(mv).ctypes.data
+
+kept = []
+def keep(mv):
+    kept.append(mv)
+
+def use_kept():
+    try:
+        kept[0][0]
+    except ValueError as e:
+        return 'ValueError'
+
 def burn(n):
     s = 0
     for i in range(n):
@@ -215,10 +243,57 @@ def burn(n):
              (py:python-error (e) (py:python-error-type-name e)))
            "TypeError")))
 
-;;; 6. Lisp threads calling Python
+;;; 6. A CLOS class as a Python type
+
+(defclass account ()
+  ((owner :initarg :owner :accessor account-owner)
+   (balance :initarg :balance :initform 0 :accessor account-balance)))
+
+(defgeneric deposit (account amount)
+  (:method ((a account) amount) (incf (account-balance a) amount)))
+
+;; Python sees ACCOUNT as lisp.types.Account: slots are attributes, DEPOSIT a method.
+(py:py-export-class 'account :methods '(deposit))
+
+(defun clos-type ()
+  (heading "6. A CLOS class as a Python type")
+  (let ((a (py:py-call "use_account")))
+    (note "Python: a = Account(owner='ann'); a.deposit(10); a.balance += 5; return a")
+    (check "back in Lisp, the object's class" (class-name (class-of a)) 'account)
+    (check "(account-owner a), (account-balance a)" (list (account-owner a) (account-balance a)) '("ann" 15)))
+  (check "a Lisp-made account seen by Python (type, owner, balance, isinstance lisp.Object)"
+         (py:py-call "describe_account" (make-instance 'account :owner "bob" :balance 3))
+         "Account bob 3 True"))
+
+;;; 7. A Lisp vector lent to numpy
+
+(defun lisp-address (buffer)
+  (sb:with-buffer-pointer (p buffer) (cffi:pointer-address p)))
+
+(defun pinned-view (&key (n 1000000))
+  (heading "7. A Lisp vector lent to numpy (with-python-view)")
+  (let ((v (sb:make-buffer n :element-type :f64 :initial-element 1d0)))
+    (check "buffer kind (an ordinary Lisp vector the GC may move)" (sb:buffer-kind v) :lisp)
+    (multiple-value-bind (sum ms)
+        (timed (py:with-python-view (mv v)
+                 (let ((before (lisp-address v)))
+                   (check "same address (numpy ctypes.data = the Lisp vector)"
+                          (= (py:py-call "view_address" mv) before) t)
+                   (sb-ext:gc :full t)
+                   (check "after a full GC inside the scope, still the same address"
+                          (and (= (lisp-address v) before) (= (py:py-call "view_address" mv) before)) t))
+                 (py:py-call "keep" mv)
+                 (py:py-call "triple_sum" mv)))
+      (check (format nil "numpy a *= 3 over ~:d doubles, a.sum()" n) sum (* 3d0 n))
+      (note "time for the whole scope, full GC included: ~d ms" (round ms)))
+    (check "Lisp reads numpy's writes (first, last)" (list (sb:buffer-ref v 0) (sb:buffer-ref v (1- n))) '(3d0 3d0))
+    (check "a memoryview Python kept past the scope raises" (py:py-call "use_kept") "ValueError")
+    (check "vectors still pinned after the scope" (py:python-view-pins) 0)))
+
+;;; 8. Lisp threads calling Python
 
 (defun parallel-calls (&key (threads 4) (n 3000000))
-  (heading (format nil "6. ~d Lisp threads calling Python burn(~:d)" threads n))
+  (heading (format nil "8. ~d Lisp threads calling Python burn(~:d)" threads n))
   (let ((expected (py:py-call "burn" n)))
     (multiple-value-bind (one-by-one serial-ms)
         (timed (loop repeat threads collect (py:py-call "burn" n)))
@@ -242,7 +317,7 @@ def burn(n):
   (format t "loaded from ~a~%" (asdf:system-source-directory "python-backend-cffi"))
   (py:py-exec *python-setup*)
   (dolist (section '(calling-python python-calling-lisp shared-arrays
-                     async-demos python-class parallel-calls))
+                     async-demos python-class clos-type pinned-view parallel-calls))
     (handler-case (funcall section)
       (error (c)
         (incf *mismatches*)
