@@ -1,0 +1,153 @@
+; cl-repo: dependencies from cl-repo.lock (87 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+;;; Computing Hangul syllable namesWARNING:
+   redefining LOAD-PROXY-SYSTEM-PLATFORM (#<STANDARD-CLASS HTTP-PROTOCOL:HTTP-PROXY-CONFIG>) in DEFMETHOD
+WARNING: redefining IRONCLAD:BLOCK-LENGTH in DEFGENERIC
+WARNING:
+   redefining START-CONNECTION (#<STANDARD-CLASS WEBSOCKET-DRIVER.WS.CLIENT:CLIENT>) in DEFMETHOD
+WARNING:
+   redefining SEND (#<STANDARD-CLASS WEBSOCKET-DRIVER.WS.CLIENT:CLIENT>
+                    #<SB-PCL:SYSTEM-CLASS COMMON-LISP:T>) in DEFMETHOD
+WARNING:
+   redefining CLOSE-CONNECTION (#<STANDARD-CLASS WEBSOCKET-DRIVER.WS.CLIENT:CLIENT>) in DEFMETHOD
+WARNING:
+   redefining START-WS-SERVER (#<STANDARD-CLASS WS-PROTOCOL:WS-SERVER>) in DEFMETHOD
+python-backend-cffi 0.3.0, cl-stack-duckdb 2.0.1.6 (DuckDB v2.0.1), SBCL 2.6.11, Darwin ARM64
+
+== 1. Data in DuckDB
+  Palmer Penguins: fixtures/penguins.csv, SHA-256 f204db2c753b0937caac3cb35258562c14f073e4bbc76be24b4c51ce22767a93
+  penguins rows (read_csv, NA = NULL) => 344
+  penguins with body mass and flipper length => 342
+  NYC TLC yellow taxi trips, January 2024: https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_2024-01.parquet
+WARNING: redefining HTTP2/CORE::GET-STATE in DEFGENERIC
+STYLE-WARNING:
+   Generic function HTTP2/CORE:GET-MAX-PEER-FRAME-SIZE clobbers an earlier FTYPE proclamation
+   (FUNCTION (T) (VALUES (UNSIGNED-BYTE 24) &REST T)) for the same name with (FUNCTION (T) *).
+STYLE-WARNING:
+   Generic function HTTP2/CORE:GET-PEER-WINDOW-SIZE clobbers an earlier FTYPE proclamation
+   (FUNCTION (HTTP2/CORE:FLOW-CONTROL-MIXIN) (VALUES (SIGNED-BYTE 32) &REST T)) for the same name with
+   (FUNCTION (T) *).
+STYLE-WARNING:
+   Generic function HTTP2/CORE::GET-OUTPUT-BUFFER clobbers an earlier FTYPE proclamation
+   (FUNCTION (T) (VALUES (VECTOR (UNSIGNED-BYTE 8)) &REST T)) for the same name with (FUNCTION (T) *).
+STYLE-WARNING:
+   Generic function HTTP2/CORE::GET-FLUSH-MARK clobbers an earlier FTYPE proclamation
+   (FUNCTION (T) (VALUES (MOD 35184372088833) &REST T)) for the same name with (FUNCTION (T) *).
+WARNING: redefining HTTP2/CORE:DO-PONG in DEFGENERIC
+  downloaded 49,961,641 octets in 24.2 s with http-backend-async 0.5.2
+  rows in the Parquet file (read_parquet, no httpfs) => 2964624
+  table trips: 2,869,620 rows kept (January pickups, 0 < distance < 100 mi, 0 < fare < $500), 0.1 s
+  MIT-BIH ECG from scipy.datasets.electrocardiogram() (pooch caches the download)
+  ECG samples (5 min at 360 Hz) => 108000
+  loaded in Python in 10 ms
+
+== 2. Arrow on the Lisp side (DuckDB's buffers, :storage :foreign)
+  (query-arrow conn "SELECT distance, fare, tip FROM trips" :storage :foreign): 38.1 ms
+  schema: distance float64, fare float64, tip float64
+  2,869,620 rows in 1,403 record batches (one per DuckDB data chunk, 2,048 rows at most)
+  buffer kinds: distance (:foreign), fare (:foreign), tip (:foreign)
+  Arrow rows = table rows => 2869620
+  every buffer is DuckDB's (:foreign) => T
+  the same query with :storage :lisp (one more copy, into Lisp vectors): 44.9 ms
+  first fare, both storages => 17.7
+  DuckDB aggregates for the cross-check (count, avg, var_samp, regr_slope, regr_intercept, corr, ...): 27.4 ms
+
+== 3. Columns to numpy with no copy
+  numpy ctypes.data = Arrow buffer address, all 1,403 batches => T
+  first batch: numpy 0x7626CE0000, DuckDB buffer 0x7626CE0000; 1,403 views handed over in 1.2 ms
+  sum(distance) over the batch views: scipy 9449338.900, DuckDB 9449338.900, rel. diff 5.3e-15
+  scipy needs each column in one piece. Three ways to get it:
+    one memcpy per batch into a :static buffer (3 columns): 13.0 ms
+    arrow:combine-batches (copies each batch into Lisp, then again into one Lisp vector, all columns): 36.1 ms
+    numpy.concatenate over the batch views (one column): 4.3 ms
+  numpy ctypes.data = the :static buffer => T
+  gathered column length => 2869620
+
+== 4a. scipy on 2.9M taxi trips, checked against DuckDB SQL
+  taxi_stats (describe, linregress, pearsonr, spearmanr, zscore) over 2,869,620 trips: 0.6 s
+  fare: mean $18.49, sd $17.05, skewness 3.46, excess kurtosis 26.4, range $0.01 to $495.10
+  fare = $6.36 + $3.684 × miles (r = 0.9448, stderr 7.5e-4); Spearman rho 0.9295
+  count (describe nobs = count(*)) => 2869620
+  mean fare = avg(fare): scipy 18.48945936, DuckDB 18.48945936, rel. diff 1.5e-14
+  variance = var_samp(fare): scipy 290.7028954, DuckDB 290.7028954, rel. diff 6.3e-15
+  linregress slope = regr_slope: scipy 3.684431447, DuckDB 3.684431447, rel. diff 2.0e-14
+  linregress intercept = regr_intercept: scipy 6.357037159, DuckDB 6.357037159, rel. diff 4.5e-15
+  pearsonr = corr: scipy 0.9448063393, DuckDB 0.9448063393, rel. diff 1.9e-14
+  linregress r = corr: scipy 0.9448063393, DuckDB 0.9448063393, rel. diff 1.1e-14
+  mean distance = avg(distance): scipy 3.292888571, DuckDB 3.292888571, rel. diff 5.9e-15
+  mean tip = avg(tip): scipy 3.401940891, DuckDB 3.401940891, rel. diff 1.3e-13
+  fares with |z| > 4 (over $86.69), scipy zscore = SQL => 15850
+  distance histogram (40 bins to 20 mi) and gaussian_kde on every 50th trip (57,393 points)
+  hours in January (one Arrow batch per 2,048 rows) => (744 1)
+  numpy reads the int64 counts in place => T
+  FFT of hourly trips: strongest periods 24.0, 12.0, 28.6 h; trend 1.13 trips/h per hour from 3,437
+  the strongest period is the day (24 h) => T
+  its 12 h harmonic is among the 3 strongest => T
+  sum of hourly counts = trips: scipy 2869620.000, DuckDB 2869620.000, rel. diff 0.0e+0
+
+== 4b. scipy on the penguins: group tests, checked against SQL
+  one-way ANOVA on body mass by species: F = 343.6, p = 2.9e-82
+  Kruskal-Wallis: H = 217.6, p = 5.6e-48
+  flipper length vs body mass: r = 0.871, mass = 49.7 g/mm × flipper -5780.8 g
+  group counts (numpy masks = SQL GROUP BY) => (151 68 123)
+  Adelie mean mass: scipy 3700.662252, DuckDB 3700.662252, rel. diff 0.0e+0
+  Adelie sd mass: scipy 458.5661259, DuckDB 458.5661259, rel. diff 1.2e-16
+  Chinstrap mean mass: scipy 3733.088235, DuckDB 3733.088235, rel. diff 0.0e+0
+  Chinstrap sd mass: scipy 384.3350814, DuckDB 384.3350814, rel. diff 0.0e+0
+  Gentoo mean mass: scipy 5076.016260, DuckDB 5076.016260, rel. diff 0.0e+0
+  Gentoo sd mass: scipy 504.1162367, DuckDB 504.1162367, rel. diff 1.1e-16
+  pearsonr = corr(flipper, mass): scipy 0.8712017673, DuckDB 0.8712017673, rel. diff 5.1e-16
+  linregress slope = regr_slope: scipy 49.68556641, DuckDB 49.68556641, rel. diff 1.4e-16
+  species differ in mass (ANOVA p < 1e-10) => T
+
+== 4c. ECG: numpy → Lisp → DuckDB (Arrow) → SQL windows → scipy signal
+  py-buffer over numpy: same address => T
+  buffer kind and element type => (:FOREIGN :F64)
+  append-arrow-table ecg (Arrow over numpy's memory → DuckDB) => 108000
+  appended in 2.8 ms (C Data Interface, numpy's buffers referenced in place)
+  SQL count(*) => 108000
+  SQL moving average (36-sample window) = numpy convolve, max |diff| < 1e-12 => T
+  max |SQL - numpy| = 1.8e-15 over 107,965 windows
+  the memoryview is numpy's own memory again => T
+  mean (numpy) = avg(mv): scipy -0.1651087500, DuckDB -0.1651087500, rel. diff 8.1e-15
+  sd (numpy) = stddev_pop(mv): scipy 0.5992473991, DuckDB 0.5992473991, rel. diff 1.5e-15
+  Butterworth band-pass 0.5-40 Hz (filtfilt), find_peaks: 500 R peaks
+  100.0 beats a minute (peaks / 5 min); beat-to-beat rate median 105 bpm, range 13 to 138, RR sd 233 ms
+  Welch PSD: filtered signal peaks at 2.20 Hz; the raw signal at 0.09 Hz (baseline drift the filter removes)
+  beats a minute in 60-130 (record 208 has frequent PVCs) => T
+  median beat-to-beat rate within 25% of beats a minute => T
+  filtered signal back through py-buffer: same address => T
+
+== 5. Charts in Lisp (canvas-backend-svg)
+  charts drawn => 8
+  Penguin body mass by species: 1,968 characters of SVG
+  Flipper length and body mass: 31,591 characters of SVG
+  Taxi trips per hour, January 2024: 148,922 characters of SVG
+  Trip distance: histogram and KDE: 18,087 characters of SVG
+  Fare against distance: 169,723 characters of SVG
+  ECG, seconds 10 to 16: 221,155 characters of SVG
+  Beat-to-beat heart rate: 52,774 characters of SVG
+  Power spectrum (Welch): 70,691 characters of SVG
+  built in 261.6 ms by canvas-backend-svg 0.1.0
+  no inline scripts or style= in the charts (canvas:csp-violations) => 0
+
+== 6. PDF report (html-protocol → headless Chrome print-pdf)
+  report HTML: 719,841 characters (html-protocol serialize), written to the temporary directory
+  headless Chrome: launch, load, print in 1.0 s
+  browser-protocol 0.4.0 print-pdf (:prefer-css-page-size t, @page { size: A4 }): 1,433,417 octets → output/report.pdf
+  PDF header => "%PDF-"
+  extract-metadata: 3 pages, producer "Skia/PDF m158"
+  page count 2 to 4 => T
+  page 1 at 110 dpi: 909 x 1286 px → output/report-page-1.png (261,921 octets)
+  page 1 is A4 (210 x 297 mm, ±1 mm) => T
+
+== Summary
+Python 3.14.10, numpy 2.5.5, scipy 1.18.1, DuckDB v2.0.1
+python-backend-cffi 0.3.0, asdf-python 0.4.2, buffer-protocol 0.2.0, cl-stack-duckdb 2.0.1.6, arrow-protocol 0.5.1, canvas-protocol 0.5.0, canvas-backend-svg 0.1.0, html-protocol 0.1.3, browser-protocol 0.4.0, doc-extract-backend-pdf 0.3.0, http-backend-async 0.5.2, crypto-protocol 0.10.0
+52 checks, 0 mismatches
