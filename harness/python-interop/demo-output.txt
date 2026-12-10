@@ -6,8 +6,8 @@ SBCL is free software, provided as is, with absolutely no warranty.
 It is mostly in the public domain; some portions are provided under
 BSD-style licenses.  See the CREDITS and COPYING files in the
 distribution for more information.
-python-backend-cffi 0.1.1, asdf-python 0.4.0 (SBCL 2.6.11, Darwin ARM64)
-loaded from ~/.local/share/cl-repository/systems/python-backend-cffi/0.1.1/
+python-backend-cffi 0.1.2, asdf-python 0.4.2 (SBCL 2.6.11, Darwin ARM64)
+loaded from /Users/nikolaimatiushev/.local/share/cl-repository/systems/python-backend-cffi/0.1.2/
 
 == 1. Calling Python
   (py-call "math.sqrt" 2) => 1.4142135623730951d0
@@ -31,13 +31,13 @@ loaded from ~/.local/share/cl-repository/systems/python-backend-cffi/0.1.1/
   Lisp wrote big[0] and big[-1], numpy reads (first, last, sum) => #(7.0d0 9.0d0 16.0d0)
   same address (numpy big.ctypes.data = Lisp pointer) => T
   the same array converted to a Lisp list, elements => 10000000
-  time: Lisp view 0.028 ms, big.tolist() into a Lisp list 718 ms
+  time: Lisp view 0.029 ms, big.tolist() into a Lisp list 759 ms
 
 == 4. asyncio
   (py-await (slow_add 1 2)) => 3
   gather of 1000 x asyncio.sleep(0.5), results in order => T
   wall time under 2 s => T
-  wall time: 627 ms
+  wall time: 594 ms
   Python twice(f, 21) awaiting a Lisp async function => 42
   cancel-promise: the promise is rejected with => EVENT-PROTOCOL:EVENT-CANCELED
   the coroutine saw => ("CancelledError")
@@ -50,7 +50,7 @@ loaded from ~/.local/share/cl-repository/systems/python-backend-cffi/0.1.1/
 == 6. 4 Lisp threads calling Python burn(3,000,000)
   one thread, results => T
   parallel threads, results => T
-  one thread: 256 ms, 4 threads: 251 ms (speed-up 1.02x)
+  one thread: 254 ms, 4 threads: 255 ms (speed-up 1.00x)
 
 Python 3.14.10, runtime PYTHON-3.14, free-threaded: no
 28 checks, 0 mismatches

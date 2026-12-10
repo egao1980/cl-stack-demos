@@ -1,6 +1,6 @@
 # Python interop demo: CPython inside SBCL
 
-`harness-demos-python-interop` is a tour of **python-backend-cffi 0.1.1** from GHCR, with **asdf-python 0.4.0** making the venv. The `.asd` asks for Python 3.14 and numpy; loading the system creates the venv, installs numpy and starts CPython in the Lisp image. There is no init code in the demo.
+`harness-demos-python-interop` is a tour of **python-backend-cffi 0.1.2** from GHCR, with **asdf-python 0.4.2** making the venv. The `.asd` asks for Python 3.14 and numpy; loading the system creates the venv, installs numpy and starts CPython in the Lisp image. There is no init code in the demo.
 
 ```lisp
 :components ((:python-requirements "python" :packages ("numpy") :python-version "3.14"
@@ -21,13 +21,13 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
   --eval '(harness-demos-python-interop:run-demos)' > demo-output.txt 2>&1
 
 # free-threaded build, in a venv of its own
-ASDF_PYTHON_VERSION=3.14t ASDF_PYTHON_VENV=harness-demos-python-interop-3.14t \
+UV_PYTHON_PREFERENCE=only-managed ASDF_PYTHON_VERSION=3.14t ASDF_PYTHON_VENV=harness-demos-python-interop-3.14t \
 cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
   --eval '(asdf:load-system "harness-demos-python-interop")' \
   --eval '(harness-demos-python-interop:run-demos)' > demo-output-3.14t.txt 2>&1
 ```
 
-Needs `uv` on `PATH`; uv downloads the Python build when it is missing. The venv gets its own name because a venv keeps its Python version, and the shared `default` venv may already run another one. Don't set `UV_PYTHON_PREFERENCE` for these runs ([asdf-python#11](https://github.com/egao1980/asdf-python/issues/11)).
+Needs `uv` on `PATH`; uv downloads the Python build when it is missing. The venv gets its own name because a venv keeps its Python version, and the shared `default` venv may already run another one. `UV_PYTHON_PREFERENCE` may be set or not: the committed 3.14t run sets it to `only-managed` and makes its venv from scratch (asdf-python 0.4.1 fixed [asdf-python#11](https://github.com/egao1980/asdf-python/issues/11)).
 
 ## What each section shows
 
@@ -42,12 +42,12 @@ Numbers from the committed runs:
 
 | | Python 3.14 | Python 3.14t |
 |---|---|---|
-| Lisp view of 10M doubles (`py-buffer`) | 0.028 ms | 0.009 ms |
-| `big.tolist()` into a Lisp list | 718 ms | 720 ms |
-| gather of 1000 × `asyncio.sleep(0.5)` | 627 ms | 617 ms |
-| 4 × `burn(3,000,000)`, one thread | 256 ms | 242 ms |
-| the same from 4 Lisp threads | 251 ms (1.02x) | 75 ms (3.22x) |
+| Lisp view of 10M doubles (`py-buffer`) | 0.029 ms | 0.015 ms |
+| `big.tolist()` into a Lisp list | 759 ms | 946 ms |
+| gather of 1000 × `asyncio.sleep(0.5)` | 594 ms | 598 ms |
+| 4 × `burn(3,000,000)`, one thread | 254 ms | 251 ms |
+| the same from 4 Lisp threads | 255 ms (1.00x) | 109 ms (2.31x) |
 
 ## Issues found
 
-- [asdf-python#11](https://github.com/egao1980/asdf-python/issues/11): with `:python-version`, asdf-python passes uv `--managed-python`, which uv refuses when `UV_PYTHON_PREFERENCE` is set (the python-backend-cffi README suggests setting it). The 3.14t run leaves it unset.
+- [asdf-python#11](https://github.com/egao1980/asdf-python/issues/11): with `:python-version`, asdf-python passed uv `--managed-python`, which uv refuses when `UV_PYTHON_PREFERENCE` is set. Fixed in asdf-python 0.4.1: with the variable set, uv follows it. The 3.14t run now sets it.
