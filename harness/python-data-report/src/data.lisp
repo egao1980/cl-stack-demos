@@ -113,20 +113,11 @@
                                      (column-chunks table name)))))
                   (table-field-names table)))))
 
-(defun gather-static (table name)
-  "Column NAME of TABLE (fixed-width, no nulls) in one :static buffer, filled
-by one memcpy per record batch. Release it."
-  (let* ((chunks (column-chunks table name))
-         (type (sb:buffer-element-type (arrow:arrow-array-data (first chunks))))
-         (size (sb:element-size type))
-         (n (reduce #'+ chunks :key #'arrow:arrow-array-length))
-         (out (sb:make-buffer n :element-type type :kind :static)))
-    (let ((dst (cffi:pointer-address (sb:buffer-pointer out)))
-          (pos 0))
-      (dolist (a chunks)
-        (assert (zerop (arrow:arrow-array-null-count a)) () "column ~a has nulls" name)
-        (sb:with-buffer (slice (chunk-buffer a))
-          (let ((m (arrow:arrow-array-length a)))
-            (sb:memcpy (cffi:make-pointer (+ dst (* pos size))) (sb:buffer-pointer slice) (* m size))
-            (incf pos m)))))
-    out))
+(defun column-data (array)
+  "The data buffer of a one-piece ARRAY (offset 0), e.g. from TABLE-COLUMN."
+  (assert (zerop (arrow:arrow-array-offset array)))
+  (arrow:arrow-array-data array))
+
+(defun aligned-p (buffer n)
+  "True when BUFFER starts on an N-octet boundary."
+  (zerop (mod (cffi:pointer-address (sb:buffer-pointer buffer)) n)))

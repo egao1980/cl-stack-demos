@@ -119,27 +119,38 @@
     ;; scipy wants one contiguous column; a DuckDB result is one batch per 2,048-row chunk.
     (note "scipy needs each column in one piece. Three ways to get it:")
     (multiple-value-bind (columns ms)
-        (timed (mapcar (lambda (name) (gather-static tb name)) '("distance" "fare" "tip")))
-      (note "  one memcpy per batch into a :static buffer (3 columns): ~,1f ms" ms)
+        (timed (mapcar (lambda (name) (arrow:table-column tb name :storage :static))
+                       '("distance" "fare" "tip")))
+      (note "  arrow:table-column :storage :static (one memcpy per batch from DuckDB's buffers, 3 columns): ~,1f ms" ms)
       (setf (result :taxi-columns) columns))
-    (multiple-value-bind (batch ms) (timed (arrow:combine-batches tb))
+    (multiple-value-bind (batch ms) (timed (arrow:combine-batches tb :storage :static))
+      (note "  arrow:combine-batches :storage :static (all 3 columns): ~,1f ms" ms)
+      (arrow:release-arrow batch))
+    (multiple-value-bind (batch ms) (timed (arrow:combine-batches tb :storage :lisp))
       (declare (ignore batch))
-      (note "  arrow:combine-batches (copies each batch into Lisp, then again into one Lisp vector, all columns): ~,1f ms" ms))
+      (note "  arrow:combine-batches :storage :lisp (into Lisp vectors, all 3 columns): ~,1f ms" ms))
     (let ((views (views-of (column-chunks tb "distance"))))
       (multiple-value-bind (array ms) (timed (py-call-raw "concat_views" views))
         (declare (ignore array))
         (note "  numpy.concatenate over the batch views (one column): ~,1f ms" ms))))
-  (destructuring-bind (distance fare tip) (result :taxi-columns)
-    (declare (ignore fare tip))
+  (let* ((columns (result :taxi-columns))
+         (buffers (mapcar #'column-data columns))
+         (distance (first buffers)))
+    (check "table-column :static buffers" (mapcar #'sb:buffer-kind buffers) '(:static :static :static))
     (let ((mv (py:py-memoryview distance)))
       (check "numpy ctypes.data = the :static buffer"
              (= (py:py-call "address" mv) (cffi:pointer-address (sb:buffer-pointer distance))) t))
+    (note "column addresses: ~{0x~x~^, ~}" (mapcar (lambda (b) (cffi:pointer-address (sb:buffer-pointer b))) buffers))
+    (if (sb:static-alignment-supported-p 64)
+        (check "every :static column 64-byte aligned (static-alignment-supported-p 64)"
+               (every (lambda (b) (aligned-p b 64)) buffers) t)
+        (note "static-alignment-supported-p 64 is false here: static-vectors' default alignment"))
     (check "gathered column length" (sb:buffer-length distance) (result :taxi-rows))))
 
 ;;; 4. scipy
 
 (defun taxi-scipy ()
-  (destructuring-bind (distance fare tip) (result :taxi-columns)
+  (destructuring-bind (distance fare tip) (mapcar #'column-data (result :taxi-columns))
     (multiple-value-bind (stats ms)
         (timed (py:py-call "taxi_stats" (py:py-memoryview distance) (py:py-memoryview fare)
                            (py:py-memoryview tip)))
@@ -245,13 +256,12 @@
       (setf (result :ecg-sql) (list avg sd)))
     (dda:with-query-arrow (tb *conn* "SELECT avg(mv) OVER (ORDER BY t ROWS BETWEEN CURRENT ROW AND 35 FOLLOWING) AS ma
                                       FROM ecg QUALIFY t <= 108000 - 36 ORDER BY t")
-      (let ((ma (gather-static tb "ma")))
-        (unwind-protect
-             (let ((diff (py:py-call "ma_diff" (py:py-memoryview ma))))
-               (check "SQL moving average (36-sample window) = numpy convolve, max |diff| < 1e-12"
-                      (< diff 1d-12) t)
-               (note "max |SQL - numpy| = ~,1e over ~:d windows" diff (sb:buffer-length ma)))
-          (sb:release ma))))
+      (arrow:with-arrow-storage (col (arrow:table-column tb "ma" :storage :static))
+        (let* ((ma (column-data col))
+               (diff (py:py-call "ma_diff" (py:py-memoryview ma))))
+          (check "SQL moving average (36-sample window) = numpy convolve, max |diff| < 1e-12"
+                 (< diff 1d-12) t)
+          (note "max |SQL - numpy| = ~,1e over ~:d windows" diff (sb:buffer-length ma)))))
     ;; scipy on the Lisp view of numpy's array (memoryview over the :foreign buffer).
     (let* ((mv (py:py-memoryview signal))
            (s (py-dict (py:py-call "ecg_analysis" mv))))
@@ -311,7 +321,10 @@ when every check matched and no section stopped."
           (section "4c. ECG: numpy → Lisp → DuckDB (Arrow) → SQL windows → scipy signal" (ecg-round-trip))
           (section "5. Charts in Lisp (canvas-backend-svg)" (charts-section))
           (section "6. PDF report (html-protocol → headless Chrome print-pdf)" (pdf-section dir))
-          (dolist (b (result :taxi-columns)) (sb:release b))
+          (when (result :taxi-columns)
+            (arrow:release-arrow (result :taxi-columns))
+            (check "taxi :static columns released (release-arrow)"
+                   (every #'arrow:arrow-released-p (result :taxi-columns)) t))
           (setf (result :taxi-columns) nil))))
     (heading "Summary")
     (destructuring-bind (python numpy scipy) (package-versions)
