@@ -1,0 +1,495 @@
+Last login: Tue Dec  8 17:18:10 on ttys004 
+➜  ~ cd '/Users/nikolaimatiushev/Projects/cl-workspace/.worktrees/demos-micro/harness/micro' && clear 
+➜  micro git:(agent/demo-micro-5e2a) ✗ MICRO_WORK='<work>' ./run.sh 
+; cl-repo: dependencies from cl-repo.lock (73 packages) 
+SLYNK's ASDF loader finished.cl-stack-micro 0.1.0 · claude-opus-5-5 · session <work>/session/ 
+; a line is a prompt, !code goes to the image, Ctrl-D quits 
+> jan.csv here has lines of id,date,amount. Write load-batch: it parses the file one record at a time and sums the amounts per month. A month above 12 must signal an error. Run it. If it breaks, look at what broke, fix it in place and carry on from there, without reading the file again from the start. Then tell me the totals. 
+WARNING: redefining HTTP2/CORE::GET-STATE in DEFGENERIC 
+STYLE-WARNING: 
+   Generic function HTTP2/CORE:GET-MAX-PEER-FRAME-SIZE clobbers an earlier 
+   FTYPE proclamation (FUNCTION (T) (VALUES (UNSIGNED-BYTE 24) &REST T)) for 
+   the same name with (FUNCTION (T) *). 
+STYLE-WARNING: 
+   Generic function HTTP2/CORE:GET-PEER-WINDOW-SIZE clobbers an earlier FTYPE 
+   proclamation 
+   (FUNCTION (HTTP2/CORE:FLOW-CONTROL-MIXIN) (VALUES (SIGNED-BYTE 32) &REST T)) 
+   for the same name with (FUNCTION (T) *). 
+STYLE-WARNING: 
+   Generic function HTTP2/CORE::GET-OUTPUT-BUFFER clobbers an earlier FTYPE 
+   proclamation (FUNCTION (T) (VALUES (VECTOR (UNSIGNED-BYTE 8)) &REST T)) for 
+   the same name with (FUNCTION (T) *). 
+STYLE-WARNING: 
+   Generic function HTTP2/CORE::GET-FLUSH-MARK clobbers an earlier FTYPE 
+   proclamation (FUNCTION (T) (VALUES (MOD 35184372088833) &REST T)) for the 
+   same name with (FUNCTION (T) *). 
+WARNING: redefining HTTP2/CORE:DO-PONG in DEFGENERIC 
+ 
+;; I'm going to open the file first. The plan is to wrap each record parse in a restart so that if something fails, I can fix it and resume from that point with the stream state kept, rather than re-reading from the beginning. 
+;; First, look at the file before writing anything. 
+(probe-file "jan.csv") 
+(with-open-file (s "jan.csv") 
+  (loop for line = (read-line s nil) for i from 0 while (and line (< i 20)) collect line)) 
+(with-open-file (s "jan.csv") 
+  (loop for line = (read-line s nil) while line count t)) 
+=> #P"<work>/jan.csv" 
+=> ("1,2026-02-08,5.37" "2,2026-03-15,5.74" "3,2026-01-22,6.11" "4,2026-02-01,6.48" 
+ "5,2026-03-08,6.85" "6,2026-01-15,7.22" "7,2026-02-22,7.59" "8,2026-03-01,7.96" 
+ "9,2026-01-08,8.33" "10,2026-02-15,8.70" "11,2026-03-22,9.07" "12,2026-01-01,9.44" 
+ "13,2026-02-08,9.81" "14,2026-03-15,10.18" "15,2026-01-22,10.55" "16,2026-02-01,10.92" 
+ "17,2026-03-08,11.29" "18,2026-01-15,11.66" "19,2026-02-22,12.03" "20,2026-03-01,12.40") 
+=> 2400 
+meter: ctx 820/1.0M · cached 87% · $0.00 · 3s · heap 126M 
+;; I'm planning load-batch to read records one at a time, with parse-record signaling errors through restarts like use-value and skip. I could redefine the parser and restart frame in place, so I'm thinking of breaking parse-record out into its own function. For amounts, I'll parse decimals into integer cents to avoid float error, so "5.37" becomes 537. I'm also considering a hash table of totals keyed by month strings like "2026-01", and I'm working out how to derive the month from each record. 
+;; 
+;; I'm keying the totals by YYYY-MM and summing per month, and I need to decide whether the month is a number or a string. Records with a month above 12 will signal errors, and other malformed lines may show up too, so I'll just run it and see what breaks. 
+;; Plan: parse-record handles one line and signals an error when the month is above 12. 
+;; load-batch reads the stream line by line and keeps running totals in cents, so no float drift. 
+;; If a record breaks, the debugger stops inside parse-record. I can then redefine it and 
+;; restart that frame, and the loop carries on from the same stream position. 
+ 
+(define-condition bad-month (error) 
+  ((line :initarg :line :reader bad-line) 
+   (month :initarg :month :reader bad-month-value)) 
+  (:report (lambda (c s) (format s "Month ~a > 12 in record ~s" (bad-month-value c) (bad-line c))))) 
+ 
+(defun parse-cents (str) 
+  "\"5.37\" -> 537. Also handles a leading minus sign and 0-2 decimals." 
+  (let* ((s (string-trim " " str)) 
+         (neg (and (plusp (length s)) (char= (char s 0) #\-))) 
+         (s (if neg (subseq s 1) s)) 
+         (dot (position #\. s)) 
+         (whole (parse-integer s :end dot)) 
+         (frac (if dot (subseq s (1+ dot)) "")) 
+         (frac (subseq (concatenate 'string frac "00") 0 2)) 
+         (cents (+ (* 100 whole) (parse-integer frac)))) 
+    (if neg (- cents) cents))) 
+ 
+(defun parse-record (line) 
+  "Returns (values id month-key cents). Month above 12 signals BAD-MONTH." 
+  (destructuring-bind (id date amount) (uiop:split-string line :separator ",") 
+    (let ((month (parse-integer date :start 5 :end 7))) 
+      (when (> month 12) (error 'bad-month :line line :month month)) 
+      (values (parse-integer id) (subseq date 0 7) (parse-cents amount))))) 
+ 
+(defvar *totals* (make-hash-table :test 'equal)) 
+ 
+(defun load-batch (path) 
+  (clrhash *totals*) 
+  (with-open-file (s path) 
+    (loop for line = (read-line s nil) 
+          while line 
+          unless (string= (string-trim " " line) "") 
+            do (multiple-value-bind (id key cents) (parse-record line) 
+                 (declare (ignore id)) 
+                 (incf (gethash key *totals* 0) cents)))) 
+  *totals*) 
+ 
+(load-batch "jan.csv") 
+; in: DEFINE-CONDITION BAD-MONTH 
+;     (WORK::BAD-LINE WORK::C) 
+;  
+; caught STYLE-WARNING: 
+;   undefined function: WORK::BAD-LINE 
+ 
+;     (WORK::BAD-MONTH-VALUE WORK::C) 
+;  
+; caught STYLE-WARNING: 
+;   undefined function: WORK::BAD-MONTH-VALUE 
+;  
+; compilation unit finished 
+;   Undefined functions: 
+;     BAD-LINE BAD-MONTH-VALUE 
+;   caught 2 STYLE-WARNING conditions 
+=> BAD-MONTH 
+=> PARSE-CENTS 
+=> PARSE-RECORD 
+=> *TOTALS* 
+=> LOAD-BATCH 
+DEBUGGER 1  BAD-MONTH: Month 13 > 12 in record "1841,2026-13-01,56.17" 
+restarts: 0 ABORT (Return to SLY's top level.) 1 ABORT (abort thread (#<THREAD tid=5447 "slynk-worker" RUNNING {800…) 
+frames:   0 (PARSE-RECORD "1841,2026-13-01,56.17") 1 (LOAD-BATCH "jan.csv") 
+meter: ctx 1k/1.0M · cached 61% · $0.03 · 9s · heap 149M · debugger 1 
+;; Record 1841 has month 13, which is invalid, and the error I raised for months above 12 is doing what it should. Rather than silently guessing what that value was meant to be, I'm weighing whether to skip the record or interpret it, and I'm leaning toward checking the nearby lines first to see whether more of the data is bad. 
+;; 
+;; I'm weighing a fix for the bad record: I'll redefine the parser so that invalid lines get set aside and kept visible rather than guessed at. I'll return them under their own key, keep the amount separate, and restart the frame on the same line so the stream position holds. 
+;; 
+;; I'm weighing whether to return the bad record under its own key and keep its amount visible, instead of guessing what month 13 meant. The open question is whether redefining the parser will actually take effect inside the frame that's already running, since restart-frame may reuse the old definition. 
+;; 
+;; I'm considering whether to keep the bad-month error as the spec requires, or to quarantine the record and keep going. Redefining parse-record might not affect the frame already running, so I'm weighing a way to route the rejected lines through a separate restart that can be invoked each time. 
+;; 
+;; I'm going to quarantine the bad record instead of guessing what month 13 meant. I'll define a restart that pushes the line onto a rejected list and returns it under its own key, then use return-from-frame to carry on from this point. 
+;; 
+;; I'm checking whether restart-frame would pick up the redefined parse-record or reuse the old definition still sitting in that frame. Either way, the next step is to try it and see what comes back. 
+;; 
+;; Still weighing whether a restart would pick up the redefined parser or keep the old one, so I'll try it and see. 
+;; 
+;; I'm going to keep the bad-month error as the spec requires and handle each bad record through a quarantine restart when it comes up, rather than changing the signal itself. It means a debugger stop for each bad line, which is acceptable if there are only a few. 
+;; Record 1841 has date 2026-13-01. There is no month 13, so the error is doing its job. 
+;; I won't guess what the month was meant to be (01? 03?). Instead I quarantine the record: 
+;; its amount stays out of the monthly totals and is reported separately. 
+;; Fix: parse-record still signals BAD-MONTH, but now offers a QUARANTINE restart. 
+;; load-batch is still on the stack with the stream at line 1841, so only parse-record changes. 
+ 
+(defvar *rejected* '()) 
+ 
+(defun parse-record (line) 
+  "Returns (values id month-key cents). Month above 12 signals BAD-MONTH. 
+Restart QUARANTINE files the line in *REJECTED* under key :REJECTED." 
+  (destructuring-bind (id date amount) (uiop:split-string line :separator ",") 
+    (let ((month (parse-integer date :start 5 :end 7))) 
+      (if (> month 12) 
+          (restart-case (error 'bad-month :line line :month month) 
+            (quarantine () 
+              :report "Set this record aside under :REJECTED and continue." 
+              (push line *rejected*) 
+              (values (parse-integer id) :rejected (parse-cents amount)))) 
+          (values (parse-integer id) (subseq date 0 7) (parse-cents amount)))))) 
+ 
+;; Re-run frame 0 (the same line) with the new definition. Frame 1 keeps its stream position. 
+(restart-frame 0) 
+=> *REJECTED* 
+WARNING: redefining WORK::PARSE-RECORD in DEFUN 
+=> PARSE-RECORD 
+DEBUGGER 1  BAD-MONTH: Month 13 > 12 in record "1841,2026-13-01,56.17" 
+restarts: 0 QUARANTINE (Set this record aside under :REJECTED and continue.) 1 ABORT (Return to SLY's top level.) 2 ABORT (abort thread (#<THREAD tid=5447 "slynk-worker" RUNNING {800…) 
+frames:   0 (PARSE-RECORD "1841,2026-13-01,56.17") 1 (LOAD-BATCH "jan.csv") 
+meter: ctx 3k/1.0M · cached 51% · $0.08 · 25s · heap 161M · debugger 1 
+;; I'm retrying the parse with the new definition, and it signals again but now offers the QUARANTINE restart as option 0. Choosing that would stop again on later bad records, so I'll handle each one as it comes. The reply has to be just the integer 0 to invoke the restart. 
+0 
+=> #<HASH-TABLE :TEST EQUAL :COUNT 4 {800B8CE7D3}> 
+meter: ctx 3k/1.0M · cached 77% · $0.09 · 3s · heap 167M 
+;; The batch load is done, so now I just need to report the totals. Only one record got quarantined, since the later bad months never reached the debugger. That gives four rejected entries: three months plus the :rejected one. I'll check the rejected list against the totals before printing them for the user. 
+;; load-batch finished without another error, so 1841 was the only bad record. 
+;; The table has 4 keys: 3 months plus :REJECTED. Check them and tell the user. 
+(list :rejected *rejected* 
+      :totals (loop for k being the hash-keys of *totals* using (hash-value v) collect (cons k v))) 
+ 
+(defun fmt-cents (c) (format nil "~:[~;-~]~d.~2,'0d" (minusp c) (floor (abs c) 100) (mod (abs c) 100))) 
+ 
+(let* ((months (sort (loop for k being the hash-keys of *totals* 
+                           when (stringp k) collect k) 
+                     #'string<)) 
+       (sum (loop for m in months sum (gethash m *totals*)))) 
+  (format t "~&Totals per month for jan.csv (2400 records):~%") 
+  (dolist (m months) 
+    (format t "  ~a  ~12@a~%" m (fmt-cents (gethash m *totals*)))) 
+  (format t "  ~7a  ~12@a~%" "total" (fmt-cents sum)) 
+  (format t "~%One record had an impossible month and was kept out of the totals:~%") 
+  (dolist (l *rejected*) (format t "  ~a~%" l)) 
+  (format t "  (amount ~a, under :REJECTED). It needs a correct date before it can be counted.~%" 
+          (fmt-cents (gethash :rejected *totals* 0))) 
+  (format t "~%The run stopped at that record. I fixed parse-record in place and resumed from~%~ 
+             the same record, so the file was not read again from the start.~%")) 
+Totals per month for jan.csv (2400 records): 
+  2026-01      39694.00 
+  2026-02      39552.00 
+  2026-03      39431.83 
+  total       118677.83 
+ 
+One record had an impossible month and was kept out of the totals: 
+  1841,2026-13-01,56.17 
+  (amount 56.17, under :REJECTED). It needs a correct date before it can be counted. 
+ 
+The run stopped at that record. I fixed parse-record in place and resumed from 
+the same record, so the file was not read again from the start. 
+=> (:REJECTED ("1841,2026-13-01,56.17") :TOTALS 
+ (("2026-02" . 3955200) ("2026-03" . 3943183) ("2026-01" . 3969400) (:REJECTED . 5617))) 
+=> FMT-CENTS 
+=> NIL 
+meter: ctx 3k/1.0M · cached 98% · $0.10 · 7s · heap 183M 
+;; I've finished the task, so I'm ready to end my turn. The summary header says 2400 records, but the totals only cover 2399, with one rejected, so I'll correct that in my message to the user. The file is named for January, yet it contains February and March data, which is worth flagging too. 
+;; 
+;; I'm weighing whether to add a line about the tools to the system section, but it's optional, so I'll keep it brief and just print the correction. 
+;; Correction to what I printed: the totals cover 2399 records, not 2400. The 2400th 
+;; record (1841) is the rejected one. Also, jan.csv holds Feb and Mar dates as well as Jan. 
+;; I'm telling the user both, and noting the tools I kept. 
+(format t "~&Note: the monthly totals cover 2399 of the 2400 records. Record 1841 is the~%~ 
+           one set aside. Also, although the file is called jan.csv, it contains dates~%~ 
+           from January, February and March 2026.~%") 
+ 
+(setf *system* (concatenate 'string *system* " 
+Tools: (load-batch path) sums cents per \"YYYY-MM\" into *totals*; months >12 go to *rejected* via restart QUARANTINE. (fmt-cents 537) => \"5.37\".")) 
+Note: the monthly totals cover 2399 of the 2400 records. Record 1841 is the 
+one set aside. Also, although the file is called jan.csv, it contains dates 
+from January, February and March 2026. 
+=> NIL 
+=> "You are working inside a live SBCL image. Your whole reply is Common Lisp: it is evaluated form by form at top level in package WORK. Write notes as ; comments. No prose outside comments, no Markdown. 
+ 
+After each reply you get back what a REPL shows: => values, then a meter line. *, ** and *** hold recent values. Printed output (format t, print) goes to the user: that is how you talk to them. (read-line) asks the user and returns their answer. 
+ 
+A reply with no forms (only comments, or nothing) ends your turn. Before you end it, look at the last result and make sure the task is done. 
+ 
+When a form signals an error, the image stays in the debugger and you see the condition, numbered restarts and the top frames. Forms after it in that reply are not run. In the debugger: 
+- any form runs as usual, so a fix is a redefinition; 
+- a reply that is one integer invokes that restart; 
+- (backtrace 0 20), (frame-locals 1), (eval-in-frame 1 \"form\"), (restart-frame 1), (return-from-frame 1 \"form\") work on the frames. 
+Fix the cause and re-run the frame before you reach for ABORT. A reply that runs past *timeout* seconds is interrupted and lands in the debugger where it was. 
+ 
+Plain variables you may change: *history* (records (kind . string), kind INPUT, CODE or OUTPUT; trim or summarise it when it grows large), *system* (this text; +system+ keeps the original) and *timeout*. 
+ 
+Make the image your own. Define functions, tools and shortcuts for anything you do twice: uiop:run-program for programs, files, search. Note each tool you keep in *system* with one line on how to call it. Write source files, compile-file and load them. 
+ 
+Libraries come through cl-repo, never Quicklisp: (uiop:run-program '(\"cl-repo\" \"install\" \"name\") :output :string) installs into ~/.local/share/cl-repository/systems/<name>/<version>/. This image does not see a new install by itself: push that directory onto asdf:*central-registry*, then asdf:load-system. cl-repo search, cl-repo info; in a project, cl-re 
+; … 174 more characters cut 
+meter: ctx 4k/1.0M · cached 80% · $0.12 · 5s · heap 193M 
+;; The task looks finished and the system note has been appended. I'm checking whether the Tools line is now duplicated in the system prompt, though it's a minor point either way. I'm also deciding whether I need to verify anything before ending the turn, since the last result was the system output. 
+;; 
+;; I'm weighing whether the Tools line might now appear twice in the system prompt, which would be a small issue. Either way the task is done, and I'm considering a quick check before ending with a short comment. 
+;; Done. The user has the monthly totals and the one quarantined record (1841, month 13, 56.17). 
+;; I also told them the totals cover 2399 of the 2400 records, and that the file holds dates from Jan to Mar. 
+;; The run broke at record 1841. I fixed it in place: I redefined parse-record with a QUARANTINE 
+;; restart, then re-ran that frame. load-batch carried on from the same stream position. 
+;; load-batch and fmt-cents are kept and noted in *system*. 
+> !(length *history*) 
+ 
+=> 15 
+meter: $0.15 · 0s · heap 205M 
+> Keep load-batch as a tool: save its source to a file here, and note it in *system* so you find it next time. Then trim *history* to what you still need. 
+ 
+;; I'm planning the source file: the condition type, the parsing functions, the totals and rejected lists, the batch loader, and the formatting helper. Then I'll compile and load it. I also notice load-batch never clears the rejected list, so I'm considering resetting it at the start of each run, though redefining the functions on reload seems fine. 
+;; 
+;; I'm checking the *system* text for duplicate "Tools:" lines, then I'll replace it with a single line that includes the file path. After that I'm planning to trim *history* down by summarizing its older entries. 
+;; Save load-batch and its helpers to load-batch.lisp in the run directory, then compile and load it. 
+;; One change from the live version: load-batch now clears *rejected* too, so a second run starts clean. 
+(defparameter *load-batch-source* "(in-package :work) 
+ 
+;;; load-batch: sum cents per \"YYYY-MM\" from a CSV of id,date,amount lines. 
+;;; Each record is parsed one at a time. Month > 12 signals BAD-MONTH with restart 
+;;; QUARANTINE: the line goes to *rejected* and its cents to key :REJECTED in *totals*. 
+ 
+(define-condition bad-month (error) 
+  ((line :initarg :line :reader bad-line) 
+   (month :initarg :month :reader bad-month-value)) 
+  (:report (lambda (c s) 
+             (format s \"Month ~a > 12 in record ~s\" (bad-month-value c) (bad-line c))))) 
+ 
+(defvar *totals* (make-hash-table :test 'equal)) 
+(defvar *rejected* '()) 
+ 
+(defun parse-cents (str) 
+  \"\\\"5.37\\\" -> 537. Handles a leading minus sign and 0-2 decimals.\" 
+  (let* ((s (string-trim \" \" str)) 
+         (neg (and (plusp (length s)) (char= (char s 0) #\\-))) 
+         (s (if neg (subseq s 1) s)) 
+         (dot (position #\\. s)) 
+         (whole (parse-integer s :end dot)) 
+         (frac (if dot (subseq s (1+ dot)) \"\")) 
+         (frac (subseq (concatenate 'string frac \"00\") 0 2)) 
+         (cents (+ (* 100 whole) (parse-integer frac)))) 
+    (if neg (- cents) cents))) 
+ 
+(defun parse-record (line) 
+  \"Returns (values id month-key cents). Month > 12 signals BAD-MONTH; 
+restart QUARANTINE files the line in *REJECTED* under key :REJECTED.\" 
+  (destructuring-bind (id date amount) (uiop:split-string line :separator \",\") 
+    (let ((month (parse-integer date :start 5 :end 7))) 
+      (if (> month 12) 
+          (restart-case (error 'bad-month :line line :month month) 
+            (quarantine () 
+              :report \"Set this record aside under :REJECTED and continue.\" 
+              (push line *rejected*) 
+              (values (parse-integer id) :rejected (parse-cents amount)))) 
+          (values (parse-integer id) (subseq date 0 7) (parse-cents amount)))))) 
+ 
+(defun load-batch (path) 
+  \"Sum cents per month of the CSV at PATH into *TOTALS* (cleared first).\" 
+  (clrhash *totals*) 
+  (setf *rejected* '()) 
+  (with-open-file (s path) 
+    (loop for line = (read-line s nil) 
+          while line 
+          unless (string= (string-trim \" \" line) \"\") 
+            do (multiple-value-bind (id key cents) (parse-record line) 
+                 (declare (ignore id)) 
+                 (incf (gethash key *totals* 0) cents)))) 
+  *totals*) 
+ 
+(defun fmt-cents (c) 
+  \"537 -> \\\"5.37\\\"\" 
+  (format nil \"~:[~;-~]~d.~2,'0d\" (minusp c) (floor (abs c) 100) (mod (abs c) 100))) 
+") 
+ 
+(defparameter *load-batch-file* (merge-pathnames "load-batch.lisp")) 
+(with-open-file (o *load-batch-file* :direction :output :if-exists :supersede) 
+  (write-string *load-batch-source* o)) 
+(load (compile-file *load-batch-file*)) 
+ 
+;; Test the loaded version: same totals as before, record 1841 quarantined automatically. 
+(handler-bind ((bad-month (lambda (c) (declare (ignore c)) (invoke-restart 'quarantine)))) 
+  (load-batch "jan.csv")) 
+(list *rejected* (loop for k being the hash-keys of *totals* using (hash-value v) collect (cons k v))) 
+ 
+;; Look at what *history* holds before trimming it. 
+(loop for (kind . text) in *history* for i from 0 
+      collect (list i kind (length text) (subseq text 0 (min 60 (length text))))) 
+;; How often is the Tools line now in *system*? I appended one that was already there. 
+(count-if (lambda (i) (search "Tools: (load-batch" *system* :start2 i :end2 (+ i 18))) 
+          (loop for i from 0 to (- (length *system*) 18) collect i)) 
+; compiling file "<work>/load-batch.lisp" (written 11 DEC 2026 12:27:47 AM): 
+ 
+; wrote <work>/load-batch.fasl 
+; compilation finished in 0:00:00.005 
+=> *LOAD-BATCH-SOURCE* 
+=> *LOAD-BATCH-FILE* 
+=> "(in-package :work) 
+ 
+;;; load-batch: sum cents per \"YYYY-MM\" from a CSV of id,date,amount lines. 
+;;; Each record is parsed one at a time. Month > 12 signals BAD-MONTH with restart 
+;;; QUARANTINE: the line goes to *rejected* and its cents to key :REJECTED in *totals*. 
+ 
+(define-condition bad-month (error) 
+  ((line :initarg :line :reader bad-line) 
+   (month :initarg :month :reader bad-month-value)) 
+  (:report (lambda (c s) 
+             (format s \"Month ~a > 12 in record ~s\" (bad-month-value c) (bad-line c))))) 
+ 
+(defvar *totals* (make-hash-table :test 'equal)) 
+(defvar *rejected* '()) 
+ 
+(defun parse-cents (str) 
+  \"\\\"5.37\\\" -> 537. Handles a leading minus sign and 0-2 decimals.\" 
+  (let* ((s (string-trim \" \" str)) 
+         (neg (and (plusp (length s)) (char= (char s 0) #\\-))) 
+         (s (if neg (subseq s 1) s)) 
+         (dot (position #\\. s)) 
+         (whole (parse-integer s :end dot)) 
+         (frac (if dot (subseq s (1+ dot)) \"\")) 
+         (frac (subseq (concatenate 'string frac \"00\") 0 2)) 
+         (cents (+ (* 100 whole) (parse-integer frac)))) 
+    (if neg (- cents) cents))) 
+ 
+(defun parse-record (line) 
+  \"Returns (values id month-key cents). Month > 12 signals BAD-MONTH; 
+restart QUARANTINE files the line in *REJECTED* under key :REJECTED.\" 
+  (destructuring-bind (id date amount) (uiop:split-string line :separator \",\") 
+    (let ((month (parse-integer date :start 5 :end 7))) 
+      (if (> month 12) 
+          (restart-case (error 'bad-month :line line :month month) 
+            (quarantine () 
+              :report \"Set this record aside under :REJECTED and continue.\" 
+              (push line *rejected*) 
+              (values (parse-integer id) :rejected (parse-cents amount)))) 
+          (values (parse-integer id) (subseq date 0 7) (parse-cents amount)))))) 
+ 
+(defun load-batch (path) 
+  \"Sum cents per month of the CSV at PATH into *TOTALS* (cleared first).\" 
+  (clrhash *totals*) 
+  (setf *rejected* '()) 
+  (with-open-file (s path) 
+    (loop for line = (re 
+; … 409 more characters cut 
+WARNING: redefining WORK::PARSE-CENTS in DEFUN 
+WARNING: redefining WORK::PARSE-RECORD in DEFUN 
+WARNING: redefining WORK::LOAD-BATCH in DEFUN 
+WARNING: redefining WORK::FMT-CENTS in DEFUN 
+=> T 
+=> #<HASH-TABLE :TEST EQUAL :COUNT 4 {800B8CE7D3}> 
+=> (("1841,2026-13-01,56.17") 
+ (("2026-02" . 3955200) ("2026-03" . 3943183) ("2026-01" . 3969400) (:REJECTED . 5617))) 
+=> ((0 INPUT 325 "jan.csv here has lines of id,date,amount. Write load-batch: ") 
+ (1 CODE 283 ";; First, look at the file before writing anything. 
+(probe-f") 
+ (2 OUTPUT 590 "=> #P\"/private/var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn") 
+ (3 CODE 1916 ";; Plan: parse-record handles one line and signals an error ") 
+ (4 OUTPUT 771 "; in: DEFINE-CONDITION BAD-MONTH 
+;     (WORK::BAD-LINE WORK:") 
+ (5 CODE 1264 ";; Record 1841 has date 2026-13-01. There is no month 13, so") 
+ (6 OUTPUT 480 "=> *REJECTED* 
+WARNING: redefining WORK::PARSE-RECORD in DEFU") 
+ (7 CODE 1 "0") 
+ (8 OUTPUT 107 "=> #<HASH-TABLE :TEST EQUAL :COUNT 4 {800B8CE7D3}> 
+meter: ct") 
+ (9 CODE 1277 ";; load-batch finished without another error, so 1841 was th") 
+ (10 OUTPUT 676 "=> (:REJECTED (\"1841,2026-13-01,56.17\") :TOTALS 
+ ((\"2026-02\"") 
+ (11 CODE 670 ";; Correction to what I printed: the totals cover 2399 recor") 
+ (12 OUTPUT 2287 "Note: the monthly totals cover 2399 of the 2400 records. Rec") 
+ (13 CODE 452 ";; Done. The user has the monthly totals and the one quarant") 
+ (14 CODE 18 "(length *history*)") 
+ (15 OUTPUT 35 "=> 15 
+meter: $0.15 · 0s · heap 205M") 
+ (16 INPUT 152 "Keep load-batch as a tool: save its source to a file here, a") 
+ (17 CODE 3619 ";; Save load-batch and its helpers to load-batch.lisp in the")) 
+=> 1 
+meter: ctx 6k/1.0M · cached 96% · $0.20 · 18s · heap 237M 
+;; The file is saved, compiled, and loaded, and the tests still show the same totals. I'm now checking whether the Tools line appears only once in the system text, since I'm not sure whether I added a duplicate or whether it was already in the original prompt. 
+;; 
+;; I'm checking whether the Tools line shows up only once in the system text, since I can't tell if I added a duplicate. The count comes back as one, so I'm going to swap that line for one that points to the file's location. 
+;; The file is saved, compiled and loaded. A re-run with QUARANTINE gives the same totals as before. 
+;; *system* has the Tools line once. Replace it with a line that also says where the source file is. 
+(let* ((old-start (search "Tools: (load-batch" *system*)) 
+       (old-end (or (position #\Newline *system* :start old-start) (length *system*))) 
+       (new (format nil "Tools: (load-batch path) sums cents per \"YYYY-MM\" into *totals*; month >12 signals BAD-MONTH, restart QUARANTINE puts the line in *rejected* and its cents under :REJECTED. (fmt-cents 537) => \"5.37\". Source: ~a (after a restart: (load (compile-file that-path)))." 
+                    (namestring *load-batch-file*)))) 
+  (setf *system* (concatenate 'string (subseq *system* 0 old-start) new (subseq *system* old-end)))) 
+(subseq *system* (search "Tools: (load-batch" *system*)) 
+ 
+;; Trim *history*: swap the 18 entries for a short summary, plus the user's current request. 
+(let ((current-request (nth 16 *history*))) 
+  (setf *history* 
+        (list (cons 'input "jan.csv (id,date,amount, 2400 lines): write load-batch, sum per month, month >12 must signal; fix in place on error, don't re-read; report totals.") 
+              (cons 'output (format nil "Done. Record 1841 (2026-13-01, 56.17) signalled BAD-MONTH; parse-record redefined with restart QUARANTINE, frame restarted, run resumed. Totals: 2026-01 39694.00, 2026-02 39552.00, 2026-03 39431.83, sum 118677.83 over 2399 records; :REJECTED 56.17. File holds Jan-Mar dates.")) 
+              current-request 
+              (cons 'output (format nil "Saved load-batch + helpers to ~a, compiled, loaded, re-tested (same totals). load-batch now also clears *rejected*. Noted in *system*." 
+                                    (namestring *load-batch-file*)))))) 
+(length *history*) 
+ 
+(format t "~&Saved: load-batch is now in ~a (compiled and loaded).~%~ 
+           A re-run from that file gives the same totals, with record 1841 quarantined.~%~ 
+           One change: load-batch now also clears *rejected* at the start of each run.~%~ 
+           *system* has a line saying how to call it and where the file is.~%~ 
+           *history* is cut down to a 4-entry summary of the task and its results.~%" 
+        (namestring *load-batch-file*)) 
+Saved: load-batch is now in <work>/load-batch.lisp (compiled and loaded). 
+A re-run from that file gives the same totals, with record 1841 quarantined. 
+One change: load-batch now also clears *rejected* at the start of each run. 
+*system* has a line saying how to call it and where the file is. 
+*history* is cut down to a 4-entry summary of the task and its results. 
+=> "You are working inside a live SBCL image. Your whole reply is Common Lisp: it is evaluated form by form at top level in package WORK. Write notes as ; comments. No prose outside comments, no Markdown. 
+ 
+After each reply you get back what a REPL shows: => values, then a meter line. *, ** and *** hold recent values. Printed output (format t, print) goes to the user: that is how you talk to them. (read-line) asks the user and returns their answer. 
+ 
+A reply with no forms (only comments, or nothing) ends your turn. Before you end it, look at the last result and make sure the task is done. 
+ 
+When a form signals an error, the image stays in the debugger and you see the condition, numbered restarts and the top frames. Forms after it in that reply are not run. In the debugger: 
+- any form runs as usual, so a fix is a redefinition; 
+- a reply that is one integer invokes that restart; 
+- (backtrace 0 20), (frame-locals 1), (eval-in-frame 1 \"form\"), (restart-frame 1), (return-from-frame 1 \"form\") work on the frames. 
+Fix the cause and re-run the frame before you reach for ABORT. A reply that runs past *timeout* seconds is interrupted and lands in the debugger where it was. 
+ 
+Plain variables you may change: *history* (records (kind . string), kind INPUT, CODE or OUTPUT; trim or summarise it when it grows large), *system* (this text; +system+ keeps the original) and *timeout*. 
+ 
+Make the image your own. Define functions, tools and shortcuts for anything you do twice: uiop:run-program for programs, files, search. Note each tool you keep in *system* with one line on how to call it. Write source files, compile-file and load them. 
+ 
+Libraries come through cl-repo, never Quicklisp: (uiop:run-program '(\"cl-repo\" \"install\" \"name\") :output :string) installs into ~/.local/share/cl-repository/systems/<name>/<version>/. This image does not see a new install by itself: push that directory onto asdf:*central-registry*, then asdf:load-system. cl-repo search, cl-repo info; in a project, cl-re 
+; … 388 more characters cut 
+=> "Tools: (load-batch path) sums cents per \"YYYY-MM\" into *totals*; month >12 signals BAD-MONTH, restart QUARANTINE puts the line in *rejected* and its cents under :REJECTED. (fmt-cents 537) => \"5.37\". Source: <work>/load-batch.lisp (after a restart: (load (compile-file that-path)))." 
+=> ((INPUT 
+  . "jan.csv (id,date,amount, 2400 lines): write load-batch, sum per month, month >12 must signal; fix in place on error, don't re-read; report totals.") 
+ (OUTPUT 
+  . "Done. Record 1841 (2026-13-01, 56.17) signalled BAD-MONTH; parse-record redefined with restart QUARANTINE, frame restarted, run resumed. Totals: 2026-01 39694.00, 2026-02 39552.00, 2026-03 39431.83, sum 118677.83 over 2399 records; :REJECTED 56.17. File holds Jan-Mar dates.") 
+ (INPUT 
+  . "Keep load-batch as a tool: save its source to a file here, and note it in *system* so you find it next time. Then trim *history* to what you still need.") 
+ (OUTPUT 
+  . "Saved load-batch + helpers to <work>/load-batch.lisp, compiled, loaded, re-tested (same totals). load-batch now also clears *rejected*. Noted in *system*.")) 
+=> 4 
+=> NIL 
+meter: ctx 9k/1.0M · cached 61% · $0.24 · 14s · heap 255M 
+;; The task looks finished, and the last tool result came back empty. I'm weighing whether to run a quick check that the file exists, but the earlier reply already confirmed things, so I can end the turn with just a comment. 
+; The file is saved, compiled and loaded, and a re-run gave the same totals. 
+; *system* has a line saying how to call load-batch and where its source is. 
+; *history* is down to a 4-entry summary. 
+; The user has been told all of this. 
+; Nothing left to do, so this turn ends here. 
+> !(format t "~a" (subseq *system* (max 0 (- (length *system*) 400)))) 
+ a project, cl-repo sync and cl-repo test. 
+Tools: (load-batch path) sums cents per "YYYY-MM" into *totals*; month >12 signals BAD-MONTH, restart QUARANTINE puts the line in *rejected* and its cents under :REJECTED. (fmt-cents 537) => "5.37". Source: <work>/load-batch.lisp (after a restart: (load (compile-file that-path))). 
+=> NIL 
+meter: $0.26 · 0s · heap 267M 
+> !(mapcar (function car) *history*) 
+ 
+=> (INPUT OUTPUT INPUT OUTPUT OUTPUT CODE CODE OUTPUT CODE) 
+meter: $0.26 · 0s · heap 275M 
+>  
+
