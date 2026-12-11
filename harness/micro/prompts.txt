@@ -1,4 +1,4 @@
-jan.csv here has lines of id,date,amount. Write load-batch: it parses the file one record at a time and sums the amounts per month. A month above 12 must signal an error. Run it. If it breaks, look at what broke, fix it in place and carry on from there, without reading the file again from the start. Then tell me the totals.
+jan.csv here has lines of id,date,amount. Write load-batch: it parses the file one record at a time and sums the amounts per month. A month above 12 must signal an error. Run it. If it breaks, look at what broke, fix it in place and carry on from there, without reading the file again from the start. Decide yourself what to do with a bad record, don't ask me. Then tell me the totals.
 !(length *history*)
 Keep load-batch as a tool: save its source to a file here, and note it in *system* so you find it next time. Then trim *history* to what you still need.
 !(format t "~a" (subseq *system* (max 0 (- (length *system*) 400))))

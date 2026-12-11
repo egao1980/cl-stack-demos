@@ -67,14 +67,14 @@ say() {
 screen() { osascript -e "tell application \"iTerm2\" to tell current session of window id $W to get contents" 2> /dev/null; }
 # The last line that is not blank, without trailing spaces.
 last_line() { screen | awk 'NF { l = $0 } END { sub(/[ \t]+$/, "", l); print l }'; }
-# Wait until micro shows its prompt. A "?" line is a (read-line): answer yes.
+# Wait until micro shows its prompt. A "?" line is a (read-line): hand the choice back.
 wait_prompt() {
   local until=$(( $(date +%s) + $1 )) l
   while [ "$(date +%s)" -lt "$until" ]; do
     l=$(last_line)
     case "$l" in
       ">") return 0 ;;
-      "?") ev read-line; say "yes"; sleep 2 ;;
+      "?") ev read-line; say "your call, decide yourself"; sleep 2 ;;
     esac
     sleep 1
   done
@@ -121,11 +121,12 @@ ffmpeg -y -loglevel error -i "$work/raw.mov" -vf "fps=15" -c:v libx264 -crf 28 -
 cp "$work/events.tsv" "$out/events.tsv"
 # The session log, with home and temp paths replaced.
 if [ -f "$work/run/session/session.lisp" ]; then
-  # macOS shows the temp directory with and without the /private prefix.
-  sed -e "s|/private$work/run|<work>|g" -e "s|$work/run|<work>|g" -e "s|$HOME|~|g" \
-    "$work/run/session/session.lisp" > "$here/demo-output.txt"
-  sed -i '' -e "s|/private$work/run|<work>|g" -e "s|$work/run|<work>|g" -e "s|$HOME|~|g" "$out/final-screen.txt"
+  cp "$work/run/session/session.lisp" "$here/demo-output.txt"
 fi
+# Temp and home paths out of the kept files (macOS shows the temp directory
+# with and without /private, and with one or two slashes).
+sed -i '' -E -e 's#(/private)?/var/folders/[^ ")]*/micro-demo-rec\.[A-Za-z0-9]+/run#<work>#g' -e "s|$HOME|~|g" \
+  "$here/demo-output.txt" "$out/final-screen.txt" 2> /dev/null
 d=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$out/micro-demo.mp4")
 echo "$out/micro-demo.mp4 dur=${d}s finished=$ok"
 cat "$out/events.tsv"
