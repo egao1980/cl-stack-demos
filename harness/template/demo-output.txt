@@ -1,0 +1,133 @@
+; cl-repo: ensure deps for local harness-demos-template → template-backend-mustache
+; cl-repo: found template-backend-mustache:0.2.0 in https://ghcr.io (CL-REPO)
+Pulling egao1980/cl-systems/template-backend-mustache:0.2.0 from https://ghcr.io...
+  Recorded file manifest (34 files)
+Installed template-backend-mustache 0.2.0 to ~/.local/share/cl-repository/systems/template-backend-mustache/0.2.0/
+; cl-repo: wrote cl-repo.lock (12 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+; compiling file "~/.local/share/cl-repository/systems/template-backend-mustache/0.2.0/src/package.lisp" (written 12 DEC 2026 06:09:31 PM):
+
+; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/template-backend-mustache/0.2.0/src/package-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.001
+; compiling file "~/.local/share/cl-repository/systems/template-backend-mustache/0.2.0/src/syntax.lisp" (written 12 DEC 2026 06:09:31 PM):
+
+; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/template-backend-mustache/0.2.0/src/syntax-tmpAAURSO1.fasl
+; compilation finished in 0:00:00.001
+; compiling file "~/.local/share/cl-repository/systems/template-backend-mustache/0.2.0/src/runtime.lisp" (written 12 DEC 2026 06:09:31 PM):
+
+; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/template-backend-mustache/0.2.0/src/runtime-tmp5GEXGEG5.fasl
+; compilation finished in 0:00:00.007
+; compiling file "~/.local/share/cl-repository/systems/template-backend-mustache/0.2.0/src/scanner.lisp" (written 12 DEC 2026 06:09:31 PM):
+
+; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/template-backend-mustache/0.2.0/src/scanner-tmpAR3FSGEY.fasl
+; compilation finished in 0:00:00.026
+; compiling file "~/.local/share/cl-repository/systems/template-backend-mustache/0.2.0/src/parser.lisp" (written 12 DEC 2026 06:09:31 PM):
+
+; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/template-backend-mustache/0.2.0/src/parser-tmpJAIDFZTC.fasl
+; compilation finished in 0:00:00.012
+; compiling file "~/Projects/cl-workspace/cl-stack-demos-mustache-lane/harness/template/src/package.lisp" (written 12 DEC 2026 06:08:29 PM):
+
+; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/Projects/cl-workspace/cl-stack-demos-mustache-lane/harness/template/src/package-tmp8V3J6PE9.fasl
+; compilation finished in 0:00:00.000
+; compiling file "~/Projects/cl-workspace/cl-stack-demos-mustache-lane/harness/template/src/demo.lisp" (written 12 DEC 2026 06:09:17 PM):
+
+; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/Projects/cl-workspace/cl-stack-demos-mustache-lane/harness/template/src/demo-tmp9V47YWQF.fasl
+; compilation finished in 0:00:00.013
+template-backend-mustache 0.2.0 on template-protocol 0.4.0 (SBCL 2.6.11, Darwin)
+
+==============================================================================
+== 1. A page: partials, a list, a lambda, a parent with block overrides, escaping
+==============================================================================
+Templates in the string loader: layout, footer, item, order
+
+order:
+{{<layout}}
+{{$title}}Order {{id}}{{/title}}
+{{$content}}
+<h1>Order {{id}} for {{customer}}</h1>
+<p>{{{note}}}</p>
+<ul>
+{{#items}}
+  {{> item}}
+{{/items}}
+</ul>
+{{^items}}<p>No items.</p>{{/items}}
+{{#bold}}Total: {{total}}{{/bold}}
+{{/content}}
+{{/layout}}
+
+Rendered (compiled):
+<html><head><title>Order 42</title></head>
+<body>
+<h1>Order 42 for Ann &amp; &lt;Bob&gt;</h1>
+<p><em>leave at the door</em></p>
+<ul>
+  <li>Tea x2</li>
+  <li>Cups &quot;blue&quot; x1 (gift)</li>
+</ul>
+
+<strong>Total: 12.50</strong>
+
+<footer>Corner Shop | open: true | closed: false</footer>
+</body></html>
+
+With an empty item list, the <ul> part:
+<ul>
+</ul>
+<p>No items.</p>
+
+==============================================================================
+== 2. true, false, null and missing names
+==============================================================================
+Source: on={{on}} off={{off}} null=[{{none}}] missing=[{{missing}}] deep=[{{a.b.c}}]
+Data:   on T, off NIL, none :NULL, a {b: 1}
+  lenient   compile   on=true off=false null=[] missing=[] deep=[]
+  lenient   interpret on=true off=false null=[] missing=[] deep=[]
+  strict    compile   on=true off=false null=[] missing=[] deep=[]
+  strict    interpret on=true off=false null=[] missing=[] deep=[]
+
+TEMPLATE-VALUE-STRING: core default (no syntax) vs :mustache
+  T        "True"   "true"  
+  NIL      "False"  "false" 
+  :NULL    ""       ""      
+  3        "3"      "3"     
+  "x"      "x"      "x"     
+
+==============================================================================
+== 3. An environment with :undefined :strict
+==============================================================================
+The whole order page in an environment with :undefined :strict:
+  same output as :lenient, no TEMPLATE-UNDEFINED-ERROR
+A missing partial and a missing name under :strict: "[][][]"
+
+==============================================================================
+== 4. Lisp data: lists iterate, mappings push
+==============================================================================
+Source: {{#x}}<{{name}}:{{qty}}>{{/x}}
+  x = plain alist              -> "<:><:>" (a list: one pass per entry)
+  x = (tp:template-dict alist) -> "<Tea:2>" (a mapping: pushed once)
+  x = a template-namespace     -> "<Mug:1>"
+
+==============================================================================
+== 5. Failures: TEMPLATE-SYNTAX-ERROR, TEMPLATE-NOT-FOUND + USE-VALUE
+==============================================================================
+An unclosed section:
+  TEMPLATE-PROTOCOL:TEMPLATE-SYNTAX-ERROR in "broken", line 2: unclosed {{#items}}
+
+A template the loader does not have (TP:GET-TEMPLATE "receipt"):
+  ({{> receipt}} in Mustache renders "" by the spec; GET-TEMPLATE signals)
+  TEMPLATE-PROTOCOL:TEMPLATE-NOT-FOUND for "receipt"; restarts: use-value, continue, abort, abort, exit
+  invoking USE-VALUE with a Mustache source
+  rendered: "Receipt for Ann &amp; &lt;Bob&gt;: Tea Cups &quot;blue&quot; "
+
+==============================================================================
+== Summary
+==============================================================================
+26 results checked against their expected values: 0 mismatched.
+Every section ran to the end.
