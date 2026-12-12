@@ -6,11 +6,7 @@ SBCL is free software, provided as is, with absolutely no warranty.
 It is mostly in the public domain; some portions are provided under
 BSD-style licenses.  See the CREDITS and COPYING files in the
 distribution for more information.
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos/harness/template/jinja/src/demo.lisp" (written 12 DEC 2026 07:36:10 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos/harness/template/jinja/src/demo-tmpGHU3ALSV.fasl
-; compilation finished in 0:00:00.018
-template-backend-jinja 0.5.0 on template-protocol 0.6.0 (SBCL 2.6.11, Darwin)
+template-backend-jinja 0.6.0 on template-protocol 0.7.0 (SBCL 2.6.11, Darwin)
 
 ==============================================================================
 == 1. A layout and a child page: extends, block, super(), self.title(), include
@@ -43,7 +39,8 @@ IR of order.html (positions dropped):
 <ul>
 ")
     (:FOR ("item" (:VAR "items"))
-     ((:SET "loop_index" (:GET (:VAR "loop") "index")) (:INCLUDE "card.html" :INHERIT-BLOCKS NIL)))
+     ((:SET "loop_index" (:GET (:VAR "loop") "index"))
+      (:INCLUDE "card.html" :INHERIT-BLOCKS NIL :HIDE ("loop"))))
     (:TEXT "
 </ul>
 ")))))
@@ -117,6 +114,45 @@ IR of help.html (positions dropped):
     (:INCLUDE "tip.html" :INHERIT-BLOCKS NIL)))))
 
 ==============================================================================
+== 3b. Name lookup (0.6.0): macros called from an included template, loop hidden, locals win, unknown callee
+==============================================================================
+catalog.html (macros reached from an included template, loop hidden, local wins):
+<ul>
+<li>Tea $6 (loop passed: False)</li><li>Cups $12 [gift] (loop passed: False)</li></ul>
+<p>badge here is the loop variable: sale</p>
+
+IR of line.html and catalog.html (positions dropped):
+
+(:TEMPLATE (:SYNTAX :JINJA) (:TEXT "<li>") (:VALUE (:FILTER "string" (:GET (:VAR "item") "name")))
+ (:TEXT " ")
+ (:VALUE (:FILTER "string" (:CALL-NAME "price" ((:OP "*" (:GET (:VAR "item") "qty") 3)))))
+ (:IF (:GET (:VAR "item") "gift")
+  ((:TEXT " ") (:VALUE (:FILTER "string" (:CALL-NAME "badge" ("gift"))))))
+ (:TEXT " (loop passed: ") (:VALUE (:FILTER "string" (:TEST "defined" (:VAR "loop"))))
+ (:TEXT ")</li>"))
+(:TEMPLATE
+ (:SYNTAX :JINJA :MACROS
+  (("price" ("p") (:TEXT "$") (:VALUE (:FILTER "string" (:VAR "p"))))
+   ("badge" ("t") (:TEXT "[") (:VALUE (:FILTER "string" (:VAR "t"))) (:TEXT "]"))))
+ (:TEXT "<ul>
+")
+ (:FOR ("item" (:VAR "items"))
+  ((:LET (("price" (:MACRO "price")) ("badge" (:MACRO "badge")))
+    (:INCLUDE "line.html" :INHERIT-BLOCKS NIL :HIDE ("loop")))))
+ (:TEXT "</ul>
+")
+ (:FOR ("badge" (:LIST "sale"))
+  ((:LET (("price" (:MACRO "price")))
+    (:INCLUDE "shadow.html" :INHERIT-BLOCKS NIL :HIDE ("loop"))))))
+
+l) {% include 'oops.html' %}: nope() is neither a variable nor a global (Jinja: UndefinedError: 'nope' is undefined):
+  signalled TEMPLATE-PROTOCOL:TEMPLATE-UNDEFINED-ERROR: Template in oops.html at line 1, column 4: "nope" is undefined
+
+m) the same, USE-VALUE "(n/a)":
+  signalled TEMPLATE-PROTOCOL:TEMPLATE-UNDEFINED-ERROR: Template in oops.html at line 1, column 4: "nope" is undefined
+  => "<p>(n/a)</p>"
+
+==============================================================================
 == 4. Failures: TEMPLATE-NOT-FOUND + USE-VALUE / CONTINUE, syntax errors, include depth, super() with no parent
 ==============================================================================
 a) {% include 'sidebar.html' %} with no such template, USE-VALUE a source:
@@ -151,15 +187,15 @@ h) the same, CONTINUE (the module is undefined; the page tests for it):
 i) from-import of a private name (Jinja: TemplateAssertionError):
   signalled TEMPLATE-PROTOCOL:TEMPLATE-SYNTAX-ERROR: Template syntax error at line 1, column 29: names starting with an underline can not be imported
 
-j) super() in a block with no parent block (Jinja: UndefinedError: there is no parent block called 'b'):
-  signalled TEMPLATE-PROTOCOL:TEMPLATE-UNDEFINED-ERROR: Template at line 1, column 15: "b" is undefined
+j) super() in a block with no parent block (Jinja: UndefinedError: there is no parent block called 'b'.):
+  signalled TEMPLATE-PROTOCOL:TEMPLATE-UNDEFINED-ERROR: Template at line 1, column 15: there is no parent block called 'b'.
 
 k) the same, CONTINUE (super() renders nothing):
-  signalled TEMPLATE-PROTOCOL:TEMPLATE-UNDEFINED-ERROR: Template at line 1, column 15: "b" is undefined
+  signalled TEMPLATE-PROTOCOL:TEMPLATE-UNDEFINED-ERROR: Template at line 1, column 15: there is no parent block called 'b'.
   => "[]"
 
 ==============================================================================
 == Summary
 ==============================================================================
-21 results checked against their expected values: 0 mismatched.
+26 results checked against their expected values: 0 mismatched.
 Every section ran to the end.

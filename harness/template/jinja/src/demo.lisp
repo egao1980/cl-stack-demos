@@ -1,4 +1,4 @@
-;;;; A tour of template-backend-jinja 0.5.0 on template-protocol 0.6.0:
+;;;; A tour of template-backend-jinja 0.6.0 on template-protocol 0.7.0:
 ;;;; Jinja template inheritance, include and imports. Expected outputs were
 ;;;; recorded once with Jinja 3.1.6 (SandboxedEnvironment + DictLoader over
 ;;;; the same templates). RUN-DEMOS returns NIL when a result differs or a
@@ -335,16 +335,62 @@ the loop variable.")
     (terpri)))
 
 (defun demo-block-failures ()
-  (out "~%j) super() in a block with no parent block (Jinja: UndefinedError: there is no parent block called 'b'):~%")
+  (out "~%j) super() in a block with no parent block (Jinja: UndefinedError: there is no parent block called 'b'.):~%")
   (handler-case (render "{% block b %}[{{ super() }}]{% endblock %}")
     (tp:template-undefined-error (c) (show-condition c)
-      (check (tp:template-error-variable c) "b" "names the block")))
+      (check (tp:template-error-variable c) "b" "names the block")
+      (check (tp:template-error-message c) "there is no parent block called 'b'."
+             "Jinja's message, from template-protocol")))
   (out "~%k) the same, CONTINUE (super() renders nothing):~%")
   (let ((page (handler-bind ((tp:template-undefined-error
                                (lambda (c) (show-condition c) (continue c))))
                 (render "{% block b %}[{{ super() }}]{% endblock %}"))))
     (out "  => ~s~%" page)
     (check page "[]" "continue")))
+
+(defparameter *lookup-templates*
+  '(("catalog.html" . "{% macro price(p) %}${{ p }}{% endmacro %}{% macro badge(t) %}[{{ t }}]{% endmacro %}<ul>
+{% for item in items %}{% include 'line.html' %}{% endfor %}</ul>
+{% for badge in ['sale'] %}{% include 'shadow.html' %}{% endfor %}")
+    ("line.html" . "<li>{{ item.name }} {{ price(item.qty * 3) }}{% if item.gift %} {{ badge('gift') }}{% endif %} (loop passed: {{ loop is defined }})</li>
+")
+    ("shadow.html" . "<p>badge here is the loop variable: {{ badge }}</p>")
+    ("oops.html" . "<p>{{ nope() }}</p>"))
+  "CATALOG.HTML defines PRICE and BADGE and includes LINE.HTML per item:
+the partial calls the includer's macros by name and never sees the loop.
+SHADOW.HTML is included in a loop whose target is BADGE: the local wins
+over the macro. OOPS.HTML calls a name nobody defines.")
+
+(defparameter +jinja-catalog+
+  "<ul>
+<li>Tea $6 (loop passed: False)</li><li>Cups $12 [gift] (loop passed: False)</li></ul>
+<p>badge here is the loop variable: sale</p>"
+  "Jinja 3.1.6's rendering of catalog.html over (CONTEXT).")
+
+(defun demo-name-lookup ()
+  (let ((compiled (render "catalog.html" :templates *lookup-templates*))
+        (interpreted (render "catalog.html" :templates *lookup-templates* :mode :interpret)))
+    (out "catalog.html (macros reached from an included template, loop hidden, local wins):~%~a~%"
+         compiled)
+    (check compiled +jinja-catalog+ "catalog.html = Jinja 3.1.6")
+    (check interpreted compiled "catalog.html interpreted = compiled"))
+  (out "~%IR of line.html and catalog.html (positions dropped):~%")
+  (let ((*print-right-margin* 100))
+    (dolist (name '("line.html" "catalog.html"))
+      (pprint (remove-positions
+               (tp:parse-template :jinja (cdr (assoc name *lookup-templates* :test #'string=))
+                                  :name name)))))
+  (terpri)
+  (out "~%l) {% include 'oops.html' %}: nope() is neither a variable nor a global (Jinja: UndefinedError: 'nope' is undefined):~%")
+  (handler-case (render "{% include 'oops.html' %}" :templates *lookup-templates*)
+    (tp:template-undefined-error (c) (show-condition c)
+      (check (tp:template-error-variable c) "nope" "names the callee")))
+  (out "~%m) the same, USE-VALUE \"(n/a)\":~%")
+  (let ((page (handler-bind ((tp:template-undefined-error
+                               (lambda (c) (show-condition c) (use-value "(n/a)" c))))
+                (render "{% include 'oops.html' %}" :templates *lookup-templates*))))
+    (out "  => ~s~%" page)
+    (check page "<p>(n/a)</p>" "use-value")))
 
 (defun run-demos ()
   "Print the tour. Returns T when every check matched and no section failed."
@@ -360,6 +406,8 @@ the loop variable.")
       (demo-imports))
     (section "3. Blocks: self.b() of an ancestor block, include without context, plain vs scoped blocks"
       (demo-blocks))
+    (section "3b. Name lookup (0.6.0): macros called from an included template, loop hidden, locals win, unknown callee"
+      (demo-name-lookup))
     (section "4. Failures: TEMPLATE-NOT-FOUND + USE-VALUE / CONTINUE, syntax errors, include depth, super() with no parent"
       (demo-failures)
       (demo-import-failures)
