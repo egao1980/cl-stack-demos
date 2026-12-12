@@ -1,0 +1,174 @@
+### 1. A session: define, redefine, an error, restart 0, a (read-line) answer
+; cl-repo: dependencies from cl-repo.lock (81 packages)
+cl-stack-micro 0.7.0 · unused · session /var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/micro-replay.g6YuMf/session/
+; a line is a prompt, !code goes to the image, Ctrl-D quits
+> 
+── you, code ───────────────────────────────────────────────────────────────────
+> !(defun price (qty) (* qty 10))
+=> PRICE
+meter: 0s · heap 126M
+> 
+── you, code ───────────────────────────────────────────────────────────────────
+> !(defun price (qty) (if (minusp qty) (error "negative quantity ~a" qty) (* qty 12)))
+WARNING: redefining WORK::PRICE in DEFUN
+=> PRICE
+meter: 0s · heap 138M
+> 
+── you, code ───────────────────────────────────────────────────────────────────
+> !(defun order (qty) (restart-case (price qty) (use-zero () :report "Use 0" 0)))
+=> ORDER
+meter: 0s · heap 149M
+> 
+── you, code ───────────────────────────────────────────────────────────────────
+> !(order -3)
+DEBUGGER 1  SIMPLE-ERROR: negative quantity -3
+restarts: 0 USE-ZERO (Use 0) 1 ABORT (Return to SLY's top level.) 2 ABORT (abort thread (#<THREAD tid=4611 "slynk-worker" RUNNING {800…)
+frames:   0 (PRICE -3) 1 (ORDER -3)
+meter: 0s · heap 162M · debugger 1
+> 
+── you, code ───────────────────────────────────────────────────────────────────
+> !0
+=> 0
+meter: 0s · heap 171M
+> 
+── you, code ───────────────────────────────────────────────────────────────────
+> !(defvar *orders* 0)
+=> *ORDERS*
+meter: 0s · heap 182M
+> 
+── you, code ───────────────────────────────────────────────────────────────────
+> !(incf *orders*)
+=> 1
+meter: 0s · heap 193M
+> 
+── you, code ───────────────────────────────────────────────────────────────────
+> !(defparameter *customer* (read-line))
+? 
+=> *CUSTOMER*
+meter: 0s · heap 204M
+> 
+── you, code ───────────────────────────────────────────────────────────────────
+> !(list (price 5) *orders* *customer*)
+=> (60 1 "Ada")
+meter: 0s · heap 216M
+> 
+### 2. kill -9 the harness and its image (no --save, no core)
+session.lisp
+
+### 3. The log it left (session.lisp)
+;;;; cl-stack-micro session log, format 1
+(cl:defpackage "WORK" (:use "COMMON-LISP"))
+(cl:in-package "WORK")
+
+;;@code
+(defun price (qty) (* qty 10))
+
+;;@output
+;; => PRICE
+;; meter: 0s · heap 125M
+
+;;@code
+(defun price (qty) (if (minusp qty) (error "negative quantity ~a" qty) (* qty 12)))
+
+;;@output
+;; WARNING: redefining WORK::PRICE in DEFUN
+;; => PRICE
+;; meter: 0s · heap 137M
+
+;;@code
+(defun order (qty) (restart-case (price qty) (use-zero () :report "Use 0" 0)))
+
+;;@output
+;; => ORDER
+;; meter: 0s · heap 148M
+
+;;@code
+(order -3)
+
+;;@output :debugger 1
+;; DEBUGGER 1  SIMPLE-ERROR: negative quantity -3
+;; restarts: 0 USE-ZERO (Use 0) 1 ABORT (Return to SLY's top level.) 2 ABORT (abort thread (#<THREAD tid=4611 "slynk-worker" RUNNING {800…)
+;; frames:   0 (PRICE -3) 1 (ORDER -3)
+;; meter: 0s · heap 161M · debugger 1
+
+;;@code :debugger 1
+0
+
+;;@output
+;; => 0
+;; meter: 0s · heap 170M
+
+;;@code
+(defvar *orders* 0)
+
+;;@output
+;; => *ORDERS*
+;; meter: 0s · heap 181M
+
+;;@code
+(incf *orders*)
+
+;;@output
+;; => 1
+;; meter: 0s · heap 192M
+
+;;@code
+(defparameter *customer* (read-line))
+
+;;@input :answer t
+;; > Ada
+
+;;@output
+;; => *CUSTOMER*
+;; meter: 0s · heap 204M
+
+;;@code
+(list (price 5) *orders* *customer*)
+
+;;@output
+;; => (60 1 "Ada")
+;; meter: 0s · heap 215M
+
+
+### 4. --replay: the session rebuilt in a fresh image
+; cl-repo: dependencies from cl-repo.lock (81 packages)
+; replayed 9 code records (full): 9 forms evaluated, 0 skipped, 0 aborted, 0 divergences
+cl-stack-micro 0.7.0 · unused · session /var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/micro-replay.g6YuMf/session/
+; a line is a prompt, !code goes to the image, Ctrl-D quits
+> 
+── you, code ───────────────────────────────────────────────────────────────────
+> !(list (price 5) *orders* *customer*)
+=> (60 1 "Ada")
+meter: 0s · heap 178M
+> 
+── you, code ───────────────────────────────────────────────────────────────────
+> !(order -3)
+DEBUGGER 1  SIMPLE-ERROR: negative quantity -3
+restarts: 0 USE-ZERO (Use 0) 1 ABORT (Return to SLY's top level.) 2 ABORT (abort thread (#<THREAD tid=4771 "slynk-worker" RUNNING {800…)
+frames:   0 (PRICE -3) 1 (ORDER -3)
+meter: 0s · heap 192M · debugger 1
+> 
+── you, code ───────────────────────────────────────────────────────────────────
+> !(length *history*)
+=> 24
+meter: 0s · heap 203M · debugger 1
+> 
+
+### 5. --replay --definitions: definitions only, side effects not repeated
+; cl-repo: dependencies from cl-repo.lock (81 packages)
+; replayed 12 code records (definitions): 5 forms evaluated, 7 skipped, 0 aborted, 0 divergences
+cl-stack-micro 0.7.0 · unused · session /var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/micro-replay.g6YuMf/session/
+; a line is a prompt, !code goes to the image, Ctrl-D quits
+> 
+── you, code ───────────────────────────────────────────────────────────────────
+> !(list (price 5) *orders* *customer*)
+=> (60 0 "Ada")
+meter: 0s · heap 175M
+> 
+
+### 6. The notes the two replays left at the end of the log
+;;@note
+;; ; replayed 9 code records (full): 9 forms evaluated, 0 skipped, 0 aborted, 0 divergences
+--
+;;@note
+;; ; replayed 12 code records (definitions): 5 forms evaluated, 7 skipped, 0 aborted, 0 divergences
