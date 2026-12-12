@@ -1,8 +1,8 @@
-;;;; A tour of template-backend-jinja 0.3.0 on template-protocol 0.4.0:
-;;;; Jinja template inheritance and include. Expected outputs were recorded
-;;;; once with Jinja 3.1.6 (SandboxedEnvironment + DictLoader over the same
-;;;; templates). RUN-DEMOS returns NIL when a result differs or a section
-;;;; stops on an error.
+;;;; A tour of template-backend-jinja 0.4.0 on template-protocol 0.5.0:
+;;;; Jinja template inheritance, include and imports. Expected outputs were
+;;;; recorded once with Jinja 3.1.6 (SandboxedEnvironment + DictLoader over
+;;;; the same templates). RUN-DEMOS returns NIL when a result differs or a
+;;;; section stops on an error.
 
 (in-package #:harness-demos-template-jinja)
 
@@ -208,6 +208,89 @@ CARD.HTML once per item; the include sees the loop's variables.")
     (tp:template-syntax-error (c) (show-condition c)
       (check (and (search "template-protocol#24" (princ-to-string c)) t) t "names the issue"))))
 
+;;; Imports and macro values (template-backend-jinja 0.4.0) ------------------------
+
+(defparameter *import-templates*
+  '(("base.html" . "<title>{% block title %}Shop{% endblock %}</title>
+{% block content %}{% endblock %}
+")
+    ("forms.html" . "{% macro input(name, value='', type='text') %}<input type=\"{{ type }}\" name=\"{{ name }}\" value=\"{{ value }}\">{% endmacro %}
+{% macro field(label) %}<label>{{ label }} {{ caller() }}</label>{% endmacro %}
+{% macro fieldset(legend) %}<fieldset><legend>{{ legend }}</legend>
+{{ caller() }}</fieldset>{% endmacro %}
+{% set version = '2' %}{% set _token = 'secret' %}")
+    ("user.html" . "{% extends layout %}
+{% import 'forms.html' as forms %}
+{% from 'forms.html' import input as i, field %}
+{% macro row(widget, name) %}  <p>{{ widget(name, user[name]) }}</p>
+{% endmacro %}
+{% block title %}Edit {{ user.name }} (forms v{{ forms.version }}){% endblock %}
+{% block content %}{% call forms.fieldset('Account') %}
+{% for name in ['name', 'email'] %}{{ row(i, name) }}{% endfor %}{% call field('Admin') %}{{ forms.input('admin', type='checkbox') }}{% endcall %}
+{% endcall %}
+{% endblock %}"))
+  "FORMS.HTML is a macro library. USER.HTML extends the layout named by the
+render data, imports the library as a module (forms.fieldset, forms.input,
+forms.version) and by from-import (input as i, field), passes the imported
+macro I to its own ROW macro as a value, and fills call blocks.")
+
+(defparameter +jinja-user+
+  "<title>Edit Ann (forms v2)</title>
+<fieldset><legend>Account</legend>
+
+  <p><input type=\"text\" name=\"name\" value=\"Ann\"></p>
+  <p><input type=\"text\" name=\"email\" value=\"ann@example.org\"></p>
+<label>Admin <input type=\"checkbox\" name=\"admin\" value=\"\"></label>
+</fieldset>
+"
+  "Jinja 3.1.6's rendering of user.html with layout = base.html.")
+
+(defun user-data ()
+  (h "layout" "base.html" "user" (h "name" "Ann" "email" "ann@example.org")))
+
+(defun demo-imports ()
+  (let ((compiled (render "user.html" :templates *import-templates* :data (user-data)))
+        (interpreted (render "user.html" :templates *import-templates* :data (user-data)
+                                         :mode :interpret)))
+    (out "user.html (compiled):~%~a~%" compiled)
+    (check compiled +jinja-user+ "user.html = Jinja 3.1.6")
+    (check interpreted compiled "interpreted = compiled")
+    (out "Same as Jinja 3.1.6: ~a; interpreted = compiled: ~a~%"
+         (equal compiled +jinja-user+) (equal interpreted compiled))
+    (out "~%IR of the import tags and a module call (positions dropped):~%")
+    (let ((*print-right-margin* 100))
+      (pprint (subseq (remove-positions
+                       (tp:parse-template :jinja (cdr (assoc "user.html" *import-templates*
+                                                             :test #'string=))
+                                          :name "user.html"))
+                      2)))
+    (terpri)
+    (let ((private (render "{% import 'forms.html' as f %}[{{ f._token is defined }}][{{ f.nope is defined }}]"
+                           :templates *import-templates*)))
+      (out "~%Private (_token) and missing names are not exported: ~a~%" private)
+      (check private "[False][False]" "exports = Jinja 3.1.6"))))
+
+(defun demo-import-failures ()
+  (out "~%h) {% import 'widgets.html' as w %} with no such template, USE-VALUE a source:~%")
+  (let ((page (handler-bind ((tp:template-not-found
+                               (lambda (c)
+                                 (show-condition c)
+                                 (use-value "{% macro badge(t) %}<b>{{ t }}</b>{% endmacro %}" c))))
+                (render "{% import 'widgets.html' as w %}{{ w.badge('new') }}"
+                        :templates *import-templates*))))
+    (out "  => ~s~%" page)
+    (check page "<b>new</b>" "import use-value"))
+  (out "~%i) the same, CONTINUE (the module is undefined; the page tests for it):~%")
+  (let ((page (handler-bind ((tp:template-not-found (lambda (c) (show-condition c) (continue c))))
+                (render "{% import 'widgets.html' as w %}{% if w is defined %}{{ w.badge('new') }}{% else %}(no widgets){% endif %}"
+                        :templates *import-templates*))))
+    (out "  => ~s~%" page)
+    (check page "(no widgets)" "import continue"))
+  (out "~%j) from-import of a private name (Jinja: TemplateAssertionError):~%")
+  (handler-case (render "{% from 'forms.html' import _token %}" :templates *import-templates*)
+    (tp:template-syntax-error (c) (show-condition c)
+      (check (tp:template-error-line c) 1 "line"))))
+
 (defun run-demos ()
   "Print the tour. Returns T when every check matched and no section failed."
   (let ((*checks* 0) (*mismatches* 0) (*failed-sections* '())
@@ -218,8 +301,11 @@ CARD.HTML once per item; the include sees the loop's variables.")
     (section "1. A layout and a child page: extends, block, super(), self.title(), include"
              (demo-page))
     (section "2. A list include takes the first template the loader has" (demo-fallback))
+    (section "2b. Imports: a macro library as a module and by from-import, call blocks, macro values, extends of a variable"
+      (demo-imports))
     (section "3. Failures: TEMPLATE-NOT-FOUND + USE-VALUE / CONTINUE, syntax errors, include depth"
-             (demo-failures))
+      (demo-failures)
+      (demo-import-failures))
     (banner "Summary")
     (format t "~d results checked against their expected values: ~d mismatched.~%~
                ~:[Every section ran to the end.~;Sections that stopped on an error: ~:*~{~a~^; ~}.~]~%"
