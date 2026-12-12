@@ -51,3 +51,22 @@ cd harness/micro
 
 - A refusal from the model looked like an empty reply and ended the run silently. Cause: thinking replayed as assistant text. Fixed in cl-stack-micro; [llm-protocol-anthropic#19](https://github.com/egao1980/llm-protocol-anthropic/issues/19) covers the stop reason.
 - [repl-protocol#25](https://github.com/egao1980/repl-protocol/issues/25) and [#26](https://github.com/egao1980/repl-protocol/issues/26): frame restarts and `defun` through eval-in-frame.
+
+## Output bounds and look-ups (cl-stack-micro 0.5.0)
+
+A second demo, with a scripted model (`micro:make-scripted-model`), so it needs no key and gives the same output each run. Code: [`src/bounds.lisp`](src/bounds.lisp), system `harness-demos-micro`. Output: [`bounds-output.txt`](bounds-output.txt), first the user's screen, then what the model got back.
+
+```bash
+cd harness/micro
+cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
+  --eval '(asdf:load-system "harness-demos-micro")' \
+  --eval '(harness-demos-micro:run-bounds)' > bounds-output.txt 2>&1
+```
+
+1. **A big value.** A 2400-character string comes back cut at `*value-cap*` (2000): `; … 402 more characters cut`.
+2. **A raised limit.** `(setf *value-cap* 5000)`; the next reply sees the string whole and puts the cap back.
+3. **`*print-length*`.** A 1000-element list stops at 100 elements: the image starts with `*print-length*` 100, `*print-level*` 8, `*print-circle*` t.
+4. **Long printed output.** `(setf *output-cap* 300)`, then 400 lines. The screen (display cap 400 here, 20000 by default) shows the head, `; … 3018 characters of printed output not shown …` and the last lines. The model gets a head and a tail with the count cut.
+5. **A look-up.** `(describe 'mapcar)` prints to the user's screen. `(with-output-to-string (*standard-output*) (describe 'mapcar))` keeps it with the model as a value.
+6. **Failure path: a bad shape.** `(setf *output-cap* :lots)`; the next reply gets `; *output-cap* had a bad shape: put back 300`.
+7. **Failure path: the debugger.** A walk over a circular list signals `SIMPLE-ERROR`; the frames and `(eval-in-frame 0 "ring")` print `#1=(:B :C :A . #1#)` with the image's `*print-circle*`; `0` invokes `ABORT`.
