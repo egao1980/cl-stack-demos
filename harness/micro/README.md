@@ -70,3 +70,23 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
 5. **A look-up.** `(describe 'mapcar)` prints to the user's screen. `(with-output-to-string (*standard-output*) (describe 'mapcar))` keeps it with the model as a value.
 6. **Failure path: a bad shape.** `(setf *output-cap* :lots)`; the next reply gets `; *output-cap* had a bad shape: put back 300`.
 7. **Failure path: the debugger.** A walk over a circular list signals `SIMPLE-ERROR`; the frames and `(eval-in-frame 0 "ring")` print `#1=(:B :C :A . #1#)` with the image's `*print-circle*`; `0` invokes `ABORT`.
+
+## Restart values (cl-stack-micro 0.6.0)
+
+A third scripted demo: the model picks a restart by number and gives its value in the next reply. Code: [`src/restarts.lisp`](src/restarts.lisp). Output: [`restarts-output.txt`](restarts-output.txt), first the user's screen, then what the model got back. It also shows the repl-protocol 0.9.0 API under it: `restart-info-arguments` and `repl-invoke-restart … :arguments`.
+
+```bash
+cd harness/micro
+cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
+  --eval '(asdf:load-system "harness-demos-micro")' \
+  --eval '(harness-demos-micro:run-restarts)' > restarts-output.txt 2>&1
+```
+
+1. **USE-VALUE from `restart-case`, no `:interactive` reader.** The restart line says `0 USE-VALUE (Return a value instead) [value]`. The model replies `0`; the harness answers `; restart 0 USE-VALUE takes a value: reply with one Lisp form`. The next reply `(+ 40 2)` goes to the restart; the call resumes: `=> (42 :RESUMED)`.
+2. **USE-VALUE with an `:interactive` reader.** Same steps, `(* 6 7)` → `=> (42 :RESUMED)`. On SBCL repl-protocol 0.9.0 can't tell this one from 1 ([repl-protocol#43](https://github.com/egao1980/repl-protocol/issues/43)), so the harness asks here too.
+3. **A restart that reads its value itself.** `ASK-ME` takes no arguments and reads `*query-io*`. The model gets the restart's own prompt, `; restart 0 ASK-ME asks: Number please:`; its next reply `(expt 2 10)` is the answer: `=> (1024 :ASKED)`. The user is never asked.
+4. **Failure path: an error in the value form.** `(error "no value for ~s" "oops")` opens `DEBUGGER 2`; USE-VALUE of level 1 is still listed there. The model picks it again (`1`), gives `(length "oops")`, and the call resumes: `=> (4 :RESUMED)`.
+5. **An empty reply leaves the restart.** The turn ends with the debugger open at the same level; the repl-protocol view lists `restart-info-arguments` per restart. Slynk's `*ABORT` shows `:SOME` (`&rest`), which the harness never asks a value for ([repl-protocol#44](https://github.com/egao1980/repl-protocol/issues/44)).
+6. **Next turn.** The output starts with `; restart 0 USE-VALUE not invoked: the debugger level stays open`; `1` picks SKIP: `=> (NIL :RESUMED)`.
+
+Found while building this: after an ABORT from level 2 back to level 1, Slynk sends level 1 twice and repl-protocol keeps the copy with no restart classes and no request: [repl-protocol#45](https://github.com/egao1980/repl-protocol/issues/45). The harness keeps the level it showed; a value given on that level still comes back empty, so the demo picks USE-VALUE from level 2 instead.
