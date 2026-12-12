@@ -1,4 +1,9 @@
-; cl-repo: dependencies from cl-repo.lock (15 packages)
+; cl-repo: ensure deps for local harness-demos-template-html → template-backend-html
+; cl-repo: found template-backend-html:0.4.0 in https://ghcr.io (CL-REPO)
+Pulling egao1980/cl-systems/template-backend-html:0.4.0 from https://ghcr.io...
+  Recorded file manifest (31 files)
+Installed template-backend-html 0.4.0 to /Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.4.0/
+; cl-repo: wrote cl-repo.lock (16 packages)
 This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
 More information about SBCL is available at <http://www.sbcl.org/>.
 
@@ -6,11 +11,43 @@ SBCL is free software, provided as is, with absolutely no warranty.
 It is mostly in the public domain; some portions are provided under
 BSD-style licenses.  See the CREDITS and COPYING files in the
 distribution for more information.
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos-template-html-5c3a/harness/template/html/src/demo.lisp" (written 12 DEC 2026 09:23:57 PM):
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.4.0/src/package.lisp" (written 12 DEC 2026 11:44:52 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos-template-html-5c3a/harness/template/html/src/demo-tmpGHU3ALSV.fasl
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.4.0/src/package-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.001
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.4.0/src/url.lisp" (written 12 DEC 2026 11:44:52 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.4.0/src/url-tmpAAURSO1.fasl
 ; compilation finished in 0:00:00.017
-template-backend-html 0.3.0, template-backend-jinja 0.7.0, template-protocol 0.8.0, html-protocol 0.4.0, policy-protocol 0.5.0
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.4.0/src/markup.lisp" (written 12 DEC 2026 11:44:52 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.4.0/src/markup-tmp5GEXGEG5.fasl
+; compilation finished in 0:00:00.008
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.4.0/src/nodes.lisp" (written 12 DEC 2026 11:44:52 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.4.0/src/nodes-tmpAR3FSGEY.fasl
+; compilation finished in 0:00:00.016
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.4.0/src/lowering.lisp" (written 12 DEC 2026 11:44:52 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.4.0/src/lowering-tmpJAIDFZTC.fasl
+; compilation finished in 0:00:00.034
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.4.0/src/syntax.lisp" (written 12 DEC 2026 11:44:52 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.4.0/src/syntax-tmp8V3J6PE9.fasl
+; compilation finished in 0:00:00.004
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.4.0/src/environment.lisp" (written 12 DEC 2026 11:44:52 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.4.0/src/environment-tmp9V47YWQF.fasl
+; compilation finished in 0:00:00.002
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos-round3/harness/template/html/src/package.lisp" (written 12 DEC 2026 11:43:21 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos-round3/harness/template/html/src/package-tmp9BN22RMA.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos-round3/harness/template/html/src/demo.lisp" (written 12 DEC 2026 11:44:08 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos-round3/harness/template/html/src/demo-tmp1CXFJSK9.fasl
+; compilation finished in 0:00:00.022
+template-backend-html 0.4.0, template-backend-jinja 0.9.0, template-protocol 0.10.0, html-protocol 0.5.0, policy-protocol 0.5.0
 
 ==============================================================================
 == 1. One :jinja-html page through the markup emitter
@@ -145,7 +182,7 @@ b) safe-html with + and ~ (Jinja Markup, checked against Jinja 3.1.6):
   {% set m = s + x %}<p>{{ m ~ n }}</p>  =>  <p><em>hi</em> &lt;script&gt;3</p>
   (tp:template-add (safe-html "<b>") "<i>") => safe-html "<b>&lt;i&gt;"
   failure path: {{ s + n }} (Markup + int is an error in Jinja too):
-    TEMPLATE-PROTOCOL:TEMPLATE-RENDER-ERROR: Template render error at line 1, column 4: The value #<HTML-PROTOCOL:SAFE-HTML {800915EC53}> is not of type NUMBER
+    TEMPLATE-PROTOCOL:TEMPLATE-RENDER-ERROR: Template render error at line 1, column 4: unsupported operand type(s) for +: 'safe-html' and 'int'
 
 c) an error position after a comment (text Jinja merged):
 <div>{# a note
@@ -156,6 +193,26 @@ c) an error position after a comment (text Jinja merged):
     Template syntax error in note.html at line 3, column 3: End tag </div> does not match <p> opened at line 3
 
 ==============================================================================
+== 9. 0.4.0: i18n under :jinja-html (template-protocol 0.10.0 :rest-keywords)
+==============================================================================
+a) a :catalog alone turns i18n on; Markup(rv) % variables: translation as written, the user name escaped
+<h1>{{ _('Hello %(User)s!', User=user) }}</h1><p>{% trans count=n %}{{ count }} item in <b>your cart</b>{% pluralize %}{{ count }} items in <b>your cart</b>{% endtrans %}</p><a>{{ _('Checkout & pay') }}</a>
+  compile: <h1>Hallo &lt;script&gt;x&lt;/script&gt;!</h1><p>3 Artikel in <b>Ihrem Warenkorb</b></p><a>Kasse & bezahlen</a>
+  interpret: <h1>Hallo &lt;script&gt;x&lt;/script&gt;!</h1><p>3 Artikel in <b>Ihrem Warenkorb</b></p><a>Kasse & bezahlen</a>
+
+b) a template variable named _ wins over the i18n global (template-backend-jinja#26)
+  <p>[Hello %(User)s!]</p>
+
+c) template-protocol 0.10.0: any keyword name reaches a global registered with :rest-keywords t
+  {{ summary(Total=3, user_id=7, Note='<x>') }} => <p>Note=&lt;x&gt;; Total=3; user_id=7</p>
+
+d) failure path: no catalog anywhere
+  template-render-error, cause I18N-PROTOCOL:I18N-CATALOG-ERROR; answered with use-value: <p>Hello</p>
+
+e) :catalog with :i18n nil is refused, not ignored
+  SIMPLE-ERROR: make-jinja-environment: :catalog given with :i18n nil; drop one of them
+
+==============================================================================
 == Summary
 ==============================================================================
-40 checks, 0 mismatches, 0 sections stopped
+46 checks, 0 mismatches, 0 sections stopped
