@@ -6,11 +6,11 @@ SBCL is free software, provided as is, with absolutely no warranty.
 It is mostly in the public domain; some portions are provided under
 BSD-style licenses.  See the CREDITS and COPYING files in the
 distribution for more information.
-; compiling file "~/Projects/cl-workspace/cl-stack-demos/harness/template/jinja/src/demo.lisp" (written 12 DEC 2026 07:09:42 PM):
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos/harness/template/jinja/src/demo.lisp" (written 12 DEC 2026 07:36:10 PM):
 
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/Projects/cl-workspace/cl-stack-demos/harness/template/jinja/src/demo-tmpGHU3ALSV.fasl
-; compilation finished in 0:00:00.019
-template-backend-jinja 0.4.0 on template-protocol 0.5.0 (SBCL 2.6.11, Darwin)
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos/harness/template/jinja/src/demo-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.018
+template-backend-jinja 0.5.0 on template-protocol 0.6.0 (SBCL 2.6.11, Darwin)
 
 ==============================================================================
 == 1. A layout and a child page: extends, block, super(), self.title(), include
@@ -43,7 +43,7 @@ IR of order.html (positions dropped):
 <ul>
 ")
     (:FOR ("item" (:VAR "items"))
-     ((:SET "loop_index" (:GET (:VAR "loop") "index")) (:INCLUDE "card.html")))
+     ((:SET "loop_index" (:GET (:VAR "loop") "index")) (:INCLUDE "card.html" :INHERIT-BLOCKS NIL)))
     (:TEXT "
 </ul>
 ")))))
@@ -93,7 +93,31 @@ IR of the import tags and a module call (positions dropped):
 Private (_token) and missing names are not exported: [False][False]
 
 ==============================================================================
-== 3. Failures: TEMPLATE-NOT-FOUND + USE-VALUE / CONTINUE, syntax errors, include depth
+== 3. Blocks: self.b() of an ancestor block, include without context, plain vs scoped blocks
+==============================================================================
+help.html (self.brand() of an ancestor block, include without context / with context):
+<header>Corner Shop</header>
+<main><p>Questions? Ask Corner Shop.</p>
+<small>shop=(not passed) pages=[0, 1, 2]</small>
+<small>shop=Corner Shop Ltd pages=[0, 1, 2]</small></main>
+<footer>(c) Corner Shop</footer>
+
+loops.html (plain block vs block scoped in a loop): [][] [1][2]
+
+IR of help.html (positions dropped):
+
+(:TEMPLATE (:SYNTAX :JINJA) (:SET "shop" "Corner Shop Ltd")
+ (:INCLUDE "layout.html" :BLOCKS
+  (("content" (:TEXT "<p>Questions? Ask ") (:BLOCK-REF "brand")
+    (:TEXT ".</p>
+")
+    (:INCLUDE "tip.html" :WITH-CONTEXT NIL)
+    (:TEXT "
+")
+    (:INCLUDE "tip.html" :INHERIT-BLOCKS NIL)))))
+
+==============================================================================
+== 4. Failures: TEMPLATE-NOT-FOUND + USE-VALUE / CONTINUE, syntax errors, include depth, super() with no parent
 ==============================================================================
 a) {% include 'sidebar.html' %} with no such template, USE-VALUE a source:
   signalled TEMPLATE-PROTOCOL:TEMPLATE-NOT-FOUND: Template "sidebar.html" not found
@@ -116,22 +140,26 @@ e) a block defined twice (Jinja: TemplateAssertionError at line 2):
 f) a template that includes itself stops at :include-depth 64:
   signalled TEMPLATE-PROTOCOL:TEMPLATE-LIMIT-EXCEEDED: Template in loop.html at line 1, column 2: include-depth limit 64 exceeded
 
-g) include without context is not supported yet:
-  signalled TEMPLATE-PROTOCOL:TEMPLATE-SYNTAX-ERROR: Template syntax error at line 1, column 23: include without context is not supported yet (template-protocol#24)
-
-h) {% import 'widgets.html' as w %} with no such template, USE-VALUE a source:
+g) {% import 'widgets.html' as w %} with no such template, USE-VALUE a source:
   signalled TEMPLATE-PROTOCOL:TEMPLATE-NOT-FOUND: Template "widgets.html" not found
   => "<b>new</b>"
 
-i) the same, CONTINUE (the module is undefined; the page tests for it):
+h) the same, CONTINUE (the module is undefined; the page tests for it):
   signalled TEMPLATE-PROTOCOL:TEMPLATE-NOT-FOUND: Template "widgets.html" not found
   => "(no widgets)"
 
-j) from-import of a private name (Jinja: TemplateAssertionError):
+i) from-import of a private name (Jinja: TemplateAssertionError):
   signalled TEMPLATE-PROTOCOL:TEMPLATE-SYNTAX-ERROR: Template syntax error at line 1, column 29: names starting with an underline can not be imported
+
+j) super() in a block with no parent block (Jinja: UndefinedError: there is no parent block called 'b'):
+  signalled TEMPLATE-PROTOCOL:TEMPLATE-UNDEFINED-ERROR: Template at line 1, column 15: "b" is undefined
+
+k) the same, CONTINUE (super() renders nothing):
+  signalled TEMPLATE-PROTOCOL:TEMPLATE-UNDEFINED-ERROR: Template at line 1, column 15: "b" is undefined
+  => "[]"
 
 ==============================================================================
 == Summary
 ==============================================================================
-16 results checked against their expected values: 0 mismatched.
+21 results checked against their expected values: 0 mismatched.
 Every section ran to the end.
