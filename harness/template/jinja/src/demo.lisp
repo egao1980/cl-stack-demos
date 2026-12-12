@@ -1,4 +1,4 @@
-;;;; A tour of template-backend-jinja 0.4.0 on template-protocol 0.5.0:
+;;;; A tour of template-backend-jinja 0.5.0 on template-protocol 0.6.0:
 ;;;; Jinja template inheritance, include and imports. Expected outputs were
 ;;;; recorded once with Jinja 3.1.6 (SandboxedEnvironment + DictLoader over
 ;;;; the same templates). RUN-DEMOS returns NIL when a result differs or a
@@ -202,11 +202,7 @@ CARD.HTML once per item; the include sees the loop's variables.")
                         :templates '(("loop.html" . "x{% include 'loop.html' %}")))
     (tp:template-limit-exceeded (c) (show-condition c)
       (check (list (tp:template-error-limit c) (tp:template-error-limit-value c))
-             '(:include-depth 64) "limit")))
-  (out "~%g) include without context is not supported yet:~%")
-  (handler-case (render "{% include 'nav.html' without context %}")
-    (tp:template-syntax-error (c) (show-condition c)
-      (check (and (search "template-protocol#24" (princ-to-string c)) t) t "names the issue"))))
+             '(:include-depth 64) "limit"))))
 
 ;;; Imports and macro values (template-backend-jinja 0.4.0) ------------------------
 
@@ -271,7 +267,7 @@ macro I to its own ROW macro as a value, and fills call blocks.")
       (check private "[False][False]" "exports = Jinja 3.1.6"))))
 
 (defun demo-import-failures ()
-  (out "~%h) {% import 'widgets.html' as w %} with no such template, USE-VALUE a source:~%")
+  (out "~%g) {% import 'widgets.html' as w %} with no such template, USE-VALUE a source:~%")
   (let ((page (handler-bind ((tp:template-not-found
                                (lambda (c)
                                  (show-condition c)
@@ -280,16 +276,75 @@ macro I to its own ROW macro as a value, and fills call blocks.")
                         :templates *import-templates*))))
     (out "  => ~s~%" page)
     (check page "<b>new</b>" "import use-value"))
-  (out "~%i) the same, CONTINUE (the module is undefined; the page tests for it):~%")
+  (out "~%h) the same, CONTINUE (the module is undefined; the page tests for it):~%")
   (let ((page (handler-bind ((tp:template-not-found (lambda (c) (show-condition c) (continue c))))
                 (render "{% import 'widgets.html' as w %}{% if w is defined %}{{ w.badge('new') }}{% else %}(no widgets){% endif %}"
                         :templates *import-templates*))))
     (out "  => ~s~%" page)
     (check page "(no widgets)" "import continue"))
-  (out "~%j) from-import of a private name (Jinja: TemplateAssertionError):~%")
+  (out "~%i) from-import of a private name (Jinja: TemplateAssertionError):~%")
   (handler-case (render "{% from 'forms.html' import _token %}" :templates *import-templates*)
     (tp:template-syntax-error (c) (show-condition c)
       (check (tp:template-error-line c) 1 "line"))))
+
+;;; Blocks and includes for Jinja (template-backend-jinja 0.5.0, template-protocol 0.6.0)
+
+(defparameter *block-templates*
+  '(("layout.html" . "<header>{% block brand %}Corner Shop{% endblock %}</header>
+<main>{% block content %}{% endblock %}</main>
+<footer>{% block footer %}(c) {{ self.brand() }}{% endblock %}</footer>
+")
+    ("help.html" . "{% extends 'layout.html' %}{% set shop = 'Corner Shop Ltd' %}{% block content %}<p>Questions? Ask {{ self.brand() }}.</p>
+{% include 'tip.html' without context %}
+{% include 'tip.html' %}{% endblock %}")
+    ("tip.html" . "<small>shop={{ shop | default('(not passed)') }} pages={{ range(3) | list }}</small>")
+    ("loops.html" . "{% for i in [1, 2] %}{% block plain %}[{{ i }}]{% endblock %}{% endfor %} {% for i in [1, 2] %}{% block scoped_b scoped %}[{{ i }}]{% endblock %}{% endfor %}"))
+  "HELP.HTML overrides only the content block of LAYOUT.HTML and calls
+self.brand(), a block only the layout defines. It includes TIP.HTML twice:
+without context (globals only: no data, no child sets) and with context.
+LOOPS.HTML: a plain block in a loop sees only top-level names, a scoped one
+the loop variable.")
+
+(defparameter +jinja-help+
+  "<header>Corner Shop</header>
+<main><p>Questions? Ask Corner Shop.</p>
+<small>shop=(not passed) pages=[0, 1, 2]</small>
+<small>shop=Corner Shop Ltd pages=[0, 1, 2]</small></main>
+<footer>(c) Corner Shop</footer>"
+  "Jinja 3.1.6's rendering of help.html with shop = \"Data Shop\".")
+
+(defun demo-blocks ()
+  (flet ((both (name)
+           (let ((c (render name :templates *block-templates* :data (h "shop" "Data Shop")))
+                 (i (render name :templates *block-templates* :data (h "shop" "Data Shop")
+                                 :mode :interpret)))
+             (check i c (format nil "~a interpreted = compiled" name))
+             c)))
+    (let ((help (both "help.html")))
+      (out "help.html (self.brand() of an ancestor block, include without context / with context):~%~a~%"
+           help)
+      (check help +jinja-help+ "help.html = Jinja 3.1.6"))
+    (let ((loops (both "loops.html")))
+      (out "~%loops.html (plain block vs block scoped in a loop): ~a~%" loops)
+      (check loops "[][] [1][2]" "loops.html = Jinja 3.1.6"))
+    (out "~%IR of help.html (positions dropped):~%")
+    (let ((*print-right-margin* 100))
+      (pprint (remove-positions
+               (tp:parse-template :jinja (cdr (assoc "help.html" *block-templates* :test #'string=))
+                                  :name "help.html"))))
+    (terpri)))
+
+(defun demo-block-failures ()
+  (out "~%j) super() in a block with no parent block (Jinja: UndefinedError: there is no parent block called 'b'):~%")
+  (handler-case (render "{% block b %}[{{ super() }}]{% endblock %}")
+    (tp:template-undefined-error (c) (show-condition c)
+      (check (tp:template-error-variable c) "b" "names the block")))
+  (out "~%k) the same, CONTINUE (super() renders nothing):~%")
+  (let ((page (handler-bind ((tp:template-undefined-error
+                               (lambda (c) (show-condition c) (continue c))))
+                (render "{% block b %}[{{ super() }}]{% endblock %}"))))
+    (out "  => ~s~%" page)
+    (check page "[]" "continue")))
 
 (defun run-demos ()
   "Print the tour. Returns T when every check matched and no section failed."
@@ -303,9 +358,12 @@ macro I to its own ROW macro as a value, and fills call blocks.")
     (section "2. A list include takes the first template the loader has" (demo-fallback))
     (section "2b. Imports: a macro library as a module and by from-import, call blocks, macro values, extends of a variable"
       (demo-imports))
-    (section "3. Failures: TEMPLATE-NOT-FOUND + USE-VALUE / CONTINUE, syntax errors, include depth"
+    (section "3. Blocks: self.b() of an ancestor block, include without context, plain vs scoped blocks"
+      (demo-blocks))
+    (section "4. Failures: TEMPLATE-NOT-FOUND + USE-VALUE / CONTINUE, syntax errors, include depth, super() with no parent"
       (demo-failures)
-      (demo-import-failures))
+      (demo-import-failures)
+      (demo-block-failures))
     (banner "Summary")
     (format t "~d results checked against their expected values: ~d mismatched.~%~
                ~:[Every section ran to the end.~;Sections that stopped on an error: ~:*~{~a~^; ~}.~]~%"
