@@ -1,9 +1,11 @@
-;;;; A tour of template-backend-html 0.2.0 (template-protocol milestone T2):
+;;;; A tour of template-backend-html 0.3.0 (template-protocol milestone T2):
 ;;;; one :jinja-html page rendered through the markup emitter and the
 ;;;; html-protocol nodes emitter, escaping by position, safe-html
-;;;; passthrough, the XML emitter, two failure paths, and (0.2.0) the URL
-;;;; scheme check through a policy-protocol policy. RUN-DEMOS returns NIL
-;;;; when a check fails or a section stops on an error.
+;;;; passthrough, the XML emitter, two failure paths, (0.2.0) the URL
+;;;; scheme check through a policy-protocol policy and (0.3.0) that check on
+;;;; hand-written IR, safe-html with + and ~, an error position after merged
+;;;; text. RUN-DEMOS returns NIL when a check fails or a section stops on an
+;;;; error.
 
 (in-package #:harness-demos-template-html)
 
@@ -283,6 +285,71 @@ attribute.")
       (check attempts '(:text-only) "refused once")
       (check got "<p>&lt;b&gt;</p>" "rendered with markup"))))
 
+(defparameter *ir-page*
+  '(:template ()
+    (:element "nav" ()
+              (:for ("l" (:var "links"))
+                    ((:element "a" ((:attr "href" (:get (:var "l") "url"))
+                                    (:attr "title" (:get (:var "l") "url")))
+                               (:value (:get (:var "l") "name")))))))
+  "Hand-written IR, no Jinja: one link per entry, href and title from data.")
+
+(defun new-in-0-3-0 ()
+  (section "8. 0.3.0: URL check for any front end, safe-html + and ~, merged-text positions"
+    (out "a) hand-written IR (no :jinja-html), the URL check is in the emitters:~%~s~%" *ir-page*)
+    (let* ((links (vector (h "name" "hostile" "url" "javascript:alert(1)")
+                          (h "name" "home" "url" "https://example.com/?a=1&b=2")
+                          (h "name" "vb" "url" " VBScript:msgbox(1)")))
+           (env (tp:make-template-environment :profile :trusted))
+           (expected "<nav><a href=\"#unsafe-url\" title=\"javascript:alert(1)\">hostile</a><a href=\"https://example.com/?a=1&amp;b=2\" title=\"https://example.com/?a=1&amp;b=2\">home</a><a href=\"#unsafe-url\" title=\" VBScript:msgbox(1)\">vb</a></nav>"))
+      (dolist (mode '(:compile :interpret))
+        (let ((got (render *ir-page* (h "links" links) :mode mode :env env)))
+          (out "  ~(~a~), markup: ~a~%" mode got)
+          (check got expected (format nil "IR markup ~a" mode))))
+      (let ((got (html:serialize (render *ir-page* (h "links" links) :emitter :html-nodes :env env))))
+        (out "  nodes, serialized: ~a~%" got)
+        (check got expected "IR nodes"))
+      (out "  failure path: UNSAFE-URL from IR, answered with USE-VALUE:~%")
+      (let ((got (handler-bind ((th:unsafe-url
+                                  (lambda (c)
+                                    (out "    ~s: ~a~%" (type-of c) c)
+                                    (use-value "about:blank" c))))
+                   (render *ir-page* (h "links" (vector (aref links 0))) :env env))))
+        (out "    rendered: ~a~%" got)
+        (check got "<nav><a href=\"about:blank\" title=\"javascript:alert(1)\">hostile</a></nav>"
+               "IR use-value")))
+    (out "~%b) safe-html with + and ~~ (Jinja Markup, checked against Jinja 3.1.6):~%")
+    (let ((data (h "s" (html:safe-html "<em>hi</em> ") "x" "<script>" "n" 3)))
+      (dolist (row '(("<p>{{ s + x }}</p>" "<p><em>hi</em> &lt;script&gt;</p>")
+                     ("<p>{{ x + s }}</p>" "<p>&lt;script&gt;<em>hi</em> </p>")
+                     ("{% set m = s + x %}<p>{{ m ~ n }}</p>" "<p><em>hi</em> &lt;script&gt;3</p>")))
+        (destructuring-bind (source expected) row
+          (let ((got (render source data)))
+            (out "  ~a  =>  ~a~%" source got)
+            (check got expected source))))
+      (let ((v (tp:template-add (html:safe-html "<b>") "<i>")))
+        (out "  (tp:template-add (safe-html \"<b>\") \"<i>\") => safe-html ~s~%"
+             (html:safe-html-string v))
+        (check (html:safe-html-string v) "<b>&lt;i&gt;" "template-add"))
+      (out "  failure path: {{ s + n }} (Markup + int is an error in Jinja too):~%")
+      (handler-case (progn (render "<p>{{ s + n }}</p>" data)
+                      (check nil t "render error expected"))
+        (tp:template-render-error (c)
+          (let ((*print-pretty* nil))
+            (out "    ~s: ~a~%" (type-of c) (substitute #\Space #\Newline (princ-to-string c))))
+          (check t t "render error"))))
+    (out "~%c) an error position after a comment (text Jinja merged):~%")
+    (let ((source (format nil "<div>{# a note~%   over two lines #}~%  <p>unclosed~%</div>")))
+      (out "~a~%" source)
+      (handler-case (progn (tp:compile-template source :env (th:make-jinja-html-environment)
+                                                       :name "note.html")
+                      (check nil t "syntax error expected"))
+        (tp:template-syntax-error (c)
+          (out "  ~s at line ~a, column ~a:~%    ~a~%" (type-of c)
+               (tp:template-error-line c) (tp:template-error-column c) c)
+          (check (list (tp:template-error-line c) (tp:template-error-column c)) '(3 3)
+                 "position of the open <p>"))))))
+
 (defun run-demos ()
   (setf *checks* 0 *mismatches* 0 *failed-sections* '())
   (out "template-backend-html ~a, template-backend-jinja ~a, template-protocol ~a, html-protocol ~a, policy-protocol ~a~%"
@@ -296,6 +363,7 @@ attribute.")
   (failures)
   (url-attributes)
   (other-fixes)
+  (new-in-0-3-0)
   (banner "Summary")
   (out "~d checks, ~d mismatches, ~d sections stopped~%"
        *checks* *mismatches* (length *failed-sections*))

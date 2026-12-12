@@ -6,11 +6,11 @@ SBCL is free software, provided as is, with absolutely no warranty.
 It is mostly in the public domain; some portions are provided under
 BSD-style licenses.  See the CREDITS and COPYING files in the
 distribution for more information.
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos-url-lane/harness/template/html/src/demo.lisp" (written 12 DEC 2026 08:33:58 PM):
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos-template-html-5c3a/harness/template/html/src/demo.lisp" (written 12 DEC 2026 09:23:57 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos-url-lane/harness/template/html/src/demo-tmpGHU3ALSV.fasl
-; compilation finished in 0:00:00.013
-template-backend-html 0.2.0, template-backend-jinja 0.6.0, template-protocol 0.7.0, html-protocol 0.3.0, policy-protocol 0.5.0
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos-template-html-5c3a/harness/template/html/src/demo-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.017
+template-backend-html 0.3.0, template-backend-jinja 0.7.0, template-protocol 0.8.0, html-protocol 0.4.0, policy-protocol 0.5.0
 
 ==============================================================================
 == 1. One :jinja-html page through the markup emitter
@@ -122,6 +122,40 @@ macro call in an attribute value: <abbr title="&lt;b>a&amp;lt;b&lt;/b>">?</abbr>
 safe-html ~ text (Markup semantics): <p><em>hi</em> &lt;script&gt;</p>
 
 ==============================================================================
+== 8. 0.3.0: URL check for any front end, safe-html + and ~, merged-text positions
+==============================================================================
+a) hand-written IR (no :jinja-html), the URL check is in the emitters:
+(:TEMPLATE NIL
+ (:ELEMENT "nav" NIL
+  (:FOR ("l" (:VAR "links"))
+   ((:ELEMENT "a"
+     ((:ATTR "href" (:GET (:VAR "l") "url"))
+      (:ATTR "title" (:GET (:VAR "l") "url")))
+     (:VALUE (:GET (:VAR "l") "name")))))))
+  compile, markup: <nav><a href="#unsafe-url" title="javascript:alert(1)">hostile</a><a href="https://example.com/?a=1&amp;b=2" title="https://example.com/?a=1&amp;b=2">home</a><a href="#unsafe-url" title=" VBScript:msgbox(1)">vb</a></nav>
+  interpret, markup: <nav><a href="#unsafe-url" title="javascript:alert(1)">hostile</a><a href="https://example.com/?a=1&amp;b=2" title="https://example.com/?a=1&amp;b=2">home</a><a href="#unsafe-url" title=" VBScript:msgbox(1)">vb</a></nav>
+  nodes, serialized: <nav><a href="#unsafe-url" title="javascript:alert(1)">hostile</a><a href="https://example.com/?a=1&amp;b=2" title="https://example.com/?a=1&amp;b=2">home</a><a href="#unsafe-url" title=" VBScript:msgbox(1)">vb</a></nav>
+  failure path: UNSAFE-URL from IR, answered with USE-VALUE:
+    TEMPLATE-BACKEND-HTML:UNSAFE-URL: URL scheme "javascript" refused in href of <a>: "javascript:alert(1)" (scheme not in the URL policy)
+    rendered: <nav><a href="about:blank" title="javascript:alert(1)">hostile</a></nav>
+
+b) safe-html with + and ~ (Jinja Markup, checked against Jinja 3.1.6):
+  <p>{{ s + x }}</p>  =>  <p><em>hi</em> &lt;script&gt;</p>
+  <p>{{ x + s }}</p>  =>  <p>&lt;script&gt;<em>hi</em> </p>
+  {% set m = s + x %}<p>{{ m ~ n }}</p>  =>  <p><em>hi</em> &lt;script&gt;3</p>
+  (tp:template-add (safe-html "<b>") "<i>") => safe-html "<b>&lt;i&gt;"
+  failure path: {{ s + n }} (Markup + int is an error in Jinja too):
+    TEMPLATE-PROTOCOL:TEMPLATE-RENDER-ERROR: Template render error at line 1, column 4: The value #<HTML-PROTOCOL:SAFE-HTML {800915EC53}> is not of type NUMBER
+
+c) an error position after a comment (text Jinja merged):
+<div>{# a note
+   over two lines #}
+  <p>unclosed
+</div>
+  TEMPLATE-PROTOCOL:TEMPLATE-SYNTAX-ERROR at line 3, column 3:
+    Template syntax error in note.html at line 3, column 3: End tag </div> does not match <p> opened at line 3
+
+==============================================================================
 == Summary
 ==============================================================================
-30 checks, 0 mismatches, 0 sections stopped
+40 checks, 0 mismatches, 0 sections stopped
