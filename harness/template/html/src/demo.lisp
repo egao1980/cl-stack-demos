@@ -1,8 +1,9 @@
-;;;; A tour of template-backend-html 0.1.0 (template-protocol milestone T2):
+;;;; A tour of template-backend-html 0.2.0 (template-protocol milestone T2):
 ;;;; one :jinja-html page rendered through the markup emitter and the
 ;;;; html-protocol nodes emitter, escaping by position, safe-html
-;;;; passthrough, the XML emitter, and two failure paths. RUN-DEMOS returns
-;;;; NIL when a check fails or a section stops on an error.
+;;;; passthrough, the XML emitter, two failure paths, and (0.2.0) the URL
+;;;; scheme check through a policy-protocol policy. RUN-DEMOS returns NIL
+;;;; when a check fails or a section stops on an error.
 
 (in-package #:harness-demos-template-html)
 
@@ -163,6 +164,90 @@ attribute.")
       (check got "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><circle cx=\"2\" r=\"1\"/><circle cx=\"5\" r=\"1\"/><circle cx=\"8\" r=\"1\"/><text>a &lt; b</text></svg>"
              "xml"))))
 
+(defparameter *links*
+  "<ul>{% for l in links %}<li><a href=\"{{ l.url }}\">{{ l.label }}</a></li>{% endfor %}</ul>"
+  "A list of user-supplied links: each href is a value that decides the scheme.")
+
+(defun link (label url) (h "label" label "url" url))
+
+(defun url-attributes ()
+  (section "6. URL attributes (0.2.0): scheme check through a policy"
+    (let* ((links (vector (link "hostile" "javascript:alert(document.cookie)")
+                          (link "mixed case + control" (format nil "~C JaVaScRiPt:alert(1)" (code-char 1)))
+                          (link "entity colon" "javascript&#58;alert(1)")
+                          (link "data:" "data:text/html,<script>alert(1)</script>")
+                          (link "https" "https://example.com/?a=1&b=2")
+                          (link "relative" "/docs/start")
+                          (link "phone" "tel:+15551234")))
+           (got (render *links* (h "links" links))))
+      (out "a) default policy (http, https, mailto; relative URLs allowed):~%~a~%~%" got)
+      (check got "<ul><li><a href=\"#unsafe-url\">hostile</a></li><li><a href=\"#unsafe-url\">mixed case + control</a></li><li><a href=\"#unsafe-url\">entity colon</a></li><li><a href=\"#unsafe-url\">data:</a></li><li><a href=\"https://example.com/?a=1&amp;b=2\">https</a></li><li><a href=\"/docs/start\">relative</a></li><li><a href=\"#unsafe-url\">phone</a></li></ul>"
+             "default policy")
+      (check (render *links* (h "links" links) :mode :interpret) got "interpreted = compiled")
+      (let ((nodes (tp:render-template (tp:compile-template *links* :env (th:make-jinja-html-environment)
+                                                                    :emitter :html-nodes)
+                                       (h "links" links))))
+        (check (html:serialize nodes) got "nodes emitter = markup"))
+      ;; the environment's own policy: tel: allowed, http refused
+      (let* ((policy (th:make-url-policy :schemes '("https" "tel")))
+             (env (th:make-jinja-html-environment :url-policy policy))
+             (got (render *links* (h "links" (vector (link "phone" "tel:+15551234")
+                                                     (link "plain http" "http://example.com")
+                                                     (link "https" "https://example.com")))
+                          :env env)))
+        (out "b) an environment with (make-url-policy :schemes '(\"https\" \"tel\")):~%~a~%~%" got)
+        (check got "<ul><li><a href=\"tel:+15551234\">phone</a></li><li><a href=\"#unsafe-url\">plain http</a></li><li><a href=\"https://example.com\">https</a></li></ul>"
+               "per-environment policy"))
+      ;; a policy that sees the element and attribute: data: images in <img src> only
+      (let* ((policy (stack-policy:make-policy
+                      :name "data-images"
+                      :default '(forbid :id "url-scheme" :feedback "scheme not allowed here")
+                      :rules '((permit :id "https" :action "url" :resource (:exact "https"))
+                               (permit :id "data-image" :action "url" :resource (:exact "data")
+                                       :when (and ("element" "img") ("attribute" "src"))))))
+             (pixel "data:image/gif;base64,R0lGODlhAQABAAAAACw=")
+             (got (render "<img src=\"{{ p }}\"><a href=\"{{ p }}\">open</a>" (h "p" pixel)
+                          :env (th:make-jinja-html-environment :url-policy policy))))
+        (out "c) data: only in <img src> (policy context: element, attribute):~%~a~%~%" got)
+        (check got (format nil "<img src=\"~a\"><a href=\"#unsafe-url\">open</a>" pixel)
+               "element-scoped policy"))
+      ;; trusted: safe-url (the safe_url filter); safe-html is not a trusted URL
+      (let ((got (render "<a href=\"{{ u|safe_url }}\">ok</a><a href=\"{{ u|safe }}\">no</a>"
+                         (h "u" "javascript:void(0)"))))
+        (out "d) |safe_url is trusted, |safe (markup) is not:~%~a~%~%" got)
+        (check got "<a href=\"javascript:void(0)\">ok</a><a href=\"#unsafe-url\">no</a>" "trust"))
+      ;; the failure path: UNSAFE-URL is signalled; a handler logs it and answers USE-VALUE
+      (out "e) UNSAFE-URL handled: logged, replaced through USE-VALUE:~%")
+      (let* ((log '())
+             (got (handler-bind ((th:unsafe-url
+                                   (lambda (c)
+                                     (push (th:unsafe-url-scheme c) log)
+                                     (out "  ~s: ~a~%" (type-of c) c)
+                                     (use-value "about:blank" c))))
+                    (render *links* (h "links" (vector (link "hostile" "vbscript:msgbox(1)")
+                                                       (link "ok" "mailto:me@example.com")))))))
+        (out "  rendered: ~a~%" got)
+        (check log '("vbscript") "one refusal")
+        (check got "<ul><li><a href=\"about:blank\">hostile</a></li><li><a href=\"mailto:me@example.com\">ok</a></li></ul>"
+               "use-value"))
+      (multiple-value-bind (allowed-p scheme decision) (th:url-decision "javascript:x" :attribute "href" :element "a")
+        (out "~%f) why: (url-decision \"javascript:x\") => ~s ~s~%~a~%" allowed-p scheme
+             (stack-policy:policy-proof-text decision))
+        (check (list allowed-p scheme) '(nil "javascript") "decision")))))
+
+(defun other-fixes ()
+  (section "7. Other 0.2.0 fixes"
+    (let ((got (render "<a id=\"first\" id=\"second\">x</a>" (h))))
+      (out "duplicate attribute, the first wins: ~a~%" got)
+      (check got "<a id=\"first\">x</a>" "first wins"))
+    (let ((got (render "{% macro tip(t) %}<b>{{ t }}</b>{% endmacro %}<abbr title=\"{{ tip(x) }}\">?</abbr>"
+                       (h "x" "a<b"))))
+      (out "macro call in an attribute value: ~a~%" got)
+      (check got "<abbr title=\"&lt;b>a&amp;lt;b&lt;/b>\">?</abbr>" "macro in attribute"))
+    (let ((got (render "<p>{{ s ~ x }}</p>" (h "s" (html:safe-html "<em>hi</em> ") "x" "<script>"))))
+      (out "safe-html ~~ text (Markup semantics): ~a~%" got)
+      (check got "<p><em>hi</em> &lt;script&gt;</p>" "concat"))))
+
 (defparameter *broken*
   "<div>
 {% if user %}
@@ -200,14 +285,17 @@ attribute.")
 
 (defun run-demos ()
   (setf *checks* 0 *mismatches* 0 *failed-sections* '())
-  (out "template-backend-html ~a, template-backend-jinja ~a, template-protocol ~a, html-protocol ~a~%"
+  (out "template-backend-html ~a, template-backend-jinja ~a, template-protocol ~a, html-protocol ~a, policy-protocol ~a~%"
        (version-of "template-backend-html") (version-of "template-backend-jinja")
-       (version-of "template-protocol") (version-of "html-protocol"))
+       (version-of "template-protocol") (version-of "html-protocol")
+       (version-of "policy-protocol"))
   (page-markup)
   (page-nodes)
   (escaping-by-position)
   (xml-output)
   (failures)
+  (url-attributes)
+  (other-fixes)
   (banner "Summary")
   (out "~d checks, ~d mismatches, ~d sections stopped~%"
        *checks* *mismatches* (length *failed-sections*))

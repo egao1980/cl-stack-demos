@@ -1,6 +1,6 @@
 # Template demo: HTML-aware Jinja, markup and nodes emitters
 
-`harness-demos-template-html` shows **template-backend-html 0.1.0** (template-protocol milestone T2) from GHCR, on template-backend-jinja (0.4.0 or later), template-protocol (0.5.0 or later) and html-protocol 0.2.0. The committed run resolved template-backend-jinja 0.5.0 and template-protocol 0.7.0. Everything is in [`src/demo.lisp`](src/demo.lisp); [`demo-output.txt`](demo-output.txt) is one run.
+`harness-demos-template-html` shows **template-backend-html 0.2.0** (template-protocol milestone T2) from GHCR, on template-backend-jinja (0.5.0 or later), template-protocol (0.7.0 or later), html-protocol 0.3.0 and policy-protocol 0.5.0. The committed run resolved template-backend-jinja 0.6.0. Everything is in [`src/demo.lisp`](src/demo.lisp); [`demo-output.txt`](demo-output.txt) is one run.
 
 ## Run
 
@@ -18,3 +18,5 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
 3. **Escaping by position.** One string and one `safe-html` value in text and attribute positions, and the structural IR the HTML-aware mode builds (`:element`, `:attr` parts, `(:value … :as :attr)`).
 4. **The XML markup emitter** on raw IR: an SVG with empty elements written `<circle …/>`.
 5. **Failures.** An element left open inside `{% if %}`: `template-syntax-error` at compile time, at the line and column of the open `<p>`. Plain Jinja (text-only IR) given to the nodes emitter: `template-unsupported-emitter` (reason `:text-only`), answered with the `use-value` restart (`:html-markup`), so the template renders with autoescaping.
+6. **URL attributes (0.2.0).** A list of user links through `href="{{ l.url }}"`. With the default policy (http, https, mailto; relative URLs allowed) a hostile `javascript:` link, the `JaVaScRiPt:` with a leading control character, the entity-encoded colon, `data:` and `tel:` become `#unsafe-url`; the https link (with `&` escaped) and the relative link stay. An environment made with `:url-policy (make-url-policy :schemes '("https" "tel"))` keeps `tel:` and refuses plain `http:`. A policy-protocol policy that reads the context allows `data:` in `<img src>` only. `|safe_url` is trusted, `|safe` (markup) is not. The failure path: `unsafe-url` is signalled, a `handler-bind` logs it and answers `use-value` with `about:blank`; `url-decision` gives the policy's decision and `policy-proof-text` says why.
+7. **Other 0.2.0 fixes.** A duplicate attribute (the first wins), a macro call inside an attribute value (escaped once as attribute text), `safe-html ~ text` with Jinja `Markup` semantics.
