@@ -1,0 +1,233 @@
+cl-stack-micro 0.6.0, repl-protocol 0.9.0 on SBCL 2.6.11
+
+==== The user's screen ====
+
+· step 1
+;; 1. USE-VALUE from restart-case: no :interactive reader
+(defun parse (x)
+  (restart-case (parse-integer x)
+    (use-value (v) :report "Return a value instead" v)
+    (skip () :report "Return NIL" nil)))
+(list (parse "abc") :resumed)
+=> PARSE
+DEBUGGER 1  SB-INT:SIMPLE-PARSE-ERROR: junk in string "abc"
+restarts: 0 USE-VALUE (Return a value instead) [value] 1 SKIP (Return NIL) 2 ABORT (Return to SLY's top level.) 3 ABORT (abort thread (#<THREAD tid=4707 "slynk-worker" RUNNING {800…)
+frames:   0 ((FLET PARSE-ERROR :IN SB-IMPL::PARSE-INTEGER10) "junk in string ~S") 1 (SB-IMPL::PARSE-INTEGER10 "abc" 0 NIL NIL) 2 (PARSE "abc")
+meter: ctx 1k · cached 90% · $0.00 · 0s · heap 133M · debugger 1
+
+· step 2
+0
+; restart 0 USE-VALUE takes a value: reply with one Lisp form
+meter: ctx 1k · cached 90% · $0.00 · 0s · heap 142M · debugger 1
+
+· step 3
+(+ 40 2)
+=> (42 :RESUMED)
+meter: ctx 1k · cached 90% · $0.00 · 0s · heap 151M
+
+· step 4
+;; 2. USE-VALUE with an :interactive reader
+(defun parse-interactive (x)
+  (restart-case (parse-integer x)
+    (use-value (v) :report "Return a value instead"
+      :interactive (lambda ()
+                     (format *query-io* "Value for ~s: " x) (finish-output *query-io*)
+                     (list (eval (read *query-io*))))
+      v)))
+(list (parse-interactive "xyz") :resumed)
+=> PARSE-INTERACTIVE
+DEBUGGER 1  SB-INT:SIMPLE-PARSE-ERROR: junk in string "xyz"
+restarts: 0 USE-VALUE (Return a value instead) [value] 1 ABORT (Return to SLY's top level.) 2 ABORT (abort thread (#<THREAD tid=4819 "slynk-worker" RUNNING {800…)
+frames:   0 ((FLET PARSE-ERROR :IN SB-IMPL::PARSE-INTEGER10) "junk in string ~S") 1 (SB-IMPL::PARSE-INTEGER10 "xyz" 0 NIL NIL) 2 (PARSE-INTERACTIVE "xyz")
+meter: ctx 1k · cached 90% · $0.01 · 0s · heap 167M · debugger 1
+
+· step 5
+0
+; restart 0 USE-VALUE takes a value: reply with one Lisp form
+meter: ctx 1k · cached 90% · $0.01 · 0s · heap 176M · debugger 1
+
+· step 6
+(* 6 7)
+=> (42 :RESUMED)
+meter: ctx 1k · cached 90% · $0.01 · 0s · heap 185M
+
+· step 7
+;; 3. a restart that reads its value itself: its own prompt
+(defun ask-for-number ()
+  (block done
+    (restart-bind ((ask-me (lambda ()
+                             (format *query-io* "Number please: ") (finish-output *query-io*)
+                             (return-from done (list (eval (read *query-io*)) :asked)))
+                           :report-function (lambda (s) (write-string "Ask for a number" s))))
+      (error "no number yet"))))
+(ask-for-number)
+=> ASK-FOR-NUMBER
+DEBUGGER 1  SIMPLE-ERROR: no number yet
+restarts: 0 ASK-ME (Ask for a number) 1 ABORT (Return to SLY's top level.) 2 ABORT (abort thread (#<THREAD tid=4675 "slynk-worker" RUNNING {800…)
+frames:   0 (ASK-FOR-NUMBER)
+meter: ctx 1k · cached 90% · $0.01 · 0s · heap 201M · debugger 1
+
+· step 8
+0
+; restart 0 ASK-ME asks: Number please:
+; your next reply is the answer
+meter: ctx 1k · cached 90% · $0.01 · 0s · heap 209M · debugger 1
+
+· step 9
+(expt 2 10)
+=> (1024 :ASKED)
+meter: ctx 1k · cached 90% · $0.01 · 0s · heap 218M
+
+· step 10
+;; 4. failure path: the value form signals an error
+(list (parse "oops") :resumed)
+DEBUGGER 1  SB-INT:SIMPLE-PARSE-ERROR: junk in string "oops"
+restarts: 0 USE-VALUE (Return a value instead) [value] 1 SKIP (Return NIL) 2 ABORT (Return to SLY's top level.) 3 ABORT (abort thread (#<THREAD tid=4771 "slynk-worker" RUNNING {801…)
+frames:   0 ((FLET PARSE-ERROR :IN SB-IMPL::PARSE-INTEGER10) "junk in string ~S") 1 (SB-IMPL::PARSE-INTEGER10 "oops" 0 NIL NIL) 2 (PARSE "oops")
+meter: ctx 1k · cached 90% · $0.01 · 0s · heap 231M · debugger 1
+
+· step 11
+0
+; restart 0 USE-VALUE takes a value: reply with one Lisp form
+meter: ctx 1k · cached 90% · $0.01 · 0s · heap 240M · debugger 1
+
+· step 12
+(error "no value for ~s" "oops")
+DEBUGGER 2  SIMPLE-ERROR: no value for "oops"
+restarts: 0 ABORT (Return to sly-db level 1.) 1 USE-VALUE (Return a value instead) [value] 2 SKIP (Return NIL) 3 ABORT (Return to SLY's top level.) 4 ABORT (abort thread (#<THREAD tid=4771 "slynk-worker" RUNNING {801…)
+frames:   0 (SB-INT:SIMPLE-EVAL-IN-LEXENV (ERROR "no value for ~s" "oops") #<NULL-LEXENV>) 1 (EVAL (ERROR "no value for ~s" "oops"))
+meter: ctx 1k · cached 90% · $0.01 · 0s · heap 251M · debugger 2
+
+· step 13
+;; one level deeper; USE-VALUE of level 1 is still there
+1
+; restart 1 USE-VALUE takes a value: reply with one Lisp form
+meter: ctx 1k · cached 90% · $0.01 · 0s · heap 260M · debugger 2
+
+· step 14
+(length "oops")
+=> (4 :RESUMED)
+meter: ctx 1k · cached 90% · $0.01 · 0s · heap 269M
+
+· step 15
+;; 5. an empty reply leaves the restart
+(list (parse "nope") :resumed)
+DEBUGGER 1  SB-INT:SIMPLE-PARSE-ERROR: junk in string "nope"
+restarts: 0 USE-VALUE (Return a value instead) [value] 1 SKIP (Return NIL) 2 ABORT (Return to SLY's top level.) 3 ABORT (abort thread (#<THREAD tid=4611 "slynk-worker" RUNNING {801…)
+frames:   0 ((FLET PARSE-ERROR :IN SB-IMPL::PARSE-INTEGER10) "junk in string ~S") 1 (SB-IMPL::PARSE-INTEGER10 "nope" 0 NIL NIL) 2 (PARSE "nope")
+meter: ctx 1k · cached 90% · $0.02 · 0s · heap 282M · debugger 1
+
+· step 16
+0
+; restart 0 USE-VALUE takes a value: reply with one Lisp form
+meter: ctx 1k · cached 90% · $0.02 · 0s · heap 291M · debugger 1
+
+· step 17
+; the turn ended with the debugger open (level 1)
+
+run-prompt => :DEBUGGER
+
+repl-protocol view, level 1:
+  0 USE-VALUE  restart-info-arguments => :SOME
+  1 SKIP  restart-info-arguments => :NONE
+  2 *ABORT  restart-info-arguments => :SOME
+  3 ABORT  restart-info-arguments => :NONE
+
+· step 1
+;; 6. the level kept its restarts: SKIP takes no value
+1
+; restart 0 USE-VALUE not invoked: the debugger level stays open
+=> (NIL :RESUMED)
+meter: ctx 1k · cached 90% · $0.02 · 0s · heap 305M
+
+· step 2
+
+run-prompt => :DONE
+debugger depth => 0
+
+==== What the model got back ====
+
+-- step 1, sent to the model:
+=> PARSE
+DEBUGGER 1  SB-INT:SIMPLE-PARSE-ERROR: junk in string "abc"
+restarts: 0 USE-VALUE (Return a value instead) [value] 1 SKIP (Return NIL) 2 ABORT (Return to SLY's top level.) 3 ABORT (abort thread (#<THREAD tid=4707 "slynk-worker" RUNNING {800…)
+frames:   0 ((FLET PARSE-ERROR :IN SB-IMPL::PARSE-INTEGER10) "junk in string ~S") 1 (SB-IMPL::PARSE-INTEGER10 "abc" 0 NIL NIL) 2 (PARSE "abc")
+meter: ctx 1k · cached 90% · $0.00 · 0s · heap 132M · debugger 1
+
+-- step 2, sent to the model:
+; restart 0 USE-VALUE takes a value: reply with one Lisp form
+meter: ctx 1k · cached 90% · $0.00 · 0s · heap 141M · debugger 1
+
+-- step 3, sent to the model:
+=> (42 :RESUMED)
+meter: ctx 1k · cached 90% · $0.00 · 0s · heap 150M
+
+-- step 4, sent to the model:
+=> PARSE-INTERACTIVE
+DEBUGGER 1  SB-INT:SIMPLE-PARSE-ERROR: junk in string "xyz"
+restarts: 0 USE-VALUE (Return a value instead) [value] 1 ABORT (Return to SLY's top level.) 2 ABORT (abort thread (#<THREAD tid=4819 "slynk-worker" RUNNING {800…)
+frames:   0 ((FLET PARSE-ERROR :IN SB-IMPL::PARSE-INTEGER10) "junk in string ~S") 1 (SB-IMPL::PARSE-INTEGER10 "xyz" 0 NIL NIL) 2 (PARSE-INTERACTIVE "xyz")
+meter: ctx 1k · cached 90% · $0.01 · 0s · heap 166M · debugger 1
+
+-- step 5, sent to the model:
+; restart 0 USE-VALUE takes a value: reply with one Lisp form
+meter: ctx 1k · cached 90% · $0.01 · 0s · heap 175M · debugger 1
+
+-- step 6, sent to the model:
+=> (42 :RESUMED)
+meter: ctx 1k · cached 90% · $0.01 · 0s · heap 184M
+
+-- step 7, sent to the model:
+=> ASK-FOR-NUMBER
+DEBUGGER 1  SIMPLE-ERROR: no number yet
+restarts: 0 ASK-ME (Ask for a number) 1 ABORT (Return to SLY's top level.) 2 ABORT (abort thread (#<THREAD tid=4675 "slynk-worker" RUNNING {800…)
+frames:   0 (ASK-FOR-NUMBER)
+meter: ctx 1k · cached 90% · $0.01 · 0s · heap 200M · debugger 1
+
+-- step 8, sent to the model:
+; restart 0 ASK-ME asks: Number please:
+; your next reply is the answer
+meter: ctx 1k · cached 90% · $0.01 · 0s · heap 208M · debugger 1
+
+-- step 9, sent to the model:
+=> (1024 :ASKED)
+meter: ctx 1k · cached 90% · $0.01 · 0s · heap 217M
+
+-- step 10, sent to the model:
+DEBUGGER 1  SB-INT:SIMPLE-PARSE-ERROR: junk in string "oops"
+restarts: 0 USE-VALUE (Return a value instead) [value] 1 SKIP (Return NIL) 2 ABORT (Return to SLY's top level.) 3 ABORT (abort thread (#<THREAD tid=4771 "slynk-worker" RUNNING {801…)
+frames:   0 ((FLET PARSE-ERROR :IN SB-IMPL::PARSE-INTEGER10) "junk in string ~S") 1 (SB-IMPL::PARSE-INTEGER10 "oops" 0 NIL NIL) 2 (PARSE "oops")
+meter: ctx 1k · cached 90% · $0.01 · 0s · heap 231M · debugger 1
+
+-- step 11, sent to the model:
+; restart 0 USE-VALUE takes a value: reply with one Lisp form
+meter: ctx 1k · cached 90% · $0.01 · 0s · heap 239M · debugger 1
+
+-- step 12, sent to the model:
+DEBUGGER 2  SIMPLE-ERROR: no value for "oops"
+restarts: 0 ABORT (Return to sly-db level 1.) 1 USE-VALUE (Return a value instead) [value] 2 SKIP (Return NIL) 3 ABORT (Return to SLY's top level.) 4 ABORT (abort thread (#<THREAD tid=4771 "slynk-worker" RUNNING {801…)
+frames:   0 (SB-INT:SIMPLE-EVAL-IN-LEXENV (ERROR "no value for ~s" "oops") #<NULL-LEXENV>) 1 (EVAL (ERROR "no value for ~s" "oops"))
+meter: ctx 1k · cached 90% · $0.01 · 0s · heap 250M · debugger 2
+
+-- step 13, sent to the model:
+; restart 1 USE-VALUE takes a value: reply with one Lisp form
+meter: ctx 1k · cached 90% · $0.01 · 0s · heap 259M · debugger 2
+
+-- step 14, sent to the model:
+=> (4 :RESUMED)
+meter: ctx 1k · cached 90% · $0.01 · 0s · heap 268M
+
+-- step 15, sent to the model:
+DEBUGGER 1  SB-INT:SIMPLE-PARSE-ERROR: junk in string "nope"
+restarts: 0 USE-VALUE (Return a value instead) [value] 1 SKIP (Return NIL) 2 ABORT (Return to SLY's top level.) 3 ABORT (abort thread (#<THREAD tid=4611 "slynk-worker" RUNNING {801…)
+frames:   0 ((FLET PARSE-ERROR :IN SB-IMPL::PARSE-INTEGER10) "junk in string ~S") 1 (SB-IMPL::PARSE-INTEGER10 "nope" 0 NIL NIL) 2 (PARSE "nope")
+meter: ctx 1k · cached 90% · $0.02 · 0s · heap 281M · debugger 1
+
+-- step 16, sent to the model:
+; restart 0 USE-VALUE takes a value: reply with one Lisp form
+meter: ctx 1k · cached 90% · $0.02 · 0s · heap 290M · debugger 1
+
+-- step 17, sent to the model:
+; restart 0 USE-VALUE not invoked: the debugger level stays open
+=> (NIL :RESUMED)
+meter: ctx 1k · cached 90% · $0.02 · 0s · heap 304M
