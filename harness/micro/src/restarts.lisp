@@ -35,7 +35,7 @@
    (format nil ";; 1. USE-VALUE from restart-case: no :interactive reader~%~a~%(list (parse \"abc\") :resumed)" +parse+)
    "0"
    "(+ 40 2)"
-   (format nil ";; 2. USE-VALUE with an :interactive reader~%~a~%(list (parse-interactive \"xyz\") :resumed)"
+   (format nil ";; 2. USE-VALUE with an :interactive reader: its own prompt~%~a~%(list (parse-interactive \"xyz\") :resumed)"
            +parse-interactive+)
    "0"
    "(* 6 7)"
@@ -49,24 +49,33 @@
    ";; one level deeper; USE-VALUE of level 1 is still there
 1"
    "(length \"oops\")"
-   ";; 5. an empty reply leaves the restart
+   ";; 5. an ABORT back to level 1, then the value given there
+(list (parse \"twice\") :resumed)"
+   "0"
+   "(error \"not this one either\")"
+   ";; level 2: ABORT returns to level 1
+0"
+   "0"
+   "(length \"twice\")"
+   ";; 6. an empty reply leaves the restart
 (list (parse \"nope\") :resumed)"
    "0"
    ""
-   ";; 6. the level kept its restarts: SKIP takes no value
+   ";; 7. the level kept its restarts: SKIP takes no value
 1")
   "The scripted model's replies, one per step. The empty one leaves USE-VALUE
 and ends turn 1 in the debugger; turn 2 picks SKIP.")
 
 (defun restart-view (session)
-  "The innermost level's restarts as repl-protocol 0.9.0 classifies them."
+  "The innermost level's restarts as repl-protocol 0.10.0 classifies them."
   (let ((state (first (repl-protocol:repl-debugger-states (micro:session-connection session)))))
     (when state
       (format t "~%repl-protocol view, level ~d:~%" (repl-protocol:debugger-state-level state))
       (dolist (r (repl-protocol:debugger-state-restarts state))
-        (format t "  ~d ~a  restart-info-arguments => ~s~%"
+        (format t "  ~d ~a  restart-info-arguments => ~s  restart-info-interactive-p => ~s~%"
                 (repl-protocol:restart-info-index r) (repl-protocol:restart-info-name r)
-                (repl-protocol:restart-info-arguments r))))))
+                (repl-protocol:restart-info-arguments r)
+                (repl-protocol:restart-info-interactive-p r))))))
 
 (defun run-restarts (&key (directory (merge-pathnames (format nil "micro-restarts-~36r/" (random (expt 36 6) (make-random-state t)))
                                                       (uiop:temporary-directory))))
