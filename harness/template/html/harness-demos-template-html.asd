@@ -1,0 +1,13 @@
+(defsystem "harness-demos-template-html"
+  :version "0.1.0"
+  :description "Demo of template-backend-html 0.1.0 (T2): one :jinja-html page through the markup and html-protocol nodes emitters, escaping by position, safe-html passthrough, the XML emitter, TEMPLATE-SYNTAX-ERROR for an element left open in a control block (line of the open tag), TEMPLATE-UNSUPPORTED-EMITTER answered with USE-VALUE"
+  :author "Nikolai Matiushev"
+  :license "MIT"
+  :depends-on ((:version "template-backend-html" "0.1.0")
+               (:version "html-protocol" "0.2.0")
+               (:version "template-backend-jinja" "0.4.0")
+               (:version "template-protocol" "0.5.0"))
+  :serial t
+  :pathname "src"
+  :components ((:file "package")
+               (:file "demo")))

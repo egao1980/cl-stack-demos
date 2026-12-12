@@ -1,0 +1,20 @@
+# Template demo: HTML-aware Jinja, markup and nodes emitters
+
+`harness-demos-template-html` shows **template-backend-html 0.1.0** (template-protocol milestone T2) from GHCR, on template-backend-jinja (0.4.0 or later), template-protocol (0.5.0 or later) and html-protocol 0.2.0. The committed run resolved template-backend-jinja 0.5.0 and template-protocol 0.7.0. Everything is in [`src/demo.lisp`](src/demo.lisp); [`demo-output.txt`](demo-output.txt) is one run.
+
+## Run
+
+```bash
+cd harness/template/html
+cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
+  --eval '(asdf:load-system "harness-demos-template-html")' \
+  --eval '(harness-demos-template-html:run-demos)' > demo-output.txt 2>&1
+```
+
+## What each section shows
+
+1. **One `:jinja-html` page through the markup emitter.** A macro, a `{% set %}` capture, a loop with a conditional `checked` attribute, hostile comment text and a hostile user name, a `safe-html` value from the data, `|safe` in the template, `|tojson` in an attribute. Each `{{ … }}` is escaped for where it stands: text through `escape-text`, attribute values through `escape-attribute`. Literal markup (`&amp;`, `&copy;`) is written once. Compiled = interpreted.
+2. **The same page through the html-protocol nodes emitter.** The result is an `html-document`: `select` finds the two comments, attribute values hold the raw data, the bio stays a `safe-html` node, and `serialize` gives the markup emitter's output byte for byte.
+3. **Escaping by position.** One string and one `safe-html` value in text and attribute positions, and the structural IR the HTML-aware mode builds (`:element`, `:attr` parts, `(:value … :as :attr)`).
+4. **The XML markup emitter** on raw IR: an SVG with empty elements written `<circle …/>`.
+5. **Failures.** An element left open inside `{% if %}`: `template-syntax-error` at compile time, at the line and column of the open `<p>`. Plain Jinja (text-only IR) given to the nodes emitter: `template-unsupported-emitter` (reason `:text-only`), answered with the `use-value` restart (`:html-markup`), so the template renders with autoescaping.

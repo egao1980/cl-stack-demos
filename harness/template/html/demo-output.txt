@@ -1,0 +1,228 @@
+; cl-repo: template-protocol 0.6.0 is installed and 0.7.0 is published; resolving the newest
+; cl-repo: ensure deps for local harness-demos-template-html → template-backend-html, template-protocol
+; cl-repo: found template-backend-html:0.1.0 in https://ghcr.io (CL-REPO)
+Pulling egao1980/cl-systems/template-backend-html:0.1.0 from https://ghcr.io...
+  Recorded file manifest (24 files)
+Installed template-backend-html 0.1.0 to /Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.1.0/
+; cl-repo: found template-protocol:0.7.0 in https://ghcr.io (CL-REPO)
+Pulling egao1980/cl-systems/template-protocol:0.7.0 from https://ghcr.io...
+  Recorded file manifest (58 files)
+Installed template-protocol 0.7.0 to /Users/nikolaimatiushev/.local/share/cl-repository/systems/template-protocol/0.7.0/
+; cl-repo: wrote cl-repo.lock (14 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-protocol/0.7.0/src/package.lisp" (written 12 DEC 2026 08:02:17 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-protocol/0.7.0/src/package-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.001
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-protocol/0.7.0/src/conditions.lisp" (written 12 DEC 2026 08:02:17 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-protocol/0.7.0/src/conditions-tmpAAURSO1.fasl
+; compilation finished in 0:00:00.011
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-protocol/0.7.0/src/stubs.lisp" (written 12 DEC 2026 08:02:17 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-protocol/0.7.0/src/stubs-tmp5GEXGEG5.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-protocol/0.7.0/src/ir.lisp" (written 12 DEC 2026 08:02:17 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-protocol/0.7.0/src/ir-tmpAR3FSGEY.fasl
+; compilation finished in 0:00:00.043
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-protocol/0.7.0/src/registries.lisp" (written 12 DEC 2026 08:02:17 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-protocol/0.7.0/src/registries-tmpJAIDFZTC.fasl
+; compilation finished in 0:00:00.020
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-protocol/0.7.0/src/profiles.lisp" (written 12 DEC 2026 08:02:17 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-protocol/0.7.0/src/profiles-tmp8V3J6PE9.fasl
+; compilation finished in 0:00:00.005
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-protocol/0.7.0/src/data.lisp" (written 12 DEC 2026 08:02:17 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-protocol/0.7.0/src/data-tmp9V47YWQF.fasl
+; compilation finished in 0:00:00.042
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-protocol/0.7.0/src/emitter.lisp" (written 12 DEC 2026 08:02:17 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-protocol/0.7.0/src/emitter-tmp9BN22RMA.fasl
+; compilation finished in 0:00:00.014
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-protocol/0.7.0/src/environment.lisp" (written 12 DEC 2026 08:02:17 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-protocol/0.7.0/src/environment-tmp1CXFJSK9.fasl
+; compilation finished in 0:00:00.004
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-protocol/0.7.0/src/loader.lisp" (written 12 DEC 2026 08:02:17 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-protocol/0.7.0/src/loader-tmpX4BRKI0R.fasl
+; compilation finished in 0:00:00.011
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-protocol/0.7.0/src/expression.lisp" (written 12 DEC 2026 08:02:17 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-protocol/0.7.0/src/expression-tmpQ371UGST.fasl
+; compilation finished in 0:00:00.026
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-protocol/0.7.0/src/codegen.lisp" (written 12 DEC 2026 08:02:17 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-protocol/0.7.0/src/codegen-tmp2OWI3Q7U.fasl
+; compilation finished in 0:00:00.092
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-protocol/0.7.0/src/render.lisp" (written 12 DEC 2026 08:02:17 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-protocol/0.7.0/src/render-tmp9KKTJMYV.fasl
+; compilation finished in 0:00:00.012
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-protocol/0.7.0/src/lisp-syntax.lisp" (written 12 DEC 2026 08:02:17 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-protocol/0.7.0/src/lisp-syntax-tmpJU0JWO19.fasl
+; compilation finished in 0:00:00.004
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-protocol/0.7.0/src/deftemplate.lisp" (written 12 DEC 2026 08:02:17 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-protocol/0.7.0/src/deftemplate-tmpZX2WN8N4.fasl
+; compilation finished in 0:00:00.001
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.5.0/src/package.lisp" (written 12 DEC 2026 07:35:33 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.5.0/src/package-tmpOU81XRV0.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.5.0/src/syntax.lisp" (written 12 DEC 2026 07:35:33 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.5.0/src/syntax-tmpY2ML9CFA.fasl
+; compilation finished in 0:00:00.002
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.5.0/src/python.lisp" (written 12 DEC 2026 07:35:33 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.5.0/src/python-tmpX2JYJDQE.fasl
+; compilation finished in 0:00:00.061
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.5.0/src/values.lisp" (written 12 DEC 2026 07:35:33 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.5.0/src/values-tmpOPCILR65.fasl
+; compilation finished in 0:00:00.007
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.5.0/src/lexer.lisp" (written 12 DEC 2026 07:35:33 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.5.0/src/lexer-tmpRV9F8A9A.fasl
+; compilation finished in 0:00:00.044
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.5.0/src/parser.lisp" (written 12 DEC 2026 07:35:33 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.5.0/src/parser-tmpK2ZAJT4I.fasl
+; compilation finished in 0:00:00.057
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.5.0/src/runtime.lisp" (written 12 DEC 2026 07:35:33 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.5.0/src/runtime-tmpUX5S4ADN.fasl
+; compilation finished in 0:00:00.090
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.5.0/src/registry.lisp" (written 12 DEC 2026 07:35:33 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.5.0/src/registry-tmp10401X32.fasl
+; compilation finished in 0:00:00.004
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.5.0/src/environment.lisp" (written 12 DEC 2026 07:35:33 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.5.0/src/environment-tmpZ7CBRM0G.fasl
+; compilation finished in 0:00:00.005
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.1.0/src/package.lisp" (written 12 DEC 2026 08:02:15 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.1.0/src/package-tmp9OZEQ0G2.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.1.0/src/markup.lisp" (written 12 DEC 2026 08:02:15 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.1.0/src/markup-tmpB2JTL1W9.fasl
+; compilation finished in 0:00:00.007
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.1.0/src/nodes.lisp" (written 12 DEC 2026 08:02:15 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.1.0/src/nodes-tmpP3BI68WQ.fasl
+; compilation finished in 0:00:00.003
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.1.0/src/lowering.lisp" (written 12 DEC 2026 08:02:15 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.1.0/src/lowering-tmpQDARA81Z.fasl
+; compilation finished in 0:00:00.044
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.1.0/src/syntax.lisp" (written 12 DEC 2026 08:02:15 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.1.0/src/syntax-tmpYEMMM7SE.fasl
+; compilation finished in 0:00:00.002
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.1.0/src/environment.lisp" (written 12 DEC 2026 08:02:15 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.1.0/src/environment-tmp73HU0RPK.fasl
+; compilation finished in 0:00:00.001
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos-template-html/harness/template/html/src/package.lisp" (written 12 DEC 2026 07:41:51 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos-template-html/harness/template/html/src/package-tmpIO5N7K88.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos-template-html/harness/template/html/src/demo.lisp" (written 12 DEC 2026 07:42:39 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos-template-html/harness/template/html/src/demo-tmpCM21U60Z.fasl
+; compilation finished in 0:00:00.010
+template-backend-html 0.1.0, template-backend-jinja 0.5.0, template-protocol 0.7.0, html-protocol 0.2.0
+
+==============================================================================
+== 1. One :jinja-html page through the markup emitter
+==============================================================================
+<!DOCTYPE html>
+<html lang="en">
+<head><title>Comments &amp; &lt;Replies&gt;</title></head>
+<body>
+
+
+<h1>Comments &amp; &lt;Replies&gt;</h1>
+<ul class="comments" data-count="2">
+  <li class="comment" id="c-1">
+    <a href="/users/ann?ref=list&amp;page=1" title="ann">ann</a> <span class="badge">staff</span>
+    <p>&lt;script&gt;alert('x')&lt;/script&gt;</p>
+    <input type="checkbox" name="ok-1" checked="">
+  </li>
+  <li class="comment" id="c-2">
+    <a href="/users/bob&quot;>&lt;img src=x onerror=alert(1)>?ref=list&amp;page=1" title="bob&quot;>&lt;img src=x onerror=alert(1)>">bob"&gt;&lt;img src=x onerror=alert(1)&gt;</a>
+    <p>a &amp; b &lt; c</p>
+    <input type="checkbox" name="ok-2">
+  </li>
+</ul>
+<div class="bio"><em>Trusted</em> markup from the application</div>
+<div class="note"><b>marked safe in the template</b></div>
+<div id="app" data-config="{&quot;close&quot;: &quot;\u003c/div\u003e&quot;, &quot;theme&quot;: &quot;dark&quot;}"></div>
+<footer><small>Café &lt;Lisp&gt; &copy; 2026</small></footer>
+</body>
+</html>
+
+compiled = interpreted: T
+
+==============================================================================
+== 2. The same page through the html-protocol nodes emitter
+==============================================================================
+result: HTML-DOCUMENT with 2 top-level nodes
+(select doc "li.comment"): 2 elements
+second comment's link title, as data (unescaped): "bob\"><img src=x onerror=alert(1)>"
+its text node: "bob\"><img src=x onerror=alert(1)>"
+bio children: SAFE-HTML
+serialize(nodes) = markup output: T
+
+==============================================================================
+== 3. Escaping by position
+==============================================================================
+template: <p title="{{ v }}">{{ v }}</p><p title="{{ s }}">{{ s }}</p>
+v = "<\"&'>" (a string), s = (safe-html "<i>ok</i>")
+<p title="&lt;&quot;&amp;'>">&lt;"&amp;'&gt;</p><p title="&lt;i>ok&lt;/i>"><i>ok</i></p>
+
+IR (positions dropped):
+
+((:ELEMENT "p" ((:ATTR "title" ((:VALUE (:VAR "v") :AS :ATTR)))) (:VALUE (:VAR "v") :AS :TEXT))
+ (:ELEMENT "p" ((:ATTR "title" ((:VALUE (:VAR "s") :AS :ATTR)))) (:VALUE (:VAR "s") :AS :TEXT)))
+
+==============================================================================
+== 4. The XML markup emitter (raw IR)
+==============================================================================
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="2" r="1"/><circle cx="5" r="1"/><circle cx="8" r="1"/><text>a &lt; b</text></svg>
+
+==============================================================================
+== 5. Failures
+==============================================================================
+a) an element left open inside {% if %}:
+<div>
+{% if user %}
+  <p class="greeting">Hello {{ user }}
+{% endif %}
+</p>
+</div>
+
+TEMPLATE-PROTOCOL:TEMPLATE-SYNTAX-ERROR at line 3, column 3:
+  Template syntax error in broken.html at line 3, column 3: <p> opened at line 3 is not closed inside the same block
+
+b) plain :jinja (text-only IR) given to the nodes emitter:
+  TEMPLATE-PROTOCOL:TEMPLATE-UNSUPPORTED-EMITTER (reason :TEXT-ONLY); restart USE-VALUE :html-markup
+  rendered with TEMPLATE-BACKEND-HTML:MARKUP-EMITTER: <p>&lt;b&gt;</p>
+
+==============================================================================
+== Summary
+==============================================================================
+18 checks, 0 mismatches, 0 sections stopped
