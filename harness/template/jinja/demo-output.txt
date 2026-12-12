@@ -1,4 +1,9 @@
-; cl-repo: dependencies from cl-repo.lock (12 packages)
+; cl-repo: ensure deps for local harness-demos-template-jinja → template-backend-jinja
+; cl-repo: found template-backend-jinja:0.8.0 in https://ghcr.io (CL-REPO)
+Pulling egao1980/cl-systems/template-backend-jinja:0.8.0 from https://ghcr.io...
+  Recorded file manifest (80 files)
+Installed template-backend-jinja 0.8.0 to /Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/
+; cl-repo: wrote cl-repo.lock (13 packages)
 This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
 More information about SBCL is available at <http://www.sbcl.org/>.
 
@@ -6,7 +11,59 @@ SBCL is free software, provided as is, with absolutely no warranty.
 It is mostly in the public domain; some portions are provided under
 BSD-style licenses.  See the CREDITS and COPYING files in the
 distribution for more information.
-template-backend-jinja 0.6.0 on template-protocol 0.7.0 (SBCL 2.6.11, Darwin)
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/package.lisp" (written 12 DEC 2026 09:56:08 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/package-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.001
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/syntax.lisp" (written 12 DEC 2026 09:56:08 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/syntax-tmpAAURSO1.fasl
+; compilation finished in 0:00:00.002
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/python.lisp" (written 12 DEC 2026 09:56:08 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/python-tmp5GEXGEG5.fasl
+; compilation finished in 0:00:00.065
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/values.lisp" (written 12 DEC 2026 09:56:08 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/values-tmpAR3FSGEY.fasl
+; compilation finished in 0:00:00.007
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/lexer.lisp" (written 12 DEC 2026 09:56:08 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/lexer-tmpJAIDFZTC.fasl
+; compilation finished in 0:00:00.039
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/parser.lisp" (written 12 DEC 2026 09:56:08 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/parser-tmp8V3J6PE9.fasl
+; compilation finished in 0:00:00.060
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/runtime.lisp" (written 12 DEC 2026 09:56:08 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/runtime-tmp9V47YWQF.fasl
+; compilation finished in 0:00:00.089
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/i18n.lisp" (written 12 DEC 2026 09:56:08 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/i18n-tmp9BN22RMA.fasl
+; compilation finished in 0:00:00.002
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/registry.lisp" (written 12 DEC 2026 09:56:08 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/registry-tmp1CXFJSK9.fasl
+; compilation finished in 0:00:00.002
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/environment.lisp" (written 12 DEC 2026 09:56:08 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/environment-tmpX4BRKI0R.fasl
+; compilation finished in 0:00:00.005
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos-jinja-i18n-lane/harness/template/jinja/src/package.lisp" (written 12 DEC 2026 09:12:07 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos-jinja-i18n-lane/harness/template/jinja/src/package-tmpQ371UGST.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos-jinja-i18n-lane/harness/template/jinja/src/demo.lisp" (written 12 DEC 2026 09:56:01 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos-jinja-i18n-lane/harness/template/jinja/src/demo-tmp2OWI3Q7U.fasl
+; compilation finished in 0:00:00.014
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos-jinja-i18n-lane/harness/template/jinja/src/i18n.lisp" (written 12 DEC 2026 09:17:57 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos-jinja-i18n-lane/harness/template/jinja/src/i18n-tmp9KKTJMYV.fasl
+; compilation finished in 0:00:00.004
+template-backend-jinja 0.8.0 on template-protocol 0.9.0 (SBCL 2.6.11, Darwin)
 
 ==============================================================================
 == 1. A layout and a child page: extends, block, super(), self.title(), include
@@ -40,7 +97,7 @@ IR of order.html (positions dropped):
 ")
     (:FOR ("item" (:VAR "items"))
      ((:SET "loop_index" (:GET (:VAR "loop") "index"))
-      (:INCLUDE "card.html" :INHERIT-BLOCKS NIL :HIDE ("loop"))))
+      (:INCLUDE "card.html" :INHERIT-BLOCKS NIL :HIDE ("loop") :HIDE-SCOPE :INNER)))
     (:TEXT "
 </ul>
 ")))))
@@ -138,12 +195,12 @@ IR of line.html and catalog.html (positions dropped):
 ")
  (:FOR ("item" (:VAR "items"))
   ((:LET (("price" (:MACRO "price")) ("badge" (:MACRO "badge")))
-    (:INCLUDE "line.html" :INHERIT-BLOCKS NIL :HIDE ("loop")))))
+    (:INCLUDE "line.html" :INHERIT-BLOCKS NIL :HIDE ("loop") :HIDE-SCOPE :INNER))))
  (:TEXT "</ul>
 ")
  (:FOR ("badge" (:LIST "sale"))
   ((:LET (("price" (:MACRO "price")))
-    (:INCLUDE "shadow.html" :INHERIT-BLOCKS NIL :HIDE ("loop"))))))
+    (:INCLUDE "shadow.html" :INHERIT-BLOCKS NIL :HIDE ("loop") :HIDE-SCOPE :INNER)))))
 
 l) {% include 'oops.html' %}: nope() is neither a variable nor a global (Jinja: UndefinedError: 'nope' is undefined):
   signalled TEMPLATE-PROTOCOL:TEMPLATE-UNDEFINED-ERROR: Template in oops.html at line 1, column 4: "nope" is undefined
@@ -195,7 +252,58 @@ k) the same, CONTINUE (super() renders nothing):
   => "[]"
 
 ==============================================================================
+== 5. i18n (0.8.0): trans / pluralize / context strings and gettext globals in two locales
+==============================================================================
+a) one compiled template, catalogs bound per render (with-catalog), compiled and interpreted:
+
+--- de, 1 item ---
+<title>Laden</title>
+<h1>Willkommen, Ada!</h1>
+<p>Sie haben 1 Position im Warenkorb.</p>
+<button>Bestellen</button> <span>Bestellung #42</span>
+<p>Danke für Ihren Einkauf!</p>
+
+--- de, 5 items ---
+<title>Laden</title>
+<h1>Willkommen, Ada!</h1>
+<p>Sie haben 5 Positionen im Warenkorb.</p>
+<button>Bestellen</button> <span>Bestellung #42</span>
+<p>Danke für Ihren Einkauf!</p>
+
+--- ru, 1 item ---
+<title>Магазин</title>
+<h1>Добро пожаловать, Ada!</h1>
+<p>В корзине 1 товар.</p>
+<button>Заказать</button> <span>Заказ #42</span>
+<p>Thanks for shopping!</p>
+
+--- ru, 5 items ---
+<title>Магазин</title>
+<h1>Добро пожаловать, Ada!</h1>
+<p>В корзине 5 товаров.</p>
+<button>Заказать</button> <span>Заказ #42</span>
+<p>Thanks for shopping!</p>
+
+ru has no entry for "Thanks for shopping!": gettext falls back to the msgid, as Jinja.
+
+b) the catalog fixed in the environment (:catalog), the gettext globals in an expression:
+  => "2 apples / Bestellen"
+
+c) i18n is opt-in: a plain Jinja environment does not know {% trans %}:
+  signalled TEMPLATE-PROTOCOL:TEMPLATE-SYNTAX-ERROR: Template syntax error at line 1, column 1: Encountered unknown tag 'trans'.
+
+d) no catalog in the environment nor bound per render: TEMPLATE-RENDER-ERROR caused by
+   I18N-CATALOG-ERROR, answered with USE-VALUE (the expression's value):
+  signalled TEMPLATE-PROTOCOL:TEMPLATE-RENDER-ERROR: Template render error at line 1, column 5: i18n error: no message catalog: give make-jinja-environment :catalog or bind *message-catalog*
+  cause I18N-PROTOCOL:I18N-CATALOG-ERROR: i18n error: no message catalog: give make-jinja-environment :catalog or bind *message-catalog*
+  => "<h1>[untranslated]</h1>"
+
+e) i18n-protocol directly: TRANSLATE of a missing key signals I18N-MISSING-MESSAGE, USE-VALUE a pattern:
+  signalled I18N-PROTOCOL:I18N-MISSING-MESSAGE: i18n error: missing catalog key "Thanks!"
+  => "Danke!"
+
+==============================================================================
 == Summary
 ==============================================================================
-26 results checked against their expected values: 0 mismatched.
+45 results checked against their expected values: 0 mismatched.
 Every section ran to the end.
