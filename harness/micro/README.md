@@ -47,6 +47,23 @@ cd harness/micro
 - A model run is not repeatable: another take will solve the task in its own way.
 - The image is not sandboxed. `run.sh` starts it in a fresh temp directory.
 
+## Replay after a crash (`replay.sh`)
+
+[`replay.sh`](replay.sh) shows `--replay`, cl-stack-micro 0.7.0 ([#17](https://github.com/egao1980/cl-stack-micro/issues/17)). No model is called: every line is a `!` line, so the run is the same each time. Output: [`replay-output.txt`](replay-output.txt).
+
+1. A session defines `price`, redefines it to signal an error on a negative quantity, and wraps it in `order` with a `USE-ZERO` restart.
+2. `(order -3)` stops in the debugger; `0` picks `USE-ZERO`. A `(read-line)` gets the answer `Ada`; `*orders*` is counted up once.
+3. `kill -9` ends the harness and its image. No `--save`, so there is no core: only `session.lisp` is left.
+4. The log is shown: each record behind a `;;@` tag line, `;;@output :debugger 1` after the error, `;;@code :debugger 1` on the restart reply, `;;@input :answer t` on the answer.
+5. `--replay` rebuilds the session in a fresh image: `(list (price 5) *orders* *customer*)` gives `(60 1 "Ada")` again, the redefinition wins, and `(order -3)` lands in the same debugger. No question is asked.
+6. `--replay --definitions` runs only the definitions: `(60 0 "Ada")`, the `incf` did not run again.
+
+```bash
+MICRO_HOME=/path/to/cl-stack-micro ./replay.sh
+```
+
+Works on any Lisp the harness runs on (`MICRO_LISP=ecl`, `abcl-bin`): replay needs no saved core.
+
 ## Found while building this
 
 - A refusal from the model looked like an empty reply and ended the run silently. Cause: thinking replayed as assistant text. Fixed in cl-stack-micro; [llm-protocol-anthropic#19](https://github.com/egao1980/llm-protocol-anthropic/issues/19) covers the stop reason.
