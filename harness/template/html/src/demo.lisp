@@ -350,6 +350,67 @@ attribute.")
           (check (list (tp:template-error-line c) (tp:template-error-column c)) '(3 3)
                  "position of the open <p>"))))))
 
+(defparameter *shop-i18n*
+  "<h1>{{ _('Hello %(User)s!', User=user) }}</h1><p>{% trans count=n %}{{ count }} item in <b>your cart</b>{% pluralize %}{{ count }} items in <b>your cart</b>{% endtrans %}</p><a>{{ _('Checkout & pay') }}</a>"
+  "A :jinja-html snippet with jinja2.ext.i18n: a gettext call with a keyword
+argument whose name has a capital letter (Python **kwargs), a trans tag with
+a plural, markup and & in the translations.")
+
+(defun shop-catalog ()
+  (stack-i18n:make-memory-catalog
+   :locale "de"
+   :messages '(("Hello %(User)s!" "Hallo %(User)s!")
+               ("%(count)s item in <b>your cart</b>"
+                #("%(count)s Artikel in <b>Ihrem Warenkorb</b>"
+                  "%(count)s Artikel in <b>Ihrem Warenkorb</b>"))
+               ("Checkout & pay" "Kasse & bezahlen"))))
+
+(defun i18n-0-4-0 ()
+  (section "9. 0.4.0: i18n under :jinja-html (template-protocol 0.10.0 :rest-keywords)"
+    (let ((env (th:make-jinja-html-environment :catalog (shop-catalog) :cache nil))
+          (data (h "user" "<script>x</script>" "n" 3))
+          (jinja "<h1>Hallo &lt;script&gt;x&lt;/script&gt;!</h1><p>3 Artikel in <b>Ihrem Warenkorb</b></p><a>Kasse & bezahlen</a>"))
+      (out "a) a :catalog alone turns i18n on; Markup(rv) % variables: translation as written, the user name escaped~%~a~%" *shop-i18n*)
+      (dolist (mode '(:compile :interpret))
+        (let ((got (render *shop-i18n* data :env env :mode mode)))
+          (out "  ~(~a~): ~a~%" mode got)
+          (check got jinja (format nil "~(~a~) = Jinja 3.1.6 (autoescape)" mode))))
+      (out "~%b) a template variable named _ wins over the i18n global (template-backend-jinja#26)~%")
+      (let ((got (render "{% macro _(s) %}[{{ s }}]{% endmacro %}<p>{{ _('Hello %(User)s!') }}</p>"
+                         (h) :env env)))
+        (out "  ~a~%" got)
+        (check got "<p>[Hello %(User)s!]</p>" "macro _ shadows gettext (= Jinja)"))
+      (out "~%c) template-protocol 0.10.0: any keyword name reaches a global registered with :rest-keywords t~%")
+      (let* ((summary (lambda (&key rest-keywords)
+                        (format nil "~{~a~^; ~}"
+                                (sort (loop for k being the hash-keys of rest-keywords
+                                              using (hash-value v)
+                                            collect (format nil "~a=~a" k (tp:template-string v)))
+                                      #'string<))))
+             (env (th:make-jinja-html-environment
+                   :globals (list (list "summary" summary :safe t :rest-keywords t))))
+             (got (render "<p>{{ summary(Total=3, user_id=7, Note='<x>') }}</p>" (h) :env env)))
+        (out "  {{ summary(Total=3, user_id=7, Note='<x>') }} => ~a~%" got)
+        (check got "<p>Note=&lt;x&gt;; Total=3; user_id=7</p>" "names as written, value escaped"))
+      (out "~%d) failure path: no catalog anywhere~%")
+      (let ((stack-i18n:*message-catalog* nil)
+            (cause nil))
+        (let ((got (handler-bind ((tp:template-render-error
+                                    (lambda (c)
+                                      (setf cause (tp:template-error-cause c))
+                                      (use-value "Hello"))))
+                     (render "<p>{{ _('Hello') }}</p>" (h)
+                             :env (th:make-jinja-html-environment :i18n t :cache nil)))))
+          (out "  template-render-error, cause ~s; answered with use-value: ~a~%" (type-of cause) got)
+          (check (list (typep cause 'stack-i18n:i18n-catalog-error) got)
+                 (list t "<p>Hello</p>") "i18n-catalog-error + use-value")))
+      (out "~%e) :catalog with :i18n nil is refused, not ignored~%")
+      (handler-case (progn (th:make-jinja-html-environment :i18n nil :catalog (shop-catalog))
+                      (check nil t "error expected"))
+        (error (c)
+          (out "  ~s: ~a~%" (type-of c) c)
+          (check t t "refused"))))))
+
 (defun run-demos ()
   (setf *checks* 0 *mismatches* 0 *failed-sections* '())
   (out "template-backend-html ~a, template-backend-jinja ~a, template-protocol ~a, html-protocol ~a, policy-protocol ~a~%"
@@ -364,6 +425,7 @@ attribute.")
   (url-attributes)
   (other-fixes)
   (new-in-0-3-0)
+  (i18n-0-4-0)
   (banner "Summary")
   (out "~d checks, ~d mismatches, ~d sections stopped~%"
        *checks* *mismatches* (length *failed-sections*))
