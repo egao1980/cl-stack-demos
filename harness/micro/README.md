@@ -107,3 +107,22 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
 6. **Next turn.** The output starts with `; restart 0 USE-VALUE not invoked: the debugger level stays open`; `1` picks SKIP: `=> (NIL :RESUMED)`.
 
 Found while building this: after an ABORT from level 2 back to level 1, Slynk sends level 1 twice and repl-protocol keeps the copy with no restart classes and no request: [repl-protocol#45](https://github.com/egao1980/repl-protocol/issues/45). The harness keeps the level it showed; a value given on that level still comes back empty, so the demo picks USE-VALUE from level 2 instead.
+
+## Look-ups as plain forms (cl-stack-micro 0.8.0)
+
+A fourth scripted demo: before changing a function the model asks for its lambda list and its callers with `(arglist 'f)` and `(xref :calls 'f)`, then where it is defined with `(find-definitions 'f)`. These go to [repl-protocol](https://github.com/egao1980/repl-protocol) (`repl-arglist`, `repl-xref`, `repl-find-definitions`), and the answer goes to the model alone: the user's screen shows the forms and the meter, nothing else. Code: [`src/lookups.lisp`](src/lookups.lisp). Output: [`lookups-output.txt`](lookups-output.txt), first the user's screen, then what the model got back.
+
+```bash
+cd harness/micro
+cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
+  --eval '(asdf:load-system "harness-demos-micro")' \
+  --eval '(harness-demos-micro:run-lookups)' > lookups-output.txt 2>&1
+```
+
+1. **The user's code.** A `!` line compiles and loads `shop.lisp`: `apply-discount` and two callers, `invoice-total` and `quote-price`.
+2. **Before the change.** `(arglist 'apply-discount)` gives `(APPLY-DISCOUNT PRICE)`; `(xref :calls 'apply-discount)` gives both callers, one per line, with the file.
+3. **Where it lives.** `(find-definitions 'apply-discount)` gives `(DEFUN APPLY-DISCOUNT)` and the file.
+4. **The change.** An optional `rate` keeps both callers working: `=> (270 "45.00" 75)`.
+5. **Failure paths.** A misspelt name answers `; no function or macro named APPLY-DISCONT`; an xref type the protocol does not have answers `; xref type :WHO-CALLS is not one of :CALLS :REFERENCES …`. The turn goes on; nothing enters the debugger.
+
+Found while building this: Slynk sends a character position, not a line, so a location shows as `shop.lisp (char 87)` ([repl-protocol#47](https://github.com/egao1980/repl-protocol/issues/47)).
