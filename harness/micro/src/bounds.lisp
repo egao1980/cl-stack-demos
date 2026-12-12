@@ -4,7 +4,7 @@
 (defpackage #:harness-demos-micro
   (:use #:cl)
   (:local-nicknames (#:micro #:cl-stack-micro))
-  (:export #:run-bounds #:run-restarts))
+  (:export #:run-bounds #:run-restarts #:run-lookups))
 
 (in-package #:harness-demos-micro)
 

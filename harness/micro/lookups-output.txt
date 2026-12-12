@@ -1,0 +1,72 @@
+cl-stack-micro 0.8.0, repl-protocol 0.10.0 on SBCL 2.6.11
+
+==== The user's screen ====
+!(load (compile-file "shop.lisp"))
+| ; compiling file "/var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/micro-lookups-SGMEU8/shop.lisp" (written 12 DEC 2026 10:26:21 PM):
+| 
+| ; wrote /var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/micro-lookups-SGMEU8/shop.fasl
+| ; compilation finished in 0:00:00.001
+=> T
+meter: 0s · heap 127M
+
+· step 1
+;; before changing apply-discount: its lambda list and who calls it
+(arglist 'apply-discount)
+(xref :calls 'apply-discount)
+meter: ctx 1k · cached 90% · $0.00 · 0s · heap 143M
+
+· step 2
+;; where it is defined
+(find-definitions 'apply-discount)
+meter: ctx 1k · cached 90% · $0.00 · 0s · heap 153M
+
+· step 3
+;; an optional rate keeps both callers working
+(defun apply-discount (price &optional (rate 1/10)) (* price (- 1 rate)))
+(list (invoice-total '(100 200)) (quote-price 50) (apply-discount 100 1/4))
+WARNING: redefining WORK::APPLY-DISCOUNT in DEFUN
+=> APPLY-DISCOUNT
+=> (270 "45.00" 75)
+meter: ctx 1k · cached 90% · $0.00 · 0s · heap 167M
+
+· step 4
+;; failure paths: a misspelt name, an xref type the protocol does not have
+(arglist 'apply-discont)
+(xref :who-calls 'apply-discount)
+meter: ctx 1k · cached 90% · $0.00 · 0s · heap 178M
+
+· step 5
+
+run-prompt => :DONE
+
+==== What the model got back ====
+
+-- step 1, sent to the model:
+; compiling file "/var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/micro-lookups-SGMEU8/shop.lisp" (written 12 DEC 2026 10:26:21 PM):
+
+; wrote /var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/micro-lookups-SGMEU8/shop.fasl
+; compilation finished in 0:00:00.001
+
+=> T
+meter: 0s · heap 126M
+
+-- step 2, sent to the model:
+(APPLY-DISCOUNT PRICE)
+QUOTE-PRICE  /var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/micro-lookups-SGMEU8/shop.lisp (char 167)
+INVOICE-TOTAL  /var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/micro-lookups-SGMEU8/shop.lisp (char 87)
+meter: ctx 1k · cached 90% · $0.00 · 0s · heap 142M
+
+-- step 3, sent to the model:
+(DEFUN APPLY-DISCOUNT)  /var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/micro-lookups-SGMEU8/shop.lisp (char 0)
+meter: ctx 1k · cached 90% · $0.00 · 0s · heap 152M
+
+-- step 4, sent to the model:
+WARNING: redefining WORK::APPLY-DISCOUNT in DEFUN
+=> APPLY-DISCOUNT
+=> (270 "45.00" 75)
+meter: ctx 1k · cached 90% · $0.00 · 0s · heap 166M
+
+-- step 5, sent to the model:
+; no function or macro named APPLY-DISCONT
+; xref type :WHO-CALLS is not one of :CALLS :REFERENCES :BINDS :SETS :MACROEXPANDS :SPECIALIZES
+meter: ctx 1k · cached 90% · $0.00 · 0s · heap 177M
