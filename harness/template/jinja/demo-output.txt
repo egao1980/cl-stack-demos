@@ -1,0 +1,136 @@
+; cl-repo: ensure deps for local harness-demos-template-jinja → template-backend-jinja
+; cl-repo: found template-backend-jinja:0.3.0 in https://ghcr.io (CL-REPO)
+Pulling egao1980/cl-systems/template-backend-jinja:0.3.0 from https://ghcr.io...
+  Recorded file manifest (75 files)
+Installed template-backend-jinja 0.3.0 to ~/.local/share/cl-repository/systems/template-backend-jinja/0.3.0/
+; cl-repo: wrote cl-repo.lock (12 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+; compiling file "~/.local/share/cl-repository/systems/template-backend-jinja/0.3.0/src/package.lisp" (written 12 DEC 2026 06:39:40 PM):
+
+; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/template-backend-jinja/0.3.0/src/package-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.001
+; compiling file "~/.local/share/cl-repository/systems/template-backend-jinja/0.3.0/src/syntax.lisp" (written 12 DEC 2026 06:39:40 PM):
+
+; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/template-backend-jinja/0.3.0/src/syntax-tmpAAURSO1.fasl
+; compilation finished in 0:00:00.002
+; compiling file "~/.local/share/cl-repository/systems/template-backend-jinja/0.3.0/src/python.lisp" (written 12 DEC 2026 06:39:40 PM):
+
+; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/template-backend-jinja/0.3.0/src/python-tmp5GEXGEG5.fasl
+; compilation finished in 0:00:00.046
+; compiling file "~/.local/share/cl-repository/systems/template-backend-jinja/0.3.0/src/values.lisp" (written 12 DEC 2026 06:39:40 PM):
+
+; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/template-backend-jinja/0.3.0/src/values-tmpAR3FSGEY.fasl
+; compilation finished in 0:00:00.007
+; compiling file "~/.local/share/cl-repository/systems/template-backend-jinja/0.3.0/src/lexer.lisp" (written 12 DEC 2026 06:39:40 PM):
+
+; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/template-backend-jinja/0.3.0/src/lexer-tmpJAIDFZTC.fasl
+; compilation finished in 0:00:00.055
+; compiling file "~/.local/share/cl-repository/systems/template-backend-jinja/0.3.0/src/parser.lisp" (written 12 DEC 2026 06:39:40 PM):
+
+; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/template-backend-jinja/0.3.0/src/parser-tmp8V3J6PE9.fasl
+; compilation finished in 0:00:00.054
+; compiling file "~/.local/share/cl-repository/systems/template-backend-jinja/0.3.0/src/runtime.lisp" (written 12 DEC 2026 06:39:40 PM):
+
+; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/template-backend-jinja/0.3.0/src/runtime-tmp9V47YWQF.fasl
+; compilation finished in 0:00:00.096
+; compiling file "~/.local/share/cl-repository/systems/template-backend-jinja/0.3.0/src/registry.lisp" (written 12 DEC 2026 06:39:40 PM):
+
+; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/template-backend-jinja/0.3.0/src/registry-tmp9BN22RMA.fasl
+; compilation finished in 0:00:00.002
+; compiling file "~/.local/share/cl-repository/systems/template-backend-jinja/0.3.0/src/environment.lisp" (written 12 DEC 2026 06:39:40 PM):
+
+; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/template-backend-jinja/0.3.0/src/environment-tmp1CXFJSK9.fasl
+; compilation finished in 0:00:00.005
+; compiling file "~/Projects/cl-workspace/cl-stack-demos-jinja-inherit/harness/template/jinja/src/package.lisp" (written 12 DEC 2026 06:34:40 PM):
+
+; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/Projects/cl-workspace/cl-stack-demos-jinja-inherit/harness/template/jinja/src/package-tmpX4BRKI0R.fasl
+; compilation finished in 0:00:00.000
+; compiling file "~/Projects/cl-workspace/cl-stack-demos-jinja-inherit/harness/template/jinja/src/demo.lisp" (written 12 DEC 2026 06:35:16 PM):
+
+; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/Projects/cl-workspace/cl-stack-demos-jinja-inherit/harness/template/jinja/src/demo-tmpQ371UGST.fasl
+; compilation finished in 0:00:00.010
+template-backend-jinja 0.3.0 on template-protocol 0.4.0 (SBCL 2.6.11, Darwin)
+
+==============================================================================
+== 1. A layout and a child page: extends, block, super(), self.title(), include
+==============================================================================
+order.html (compiled):
+<html>
+<head><title>Order 42 - Shop</title></head>
+<body>
+<nav><a href="/">Home</a> | <a href="/orders">Orders</a></nav>
+<h1>Order 42 - Shop</h1>
+
+<ul>
+  <li>1. Tea x2</li>  <li>2. Cups x4 (gift)</li>
+</ul>
+
+<footer>Corner Shop | 2 items</footer>
+
+</body>
+</html>
+
+Same as Jinja 3.1.6: T; interpreted = compiled: T
+
+IR of order.html (positions dropped):
+
+(:TEMPLATE (:SYNTAX :JINJA) (:SET "shop" "Corner Shop")
+ (:INCLUDE "base.html" :BLOCKS
+  (("title" (:TEXT "Order ") (:VALUE (:FILTER "string" (:VAR "id"))) (:TEXT " - ") (:CALL-SUPER))
+   ("content"
+    (:TEXT "
+<ul>
+")
+    (:FOR ("item" (:VAR "items"))
+     ((:SET "loop_index" (:GET (:VAR "loop") "index")) (:INCLUDE "card.html")))
+    (:TEXT "
+</ul>
+")))))
+
+==============================================================================
+== 2. A list include takes the first template the loader has
+==============================================================================
+With promo.html in the loader, {% include ['promo.html', 'footer.html'] %} takes it:
+<aside>10% off</aside>
+
+</body>
+</html>
+
+==============================================================================
+== 3. Failures: TEMPLATE-NOT-FOUND + USE-VALUE / CONTINUE, syntax errors, include depth
+==============================================================================
+a) {% include 'sidebar.html' %} with no such template, USE-VALUE a source:
+  signalled TEMPLATE-PROTOCOL:TEMPLATE-NOT-FOUND: Template "sidebar.html" not found
+  => "a<aside>Corner Shop sidebar</aside>b"
+
+b) the same, CONTINUE (render nothing):
+  signalled TEMPLATE-PROTOCOL:TEMPLATE-NOT-FOUND: Template "sidebar.html" not found
+  => "ab"
+
+c) without a handler (Jinja: TemplateNotFound: sidebar.html):
+  signalled TEMPLATE-PROTOCOL:TEMPLATE-NOT-FOUND: Template "sidebar.html" not found
+
+d) {% extends 'missing.html' %}, USE-VALUE a parent source:
+  signalled TEMPLATE-PROTOCOL:TEMPLATE-NOT-FOUND: Template "missing.html" not found
+  => "[child]"
+
+e) a block defined twice (Jinja: TemplateAssertionError at line 2):
+  signalled TEMPLATE-PROTOCOL:TEMPLATE-SYNTAX-ERROR: Template syntax error at line 2, column 1: block 'a' defined twice
+
+f) a template that includes itself stops at :include-depth 64:
+  signalled TEMPLATE-PROTOCOL:TEMPLATE-LIMIT-EXCEEDED: Template in loop.html at line 1, column 2: include-depth limit 64 exceeded
+
+g) include without context is not supported yet:
+  signalled TEMPLATE-PROTOCOL:TEMPLATE-SYNTAX-ERROR: Template syntax error at line 1, column 23: include without context is not supported yet (template-protocol#24)
+
+==============================================================================
+== Summary
+==============================================================================
+10 results checked against their expected values: 0 mismatched.
+Every section ran to the end.
