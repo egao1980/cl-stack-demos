@@ -1,0 +1,69 @@
+repl-protocol 0.11.1, repl-backend-swank 0.3.1, repl-backend-python 0.4.0, repl-backend-cdp 0.2.2
+
+== 1. A Lisp image (Swank): calls run side by side
+  (repl-concurrent-p conn) => T
+  caller 0 ( 515 ms): values ("0") output "caller 0"
+  caller 1 ( 519 ms): values ("7") output "caller 1"
+  caller 2 ( 517 ms): values ("14") output "caller 2"
+  caller 3 ( 516 ms): values ("21") output "caller 3"
+  caller 4 ( 511 ms): values ("28") output "caller 4"
+  caller 5 ( 513 ms): values ("35") output "caller 5"
+  caller 6 ( 517 ms): values ("42") output "caller 6"
+  caller 7 ( 518 ms): values ("49") output "caller 7"
+  ok: 8 callers, each its own value and output
+  ok: 8 evaluations of 0.5 s each took about 0.5 s, not 4 s
+  while a 2 s evaluation runs, repl-describe "car" answers at 215 ms: COMMON-LISP:CAR…
+  ok: describe did not wait for the slow evaluation
+  the slow evaluation: values (":SLOW-DONE") output ""
+
+== 2. Four errors at once, then four ABORTs at once
+  four callers got: boom 0, boom 1, boom 2, boom 3
+  (length (repl-debugger-states conn)) => 4
+  restart 0: aborted: #<SIMPLE-ERROR "boom 0" {800A3836C3}>
+  restart 1: aborted: #<SIMPLE-ERROR "boom 2" {800A3B3B93}>
+  restart 2: aborted: #<SIMPLE-ERROR "boom 3" {800A393B93}>
+  restart 3: aborted: #<SIMPLE-ERROR "boom 1" {800A3A1DD3}>
+  stops left: 0
+  ok: each ABORT left one stop, none got a stray reply
+
+== 3. Node.js (CDP): calls take turns
+  (repl-concurrent-p conn) => NIL  ; CDP console events carry no request id
+  caller 0 (   4 ms): values ("0") output "caller 0"
+  caller 1 (   4 ms): values ("7") output "caller 1"
+  caller 2 (   5 ms): values ("14") output "caller 2"
+  caller 3 (   6 ms): values ("21") output "caller 3"
+  caller 4 (   5 ms): values ("28") output "caller 4"
+  caller 5 (   5 ms): values ("35") output "caller 5"
+  ok: 6 callers, each its own value and output
+
+== 4. Failure path: a call that cannot get its turn
+  804 ms: No reply from the session within 0.5 s for the connection's turn (another call has it)
+  restarts: KEEP-WAITING, CONTINUE, ABORT, ABORT, EXIT
+  invoking KEEP-WAITING
+  1306 ms: No reply from the session within 0.5 s for the connection's turn (another call has it)
+  restarts: KEEP-WAITING, CONTINUE, ABORT, ABORT, EXIT
+  invoking KEEP-WAITING
+  1808 ms: No reply from the session within 0.5 s for the connection's turn (another call has it)
+  restarts: KEEP-WAITING, CONTINUE, ABORT, ABORT, EXIT
+  invoking KEEP-WAITING
+  2308 ms: No reply from the session within 0.5 s for the connection's turn (another call has it)
+  restarts: KEEP-WAITING, CONTINUE, ABORT, ABORT, EXIT
+  invoking KEEP-WAITING
+  2811 ms: No reply from the session within 0.5 s for the connection's turn (another call has it)
+  restarts: KEEP-WAITING, CONTINUE, ABORT, ABORT, EXIT
+  invoking KEEP-WAITING
+  3003 ms: repl-describe answered: JSON.stringify: function, class Function
+  ok: REPL-TIMEOUT with KEEP-WAITING, then the answer once the turn came
+  the busy evaluation: values ("'busy-done'") output ""
+
+== 5. Python: a stop beside other evaluations
+  (repl-concurrent-p conn) => T
+  caller 0: #<PYTHON-DEBUGGER-STATE level 1 thread MainThread: ZeroDivisionError: division by zero>
+  caller 1: values ("7") output "caller 1"
+  caller 2: values ("14") output "caller 2"
+  caller 3: values ("21") output "caller 3"
+  ok: the stop belongs to caller 0, the others got their values
+  backtrace of the stop: <module> (<repl-1>:1): 1 / 0
+  ABORT: aborted: ZeroDivisionError: division by zero
+
+repl-concurrency demo: 7 checks, 0 mismatches
