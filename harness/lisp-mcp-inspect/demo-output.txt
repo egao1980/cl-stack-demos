@@ -1,0 +1,38 @@
+lisp-mcp 0.20.0, repl-protocol 0.12.2
+  swank-1: common-lisp SBCL 2.6.11, pid 73266, context COMMON-LISP-USER (spawned)
+
+== 1. Two clients, one inspector, each with its handle
+  ALPHA inspect      #<CONS {8009A79207}>  [inspector i1]
+  BRAVO inspect      #<CONS {8009CCA3D7}>  [inspector i2]
+  ALPHA inspect-part #<(SIMPLE-VECTOR 1) {8009AC4BEF}>  [inspector i1]
+  BRAVO inspect-part #<(SIMPLE-VECTOR 1) {8009D2BD5F}>  [inspector i2]
+  ALPHA inspect-back #<CONS {8009A79207}>  [inspector i1]
+  BRAVO inspect-back #<CONS {8009CCA3D7}>  [inspector i2]
+  views not their own: ALPHA 0, BRAVO 0 (of 30 each)
+  ok: each client saw only its own views
+
+== 2. The same walk without handles (0.19 behaviour)
+  ALPHA inspect      #<CONS {8013ED6D77}>  [inspector i21]
+  BRAVO inspect      #<CONS {8014086D77}>  [inspector i22]
+  ALPHA inspect-part #<(SIMPLE-VECTOR 1) {80140A223F}>  [inspector i22]   <- not its own view
+  BRAVO inspect-part #<BOOLEAN {700020004F}>  [inspector i22]   <- not its own view
+  ALPHA inspect-back #<(SIMPLE-VECTOR 1) {80140A223F}>  [inspector i22]   <- not its own view
+  BRAVO inspect-back #<CONS {8014086D77}>  [inspector i22]
+  views not their own: ALPHA 20, BRAVO 10 (of 30 each)
+  (any count above 0 is a view the other client moved under it)
+
+== 3. A forgotten handle: tool error, restart INSPECT-AGAIN
+  tool error: inspect-part: Inspector i99999 is unknown or forgotten; call inspect again
+  restarts: INSPECT-AGAIN, CONTINUE, ABORT, ABORT, EXIT
+  inspect again: #<CONS {801A3B6E67}>  [inspector i41]
+  then: #<(SIMPLE-VECTOR 1) {801A3CA21F}>  [inspector i41]
+  ok: the new handle's part is the vector
+
+== 4. debug-eval-in-frame on Swank: the bare value (repl-protocol#68)
+  DEBUGGER level 1 (thread 10727): stop here [   [Condition of type SIMPLE-ERROR]]
+  "=> :FRAME-VALUE
+"
+  ok: => :FRAME-VALUE, no newlines around it
+  Aborted: #<SIMPLE-ERROR "stop here" {801A731A33}>
+
+3 checks, 0 failed
