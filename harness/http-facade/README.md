@@ -10,6 +10,7 @@
 - **http-backend-async 0.2.31** and **http-backend-dexador 0.2.4**: the method a redirect keeps, and its kept-alive connection (http-backend-async#84, #85, demo 5)
 - **http-protocol 0.6.1** and **http-backend-async 0.5.3**: one default User-Agent, request headers over session headers (http-protocol#54, demo 6)
 - **http-protocol 0.7.0**, **http-backend-async 0.5.4** and **http-backend-dexador 0.2.10**: one exported `merge-headers` for session and request headers (http-protocol#82, http-backend-dexador#50, demo 6)
+- **http-backend-async 0.6.0**: a blocking `send` keeps the caller's `cl+ssl:with-global-context` on the shared I/O thread (http-backend-async#123, demo 4)
 
 Demos 1 to 3 and 5 send each request to a loopback HTTP/1.1 keep-alive origin ([`src/origin.lisp`](src/origin.lisp)); demo 4 goes through loopback proxies. The origin logs the connection number, the method, the path, the `User-Agent` and the body length of every request, so the output shows which backend sent each one and over which connection. [`demo-output.txt`](demo-output.txt) is the last run, from the version line on. The cl-repo sync and compile output before it is cut, and the home directory is shown as `~`.
 
@@ -60,5 +61,5 @@ The demo uses no network beyond 127.0.0.1.
 ## Notes
 
 - The `.asd` depends on plain `"event-protocol"`, not on `(:version … "0.3.0")`. With the local client (cl-oci 0.27.34), that pin failed in the client image ("installed … but below the required 0.3.0", the shape of cl-repository#180). The version line at the top of the output shows what the image loaded.
-- `cl-stack-http`, `http-backend-async` and `http-backend-dexador` are pinned to 0.2.1, 0.5.4 and 0.2.10, and http-protocol to 0.7.0. Without a pin, `cl-repo run` keeps an older version it already installed, and demos 4 and 5 then show the old bugs. The http-backend-dexador pin used to pull `uiop:3.1.1` and get 403. Since cl-repository#171 was fixed it installs (client 0.27.37).
-- With http-backend-async 0.5.3 and later the demo 4 run "test CA trusted" ends in `tls-verify-error`: a blocking `send` runs on the shared I/O thread, which does not see the demo's `cl+ssl:with-global-context` (http-backend-async#123). It answered 200 on 0.2.31.
+- `cl-stack-http`, `http-backend-async` and `http-backend-dexador` are pinned to 0.2.1, 0.6.0 and 0.2.10, and http-protocol to 0.7.0. Without a pin, `cl-repo run` keeps an older version it already installed, and demos 4 and 5 then show the old bugs. The http-backend-dexador pin used to pull `uiop:3.1.1` and get 403. Since cl-repository#171 was fixed it installs (client 0.27.37).
+- The demo 4 run "test CA trusted" answers 200 again on http-backend-async 0.6.0. On 0.5.3 and 0.5.4 it ended in `tls-verify-error`: a blocking `send` runs on the shared I/O thread, which did not see the demo's `cl+ssl:with-global-context` (http-backend-async#123). 0.6.0 carries the caller's context with the request.
