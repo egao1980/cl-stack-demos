@@ -1,0 +1,26 @@
+rpc-backend-stdio 0.6.0
+
+======== 1. :dispatch :reader (0.5.0 behaviour): one line at a time
+  list  → "1 connection" after 2.0 s
+  spawn → "image up" after 2.0 s
+
+======== 2. :dispatch :concurrent, initialize as a barrier
+  initialize → "ready"
+  list  → "1 connection" after 0.1 s
+  spawn → "image up" after 2.0 s
+
+======== 3. A handler exhausts the stack (:concurrent)
+INFO: Control stack guard page unprotected "stdio-rpc request"
+Control stack guard page temporarily disabled: proceed with caution
+INFO: Control stack guard page reprotected "stdio-rpc request"
+  condition RPC-PROTOCOL:RPC-ERROR, code -32603
+  message: Control stack exhausted (no more space for function call frames).
+This is probably due to heavily nested or infinitely recursive function
+calls, or a tail call that SBCL cannot or has not optimized away.
+
+PROCEED WITH CAUTION.
+  restarts: SKIP-REQUEST, CONTINUE, ABORT, ABORT, EXIT
+  deep  → :SKIPPED (restart SKIP-REQUEST)
+  list  → "1 connection" (the server goes on)
+
+======== done
