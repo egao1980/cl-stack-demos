@@ -1,59 +1,3 @@
-; cl-repo: ~/.local/share/cl-repository/systems/serdes-protocol/0.4.0/ records sha256:46238158d11fedc13cd6956047eb6fa205ebbba86653d815aaba3ffec493a427, https://ghcr.io serves sha256:dbb809b3c9e7d4dfe2dce2102612a86e405bef85bc28470dd3120921c47baf20 for serdes-protocol 0.4.0; pulling it again
-Pulling egao1980/cl-systems/serdes-protocol:0.4.0 from https://ghcr.io...
-; cl-repo: ~/.local/share/cl-repository/systems/serdes-protocol/0.4.0/ holds sha256:46238158d11fedc13cd6956047eb6fa205ebbba86653d815aaba3ffec493a427; installing sha256:dbb809b3c9e7d4dfe2dce2102612a86e405bef85bc28470dd3120921c47baf20 beside it
-  Recorded file manifest (21 files)
-; cl-repo: replaced ~/.local/share/cl-repository/systems/serdes-protocol/0.4.0/; the old tree is in ~/.local/share/cl-repository/replaced/serdes-protocol/0.4.0-20261213T000352Z-P1FR/ until cl-repo prune
-Installed serdes-protocol 0.4.0 to ~/.local/share/cl-repository/systems/serdes-protocol/0.4.0/
-; cl-repo: ensure deps for local harness-demos-sexp-safe-read → sexp-protocol
-; cl-repo: found sexp-protocol:0.4.0 in https://ghcr.io (CL-REPO)
-Pulling egao1980/cl-systems/sexp-protocol:0.4.0 from https://ghcr.io...
-  Recorded file manifest (21 files)
-Installed sexp-protocol 0.4.0 to ~/.local/share/cl-repository/systems/sexp-protocol/0.4.0/
-; cl-repo: wrote cl-repo.lock (9 packages)
-This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
-More information about SBCL is available at <http://www.sbcl.org/>.
-
-SBCL is free software, provided as is, with absolutely no warranty.
-It is mostly in the public domain; some portions are provided under
-BSD-style licenses.  See the CREDITS and COPYING files in the
-distribution for more information.
-; compiling file "~/.local/share/cl-repository/systems/serdes-protocol/0.4.0/src/package.lisp" (written 13 DEC 2026 12:03:52 AM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/serdes-protocol/0.4.0/src/package-tmpGHU3ALSV.fasl
-; compilation finished in 0:00:00.001
-; compiling file "~/.local/share/cl-repository/systems/serdes-protocol/0.4.0/src/conditions.lisp" (written 13 DEC 2026 12:03:52 AM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/serdes-protocol/0.4.0/src/conditions-tmpAAURSO1.fasl
-; compilation finished in 0:00:00.002
-; compiling file "~/.local/share/cl-repository/systems/serdes-protocol/0.4.0/src/protocol.lisp" (written 13 DEC 2026 12:03:52 AM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/serdes-protocol/0.4.0/src/protocol-tmp5GEXGEG5.fasl
-; compilation finished in 0:00:00.015
-; compiling file "~/.local/share/cl-repository/systems/serdes-protocol/0.4.0/src/streams.lisp" (written 13 DEC 2026 12:03:52 AM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/serdes-protocol/0.4.0/src/streams-tmpAR3FSGEY.fasl
-; compilation finished in 0:00:00.025
-; compiling file "~/.local/share/cl-repository/systems/sexp-protocol/0.4.0/src/sexp/package.lisp" (written 13 DEC 2026 12:03:57 AM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/sexp-protocol/0.4.0/src/sexp/package-tmpJAIDFZTC.fasl
-; compilation finished in 0:00:00.000
-; compiling file "~/.local/share/cl-repository/systems/sexp-protocol/0.4.0/src/sexp/backend.lisp" (written 13 DEC 2026 12:03:57 AM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/sexp-protocol/0.4.0/src/sexp/backend-tmp8V3J6PE9.fasl
-; compilation finished in 0:00:00.015
-; compiling file "~/.local/share/cl-repository/systems/sexp-protocol/0.4.0/src/sexp/safe-read.lisp" (written 13 DEC 2026 12:03:57 AM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/sexp-protocol/0.4.0/src/sexp/safe-read-tmp9V47YWQF.fasl
-; compilation finished in 0:00:00.026
-; compiling file "~/Projects/cl-workspace/lane-cl-stack-demos-serdes-safe-read/harness/sexp-safe-read/src/package.lisp" (written 13 DEC 2026 12:02:30 AM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/Projects/cl-workspace/lane-cl-stack-demos-serdes-safe-read/harness/sexp-safe-read/src/package-tmp9BN22RMA.fasl
-; compilation finished in 0:00:00.000
-; compiling file "~/Projects/cl-workspace/lane-cl-stack-demos-serdes-safe-read/harness/sexp-safe-read/src/demo.lisp" (written 13 DEC 2026 12:02:46 AM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/Projects/cl-workspace/lane-cl-stack-demos-serdes-safe-read/harness/sexp-safe-read/src/demo-tmp1CXFJSK9.fasl
-; compilation finished in 0:00:00.011
-
 == 1. A settings file read with an allowlist
 (defpolicy project (:combining :forbid-overrides)
   (permit "Bash(git *)")
@@ -72,12 +16,12 @@ distribution for more information.
   (#1=(x) #1#)                              :LABEL
   #P"/etc/passwd"                           :DISPATCH-MACRO
   `(permit ,x)                              :DISPATCH-MACRO
-  cl-user::DEMO-PROBE-X4BRKI0R              :QUALIFIED-SYMBOL
-  no-such-package::DEMO-PROBE-X4BRKI0R      :QUALIFIED-SYMBOL
+  cl-user::DEMO-PROBE-X2JYJDQE              :QUALIFIED-SYMBOL
+  no-such-package::DEMO-PROBE-X2JYJDQE      :QUALIFIED-SYMBOL
   ((((((((((... (5000 chars)                :DEPTH
   a constructor or #. ran
     => nil
-  DEMO-PROBE-X4BRKI0R interned anywhere
+  DEMO-PROBE-X2JYJDQE interned anywhere
     => nil
   (reason-of "rm-rf" :unknown-symbol :error)
     => :unknown-symbol
@@ -103,4 +47,31 @@ distribution for more information.
   use-value through decode
     => 0
 
-20 checks, 0 mismatches
+== 5. :unknown-symbol as a function (sexp-protocol 0.5.0)
+  words downcased, the string keeps its case
+    => (defpolicy "plan-mode" (permit "mode" "plan") "MyPolicy")
+  calls (name keywordp)
+    => (("PLAN-MODE" nil) ("MODE" t) ("PLAN" t))
+  an error in the function
+    => serdes:serdes-decode-error
+  refused syntax never reaches the function
+    => :qualified-symbol
+
+== 6. policy-protocol 0.6.0: load-policy reads sexp through safe-read-sexp
+(defpolicy plan-mode (:combining :forbid-overrides)
+  (permit :action "bash" :resource (:prefix "git "))
+  (forbid :action "bash" :when (sandbox :off)))
+  policy-name
+    => "plan-mode"
+  git status / rm -rf / git push with sandbox off
+    => (:permit :no-decision :forbid)
+  (defpolicy "MyPolicy" ()) name
+    => "MyPolicy"
+  hostile policy (pkg::x)
+    => "refused syntax (qualified-symbol)"
+  use-value in place of a refused policy
+    => :no-policy
+  keyword :DEMO-PROBE-K2ZAJT4I interned
+    => nil
+
+28 checks, 0 mismatches
