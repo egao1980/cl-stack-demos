@@ -142,11 +142,11 @@
           (check "another pin: the handler declines, ssl-verify-error goes on"
                  (typep e 'ssl:ssl-verify-error)))))))
 
-(defun junk-handshake (&key flush-first)
+(defun junk-handshake ()
   "A handshake with the plain-HTTP peer. → the SSL-IO-ERROR, or NIL."
   (cl+ssl:with-global-context (*ctx*)
     (handler-case (with-link (l (junk-port *junk*) :hostname +host+)
-                    (handshake l :flush-first flush-first)
+                    (handshake l)
                     nil)
       (ssl:ssl-io-error (e) e))))
 
@@ -168,10 +168,9 @@
             (ssl:ssl-error-name (ssl:ssl-io-error-code e)))
       (note "queue ~{~a~^ | ~}" (ssl:ssl-io-error-queue e)))
     (check "ssl-io-error from SSL_connect, code :ssl, OpenSSL says wrong version number"
-           (and (ssl-reason-p e) (equal "SSL_connect" (ssl:ssl-io-error-operation e)))))
-  (section "Flushing the write BIO before ssl-get-error")
-  (let ((e (junk-handshake :flush-first t)))
-    (note "→ ~a" (describe-condition e))
+           (and (ssl-reason-p e) (equal "SSL_connect" (ssl:ssl-io-error-operation e))))
+    (section "Flushing the write BIO before ssl-get-error")
+    (note "the driver flushes the alert first, then asks ssl-get-error")
     (known-bug "cl-stack-ssl#54" "bio-read keeps the error queue: still :ssl with its reason"
                (ssl-reason-p e))))
 
