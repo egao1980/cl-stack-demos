@@ -1,0 +1,84 @@
+cl-stack-idna 0.2.0
+
+== 1. ToASCII and ToUnicode
+  mapping + Punycode
+    (CL-STACK-IDNA:TO-ASCII "Bücher.DE")
+    => "xn--bcher-kva.de"
+  back
+    (CL-STACK-IDNA:TO-UNICODE "xn--bcher-kva.de")
+    => "bücher.de"
+  ß kept (Nontransitional, the default)
+    (CL-STACK-IDNA:TO-ASCII "faß.de")
+    => "xn--fa-hia.de"
+  ß mapped to ss (Transitional)
+    (CL-STACK-IDNA:TO-ASCII "faß.de" :TRANSITIONAL-PROCESSING-P T)
+    => "fass.de"
+  ideographic full stop is a label separator
+    (CL-STACK-IDNA:TO-ASCII "例。测试")
+    => "xn--fsq.xn--0zwm56d"
+  root label kept
+    (CL-STACK-IDNA:TO-ASCII "example.com.")
+    => "example.com."
+
+== 2. Validity checks (cl-stack-idna 0.1.0 passed or wrongly rejected these)
+  hyphens elsewhere are fine
+    (CL-STACK-IDNA:TO-ASCII "a--b.com")
+    => "a--b.com"
+  V2: hyphens in positions 3 and 4
+    (CL-STACK-IDNA:TO-ASCII "ab--cd.example")
+    => IDNA-ERROR :V2: IDNA error V2 in label "ab--cd": hyphens in positions 3 and 4
+    ... unless CheckHyphens is off
+    (CL-STACK-IDNA:TO-ASCII "ab--cd.example" :CHECK-HYPHENS-P NIL)
+    => "ab--cd.example"
+  A4_2: a 64-letter label
+    (CL-STACK-IDNA:TO-ASCII (MAKE-STRING 64 :INITIAL-ELEMENT #\a))
+    => IDNA-ERROR :A4-2: IDNA error A4-2 in label "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": label length 64 is not 1 to 63
+  A4_1: a 255-character name
+    (CL-STACK-IDNA:TO-ASCII
+ (FORMAT NIL "~{~a~^.~}"
+         (MAKE-LIST 4 :INITIAL-ELEMENT (MAKE-STRING 63 :INITIAL-ELEMENT #\x))))
+    => IDNA-ERROR :A4-1: IDNA error A4-1: domain name length 255 is not 1 to 253
+  A3: an A-label that is not Punycode
+    (CL-STACK-IDNA:TO-ASCII "xn---9uc")
+    => IDNA-ERROR :A3: IDNA error A3 in label "xn---9uc": invalid Punycode
+  V6: an A-label hiding a disallowed code point (U+00A0 inside)
+    (CL-STACK-IDNA:TO-UNICODE "xn--a-4ba")
+    => IDNA-ERROR :V6: IDNA error V6 in label "a ": code point U+00A0 is not valid
+  B1: a domain with Hebrew, whose other label starts with a digit
+    (CL-STACK-IDNA:TO-ASCII "0a.א")
+    => IDNA-ERROR :B1: IDNA error B1 in label "0a": RFC 5893 Bidi rule 1
+  B5: Latin and Hebrew in one label
+    (CL-STACK-IDNA:TO-ASCII "aא")
+    => IDNA-ERROR :B5: IDNA error B5 in label "aא": RFC 5893 Bidi rule 5
+  C2: ZERO WIDTH JOINER not after a virama
+    (CL-STACK-IDNA:TO-ASCII "क‍ष")
+    => IDNA-ERROR :C2: IDNA error C2 in label "क‍ष": ZERO WIDTH JOINER not after a virama
+    ... after a virama it stays
+    (CL-STACK-IDNA:TO-ASCII "क्‍ष")
+    => "xn--11b2ezcw70k"
+  CONTEXTO is off by default, like ICU
+    (CL-STACK-IDNA:TO-ASCII "a·l")
+    => "xn--al-0ea"
+    ... :check-contexto-p t: MIDDLE DOT must sit between two l
+    (CL-STACK-IDNA:TO-ASCII "a·l" :CHECK-CONTEXTO-P T)
+    => IDNA-ERROR :CONTEXTO: IDNA error CONTEXTO in label "a·l": CONTEXTO rule fails for U+00B7
+    ... l·l is the Catalan case it allows
+    (CL-STACK-IDNA:TO-ASCII "l·l" :CHECK-CONTEXTO-P T)
+    => "xn--ll-0ea"
+    ... KATAKANA MIDDLE DOT needs kana or Han in the label
+    (CL-STACK-IDNA:TO-ASCII "・" :CHECK-CONTEXTO-P T)
+    => IDNA-ERROR :CONTEXTO: IDNA error CONTEXTO in label "・": CONTEXTO rule fails for U+30FB
+
+== 3. Restarts
+  CONTINUE on every error: keep going and collect the codes, as ICU's error flags do
+    (to-ascii "ab--cd.क‍ष.0a.א") => "ab--cd.xn--11b2er09f.0a.xn--4db"
+    errors: ((:V2 "ab--cd") (:C2 "क‍ष") (:B1 "0a"))
+  USE-VALUE: return a fallback for a name that fails
+    "bücher.de" => "xn--bcher-kva.de"
+    "ab--cd.example" => "<invalid v2>"
+    "xn---9uc" => "<invalid a3>"
+  The restarts offered with the condition:
+    CONTINUE: Ignore this IDNA error and go on.
+    USE-VALUE: Return a value from TO-ASCII instead.
+
+0 mismatches
