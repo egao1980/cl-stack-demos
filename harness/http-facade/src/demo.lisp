@@ -617,8 +617,14 @@
         (multiple-value-bind (res mark) (%ua-run backend session-headers request-headers)
           (note "    ~22A => ~A, User-Agent on the wire: ~{~A~^, ~}"
                 label (%result-text res) (%sent-user-agents mark))))))
-  (note "~%  dexador keeps the session value over the request's and sends its own when")
-  (note "  User-Agent is NIL: http-backend-dexador#50. http-backend-async 0.5.3 matches requests.")
+  (note "~%  Both backends build the wire headers with http-protocol:merge-headers (0.7.0,")
+  (progn
+    (note "  http-protocol#82): before, dexador kept the session value and sent its own when")
+    (note "  User-Agent was NIL (http-backend-dexador#50, fixed in 0.2.10).")
+    (note "  (merge-headers '((\"User-Agent\" . \"my-app/1.0\") (\"Accept\" . \"a/b\"))")
+    (note "                 '((\"user-agent\" . \"req/2\") (\"accept\" . nil)))")
+    (note "    => ~S" (hp:merge-headers '(("User-Agent" . "my-app/1.0") ("Accept" . "a/b"))
+                                        '(("user-agent" . "req/2") ("accept" . nil)))))
   (note "~%Failure path: *default-user-agent* NIL, GET /needs-ua (403 without a User-Agent):")
   (let ((hp:*default-user-agent* nil)
         (mark (origin-mark)))
