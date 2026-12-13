@@ -1,9 +1,4 @@
-; cl-repo: ensure deps for local harness-demos-template-html → template-backend-html
-; cl-repo: found template-backend-html:0.4.0 in https://ghcr.io (CL-REPO)
-Pulling egao1980/cl-systems/template-backend-html:0.4.0 from https://ghcr.io...
-  Recorded file manifest (31 files)
-Installed template-backend-html 0.4.0 to /Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.4.0/
-; cl-repo: wrote cl-repo.lock (16 packages)
+; cl-repo: dependencies from cl-repo.lock (20 packages)
 This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
 More information about SBCL is available at <http://www.sbcl.org/>.
 
@@ -11,43 +6,11 @@ SBCL is free software, provided as is, with absolutely no warranty.
 It is mostly in the public domain; some portions are provided under
 BSD-style licenses.  See the CREDITS and COPYING files in the
 distribution for more information.
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.4.0/src/package.lisp" (written 12 DEC 2026 11:44:52 PM):
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos-safectx/harness/template/html/src/demo.lisp" (written 13 DEC 2026 01:05:04 AM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.4.0/src/package-tmpGHU3ALSV.fasl
-; compilation finished in 0:00:00.001
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.4.0/src/url.lisp" (written 12 DEC 2026 11:44:52 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.4.0/src/url-tmpAAURSO1.fasl
-; compilation finished in 0:00:00.017
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.4.0/src/markup.lisp" (written 12 DEC 2026 11:44:52 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.4.0/src/markup-tmp5GEXGEG5.fasl
-; compilation finished in 0:00:00.008
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.4.0/src/nodes.lisp" (written 12 DEC 2026 11:44:52 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.4.0/src/nodes-tmpAR3FSGEY.fasl
-; compilation finished in 0:00:00.016
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.4.0/src/lowering.lisp" (written 12 DEC 2026 11:44:52 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.4.0/src/lowering-tmpJAIDFZTC.fasl
-; compilation finished in 0:00:00.034
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.4.0/src/syntax.lisp" (written 12 DEC 2026 11:44:52 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.4.0/src/syntax-tmp8V3J6PE9.fasl
-; compilation finished in 0:00:00.004
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.4.0/src/environment.lisp" (written 12 DEC 2026 11:44:52 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.4.0/src/environment-tmp9V47YWQF.fasl
-; compilation finished in 0:00:00.002
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos-round3/harness/template/html/src/package.lisp" (written 12 DEC 2026 11:43:21 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos-round3/harness/template/html/src/package-tmp9BN22RMA.fasl
-; compilation finished in 0:00:00.000
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos-round3/harness/template/html/src/demo.lisp" (written 12 DEC 2026 11:44:08 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos-round3/harness/template/html/src/demo-tmp1CXFJSK9.fasl
-; compilation finished in 0:00:00.022
-template-backend-html 0.4.0, template-backend-jinja 0.9.0, template-protocol 0.10.0, html-protocol 0.5.0, policy-protocol 0.5.0
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos-safectx/harness/template/html/src/demo-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.030
+template-backend-html 0.5.0, template-backend-jinja 0.9.0, template-protocol 0.10.0, html-protocol 0.6.0, policy-protocol 0.6.0
 
 ==============================================================================
 == 1. One :jinja-html page through the markup emitter
@@ -213,6 +176,100 @@ e) :catalog with :i18n nil is refused, not ignored
   SIMPLE-ERROR: make-jinja-environment: :catalog given with :i18n nil; drop one of them
 
 ==============================================================================
+== 10. New in 0.5.0: safe values by context (html-protocol 0.6.0)
+==============================================================================
+a), b) each value in text and in an attribute; markup compiled / interpreted, nodes + serialize
+  user = "\"><script>alert('x')</script>", x = "Say \"hi\" & 'bye' <b>"
+  m = (safe-markup "Tom &amp; Jerry: "), s = (safe-html "<em onmouseover=\"x\">hi</em>")
+
+  <p>{{ _('Hi <b>%(n)s</b>', n=user) }}</p>
+    ours:  <p>Hallo <b>&#34;&gt;&lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt;</b></p>
+  OK    = Jinja 3.1.6
+  OK    interpreted = compiled
+  OK    nodes + serialize = markup
+
+  <p title="{{ _('Hi <b>%(n)s</b>', n=user) }}">x</p>
+    ours:  <p title="Hallo <b>&#34;&gt;&lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt;</b>">x</p>
+  OK    = Jinja 3.1.6
+  OK    interpreted = compiled
+  OK    nodes + serialize = markup
+
+  <p>{{ x|e }}</p>
+    ours:  <p>Say &#34;hi&#34; &amp; &#39;bye&#39; &lt;b&gt;</p>
+  OK    = Jinja 3.1.6
+  OK    interpreted = compiled
+  OK    nodes + serialize = markup
+
+  <p title="{{ x|e }}">x</p>
+    ours:  <p title="Say &#34;hi&#34; &amp; &#39;bye&#39; &lt;b&gt;">x</p>
+  OK    = Jinja 3.1.6
+  OK    interpreted = compiled
+  OK    nodes + serialize = markup
+
+  <p>{{ m ~ x }}</p>
+    ours:  <p>Tom &amp; Jerry: Say &#34;hi&#34; &amp; &#39;bye&#39; &lt;b&gt;</p>
+  OK    = Jinja 3.1.6
+  OK    interpreted = compiled
+  OK    nodes + serialize = markup
+
+  <p title="{{ m ~ x }}">x</p>
+    ours:  <p title="Tom &amp; Jerry: Say &#34;hi&#34; &amp; &#39;bye&#39; &lt;b&gt;">x</p>
+  OK    = Jinja 3.1.6
+  OK    interpreted = compiled
+  OK    nodes + serialize = markup
+
+  <p>{{ s }}</p>
+    ours:  <p><em onmouseover="x">hi</em></p>
+  OK    = Jinja 3.1.6
+  OK    interpreted = compiled
+  OK    nodes + serialize = markup
+
+  <p title="{{ s }}">x</p>
+    ours:  <p title="&lt;em onmouseover=&quot;x&quot;>hi&lt;/em>">x</p>
+    Jinja: <p title="<em onmouseover="x">hi</em>">x</p>   (breaks the attribute)
+  OK    escaped: the " cannot end the attribute
+  OK    interpreted = compiled
+  OK    nodes + serialize = markup
+
+  <p>{{ _('Say %(n)s', n=user) }}</p>
+    ours:  <p>Sag "&#34;&gt;&lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt;"</p>
+  OK    = Jinja 3.1.6
+  OK    interpreted = compiled
+  OK    nodes + serialize = markup
+
+  <p title="{{ _('Say %(n)s', n=user) }}">x</p>
+    ours:  <p title="Sag &quot;&amp;#34;&amp;gt;&amp;lt;script&amp;gt;alert(&amp;#39;x&amp;#39;)&amp;lt;/script&amp;gt;&quot;">x</p>
+    Jinja: <p title="Sag "&#34;&gt;&lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt;"">x</p>   (breaks the attribute)
+  OK    escaped: the " cannot end the attribute
+  OK    interpreted = compiled
+  OK    nodes + serialize = markup
+
+  8 of 10 renders = Jinja 3.1.6; 2 fail-safe divergences (text-only values in an attribute)
+
+  safe-in-context-p :text / :attribute:
+    a string                 NIL / NIL
+    (safe-html …)            T / NIL
+    (safe-markup …)          T / T
+    (escape-markup "\"")     T / T
+    (safe-attribute …)       NIL / T
+
+c) extension: a safe-html subclass with a safe-in-context-p method for :attribute
+  <p title="{{ t }}">{{ t }}</p> with t = (make-instance 'vetted-title :string "Tom &amp; Jerry &#34;live&#34;")
+    <p title="Tom &amp; Jerry &#34;live&#34;">Tom &amp; Jerry &#34;live&#34;</p>
+  OK    vetted title as is in the attribute
+  OK    interpreted
+  OK    nodes + serialize
+    the same string as plain safe-html: <p title="Tom &amp;amp; Jerry &amp;#34;live&amp;#34;">Tom &amp; Jerry &#34;live&#34;</p>
+  OK    plain safe-html escaped in the attribute
+
+d) failure path: ~ with no shared context
+  (html:markup-concat attribute-only text-only): HTML-PROTOCOL:HTML-ENCODE-ERROR
+    HTML error: markup-concat: 2 parts share no context
+  OK    markup-concat signals html-encode-error
+  <p title="{{ a ~ s }}">: template-render-error, cause HTML-PROTOCOL:HTML-ENCODE-ERROR; use-value "?": <p title="?">x</p>
+  OK    template-render-error + use-value
+
+==============================================================================
 == Summary
 ==============================================================================
-46 checks, 0 mismatches, 0 sections stopped
+82 checks, 0 mismatches, 0 sections stopped

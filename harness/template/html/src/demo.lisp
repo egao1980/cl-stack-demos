@@ -1,11 +1,11 @@
-;;;; A tour of template-backend-html 0.3.0 (template-protocol milestone T2):
+;;;; A tour of template-backend-html 0.5.0 (template-protocol milestone T2):
 ;;;; one :jinja-html page rendered through the markup emitter and the
 ;;;; html-protocol nodes emitter, escaping by position, safe-html
 ;;;; passthrough, the XML emitter, two failure paths, (0.2.0) the URL
 ;;;; scheme check through a policy-protocol policy and (0.3.0) that check on
 ;;;; hand-written IR, safe-html with + and ~, an error position after merged
-;;;; text. RUN-DEMOS returns NIL when a check fails or a section stops on an
-;;;; error.
+;;;; text, (0.4.0) i18n and (0.5.0) safe values by context. RUN-DEMOS returns
+;;;; NIL when a check fails or a section stops on an error.
 
 (in-package #:harness-demos-template-html)
 
@@ -411,6 +411,133 @@ a plural, markup and & in the translations.")
           (out "  ~s: ~a~%" (type-of c) c)
           (check t t "refused"))))))
 
+;;; 0.5.0: safe values by context ---------------------------------------------
+
+(defparameter *safe-cases*
+  '(("i18n" "_('Hi <b>%(n)s</b>', n=user)")
+    ("e" "x|e")
+    ("concat" "m ~ x")
+    ("hand-built" "s")
+    ("quote" "_('Say %(n)s', n=user)"))
+  "Section 10 expressions, each rendered in text and in an attribute.
+ Same data and catalog as tools/gen_safe_contexts.py.")
+
+(defun safe-catalog ()
+  (stack-i18n:make-memory-catalog
+   :locale "de"
+   :messages '(("Hi <b>%(n)s</b>" "Hallo <b>%(n)s</b>")
+               ("Say %(n)s" "Sag \"%(n)s\""))))
+
+(defun safe-data ()
+  (h "user" "\"><script>alert('x')</script>"
+     "x" "Say \"hi\" & 'bye' <b>"
+     "m" (html:safe-markup "Tom &amp; Jerry: ")
+     "s" (html:safe-html "<em onmouseover=\"x\">hi</em>")))
+
+(defun jinja-safe-expected ()
+  "Jinja 3.1.6 output per (CASE POSITION), from safe-contexts-expected.sexp."
+  (with-open-file (in (asdf:system-relative-pathname "harness-demos-template-html"
+                                                     "safe-contexts-expected.sexp")
+                      :external-format :utf-8)
+    (let ((*read-eval* nil))
+      (loop for form = (read in nil in)
+            until (eq form in)
+            collect form))))
+
+(defclass vetted-title (html:safe-html) ()
+  (:documentation "A title the app has already escaped, quotes included."))
+
+(defmethod html:safe-in-context-p ((value vetted-title) (context (eql :attribute)))
+  t)
+
+(defun safe-contexts-0-5-0 ()
+  (section "10. New in 0.5.0: safe values by context (html-protocol 0.6.0)"
+    (flet ((line (got expected label)
+             (check got expected label)
+             (out "  ~:[FAIL~;OK  ~]  ~a~%" (equal got expected) label))
+           (renders (source data env)
+             ;; markup compiled, markup interpreted, nodes serialized
+             (list (render source data :env env :mode :compile)
+                   (render source data :env env :mode :interpret)
+                   (html:serialize (render source data :env env :emitter :html-nodes)))))
+      (let ((env (th:make-jinja-html-environment :catalog (safe-catalog) :cache nil))
+            (data (safe-data))
+            (jinja (jinja-safe-expected))
+            ;; where Jinja breaks the attribute, ours escapes the value's string
+            (ours '((("hand-built" :attribute)
+                     . "<p title=\"&lt;em onmouseover=&quot;x&quot;>hi&lt;/em>\">x</p>")
+                    (("quote" :attribute)
+                     . "<p title=\"Sag &quot;&amp;#34;&amp;gt;&amp;lt;script&amp;gt;alert(&amp;#39;x&amp;#39;)&amp;lt;/script&amp;gt;&quot;\">x</p>")))
+            (same 0) (total 0))
+        (out "a), b) each value in text and in an attribute; markup compiled / interpreted, nodes + serialize~%")
+        (out "  user = ~s, x = ~s~%  m = (safe-markup ~s), s = (safe-html ~s)~%"
+             (gethash "user" data) (gethash "x" data)
+             (html:safe-value-string (gethash "m" data))
+             (html:safe-value-string (gethash "s" data)))
+        (loop for (name expr) in *safe-cases*
+              do (loop for (position template) in '((:text "<p>{{ ~a }}</p>")
+                                                    (:attribute "<p title=\"{{ ~a }}\">x</p>"))
+                       for key = (list name position)
+                       for source = (format nil template expr)
+                       for expected-jinja = (cdr (assoc key jinja :test #'equal))
+                       for divergence = (cdr (assoc key ours :test #'equal))
+                       for (compiled interpreted nodes) = (renders source data env)
+                       do (out "~%  ~a~%    ours:  ~a~%" source compiled)
+                          (incf total)
+                          (cond (divergence
+                                 (out "    Jinja: ~a   (breaks the attribute)~%" expected-jinja)
+                                 (line compiled divergence "escaped: the \" cannot end the attribute"))
+                                (t
+                                 (when (equal compiled expected-jinja) (incf same))
+                                 (line compiled expected-jinja "= Jinja 3.1.6")))
+                          (line interpreted compiled "interpreted = compiled")
+                          (line nodes compiled "nodes + serialize = markup")))
+        (out "~%  ~d of ~d renders = Jinja 3.1.6; ~d fail-safe divergences (text-only values in an attribute)~%"
+             same total (length ours))
+        (out "~%  safe-in-context-p :text / :attribute:~%")
+        (loop for (label v) in (list (list "a string" "plain")
+                                     (list "(safe-html …)" (gethash "s" data))
+                                     (list "(safe-markup …)" (gethash "m" data))
+                                     (list "(escape-markup \"\\\"\")" (html:escape-markup "\""))
+                                     (list "(safe-attribute …)" (html:safe-attribute "a")))
+              do (out "    ~24a ~a / ~a~%" label
+                      (and (html:safe-in-context-p v :text) t)
+                      (and (html:safe-in-context-p v :attribute) t)))
+        (out "~%c) extension: a safe-html subclass with a safe-in-context-p method for :attribute~%")
+        (let* ((title (make-instance 'vetted-title :string "Tom &amp; Jerry &#34;live&#34;"))
+               (source "<p title=\"{{ t }}\">{{ t }}</p>")
+               (expected "<p title=\"Tom &amp; Jerry &#34;live&#34;\">Tom &amp; Jerry &#34;live&#34;</p>"))
+          (out "  ~a with t = (make-instance 'vetted-title :string ~s)~%" source
+               (html:safe-value-string title))
+          (destructuring-bind (compiled interpreted nodes) (renders source (h "t" title) env)
+            (out "    ~a~%" compiled)
+            (line compiled expected "vetted title as is in the attribute")
+            (line interpreted expected "interpreted")
+            (line nodes expected "nodes + serialize"))
+          (let ((plain (render source (h "t" (html:safe-html (html:safe-value-string title))) :env env)))
+            (out "    the same string as plain safe-html: ~a~%" plain)
+            (line plain "<p title=\"Tom &amp;amp; Jerry &amp;#34;live&amp;#34;\">Tom &amp; Jerry &#34;live&#34;</p>"
+                  "plain safe-html escaped in the attribute")))
+        (out "~%d) failure path: ~~ with no shared context~%")
+        (let ((a (html:safe-attribute "a&amp;b"))
+              (s (html:safe-html "<b>x</b>")))
+          (handler-case (progn (html:markup-concat a s)
+                          (line nil t "html-encode-error expected"))
+            (html:html-encode-error (c)
+              (out "  (html:markup-concat attribute-only text-only): ~s~%    ~a~%" (type-of c) c)
+              (line t t "markup-concat signals html-encode-error")))
+          (let* ((cause nil)
+                 (got (handler-bind ((tp:template-render-error
+                                       (lambda (c)
+                                         (setf cause (tp:template-error-cause c))
+                                         (use-value "?" c))))
+                        (render "<p title=\"{{ a ~ s }}\">x</p>" (h "a" a "s" s) :env env))))
+            (out "  <p title=\"{{ a ~~ s }}\">: template-render-error, cause ~s; use-value \"?\": ~a~%"
+                 (type-of cause) got)
+            (line (list (typep cause 'html:html-encode-error) got)
+                  (list t "<p title=\"?\">x</p>")
+                  "template-render-error + use-value")))))))
+
 (defun run-demos ()
   (setf *checks* 0 *mismatches* 0 *failed-sections* '())
   (out "template-backend-html ~a, template-backend-jinja ~a, template-protocol ~a, html-protocol ~a, policy-protocol ~a~%"
@@ -426,6 +553,7 @@ a plural, markup and & in the translations.")
   (other-fixes)
   (new-in-0-3-0)
   (i18n-0-4-0)
+  (safe-contexts-0-5-0)
   (banner "Summary")
   (out "~d checks, ~d mismatches, ~d sections stopped~%"
        *checks* *mismatches* (length *failed-sections*))
