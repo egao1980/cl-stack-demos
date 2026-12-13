@@ -1,0 +1,73 @@
+;; harness-demos-canvas-csp on canvas-protocol 0.7.0 from GHCR, SBCL 2.6.11, macOS arm64, headless Chrome (compile output dropped)
+== 1. csp-violations sees the engine's <style> (canvas:+canvas-csp+)
+   +canvas-csp+ = "script-src 'self'; style-src 'self'"
+   (:KIND :INLINE-STYLE-ELEMENT :ELEMENT "style" :ATTRIBUTE NIL)
+   engine SVG, default policy
+   policy "script-src 'self'; style-src 'self'"
+   (:KIND :INLINE-STYLE-ELEMENT :ELEMENT "style" :ATTRIBUTE NIL)
+
+== 2. page refuses it: canvas-csp-error, restart strip-violations
+   CANVAS-CSP-ERROR: Canvas error: 1 CSP violation in the page body
+   (:KIND :INLINE-STYLE-ELEMENT :ELEMENT "style" :ATTRIBUTE NIL)
+   restarts: strip-violations, continue, abort, abort, exit
+   after strip-violations, the body is:
+   <svg viewBox="0 0 120 40" width="120" height="40"><g class="staff"><path d="M0 10 H120 M0 20 H120 M0 30 H120" stroke-width="1"></path></g><g class="placeholder"><rect x="50" y="5" width="10" height="30"></rect></g></svg>
+   (the <style> is gone, so a browser would draw no staff lines)
+
+== 3. a nonce in the server's policy lets it through (page :csp)
+   engine SVG with nonce
+   policy "default-src 'self'; style-src 'self' 'nonce-q8Zb1VpYlR3wNw'"
+   NIL (clean)
+   page :csp -> body keeps <style nonce>: T
+   engine SVG without the nonce
+   policy "default-src 'self'; style-src 'self' 'nonce-q8Zb1VpYlR3wNw'"
+   (:KIND :INLINE-STYLE-ELEMENT :ELEMENT "style" :ATTRIBUTE NIL)
+   engine SVG, wrong nonce
+   policy "default-src 'self'; style-src 'self' 'nonce-q8Zb1VpYlR3wNw'"
+   (:KIND :INLINE-STYLE-ELEMENT :ELEMENT "style" :ATTRIBUTE NIL)
+
+== 4. or a sha256 hash of the CSS
+   engine SVG, hashed CSS
+   policy "style-src 'self' 'sha256-gd+vFA0WupYyndoH/fWsS33jrmQPvN0KXqrrtTVWKJY='"
+   NIL (clean)
+   engine SVG, CSS changed by one space
+   policy "style-src 'self' 'sha256-gd+vFA0WupYyndoH/fWsS33jrmQPvN0KXqrrtTVWKJY='"
+   (:KIND :INLINE-STYLE-ELEMENT :ELEMENT "style" :ATTRIBUTE NIL)
+
+== 5. CSP Level 3 details
+   'unsafe-inline' is ignored next to a nonce
+   policy "style-src 'nonce-q8Zb1VpYlR3wNw' 'unsafe-inline'"
+   (:KIND :INLINE-STYLE-ELEMENT :ELEMENT "style" :ATTRIBUTE NIL)
+   'unsafe-inline' alone allows it
+   policy "style-src 'self' 'unsafe-inline'"
+   NIL (clean)
+   a hashed style attribute without 'unsafe-hashes'
+   policy "style-src 'sha256-8f935d27GvUutRyY9yWScUMiFUk4WTdZURISiYfPOeQ='"
+   (:KIND :INLINE-STYLE :ELEMENT "p" :ATTRIBUTE "style")
+   with 'unsafe-hashes'
+   policy "style-src 'unsafe-hashes' 'sha256-8f935d27GvUutRyY9yWScUMiFUk4WTdZURISiYfPOeQ='"
+   NIL (clean)
+   style-src-elem allows elements, style-src-attr falls back to style-src
+   policy "style-src-elem 'unsafe-inline'; style-src 'self'"
+   (:KIND :INLINE-STYLE :ELEMENT "p" :ATTRIBUTE "style")
+   two policies: both must allow
+   policy "style-src 'unsafe-inline', style-src 'self'"
+   (:KIND :INLINE-STYLE-ELEMENT :ELEMENT "style" :ATTRIBUTE NIL)
+
+== 6. the same cases in headless Chrome
+   agree  engine SVG, default policy: (("style" "style-src-elem"))
+   agree  engine SVG with nonce: NIL
+   agree  engine SVG without the nonce: (("style" "style-src-elem"))
+   agree  engine SVG, wrong nonce: (("style" "style-src-elem"))
+   agree  engine SVG, hashed CSS: NIL
+   agree  engine SVG, CSS changed by one space: (("style" "style-src-elem"))
+   agree  'unsafe-inline' is ignored next to a nonce: (("style"
+                                                        "style-src-elem"))
+   agree  'unsafe-inline' alone allows it: NIL
+   agree  a hashed style attribute without 'unsafe-hashes': (("p"
+                                                              "style-src-attr"))
+   agree  with 'unsafe-hashes': NIL
+   agree  style-src-elem allows elements, style-src-attr falls back to style-src: (("p"
+                                                                                    "style-src-attr"))
+   agree  two policies: both must allow: (("style" "style-src-elem"))
+   12 of 12 cases agree with Chrome
