@@ -1,0 +1,44 @@
+40 repositories, 2080 Lisp files under <tmp>/code-index-demo-54561
+heap at start: 84 MB
+
+======== 1. source-find-definitions over the root: cold builds the index, warm reads the files naming the symbol
+  cold (index built)                          360 ms   repo-07/src/f3.lisp:3:0 defun F3 [path:1]
+  warm                                          7 ms   repo-07/src/f3.lisp:3:0 defun F3 [path:1]
+  warm                                          9 ms   repo-07/src/f3.lisp:3:0 defun F3 [path:1]
+  warm                                          6 ms   repo-07/src/f3.lisp:3:0 defun F3 [path:1]
+  warm, an unexported helper                   10 ms   repo-31/src/f7.lisp:22:0 defun HELPER-705 [path:7]
+
+======== 2. source-find-references and source-packages, warm
+  find-references repo-7:with-step            304 ms   52 references to REPO-7:WITH-STEP
+  source-packages                               8 ms   40 packages
+
+======== 3. edit: the repository's macros indent the new code
+  first edit in repo-05                        47 ms
+  second edit                                  13 ms
+  third edit                                    8 ms
+(in-package #:repo-5)
+
+(defun f1 (x)
+  (with-step ("one")
+    (* x 2)))
+
+  edit after f2.lisp changed on disk            8 ms
+  edit after a new macro in macros.lisp         8 ms
+(in-package #:repo-5)
+
+(defun f1 (x)
+  (with-two 1 2
+    (* x 2)))
+
+  edit in another repository (repo-30)          7 ms
+  back in repo-05                               8 ms
+heap after: 167 MB
+
+======== 4. failure paths
+  find-definitions with an unreadable file     11 ms
+repo-09/src/f4.lisp:3:0 defun F4 [path:1]
+(skipped 1 project file that could not be read:
+  repo-09/src/broken.lisp: :UTF-8 stream decoding error on #<SB-SYS:FD-STREAM for "file /private/var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/code-index-demo-54561/repo-09/src/broken.l…)
+  source-outline ../outside.lisp: isError T: ../outside.lisp is outside the project root /private/var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/code-index-demo-54561/
+  condition LISP-MCP:PATH-OUTSIDE-ROOT: ../outside.lisp is outside the project root /private/var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/code-index-demo-54561/
+  restart USE-INSIDE resolved: repo-00/package.lisp
