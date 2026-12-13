@@ -90,13 +90,19 @@
 
 (defun %answer (stream conn lines)
   "Log and answer one request on connection CONN. /redirect/S answers S with
-   Location /target; /delay/S and /status/N as above."
+   Location /target; /delay/S and /status/N as above; /needs-ua answers 403
+   to a request with no User-Agent."
   (let* ((method (%request-method lines))
          (path (%request-path lines))
          (sent (%read-body stream lines))
          (delay (%prefixed-number path "/delay/"))
          (redirect (%prefixed-number path "/redirect/"))
-         (status (or redirect (%prefixed-number path "/status/") 200)))
+         (status (cond (redirect)
+                       ;; GitHub's REST API: 403 when the request has no User-Agent
+                       ((and (eql 0 (search "/needs-ua" path))
+                             (null (%header lines "user-agent")))
+                        403)
+                       (t (or (%prefixed-number path "/status/") 200)))))
     (bt:with-lock-held (*origin-lock*)
       (push (list conn method path (or (%header lines "user-agent") "-")
                   (%seconds-since *origin-t0*) (length sent))

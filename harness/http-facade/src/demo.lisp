@@ -565,6 +565,73 @@
                   (length (remove-duplicates (mapcar #'first log)))))
           (show-log mark))))))
 
+;;; ------------------------------------------------------------------
+;;; Demo 6: one default User-Agent on every backend (http-protocol#54)
+
+(defparameter *ua-cases*
+  '(("default" nil nil)
+    ("session sets" (("User-Agent" . "my-app/1.0")) nil)
+    ("request sets" nil (("User-Agent" . "req/2")))
+    ("request over session" (("User-Agent" . "my-app/1.0")) (("User-Agent" . "req/2")))
+    ("request NIL" nil (("User-Agent")))
+    ("session NIL" (("User-Agent")) nil))
+  "(label session-headers request-headers). (\"User-Agent\") is a NIL value.")
+
+(defun %ua-run (backend session-headers request-headers &key (path "/ua"))
+  "GET PATH on BACKEND in a new session. → (values result origin-log-mark)"
+  (let ((mark (origin-mark)))
+    (values (handler-case
+                (http:with-session (s :backend backend :trust-env nil
+                                      :headers session-headers)
+                  (apply #'http:session-request s :get (url path)
+                         (when request-headers (list :headers request-headers))))
+              (error (e) e))
+            mark)))
+
+(defun %sent-user-agents (mark)
+  (mapcar #'fourth (origin-log-since mark)))
+
+(defun %get-needing-user-agent (backend)
+  "GET /needs-ua (403 without a User-Agent, like GitHub's REST API) with
+   raise-for-status. Restart USE-USER-AGENT retries with the given value."
+  (restart-case
+      (http:with-session (s :backend backend :trust-env nil)
+        (hp:raise-for-status (http:session-request s :get (url "/needs-ua"))))
+    (use-user-agent (ua)
+      :report "Retry with this User-Agent."
+      (http:with-session (s :backend backend :trust-env nil)
+        (hp:raise-for-status
+         (http:session-request s :get (url "/needs-ua")
+                                 :headers (list (cons "User-Agent" ua))))))))
+
+(defun demo-6 ()
+  (banner "Demo 6: one default User-Agent on every backend (http-protocol#54)")
+  (note "Before: dexador sent Dexador/0.9.16.1 (SBCL ...), http-backend-async sent none.")
+  (note "Now send / send-async add http-protocol:*default-user-agent* = ~S" hp:*default-user-agent*)
+  (note "unless the session or the request names User-Agent; a NIL value sends none.")
+  (note "Python requests, same cases: python-requests/<v>, my-app/1.0, req/2, req/2, none, none.")
+  (dolist (backend '(:dexador :async))
+    (note "~%  ~(~A~):" backend)
+    (dolist (case *ua-cases*)
+      (destructuring-bind (label session-headers request-headers) case
+        (multiple-value-bind (res mark) (%ua-run backend session-headers request-headers)
+          (note "    ~22A => ~A, User-Agent on the wire: ~{~A~^, ~}"
+                label (%result-text res) (%sent-user-agents mark))))))
+  (note "~%  dexador keeps the session value over the request's and sends its own when")
+  (note "  User-Agent is NIL: http-backend-dexador#50. http-backend-async 0.5.3 matches requests.")
+  (note "~%Failure path: *default-user-agent* NIL, GET /needs-ua (403 without a User-Agent):")
+  (let ((hp:*default-user-agent* nil)
+        (mark (origin-mark)))
+    (let ((res (handler-bind
+                   ((hp:http-client-error
+                      (lambda (e)
+                        (note "  signalled ~A (status ~D); invoking restart USE-USER-AGENT"
+                              (type-of e) (hp:http-status-error-status e))
+                        (invoke-restart 'use-user-agent "my-app/1.0"))))
+                 (%get-needing-user-agent :async))))
+      (note "  after the restart: ~A" (%result-text res))
+      (show-log mark))))
+
 (defun run-demos ()
   (setf *maker-at-start* http-backend-async:*event-backend-maker*)
   (note "cl-stack-http ~A, http-protocol ~A, event-protocol ~A, http-backend-dexador ~A, http-backend-async ~A, event-backend-libuv ~A, dexador ~A"
@@ -586,7 +653,7 @@
             (ignore-errors
               (http:with-backend (:dexador) (http:get (url "/warm-up")))))
           (note "(a warm-up request on dexador loaded the optional content-encoding codecs)")
-          (demo-1) (demo-2) (demo-3) (demo-4) (demo-4-redirects) (demo-4-precedence) (demo-5))
+          (demo-1) (demo-2) (demo-3) (demo-4) (demo-4-redirects) (demo-4-precedence) (demo-5) (demo-6))
       (funcall stop)))
   (banner "done")
   t)
