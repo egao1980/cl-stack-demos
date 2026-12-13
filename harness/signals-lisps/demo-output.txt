@@ -1,0 +1,140 @@
+SBCL 2.6.11 on Darwin ARM64, process-protocol 0.7.0
+
+== numbers
+  signals-supported-p: T
+  valid-signals: (:ABRT :ALRM :CHLD :CONT :FPE :HUP :ILL :INT :KILL :PIPE :QUIT
+                  :SEGV :STOP :TERM :TRAP :TSTP :USR1 :USR2)
+  :hup    1
+  :int    2
+  :term   15
+  :usr1   30
+  :usr2   31
+  :chld   20
+  [ok] :int is 2, :term is 15
+  [ok] signal-name inverts signal-number
+
+== signals this Lisp keeps for itself
+  :usr1: catchable
+  :usr2: catchable
+  :hup: catchable
+
+== raise-signal :usr1 with a handler
+  handler saw signum 30
+  [ok] the handler ran with the signal's number
+
+== :ignore :usr1, then raise it
+  [ok] still running, get-signal is :ignore
+
+== an unknown name, fixed with the use-value restart
+  PROCESS-SIGNAL-ERROR: process signal error: unknown signal :SIGBOGUS
+  restart use-value :term
+  => 15
+  [ok] use-value gave :term's number
+
+5 checks, 0 failed
+
+ECL 26.5.5 on Darwin arm64, process-protocol 0.7.0
+
+== numbers
+  signals-supported-p: T
+  valid-signals: (:ABRT :ALRM :CHLD :CONT :FPE :HUP :ILL :INT :KILL :PIPE :QUIT
+                  :SEGV :STOP :TERM :TRAP :TSTP :USR1 :USR2)
+  :hup    1
+  :int    2
+  :term   15
+  :usr1   30
+  :usr2   31
+  :chld   20
+  [ok] :int is 2, :term is 15
+  [ok] signal-name inverts signal-number
+
+== signals this Lisp keeps for itself
+  :usr1: refused, PROCESS-SIGNAL-ERROR: process signal error: cannot install a handler for signal 30: It is not allowed to change the behavior of signal 30
+  [ok] :usr1 refused leaves get-signal at :default
+  :usr2: catchable
+  :hup: catchable
+
+== raise-signal :usr2 with a handler
+  handler saw signum 31
+  [ok] the handler ran with the signal's number
+
+== :ignore :usr2, then raise it
+  [ok] still running, get-signal is :ignore
+
+== an unknown name, fixed with the use-value restart
+  PROCESS-SIGNAL-ERROR: process signal error: unknown signal :SIGBOGUS
+  restart use-value :term
+  => 15
+  [ok] use-value gave :term's number
+
+6 checks, 0 failed
+
+Clozure Common Lisp Version 1.14 (v1.14) darwinarm64 on Darwin arm64, process-protocol 0.7.0
+
+== numbers
+  signals-supported-p: T
+  valid-signals: (:ABRT :ALRM :CHLD :CONT :FPE :HUP :ILL :INT :KILL :PIPE :QUIT :SEGV :STOP :TERM :TRAP :TSTP :USR1 :USR2)
+  :hup    1
+  :int    2
+  :term   15
+  :usr1   30
+  :usr2   31
+  :chld   20
+  [ok] :int is 2, :term is 15
+  [ok] signal-name inverts signal-number
+
+== signals this Lisp keeps for itself
+  :usr1: refused, PROCESS-SIGNAL-ERROR: process signal error: cannot install a handler for signal 30: CCL keeps signal 30 for itself
+  [ok] :usr1 refused leaves get-signal at :default
+  :usr2: refused, PROCESS-SIGNAL-ERROR: process signal error: cannot install a handler for signal 31: CCL keeps signal 31 for itself
+  [ok] :usr2 refused leaves get-signal at :default
+  :hup: catchable
+
+== raise-signal :hup with a handler
+  handler saw signum 1
+  [ok] the handler ran with the signal's number
+
+== :ignore :hup, then raise it
+  [ok] still running, get-signal is :ignore
+
+== an unknown name, fixed with the use-value restart
+  PROCESS-SIGNAL-ERROR: process signal error: unknown signal :SIGBOGUS
+  restart use-value :term
+  => 15
+  [ok] use-value gave :term's number
+
+7 checks, 0 failed
+
+Armed Bear Common Lisp 1.9.3 on Mac OS X AARCH64, process-protocol 0.7.0
+
+== numbers
+  signals-supported-p: T
+  valid-signals: (:ABRT :ALRM :CHLD :CONT :FPE :HUP :ILL :INT :KILL :PIPE :QUIT :SEGV :STOP :TERM :TRAP :TSTP :USR1 :USR2)
+  :hup    1
+  :int    2
+  :term   15
+  :usr1   30
+  :usr2   31
+  :chld   20
+  [ok] :int is 2, :term is 15
+  [ok] signal-name inverts signal-number
+
+== signals this Lisp keeps for itself
+  :usr1: catchable
+  :usr2: catchable
+  :hup: catchable
+
+== raise-signal :usr1 with a handler
+  handler saw signum 30
+  [ok] the handler ran with the signal's number
+
+== :ignore :usr1, then raise it
+  [ok] still running, get-signal is :ignore
+
+== an unknown name, fixed with the use-value restart
+  PROCESS-SIGNAL-ERROR: process signal error: unknown signal :SIGBOGUS
+  restart use-value :term
+  => 15
+  [ok] use-value gave :term's number
+
+5 checks, 0 failed
