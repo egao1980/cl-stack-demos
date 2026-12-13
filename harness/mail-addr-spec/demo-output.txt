@@ -1,0 +1,49 @@
+mail-protocol 0.5.0, cl-stack-idna 0.2.0, ip-protocol 0.2.0
+
+== 1. Reading a header (parse-address) against checking one mailbox (valid-addr-spec-p)
+  The rows of mail-protocol#25: parse-address reads them as smtplib does;
+  the strict check gives the JSON-Schema-Test-Suite verdict.
+  "\"\\a\"@iana.org"               email      parse-address: "\"a\"@iana.org"             strict: valid
+  "test@[RFC-5322-domain-literal]" email      parse-address: "test@[RFC-5322-domain-literal]" strict: invalid
+  "a@[]"                           email      parse-address: "a@[]"                       strict: invalid
+  "a@[1.2.3]"                      email      parse-address: "a@[1.2.3]"                  strict: invalid
+  "a@[1.2.3.4.5]"                  email      parse-address: "a@[1.2.3.4.5]"              strict: invalid
+  "joe.bloggs@[127.0.0.300]"       email      parse-address: "joe.bloggs@[127.0.0.300]"   strict: invalid
+  "test@-iana.org"                 email      parse-address: "test@-iana.org"             strict: invalid
+  "test@iana-.com"                 email      parse-address: "test@iana-.com"             strict: invalid
+  "joe.bloggs@invalid=domain.com"  email      parse-address: "joe.bloggs@invalid=domain.com" strict: invalid
+  "2962"                           email      parse-address: "2962"                       strict: invalid
+  "user＠example.com"               idn-email  parse-address: "user＠example.com"           strict: invalid
+  "δοκιμή@-example.com"            idn-email  parse-address: "δοκιμή@-example.com"        strict: invalid
+  "δοκιμή@example-.com"            idn-email  parse-address: "δοκιμή@example-.com"        strict: invalid
+
+== 2. parse-addr-spec: local part and domain, as written
+  "\"joe bloggs\"@example.com"
+    local "\"joe bloggs\""  domain "example.com"
+  "joe@[IPv6:2001:db8::1]"
+    local "joe"  domain "[IPv6:2001:db8::1]"
+  "joe@[192.0.2.1]"
+    local "joe"  domain "[192.0.2.1]"
+  "실례@실례.테스트"
+    local "실례"  domain "실례.테스트"
+  the same mailbox with :idn nil (JSON Schema "email"): invalid
+  limits: 64-octet local part valid, 65 invalid; 32 x "é" (64 octets) valid, + "a" invalid
+
+== 3. Failures: MAIL-ADDRESS-ERROR, its cause, and the USE-VALUE restart
+  "ann@-ex.example"
+    MAIL-ADDRESS-ERROR: Mail address error in "ann@-ex.example": the domain -ex.example is not a host name: IDNA error V3 in label "-ex": label begins or ends with a hyphen
+    cause: IDNA-ERROR (code :V3)
+  "ann@ab--cd.example"
+    MAIL-ADDRESS-ERROR: Mail address error in "ann@ab--cd.example": the domain ab--cd.example is not a host name: IDNA error V2 in label "ab--cd": hyphens in positions 3 and 4
+    cause: IDNA-ERROR (code :V2)
+  "ann@[127.0.0.300]"
+    MAIL-ADDRESS-ERROR: Mail address error in "ann@[127.0.0.300]": the address literal [127.0.0.300] is not an IP address
+    cause: IP-PARSE-ERROR
+  "Ann <ann@ex.example>"
+    MAIL-ADDRESS-ERROR: Mail address error in "Ann <ann@ex.example>": U+0020 in the local part
+    cause: none
+  USE-VALUE from a handler: a sign-up form falls back to the address on file
+    refused "ann@ex．example" (the domain has a label separator other than the full stop); using the address on file
+    => ("ann" "ex.example")
+
+0 mismatches
