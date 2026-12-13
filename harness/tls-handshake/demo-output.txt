@@ -1,0 +1,102 @@
+==============================================================================
+== TLS client handshake with cl-stack-ssl
+==============================================================================
+  cl-stack-ssl 3.5.9.16 (OpenSSL 3.5.9), crypto-protocol 0.10.0, io-socket 0.10.2
+
+-- PKI (crypto-protocol, P-256)
+  ca.pem      CN=tls-handshake demo CA,O=tls-handshake demo
+  server.pem  api.demo.test, SAN api.demo.test + 127.0.0.1, signed by the demo CA
+  rogue.pem   api.demo.test again, signed by CN=rogue CA,O=tls-handshake demo
+  peers: two Python ssl servers (server.pem, rogue.pem), one plain-HTTP peer
+
+==============================================================================
+== 1. with-global-context and current-global-context
+==============================================================================
+  *ctx*: cl+ssl:make-context :verify-location ca.pem, TLS defaults applied
+  [ok] outside: current-global-context is the process default (system trust store)
+  [ok] inside with-global-context: current-global-context is *ctx*
+  [ok] another thread sees the default until it binds the context again
+  [ok] after with-global-context: the default again
+
+==============================================================================
+== 2. Handshake on memory BIOs: SNI + ALPN, peer certificate as DER
+==============================================================================
+  [ok] ssl-connect driven to 1 through the BIOs
+  ALPN offered (h2 http/1.1), server chose "h2"
+  TLSv1.3, TLS_AES_256_GCM_SHA384, key share X25519MLKEM768
+  Python server saw: {"sni": "api.demo.test", "alpn": "h2", "version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384"}
+  [ok] the server got SNI api.demo.test
+  [ok] both ends agree on ALPN h2
+  [ok] both ends agree on version and cipher
+  [ok] ping → pong through the BIOs
+  ciphertext the demo carried: 1628 octets out, 2599 in
+
+-- ssl-peer-certificate
+  527 DER octets, verified-p T
+  subject CN=api.demo.test,O=tls-handshake demo; DNS names api.demo.test
+  SHA-256 42:AE:1A:3F:84:97:63:87:59:B0:A4:A0:F1:0D:2C:C2:BD:2F:EB:67:25:D5:4E:F2:D8:B4:15:4C:08:61:B1:DE
+  [ok] verified-p is T: the chain ends at the demo CA
+  [ok] DER = server.pem's DER
+  openssl x509 -fingerprint -sha256: 42:AE:1A:3F:84:97:63:87:59:B0:A4:A0:F1:0D:2C:C2:BD:2F:EB:67:25:D5:4E:F2:D8:B4:15:4C:08:61:B1:DE
+  [ok] fingerprint = openssl CLI's
+
+-- ssl-verify-peer
+  [ok] ssl-verify-peer ssl "api.demo.test" → T
+  "evil.test" → CL-STACK-SSL:SSL-VERIFY-ERROR: TLS peer verification failed for evil.test: Condition CL+SSL::UNABLE-TO-MATCH-COMMON-NAME was signalled.
+  [ok] wrong host: ssl-verify-error, hostname evil.test, no X509 code
+  ALPN offered (spdy/3) → NIL; server: {"sni": "api.demo.test", "alpn": null, "version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384"}
+  [ok] no common ALPN protocol: NIL, the handshake still completes
+
+==============================================================================
+== 3. Untrusted chains, and a pin restart
+==============================================================================
+
+-- The process default context (system trust store) does not know the demo CA
+  ssl-peer-certificate: 527 octets, verified-p NIL
+  [ok] the DER still comes back; verified-p NIL
+  → CL-STACK-SSL:SSL-VERIFY-ERROR: TLS peer verification failed for api.demo.test: unable to get local issuer certificate (X509 error 20)
+  [ok] ssl-verify-error with an X509 code, its reason = verify-error-string
+
+-- rogue.pem: same names, another CA, under *ctx*
+  pinned SHA-256 (from rogue.pem): 91:B4:FB:C4:24:40:7D:33:ED:AE:9C:28:B7:EA:0E:2D:93:A6:68:C7:46:9F:26:A0:05:6E:15:C9:D9:B1:D9:CA
+  handler: CL-STACK-SSL:SSL-VERIFY-ERROR: TLS peer verification failed for api.demo.test: unable to get local issuer certificate (X509 error 20)
+  handler: restarts accept-pinned, continue, abort, abort, exit
+  handler: fingerprint matches the pin → accept-pinned
+  [ok] verify → :accepted-by-pin
+  [ok] and the connection works: ping → pong
+  pin = server.pem's fingerprint instead → CL-STACK-SSL:SSL-VERIFY-ERROR: TLS peer verification failed for api.demo.test: unable to get local issuer certificate (X509 error 20)
+  [ok] another pin: the handler declines, ssl-verify-error goes on
+
+==============================================================================
+== 4. A peer that speaks no TLS: ssl-io-error
+==============================================================================
+  → CL-STACK-SSL:SSL-IO-ERROR: SSL_connect failed: return -1, SSL_get_error 1 (SSL) error:0A00010B:SSL routines::wrong version number
+  operation SSL_connect, ret -1, code 1 (ssl)
+  queue error:0A00010B:SSL routines::wrong version number
+  [ok] ssl-io-error from SSL_connect, code :ssl, OpenSSL says wrong version number
+
+-- Flushing the write BIO before ssl-get-error
+  → CL-STACK-SSL:SSL-IO-ERROR: SSL_connect failed: return -1, SSL_get_error 5 (SYSCALL)
+  [known bug cl-stack-ssl#54] bio-read keeps the error queue: still :ssl with its reason: not so
+
+==============================================================================
+== 5. cl+ssl-error: every cl+ssl condition, no cl+ssl:: symbol
+==============================================================================
+  (handler-case (cl+ssl:make-ssl-client-stream fd :hostname h :verify :required …)
+    (cl-stack-ssl:cl+ssl-error (e) e))
+  [ok] good chain and name: ping → pong, peer DER = server.pem
+  untrusted chain (rogue) → CL+SSL:SSL-ERROR-VERIFY: SSL verify error: 20 X509_V_ERR_UNABLE_TO_GET_ISSUER_CERT_LOCALLY
+    server saw: {"sni": "api.demo.test", "alpn": null, "version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384"}
+  [ok] untrusted chain (rogue): caught as cl+ssl-error (CL+SSL:SSL-ERROR-VERIFY)
+  another host name → CL+SSL::UNABLE-TO-MATCH-COMMON-NAME: Condition CL+SSL::UNABLE-TO-MATCH-COMMON-NAME was signalled.
+    server saw: {"sni": "evil.test", "alpn": null, "version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384"}
+  [ok] another host name: caught as cl+ssl-error (CL+SSL::UNABLE-TO-MATCH-COMMON-NAME)
+  no TLS (junk) → CL+SSL::SSL-ERROR-SSL: A failure in the SSL library occurred; OpenSSL: wrong version number
+  [ok] no TLS (junk): caught as cl+ssl-error (CL+SSL::SSL-ERROR-SSL)
+  [ok] ssl-io-error and ssl-verify-error are cl-stack-ssl's own, not cl+ssl-error
+
+==============================================================================
+== Summary
+==============================================================================
+  26 checks, 0 failed
+  known bugs: cl-stack-ssl#54
