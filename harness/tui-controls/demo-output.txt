@@ -1,0 +1,98 @@
+; cl-repo: dependencies from cl-repo.lock (17 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+; compiling file "~/Projects/cl-workspace/cl-stack-demos/harness/tui-controls/src/demo.lisp" (written 13 DEC 2026 03:17:54 PM):
+
+; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/Projects/cl-workspace/cl-stack-demos/harness/tui-controls/src/demo-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.022
+
+==============================================================================
+== 1. Before: the hostile text written raw (what tui-protocol 0.3.0 sent)
+==============================================================================
+The text (23 characters):
+  a\tb\e[31mc\rd\be\x85f\x7Fg\x9B2Jh\ai
+
+Written raw to a 40x2 emulator, the screen is:
+  | e\x85fg\x9B2Jhic
+  | next row
+
+Cells with a non-default foreground: 10 (the ESC [31m took effect)
+Row 1 shows the text: no (CR and BS moved the cursor back over it)
+
+==============================================================================
+== 2. After: tui-protocol 0.4.0 draws and renders it
+==============================================================================
+draw-text returns column 29
+
+canvas-lines (\t expanded to column 8, each control is U+FFFD):
+  | a       b�[31mc�d�e�f�g�2Jh�i
+  | next row
+
+render-full: 98 bytes, control bytes from the text: 0
+Fed to the emulator, the screen is:
+  | a       b�[31mc�d�e�f�g�2Jh�i
+  | next row
+
+Screen equals canvas, cell for cell: T
+Cells with a non-default foreground: 0
+
+==============================================================================
+== 3. One control at a time: class, action, screen = canvas
+==============================================================================
+  char         class      action       screen = canvas
+  \t           tab        :EXPAND-TAB  T   ab      cd
+  \b           c0         :REPLACE     T   ab�cd
+  \r           c0         :REPLACE     T   ab�cd
+  \e           c0         :REPLACE     T   ab�cd
+  \x7F         del        :REPLACE     T   ab�cd
+  \x85         c1         :REPLACE     T   ab�cd
+  \x9B         c1         :REPLACE     T   ab�cd
+
+==============================================================================
+== 4. Tab stops and the tui-protocol#4 repro
+==============================================================================
+tab-width 4 (stops count from each canvas's left edge; row 3 is a sub-canvas at x=2):
+  |ab  cd  e
+  |abcd    e
+  |  x   y
+
+The #4 repro: "    15\t(error \"boom\")" on a 100-column canvas, then a blank frame by render-diff:
+  first frame:  "    15  (error \"boom\")"
+  blank frame:  "" (stale cells: none)
+
+==============================================================================
+== 5. Hyperlink targets
+==============================================================================
+link target: https://x.test/\e\\e[2J\a
+OSC 8 sent:  \e[?25l\e[1;1H\e[0m\e]8;;https://x.test/�\�[2J�\e\ok\e]8;;\e\\e[0m
+
+==============================================================================
+== 6. The policy that decides; a failure path with its restart
+==============================================================================
+*control-char-policy* (policy-protocol), one decision per class:
+  graphic  :PERMIT  rule graphic
+  tab      :PERMIT  rule tab
+  c0       :FORBID  rule c0
+  del      :FORBID  rule del
+  c1       :FORBID  rule c1
+
+Why is ESC replaced? (policy-explain):
+  > Decision: forbid.
+  > Deciding layer: tui-control-chars.
+  > Deciding rule: c0 (forbid) on resource "c0".
+  > Resource pattern: "c0".
+  > Feedback: C0 control: shown as U+FFFD
+
+make-canvas with :tab-width 0 signals SIMPLE-TYPE-ERROR; the STORE-VALUE restart supplies 4:
+  caught: The value of TUI-PROTOCOL::TAB-WIDTH is 0, which is not of type (INTEGER 1).
+  canvas-tab-width = 4
+
+==============================================================================
+== Summary
+==============================================================================
+17 checks, 0 mismatches, 0 sections failed
