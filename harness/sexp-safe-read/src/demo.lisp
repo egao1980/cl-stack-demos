@@ -132,10 +132,76 @@
           (handler-bind ((sexp-unsafe-syntax (lambda (c) (use-value 0 c))))
             (gethash "n" (serdes:decode "(:object (\"n\" . #.(+ 1 2)))" :format :sexp))))))
 
+(defun section-5 ()
+  (banner "5. :unknown-symbol as a function (sexp-protocol 0.5.0)")
+  (let* ((calls '())
+         (form (safe-read-sexp "(defpolicy plan-mode (permit :mode :Plan) \"MyPolicy\")"
+                               :symbols '(defpolicy permit)
+                               :unknown-symbol (lambda (name keywordp)
+                                                 (push (list name keywordp) calls)
+                                                 (string-downcase name)))))
+    (show "words downcased, the string keeps its case" form)
+    (check form '(defpolicy "plan-mode" (permit "mode" "plan") "MyPolicy") "function result")
+    (show "calls (name keywordp)" (reverse calls))
+    (check (reverse calls) '(("PLAN-MODE" nil) ("MODE" t) ("PLAN" t)) "function arguments"))
+  (show "an error in the function"
+        (handler-case (safe-read-sexp "rm-rf" :unknown-symbol (lambda (n k)
+                                                                (declare (ignore k))
+                                                                (error "no word ~a" n)))
+          (serdes:serdes-decode-error (e) (type-of e))))
+  (show "refused syntax never reaches the function"
+        (reason-of "cl-user::x" :unknown-symbol (lambda (n k) (declare (ignore k)) n))))
+
+(defparameter *policy-text*
+  "(defpolicy plan-mode (:combining :forbid-overrides)
+  (permit :action \"bash\" :resource (:prefix \"git \"))
+  (forbid :action \"bash\" :when (sandbox :off)))"
+  "A policy-protocol settings file.")
+
+(defun decide (policy resource context)
+  (policy:decision-effect
+   (policy:evaluate-policy policy (policy:make-policy-request
+                                   :action "bash" :resources (list resource)
+                                   :context context))))
+
+(defun section-6 ()
+  (banner "6. policy-protocol 0.6.0: load-policy reads sexp through safe-read-sexp")
+  (format t "~a~%" *policy-text*)
+  (let ((logic:*logic-backend* (datalog:make-datalog-backend))
+        (p (policy:load-policy *policy-text* :format :sexp)))
+    (show "policy-name" (policy:policy-name p))
+    (check (policy:policy-name p) "plan-mode" "bare name downcased")
+    (show "git status / rm -rf / git push with sandbox off"
+          (list (decide p "git status" '()) (decide p "rm -rf" '())
+                (decide p "git push" '(("sandbox" "off")))))
+    (check (list (decide p "git status" '()) (decide p "git push" '(("sandbox" "off"))))
+           '(:permit :forbid) "decisions")
+    (show "(defpolicy \"MyPolicy\" ()) name"
+          (policy:policy-name (policy:load-policy "(defpolicy \"MyPolicy\" ())" :format :sexp)))
+    (check (policy:policy-name (policy:load-policy "(defpolicy \"MyPolicy\" ())" :format :sexp))
+           "MyPolicy" "string name keeps its case"))
+  (let* ((name (fresh-name))
+         (hostile (format nil "(defpolicy evil () (permit :when (cl-user::~a)) (ask :when (mode :~a)))"
+                          name name)))
+    (show "hostile policy (pkg::x)"
+          (handler-case (policy:load-policy hostile :format :sexp)
+            (policy:policy-syntax-error (c) (policy:policy-error-reason c))))
+    (check (interned-p name) nil "load-policy interned nothing")
+    (show "use-value in place of a refused policy"
+          (handler-bind ((policy:policy-syntax-error (lambda (c) (use-value :no-policy c))))
+            (policy:load-policy "(defpolicy p () #+sbcl (permit))" :format :sexp)))
+    (check (handler-bind ((policy:policy-syntax-error (lambda (c) (use-value :no-policy c))))
+             (policy:load-policy "(defpolicy p () #+sbcl (permit))" :format :sexp))
+           :no-policy "use-value")
+    (let ((kw (fresh-name)))
+      (policy:load-policy (format nil "(defpolicy k () (ask :when (mode :~a)))" kw) :format :sexp)
+      (show (format nil "keyword :~a interned" kw) (interned-p kw))
+      (check (interned-p kw) nil "unknown keyword is a name"))))
+
 (defun run-demos ()
   (setf *checks* 0 *mismatches* 0)
   (let ((ok t))
-    (dolist (section '(section-1 section-2 section-3 section-4))
+    (dolist (section '(section-1 section-2 section-3 section-4 section-5 section-6))
       (handler-case (funcall section)
         (error (e)
           (setf ok nil)
