@@ -1,6 +1,6 @@
 # TLS client handshake with cl-stack-ssl
 
-`harness-demos-tls-handshake` shows the **cl-stack-ssl 3.5.9.15** client handshake surface and the **3.5.9.16** `cl+ssl-error` type ([egao1980/cl-stack-ssl#39](https://github.com/egao1980/cl-stack-ssl/issues/39), #48, #52). The client makes its own SSL* and drives it on two memory BIOs; the demo carries the ciphertext over an io-socket connection one TLS record at a time, as a proxy tunnel or an event loop would. The other end is Python's `ssl` module.
+`harness-demos-tls-handshake` shows the **cl-stack-ssl 3.5.9.15** client handshake surface the **3.5.9.16** `cl+ssl-error` type and the **3.5.9.17** BIO error-queue fix ([egao1980/cl-stack-ssl#39](https://github.com/egao1980/cl-stack-ssl/issues/39), #48, #52, #54). The client makes its own SSL* and drives it on two memory BIOs; the demo carries the ciphertext over an io-socket connection one TLS record at a time, as a proxy tunnel or an event loop would. The other end is Python's `ssl` module.
 
 Code: [`src/demo.lisp`](src/demo.lisp), the BIO driver in [`src/client.lisp`](src/client.lisp), the Python server in [`python/tls_server.py`](python/tls_server.py). [`demo-output.txt`](demo-output.txt) is the output of the last run, on the published package. Fingerprints change per run: the PKI is made at run time.
 
@@ -22,7 +22,7 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
 3. **Peer certificate.** `ssl-peer-certificate` → DER and verified-p, parsed with crypto-protocol, SHA-256 fingerprint equal to `openssl x509 -fingerprint -sha256`.
 4. **`ssl-verify-peer`.** T for the right host; `ssl-verify-error` with no X509 code for `evil.test`; X509 error 20 under the system trust store, its reason equal to `verify-error-string`.
 5. **A pin restart.** A rogue CA's certificate for the same name: the demo's `verify` offers `accept-pinned`; a handler takes it when the peer's SHA-256 is the pinned one, and declines for another pin.
-6. **`ssl-io-error`.** A plain-HTTP peer: `SSL_connect`, code `:ssl`, `wrong version number` in the queue. Flushing the write BIO before `ssl-get-error` loses the queue: known bug [cl-stack-ssl#54](https://github.com/egao1980/cl-stack-ssl/issues/54).
+6. **`ssl-io-error`.** A plain-HTTP peer: `SSL_connect`, code `:ssl`, `wrong version number` in the queue. The driver flushes the alert before `ssl-get-error`; since 3.5.9.17 `bio-read` keeps the error queue, so the reason survives ([cl-stack-ssl#54](https://github.com/egao1980/cl-stack-ssl/issues/54)).
 7. **`cl+ssl-error`.** cl+ssl's own client stream (`:verify :required`) against the untrusted chain, the wrong name and the plain-HTTP peer: three different cl+ssl conditions, two of them not exported, all caught by `(cl-stack-ssl:cl+ssl-error (e) …)`.
 
 Every expected value is checked; the summary counts failures and lists known bugs.

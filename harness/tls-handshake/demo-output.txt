@@ -1,7 +1,7 @@
 ==============================================================================
 == TLS client handshake with cl-stack-ssl
 ==============================================================================
-  cl-stack-ssl 3.5.9.16 (OpenSSL 3.5.9), crypto-protocol 0.10.0, io-socket 0.10.2
+  cl-stack-ssl 3.5.9.17 (OpenSSL 3.5.9), crypto-protocol 0.10.0, io-socket 0.10.2
 
 -- PKI (crypto-protocol, P-256)
   ca.pem      CN=tls-handshake demo CA,O=tls-handshake demo
@@ -29,15 +29,15 @@
   [ok] both ends agree on ALPN h2
   [ok] both ends agree on version and cipher
   [ok] ping → pong through the BIOs
-  ciphertext the demo carried: 1628 octets out, 2599 in
+  ciphertext the demo carried: 1628 octets out, 2597 in
 
 -- ssl-peer-certificate
-  527 DER octets, verified-p T
+  526 DER octets, verified-p T
   subject CN=api.demo.test,O=tls-handshake demo; DNS names api.demo.test
-  SHA-256 42:AE:1A:3F:84:97:63:87:59:B0:A4:A0:F1:0D:2C:C2:BD:2F:EB:67:25:D5:4E:F2:D8:B4:15:4C:08:61:B1:DE
+  SHA-256 E5:76:D6:57:DA:A7:9F:5D:CB:AD:43:F4:D4:69:B0:B5:F9:AC:94:1D:A5:A5:C9:E5:A3:E1:E0:A5:2C:3A:D4:AB
   [ok] verified-p is T: the chain ends at the demo CA
   [ok] DER = server.pem's DER
-  openssl x509 -fingerprint -sha256: 42:AE:1A:3F:84:97:63:87:59:B0:A4:A0:F1:0D:2C:C2:BD:2F:EB:67:25:D5:4E:F2:D8:B4:15:4C:08:61:B1:DE
+  openssl x509 -fingerprint -sha256: E5:76:D6:57:DA:A7:9F:5D:CB:AD:43:F4:D4:69:B0:B5:F9:AC:94:1D:A5:A5:C9:E5:A3:E1:E0:A5:2C:3A:D4:AB
   [ok] fingerprint = openssl CLI's
 
 -- ssl-verify-peer
@@ -52,13 +52,13 @@
 ==============================================================================
 
 -- The process default context (system trust store) does not know the demo CA
-  ssl-peer-certificate: 527 octets, verified-p NIL
+  ssl-peer-certificate: 526 octets, verified-p NIL
   [ok] the DER still comes back; verified-p NIL
   → CL-STACK-SSL:SSL-VERIFY-ERROR: TLS peer verification failed for api.demo.test: unable to get local issuer certificate (X509 error 20)
   [ok] ssl-verify-error with an X509 code, its reason = verify-error-string
 
 -- rogue.pem: same names, another CA, under *ctx*
-  pinned SHA-256 (from rogue.pem): 91:B4:FB:C4:24:40:7D:33:ED:AE:9C:28:B7:EA:0E:2D:93:A6:68:C7:46:9F:26:A0:05:6E:15:C9:D9:B1:D9:CA
+  pinned SHA-256 (from rogue.pem): 68:17:6D:0A:F7:99:B4:B6:B3:03:72:22:DD:D5:34:52:59:8E:69:44:3E:CE:40:7C:AC:F7:72:68:DE:98:49:3C
   handler: CL-STACK-SSL:SSL-VERIFY-ERROR: TLS peer verification failed for api.demo.test: unable to get local issuer certificate (X509 error 20)
   handler: restarts accept-pinned, continue, abort, abort, exit
   handler: fingerprint matches the pin → accept-pinned
@@ -76,8 +76,8 @@
   [ok] ssl-io-error from SSL_connect, code :ssl, OpenSSL says wrong version number
 
 -- Flushing the write BIO before ssl-get-error
-  → CL-STACK-SSL:SSL-IO-ERROR: SSL_connect failed: return -1, SSL_get_error 5 (SYSCALL)
-  [known bug cl-stack-ssl#54] bio-read keeps the error queue: still :ssl with its reason: not so
+  the driver flushes the alert first, then asks ssl-get-error
+  [ok] bio-read keeps the error queue: still :ssl with its reason (cl-stack-ssl#54 fixed)
 
 ==============================================================================
 == 5. cl+ssl-error: every cl+ssl condition, no cl+ssl:: symbol
@@ -98,5 +98,5 @@
 ==============================================================================
 == Summary
 ==============================================================================
-  26 checks, 0 failed
-  known bugs: cl-stack-ssl#54
+  27 checks, 0 failed
+  known bugs: none

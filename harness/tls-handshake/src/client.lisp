@@ -45,30 +45,25 @@ refuses it, and the body is not waited for."
     (incf (link-in link) n)
     (ssl:bio-write (link-rbio link) buf :end n)))
 
-(defun drive (link operation fn &key flush-first)
+(defun drive (link operation fn)
   "Call FN (an SSL_* call) until it returns a positive value, carrying
-ciphertext as OpenSSL asks. Any other error: SSL-IO-ERROR, then the alert
-OpenSSL wrote is flushed. BIO-READ clears the thread's error queue
-(cl-stack-ssl#54), so SSL_get_error and the queue are read before the flush;
-FLUSH-FIRST flushes first, as a plain driver would."
+ciphertext as OpenSSL asks. Each call's output is flushed first, then
+SSL_get_error asked: BIO-READ keeps the error queue since cl-stack-ssl
+3.5.9.17 (#54), so a failed handshake's alert goes out and SSL-IO-ERROR
+still carries OpenSSL's reason."
   (let ((ssl (link-ssl link)))
     (loop
       (let ((ret (funcall fn)))
-        (when (or flush-first (plusp ret))
-          (flush link))
+        (flush link)
         (when (plusp ret)
           (return ret))
-        (let ((code (ssl:ssl-get-error ssl ret)))
-          (case (ssl:ssl-error-name code)
-            (:want-read (flush link) (fill-record link))
-            (:want-write (flush link))
-            (t (unwind-protect
-                    (ssl:signal-ssl-io-error ssl ret :operation operation :code code)
-                 (flush link)))))))))
+        (case (ssl:ssl-error-name (ssl:ssl-get-error ssl ret))
+          (:want-read (fill-record link))
+          (:want-write nil)
+          (t (ssl:signal-ssl-io-error ssl ret :operation operation)))))))
 
-(defun handshake (link &key flush-first)
-  (drive link "SSL_connect" (lambda () (ssl:ssl-connect (link-ssl link)))
-         :flush-first flush-first))
+(defun handshake (link)
+  (drive link "SSL_connect" (lambda () (ssl:ssl-connect (link-ssl link)))))
 
 (defun ping (link)
   "Send ping, → the four octets that come back, as text."
