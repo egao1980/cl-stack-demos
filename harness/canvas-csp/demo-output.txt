@@ -1,4 +1,4 @@
-;; harness-demos-canvas-csp on canvas-protocol 0.7.0 from GHCR, SBCL 2.6.11, macOS arm64, headless Chrome (compile output dropped)
+;; harness-demos-canvas-csp on canvas-protocol 0.8.0 from GHCR, SBCL 2.6.11, macOS arm64, headless Chrome (compile output dropped)
 == 1. csp-violations sees the engine's <style> (canvas:+canvas-csp+)
    +canvas-csp+ = "script-src 'self'; style-src 'self'"
    (:KIND :INLINE-STYLE-ELEMENT :ELEMENT "style" :ATTRIBUTE NIL)
@@ -71,3 +71,12 @@
                                                                                     "style-src-attr"))
    agree  two policies: both must allow: (("style" "style-src-elem"))
    12 of 12 cases agree with Chrome
+
+== 7. 0.8.0: el refuses <style> at construction; *canvas-csp* lets a nonced one through
+   (el :style nil css) -> CANVAS-CSP-ERROR: Canvas error: CSP: inline-style-element in <style>
+   (:KIND :INLINE-STYLE-ELEMENT :ELEMENT "style" :ATTRIBUTE NIL)
+   *canvas-csp* = "style-src 'self' 'nonce-q8Zb1VpYlR3wNw'"
+   (el :style '(:nonce ...) css) -> <style nonce="q8Zb1VpYlR3wNw">path,rect{stroke:currentColor} g.placeholder{visibility:hidden}</style>
+   csp-violations, default policy = *canvas-csp*: NIL
+   page, default :csp = *canvas-csp*, keeps it: T
+   wrong nonce -> Canvas error: CSP: inline-style-element in <style>
