@@ -1,0 +1,99 @@
+### SBCL
+encoding-protocol 0.12.0
+
+== 1. This Lisp
+  SBCL 2.6.11, char-code-limit #x110000
+  (code-point-string #x1F600): 1 character, char codes #x1F600
+  string-code-points sees one code point
+    => U+1F600
+
+== 2. Decode, then encode back, per codec
+  U+1D11E MUSICAL SYMBOL G CLEF
+    UTF-8      F0 9D 84 9E -> U+1D11E -> F0 9D 84 9E
+    UTF-16LE   34 D8 1E DD -> U+1D11E -> 34 D8 1E DD
+    UTF-16BE   D8 34 DD 1E -> U+1D11E -> D8 34 DD 1E
+    UTF-32LE   1E D1 01 00 -> U+1D11E -> 1E D1 01 00
+    GB18030    94 32 BE 34 -> U+1D11E -> 94 32 BE 34
+  U+1F600 GRINNING FACE
+    UTF-8      F0 9F 98 80 -> U+1F600 -> F0 9F 98 80
+    UTF-16LE   3D D8 00 DE -> U+1F600 -> 3D D8 00 DE
+    UTF-16BE   D8 3D DE 00 -> U+1F600 -> D8 3D DE 00
+    UTF-32LE   00 F6 01 00 -> U+1F600 -> 00 F6 01 00
+    GB18030    94 39 FC 36 -> U+1F600 -> 94 39 FC 36
+
+== 3. BOM forms, UTF-8 decoders, percent and HTML
+  :utf-16 output (BOM, native order)
+    => FF FE 61 00 3D D8 00 DE 62 00
+  :utf-32 decode without BOM reads big-endian
+    => U+1D11E
+  decode-utf-8-strict
+    => U+10FFFF
+  incremental decoder, sequence cut between chunks
+    => U+0061 U+1F600 U+0062
+  percent-decode
+    => U+0061 U+1F600 U+0062
+  percent-encode
+    => a%F0%9F%98%80b
+  HTML &#x1D11E; and &Afr;
+    => U+1D11E U+1D504
+
+== 4. Failure paths
+  Shift_JIS has no U+1F600: ENCODING-TRANSCODE-ERROR
+    => ENCODING-TRANSCODE-ERROR
+  a lone high surrogate in UTF-16LE input: ENCODING-TRANSCODE-ERROR
+    => ENCODING-TRANSCODE-ERROR
+    condition: Unknown encoding :UTF-17: no Babel character encoding by that name
+  unknown encoding :utf-17, USE-VALUE restart picks :utf-16le
+    => 3D D8 00 DE
+
+mismatches: 0
+
+### ABCL
+encoding-protocol 0.12.0
+
+== 1. This Lisp
+  Armed Bear Common Lisp 1.9.2, char-code-limit #x10000
+  (code-point-string #x1F600): 2 characters, char codes #xD83D #xDE00
+  string-code-points sees one code point
+    => U+1F600
+
+== 2. Decode, then encode back, per codec
+  U+1D11E MUSICAL SYMBOL G CLEF
+    UTF-8      F0 9D 84 9E -> U+1D11E -> F0 9D 84 9E
+    UTF-16LE   34 D8 1E DD -> U+1D11E -> 34 D8 1E DD
+    UTF-16BE   D8 34 DD 1E -> U+1D11E -> D8 34 DD 1E
+    UTF-32LE   1E D1 01 00 -> U+1D11E -> 1E D1 01 00
+    GB18030    94 32 BE 34 -> U+1D11E -> 94 32 BE 34
+  U+1F600 GRINNING FACE
+    UTF-8      F0 9F 98 80 -> U+1F600 -> F0 9F 98 80
+    UTF-16LE   3D D8 00 DE -> U+1F600 -> 3D D8 00 DE
+    UTF-16BE   D8 3D DE 00 -> U+1F600 -> D8 3D DE 00
+    UTF-32LE   00 F6 01 00 -> U+1F600 -> 00 F6 01 00
+    GB18030    94 39 FC 36 -> U+1F600 -> 94 39 FC 36
+
+== 3. BOM forms, UTF-8 decoders, percent and HTML
+  :utf-16 output (BOM, native order)
+    => FF FE 61 00 3D D8 00 DE 62 00
+  :utf-32 decode without BOM reads big-endian
+    => U+1D11E
+  decode-utf-8-strict
+    => U+10FFFF
+  incremental decoder, sequence cut between chunks
+    => U+0061 U+1F600 U+0062
+  percent-decode
+    => U+0061 U+1F600 U+0062
+  percent-encode
+    => a%F0%9F%98%80b
+  HTML &#x1D11E; and &Afr;
+    => U+1D11E U+1D504
+
+== 4. Failure paths
+  Shift_JIS has no U+1F600: ENCODING-TRANSCODE-ERROR
+    => ENCODING-TRANSCODE-ERROR
+  a lone high surrogate in UTF-16LE input: ENCODING-TRANSCODE-ERROR
+    => ENCODING-TRANSCODE-ERROR
+    condition: Unknown encoding :UTF-17: no Babel character encoding by that name
+  unknown encoding :utf-17, USE-VALUE restart picks :utf-16le
+    => 3D D8 00 DE
+
+mismatches: 0
