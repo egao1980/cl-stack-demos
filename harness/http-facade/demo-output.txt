@@ -1,4 +1,4 @@
-cl-stack-http 0.3.0, http-protocol 0.6.1, event-protocol 0.7.0, http-backend-dexador 0.2.9, http-backend-async 0.5.3, event-backend-libuv 0.2.9, dexador 0.9.16.4
+cl-stack-http 0.3.0, http-protocol 0.7.0, event-protocol 0.7.0, http-backend-dexador 0.2.10, http-backend-async 0.5.4, event-backend-libuv 0.2.9, dexador 0.9.16.4
 (a warm-up request on dexador loaded the optional content-encoding codecs)
 
 ========================================================================
@@ -32,7 +32,7 @@ Reading the QUICKSTART section 3 form with http = cl-stack-http:
 Running it against the loopback origin instead of httpbin.org:
   200 HTTP/1.1
 conn=2 path=/get?q=1
-    origin  conn 2    0.34 s  GET    /get?q=1                User-Agent: http-protocol/0.6.1
+    origin  conn 2    0.31 s  GET    /get?q=1                User-Agent: http-protocol/0.7.0
 
 Conditions through the facade package:
   raise-for-status on a 404: HTTP-CLIENT-ERROR, http-status-error-status => 404
@@ -42,31 +42,31 @@ Conditions through the facade package:
 == Demo 2: :auto - dexador for blocking calls, async/libuv for -async calls (#27)
 ========================================================================
 http-backend-async:*event-backend-maker* before any call: NIL
-event-protocol:*event-backend* before any call: #<EVENT-BACKEND-LIBUV:LIBUV-BACKEND {800E8936D3}>
+event-protocol:*event-backend* before any call: #<EVENT-BACKEND-LIBUV:LIBUV-BACKEND {80053D0113}>
 (ensure-http-backend :auto) => async backend
 
 Blocking (http:get ...) under :auto: 200 in 0.00 s
 (http:get-async ...) under :auto, awaited with run-promise: 200 in 0.00 s
-    origin  conn 3    0.87 s  GET    /blocking               User-Agent: http-protocol/0.6.1
-    origin  conn 4    0.87 s  GET    /get-async              User-Agent: http-protocol/0.6.1
+    origin  conn 3    0.84 s  GET    /blocking               User-Agent: http-protocol/0.7.0
+    origin  conn 4    0.84 s  GET    /get-async              User-Agent: http-protocol/0.7.0
 
 (with-backend (:async) (http:get ...)), no event-loop setup by the caller:
   => 200 in 0.00 s (0.1.12: HTTP-ERROR "No event loop")
-    origin  conn 3    0.87 s  GET    /with-backend-async     User-Agent: http-protocol/0.6.1
+    origin  conn 3    0.84 s  GET    /with-backend-async     User-Agent: http-protocol/0.7.0
   http-backend-async:*event-backend-maker* now: set by cl-stack-http
 
 Blocking :auto calls from a pool of 4 threads, 5 GETs each:
   statuses per thread: ((200 200 200 200 200) (200 200 200 200 200)
                         (200 200 200 200 200) (200 200 200 200 200))
-  20 requests over 4 connections, User-Agents: http-protocol/0.6.1
+  20 requests over 4 connections, User-Agents: http-protocol/0.7.0
 
 A default session: blocking calls on dexador, -async calls on async:
   (session-backend s) => async
   session-get => 200
   two session-get-async, gathered => (200 200) in 0.00 s
-    origin  conn 3    0.88 s  GET    /session-get            User-Agent: http-protocol/0.6.1
-    origin  conn 8    0.88 s  GET    /session-get-async/1    User-Agent: http-protocol/0.6.1
-    origin  conn 9    0.88 s  GET    /session-get-async/2    User-Agent: http-protocol/0.6.1
+    origin  conn 3    0.84 s  GET    /session-get            User-Agent: http-protocol/0.7.0
+    origin  conn 8    0.84 s  GET    /session-get-async/1    User-Agent: http-protocol/0.7.0
+    origin  conn 9    0.84 s  GET    /session-get-async/2    User-Agent: http-protocol/0.7.0
 
 ========================================================================
 == Demo 3: run-promise, gather and await (event-protocol 0.3.0, #26)
@@ -76,12 +76,12 @@ asyncio.run(asyncio.gather(get(a), get(b), get(c))), each answer 1 s late:
   run-promise returned although the origin still has 10 idle keep-alive connections
   open from the clients' pools. await stops the loop once the promise settles;
   event-protocol 0.2.3's run waited 61.9 s for idle connections (http-backend-async#79).
-    origin  conn 10    0.88 s  GET    /delay/1?n=a            User-Agent: http-protocol/0.6.1
-    origin  conn 11    0.88 s  GET    /delay/1?n=b            User-Agent: http-protocol/0.6.1
-    origin  conn 12    0.88 s  GET    /delay/1?n=c            User-Agent: http-protocol/0.6.1
+    origin  conn 10    0.84 s  GET    /delay/1?n=a            User-Agent: http-protocol/0.7.0
+    origin  conn 11    0.84 s  GET    /delay/1?n=b            User-Agent: http-protocol/0.7.0
+    origin  conn 12    0.84 s  GET    /delay/1?n=c            User-Agent: http-protocol/0.7.0
 
 gather keeps argument order, whatever order the answers come in:
-  => 0.60 s: conn=13 path=/delay/0.6 | conn=14 path=/delay/0.1 | conn=15 path=/delay/0.3
+  => 0.61 s: conn=13 path=/delay/0.6 | conn=14 path=/delay/0.1 | conn=15 path=/delay/0.3
 
 await on a promise, not only on a (lambda (resolve reject)) starter:
   (run-promise (lambda () (defer-promise *event-loop* (lambda () 42)))) => 42 in 0.002 s
@@ -102,22 +102,27 @@ off the socket and what it reads inside TLS; through CONNECT it is the origin as
 Before: http-protocol 0.4.4 classed the proxy :http and http-backend-async 0.2.28 sent
 the request line and Proxy-Authorization to it in plain TCP (http-backend-async#81).
 
-  async    http://origin.test/demo    => 200 "the proxy, over TLS" (0.02 s)
+  async    http://origin.test/demo    => 200 "the proxy, over TLS" (0.01 s)
       proxy, first octets off the socket: 16 03 01 06 04 01  (TLS handshake record: a ClientHello)
       inside TLS: GET http://origin.test/demo HTTP/1.1
                   proxy-authorization: Basic dXNlcjpzZWNyZXQ=
       credentials in the octets off the socket: no
 
-  async    https://origin.test/demo   => HTTP-CONNECTION-ERROR: connect failed: errno 61 (0.01 s)
+  async    https://origin.test/demo   => 200 "origin.test, through the TLS tunnel" (0.00 s)
+      proxy, first octets off the socket: 16 03 01 06 04 01  (TLS handshake record: a ClientHello)
+      inside TLS: CONNECT origin.test:443 HTTP/1.1
+                  Proxy-Authorization: Basic dXNlcjpzZWNyZXQ=
+      tunnel, first octets: 16 03 01 06 09 01  (the origin's ClientHello: TLS inside TLS)
+      origin, inside the inner TLS: GET /demo HTTP/1.1 (Proxy-Authorization absent)
+      credentials in the octets off the socket: no
+
+  dexador  http://origin.test/demo    => PROXY-TLS-UNSUPPORTED: http-backend-dexador: cannot speak TLS to the https:// proxy https://127.0.0.1:63998... (0.00 s)
       proxy: no connection, not one octet
 
-  dexador  http://origin.test/demo    => PROXY-TLS-UNSUPPORTED: http-backend-dexador: cannot speak TLS to the https:// proxy https://127.0.0.1:54970... (0.00 s)
+  dexador  https://origin.test/demo   => PROXY-TLS-UNSUPPORTED: http-backend-dexador: cannot speak TLS to the https:// proxy https://127.0.0.1:64000... (0.00 s)
       proxy: no connection, not one octet
 
-  dexador  https://origin.test/demo   => PROXY-TLS-UNSUPPORTED: http-backend-dexador: cannot speak TLS to the https:// proxy https://127.0.0.1:54972... (0.00 s)
-      proxy: no connection, not one octet
-
-dexador's refusal, in full: http-backend-dexador: cannot speak TLS to the https:// proxy https://127.0.0.1:54972; refusing to send the request and its proxy credentials in cleartext — dexador dials every proxy in plain TCP; use http-backend-async, which speaks TLS to the proxy
+dexador's refusal, in full: http-backend-dexador: cannot speak TLS to the https:// proxy https://127.0.0.1:64000; refusing to send the request and its proxy credentials in cleartext — dexador dials every proxy in plain TCP; use http-backend-async, which speaks TLS to the proxy
   typep unsupported-operation: T, operation :HTTPS-PROXY
   its USE-VALUE restart: Use another proxy URL (NIL: connect directly).
 
@@ -150,7 +155,7 @@ Before: 0.2.29 sent the https:// hop into the tunnel as GET https://origin.test/
 Proxy-Authorization and Authorization, the http:// hop to the proxy as GET /b without
 Proxy-Authorization (a proxy cannot route that: 400), and kept the first hop's proxy.
 
-  http://origin.test/a -> 301 -> https://origin.test/b, :proxy https://… => 200 "the origin, https://origin.test/b" (0.01 s)
+  http://origin.test/a -> 301 -> https://origin.test/b, :proxy https://… => 200 "the origin, https://origin.test/b" (0.00 s)
       history: http://origin.test/a
       the https:// proxy reads: GET http://origin.test/a HTTP/1.1  (proxy-authorization: Basic dXNlcjpzZWNyZXQ=, Authorization)
       the https:// proxy reads: CONNECT origin.test:443 HTTP/1.1  (Proxy-Authorization: Basic dXNlcjpzZWNyZXQ=)
@@ -174,13 +179,13 @@ Proxy-Authorization (a proxy cannot route that: 400), and kept the first hop's p
         the origin reads in the tunnel: GET /a HTTP/1.1  (no Proxy-Authorization, Authorization)
       the http:// proxy reads: GET http://origin.test/b HTTP/1.1  (proxy-authorization: Basic dXNlcjpzZWNyZXQ=, no Authorization)
 
-  http://origin.test/a -> 301 -> https://origin.test/b, :proxy (("http" . http://…) ("https" . https://…)) => 200 "the origin, https://origin.test/b" (0.00 s)
+  http://origin.test/a -> 301 -> https://origin.test/b, :proxy (("http" . http://…) ("https" . https://…)) => 200 "the origin, https://origin.test/b" (0.01 s)
       history: http://origin.test/a
       the http:// proxy reads: GET http://origin.test/a HTTP/1.1  (proxy-authorization: Basic dXNlcjpzZWNyZXQ=, Authorization)
       the https:// proxy reads: CONNECT origin.test:443 HTTP/1.1  (Proxy-Authorization: Basic dXNlcjpzZWNyZXQ=)
         the origin reads in the tunnel: GET /b HTTP/1.1  (no Proxy-Authorization, no Authorization)
 
-  https://origin.test/a -> 301 -> http://origin.test/b, :proxy (("http" . http://…) ("https" . https://…)) => 200 "the origin, http://origin.test/b" (0.00 s)
+  https://origin.test/a -> 301 -> http://origin.test/b, :proxy (("http" . http://…) ("https" . https://…)) => 200 "the origin, http://origin.test/b" (0.01 s)
       history: https://origin.test/a
       the https:// proxy reads: CONNECT origin.test:443 HTTP/1.1  (Proxy-Authorization: Basic dXNlcjpzZWNyZXQ=)
         the origin reads in the tunnel: GET /a HTTP/1.1  (no Proxy-Authorization, Authorization)
@@ -231,93 +236,97 @@ body; both backends turned a 301/302 PUT or DELETE into a GET without its body; 
 closed the redirect's kept-alive connection, so /target came on a second one (#85).
 
   dexador  head   /redirect/301 => 200 "", history (301), 1 connection
-    origin  conn 16    6.66 s  HEAD   /redirect/301           User-Agent: http-protocol/0.6.1
-    origin  conn 16    6.66 s  HEAD   /target                 User-Agent: http-protocol/0.6.1
+    origin  conn 16    6.66 s  HEAD   /redirect/301           User-Agent: http-protocol/0.7.0
+    origin  conn 16    6.66 s  HEAD   /target                 User-Agent: http-protocol/0.7.0
 
   dexador  head   /redirect/302 => 200 "", history (302), 1 connection
-    origin  conn 16    6.66 s  HEAD   /redirect/302           User-Agent: http-protocol/0.6.1
-    origin  conn 16    6.66 s  HEAD   /target                 User-Agent: http-protocol/0.6.1
+    origin  conn 16    6.66 s  HEAD   /redirect/302           User-Agent: http-protocol/0.7.0
+    origin  conn 16    6.66 s  HEAD   /target                 User-Agent: http-protocol/0.7.0
 
   dexador  head   /redirect/303 => 200 "", history (303), 1 connection
-    origin  conn 16    6.66 s  HEAD   /redirect/303           User-Agent: http-protocol/0.6.1
-    origin  conn 16    6.66 s  HEAD   /target                 User-Agent: http-protocol/0.6.1
+    origin  conn 16    6.66 s  HEAD   /redirect/303           User-Agent: http-protocol/0.7.0
+    origin  conn 16    6.66 s  HEAD   /target                 User-Agent: http-protocol/0.7.0
 
   dexador  post   /redirect/302 => 200 "conn=17 path=/target", history (302), 1 connection
-    origin  conn 17    6.66 s  POST   /redirect/302           User-Agent: http-protocol/0.6.1  (body 3 octets)
-    origin  conn 17    6.66 s  GET    /target                 User-Agent: http-protocol/0.6.1
+    origin  conn 17    6.66 s  POST   /redirect/302           User-Agent: http-protocol/0.7.0  (body 3 octets)
+    origin  conn 17    6.66 s  GET    /target                 User-Agent: http-protocol/0.7.0
 
   dexador  put    /redirect/301 => 200 "conn=17 path=/target", history (301), 1 connection
-    origin  conn 17    6.66 s  PUT    /redirect/301           User-Agent: http-protocol/0.6.1  (body 3 octets)
-    origin  conn 17    6.66 s  PUT    /target                 User-Agent: http-protocol/0.6.1  (body 3 octets)
+    origin  conn 17    6.66 s  PUT    /redirect/301           User-Agent: http-protocol/0.7.0  (body 3 octets)
+    origin  conn 17    6.66 s  PUT    /target                 User-Agent: http-protocol/0.7.0  (body 3 octets)
 
   dexador  delete /redirect/302 => 200 "conn=17 path=/target", history (302), 1 connection
-    origin  conn 17    6.66 s  DELETE /redirect/302           User-Agent: http-protocol/0.6.1
-    origin  conn 17    6.66 s  DELETE /target                 User-Agent: http-protocol/0.6.1
+    origin  conn 17    6.66 s  DELETE /redirect/302           User-Agent: http-protocol/0.7.0
+    origin  conn 17    6.66 s  DELETE /target                 User-Agent: http-protocol/0.7.0
 
   dexador  put    /redirect/303 => 200 "conn=17 path=/target", history (303), 1 connection
-    origin  conn 17    6.66 s  PUT    /redirect/303           User-Agent: http-protocol/0.6.1  (body 3 octets)
-    origin  conn 17    6.66 s  GET    /target                 User-Agent: http-protocol/0.6.1
+    origin  conn 17    6.66 s  PUT    /redirect/303           User-Agent: http-protocol/0.7.0  (body 3 octets)
+    origin  conn 17    6.66 s  GET    /target                 User-Agent: http-protocol/0.7.0
 
   async    head   /redirect/301 => 200 "", history (301), 1 connection
-    origin  conn 18    6.66 s  HEAD   /redirect/301           User-Agent: http-protocol/0.6.1
-    origin  conn 18    6.66 s  HEAD   /target                 User-Agent: http-protocol/0.6.1
+    origin  conn 18    6.66 s  HEAD   /redirect/301           User-Agent: http-protocol/0.7.0
+    origin  conn 18    6.66 s  HEAD   /target                 User-Agent: http-protocol/0.7.0
 
   async    head   /redirect/302 => 200 "", history (302), 1 connection
-    origin  conn 18    6.66 s  HEAD   /redirect/302           User-Agent: http-protocol/0.6.1
-    origin  conn 18    6.66 s  HEAD   /target                 User-Agent: http-protocol/0.6.1
+    origin  conn 18    6.66 s  HEAD   /redirect/302           User-Agent: http-protocol/0.7.0
+    origin  conn 18    6.66 s  HEAD   /target                 User-Agent: http-protocol/0.7.0
 
   async    head   /redirect/303 => 200 "", history (303), 1 connection
-    origin  conn 18    6.66 s  HEAD   /redirect/303           User-Agent: http-protocol/0.6.1
-    origin  conn 18    6.66 s  HEAD   /target                 User-Agent: http-protocol/0.6.1
+    origin  conn 18    6.66 s  HEAD   /redirect/303           User-Agent: http-protocol/0.7.0
+    origin  conn 18    6.66 s  HEAD   /target                 User-Agent: http-protocol/0.7.0
 
   async    post   /redirect/302 => 200 "conn=18 path=/target", history (302), 1 connection
-    origin  conn 18    6.66 s  POST   /redirect/302           User-Agent: http-protocol/0.6.1  (body 3 octets)
-    origin  conn 18    6.66 s  GET    /target                 User-Agent: http-protocol/0.6.1
+    origin  conn 18    6.66 s  POST   /redirect/302           User-Agent: http-protocol/0.7.0  (body 3 octets)
+    origin  conn 18    6.66 s  GET    /target                 User-Agent: http-protocol/0.7.0
 
   async    put    /redirect/301 => 200 "conn=18 path=/target", history (301), 1 connection
-    origin  conn 18    6.66 s  PUT    /redirect/301           User-Agent: http-protocol/0.6.1  (body 3 octets)
-    origin  conn 18    6.66 s  PUT    /target                 User-Agent: http-protocol/0.6.1  (body 3 octets)
+    origin  conn 18    6.66 s  PUT    /redirect/301           User-Agent: http-protocol/0.7.0  (body 3 octets)
+    origin  conn 18    6.66 s  PUT    /target                 User-Agent: http-protocol/0.7.0  (body 3 octets)
 
   async    delete /redirect/302 => 200 "conn=18 path=/target", history (302), 1 connection
-    origin  conn 18    6.66 s  DELETE /redirect/302           User-Agent: http-protocol/0.6.1
-    origin  conn 18    6.66 s  DELETE /target                 User-Agent: http-protocol/0.6.1
+    origin  conn 18    6.66 s  DELETE /redirect/302           User-Agent: http-protocol/0.7.0
+    origin  conn 18    6.66 s  DELETE /target                 User-Agent: http-protocol/0.7.0
 
   async    put    /redirect/303 => 200 "conn=18 path=/target", history (303), 1 connection
-    origin  conn 18    6.66 s  PUT    /redirect/303           User-Agent: http-protocol/0.6.1  (body 3 octets)
-    origin  conn 18    6.66 s  GET    /target                 User-Agent: http-protocol/0.6.1
+    origin  conn 18    6.66 s  PUT    /redirect/303           User-Agent: http-protocol/0.7.0  (body 3 octets)
+    origin  conn 18    6.66 s  GET    /target                 User-Agent: http-protocol/0.7.0
 
 ========================================================================
 == Demo 6: one default User-Agent on every backend (http-protocol#54)
 ========================================================================
 Before: dexador sent Dexador/0.9.16.1 (SBCL ...), http-backend-async sent none.
-Now send / send-async add http-protocol:*default-user-agent* = "http-protocol/0.6.1"
+Now send / send-async add http-protocol:*default-user-agent* = "http-protocol/0.7.0"
 unless the session or the request names User-Agent; a NIL value sends none.
 Python requests, same cases: python-requests/<v>, my-app/1.0, req/2, req/2, none, none.
 
   dexador:
-    default                => 200 "conn=17 path=/ua", User-Agent on the wire: http-protocol/0.6.1
+    default                => 200 "conn=17 path=/ua", User-Agent on the wire: http-protocol/0.7.0
     session sets           => 200 "conn=17 path=/ua", User-Agent on the wire: my-app/1.0
     request sets           => 200 "conn=17 path=/ua", User-Agent on the wire: req/2
-    request over session   => 200 "conn=17 path=/ua", User-Agent on the wire: my-app/1.0
-    request NIL            => 200 "conn=17 path=/ua", User-Agent on the wire: Dexador/0.9.16.4 (SBCL 2.6.11); Darwin; 27.2.0
-    session NIL            => 200 "conn=17 path=/ua", User-Agent on the wire: Dexador/0.9.16.4 (SBCL 2.6.11); Darwin; 27.2.0
+    request over session   => 200 "conn=17 path=/ua", User-Agent on the wire: req/2
+    request NIL            => 200 "conn=17 path=/ua", User-Agent on the wire: -
+    session NIL            => 200 "conn=17 path=/ua", User-Agent on the wire: -
 
   async:
-    default                => 200 "conn=18 path=/ua", User-Agent on the wire: http-protocol/0.6.1
+    default                => 200 "conn=18 path=/ua", User-Agent on the wire: http-protocol/0.7.0
     session sets           => 200 "conn=18 path=/ua", User-Agent on the wire: my-app/1.0
     request sets           => 200 "conn=18 path=/ua", User-Agent on the wire: req/2
     request over session   => 200 "conn=18 path=/ua", User-Agent on the wire: req/2
     request NIL            => 200 "conn=18 path=/ua", User-Agent on the wire: -
     session NIL            => 200 "conn=18 path=/ua", User-Agent on the wire: -
 
-  dexador keeps the session value over the request's and sends its own when
-  User-Agent is NIL: http-backend-dexador#50. http-backend-async 0.5.3 matches requests.
+  Both backends build the wire headers with http-protocol:merge-headers (0.7.0,
+  http-protocol#82): before, dexador kept the session value and sent its own when
+  User-Agent was NIL (http-backend-dexador#50, fixed in 0.2.10).
+  (merge-headers '(("User-Agent" . "my-app/1.0") ("Accept" . "a/b"))
+                 '(("user-agent" . "req/2") ("accept" . nil)))
+    => (("user-agent" . "req/2"))
 
 Failure path: *default-user-agent* NIL, GET /needs-ua (403 without a User-Agent):
   signalled HTTP-CLIENT-ERROR (status 403); invoking restart USE-USER-AGENT
   after the restart: 200 "conn=18 path=/needs-ua"
-    origin  conn 18    6.67 s  GET    /needs-ua               User-Agent: -
-    origin  conn 18    6.67 s  GET    /needs-ua               User-Agent: my-app/1.0
+    origin  conn 18    6.66 s  GET    /needs-ua               User-Agent: -
+    origin  conn 18    6.66 s  GET    /needs-ua               User-Agent: my-app/1.0
 
 ========================================================================
 == done
