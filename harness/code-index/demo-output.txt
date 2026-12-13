@@ -38,7 +38,7 @@ heap after: 167 MB
   find-definitions with an unreadable file     11 ms
 repo-09/src/f4.lisp:3:0 defun F4 [path:1]
 (skipped 1 project file that could not be read:
-  repo-09/src/broken.lisp: :UTF-8 stream decoding error on #<SB-SYS:FD-STREAM for "file /private/var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/code-index-demo-54561/repo-09/src/broken.l…)
-  source-outline ../outside.lisp: isError T: ../outside.lisp is outside the project root /private/var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/code-index-demo-54561/
-  condition LISP-MCP:PATH-OUTSIDE-ROOT: ../outside.lisp is outside the project root /private/var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/code-index-demo-54561/
+  repo-09/src/broken.lisp: :UTF-8 stream decoding error on #<SB-SYS:FD-STREAM for "file <tmp>/code-index-demo-54561/repo-09/src/broken.l…)
+  source-outline ../outside.lisp: isError T: ../outside.lisp is outside the project root <tmp>/code-index-demo-54561/
+  condition LISP-MCP:PATH-OUTSIDE-ROOT: ../outside.lisp is outside the project root <tmp>/code-index-demo-54561/
   restart USE-INSIDE resolved: repo-00/package.lisp
