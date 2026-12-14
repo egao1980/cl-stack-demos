@@ -1,14 +1,12 @@
-WARNING: System definition file #P"~/.cl-repository-client/trivial-garbage-0.21/trivial-garbage.asd" contains definition for system "trivial-garbage-tests". Please only define "trivial-garbage" and secondary systems with a name starting with "trivial-garbage/" (e.g. "trivial-garbage/test") in that file.
-;;; Computing Hangul syllable names
-; cl-repo: dependencies from cl-repo.lock (1 package)
-This is SBCL 2.6.9, an implementation of ANSI Common Lisp.
+; cl-repo: dependencies from cl-repo.lock (4 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
 More information about SBCL is available at <http://www.sbcl.org/>.
 
 SBCL is free software, provided as is, with absolutely no warranty.
 It is mostly in the public domain; some portions are provided under
 BSD-style licenses.  See the CREDITS and COPYING files in the
 distribution for more information.
-music-theory 0.5.1: spelled pitches, the line of fifths and intervals (slice MT0,
+music-theory 0.7.2: spelled pitches, the line of fifths and intervals (slice MT0,
 sections 1-6); meters, rhythm and tempo (slice MT1, sections 7-11); keys, scale
 degrees and Roman numerals (slice MT2, sections 12-16); chord symbols: the
 grammar, dialects, realisation, essential tones, transposition (slice MT3,
@@ -1631,7 +1629,7 @@ spelled as notated and lines spelled entirely as notated (exact):
   corpus                 lines  notes       with the key  exact      without a key  exact
   50 melodies               50   1699      1699  100.00%     50      1699  100.00%     50
   100 transposed copies    100   3398      3398  100.00%    100      3072   90.41%     90
-  57 chromatic lines        57    501       494   98.60%     52       468   93.41%     36
+  57 chromatic lines        57    501       501  100.00%     57       473   94.41%     39
 
 0.5.0 spelled the chromatic lines 477/501 = 95.21% with the key (35 lines
 exact) and 457/501 = 91.22% without (32 lines), by the package's
@@ -1643,43 +1641,61 @@ copy written in the other is spelled in the wrong one.
 The chromatic lines by kind, with the key:
 
   kind                 lines  notes    right   exact
-  lament                  15    134      132      13
-  minor-descending        14    125      120      11
+  lament                  15    134      134      15
+  minor-descending        14    125      125      14
   minor-ascending          8     64       64       8
   major-ascending          6     54       54       6
   major-descending         8     81       81       8
   neighbour                6     43       43       6
 
-The lines still spelled otherwise with the key, notated against 0.5.1. In
-four of them a chromatic note passes down between two notes a whole step
-apart, and Bach writes it as the leading tone of the note before (F# under
-G, G# under A, C# under D), where S4 makes the step to the next note a
-diatonic semitone (Gb to F). In the second Tristan phrase S1 keeps G#, the
-raised 7th of A minor, where Wagner writes Ab:
+Up to 0.7.1 five lines were spelled otherwise with the key. In four of them
+a chromatic note passes down between two notes a whole step apart, and Bach
+writes it as the leading tone of the note before (F# under G, G# under A, C#
+under D), where S4 made the step to the next note a diatonic semitone (Gb to
+F). In the second Tristan phrase S1 kept G#, the raised 7th of A minor, where
+Wagner writes Ab. 0.7.2 (egao1980/music-theory#18, filed with this demo) adds
+two S4 cases for minor keys: a step down from the 4th or 5th degree is its
+leading tone unless the line turns back, and the raised 7th reached by an
+augmented interval and falling a semitone is the lowered tonic. The five lines,
+the 0.7.1 output as the issue records it (* marks a note spelled otherwise),
+and now, with each note's deciding rule:
 
   bach-royal-theme, C minor
     notated  C4 Eb4 G4 Ab4 B3 G4 F#4 F4 E4 Eb4 D4
-    0.5.1    C4 Eb4 G4 Ab4 B3 G4 Gb4* F4 Fb4* Eb4 D4
-  wagner-tristan-cello-2, A minor
-    notated  C4 Ab4 G4 F#4
-    0.5.1    C4 G#4* G4 F#4
-  bwv289-bass-m5, E minor
-    notated  E2 E3 A2 A3 G#3 G3 F#3 E3 F#3 B2
-    0.5.1    E2 E3 A2 A3 Ab3* G3 F#3 E3 F#3 B2
-  bwv328-alto-m33, A minor
-    notated  E4 F4 E4 D4 C#4 C4 B3 C4 D4 E4
-    0.5.1    E4 F4 E4 D4 Db4* C4 B3 C4 D4 E4
+    0.7.1    C4 Eb4 G4 Ab4 B3 G4 Gb4* F4 Fb4* Eb4 D4
+    0.7.2    C4 Eb4 G4 Ab4 B3 G4 F#4 F4 E4 Eb4 D4
+    rule     s1 s1 s1 s1 s1 s1 s4 s1 s4 s1 s1
   bach-royal-theme-in-eb-minor, Eb minor
     notated  Eb4 Gb4 Bb4 Cb5 D4 Bb4 A4 Ab4 G4 Gb4 F4
-    0.5.1    Eb4 Gb4 Bb4 Cb5 D4 Bb4 Bbb4* Ab4 Abb4* Gb4 F4
+    0.7.1    Eb4 Gb4 Bb4 Cb5 D4 Bb4 Bbb4* Ab4 Abb4* Gb4 F4
+    0.7.2    Eb4 Gb4 Bb4 Cb5 D4 Bb4 A4 Ab4 G4 Gb4 F4
+    rule     s1 s1 s1 s1 s1 s1 s4 s1 s4 s1 s1
+  bwv289-bass-m5, E minor
+    notated  E2 E3 A2 A3 G#3 G3 F#3 E3 F#3 B2
+    0.7.1    E2 E3 A2 A3 Ab3* G3 F#3 E3 F#3 B2
+    0.7.2    E2 E3 A2 A3 G#3 G3 F#3 E3 F#3 B2
+    rule     s1 s1 s1 s1 s4 s1 s1 s1 s1 s1
+  bwv328-alto-m33, A minor
+    notated  E4 F4 E4 D4 C#4 C4 B3 C4 D4 E4
+    0.7.1    E4 F4 E4 D4 Db4* C4 B3 C4 D4 E4
+    0.7.2    E4 F4 E4 D4 C#4 C4 B3 C4 D4 E4
+    rule     s1 s1 s1 s1 s4 s1 s1 s1 s1 s1
+  wagner-tristan-cello-2, A minor
+    notated  C4 Ab4 G4 F#4
+    0.7.1    C4 G#4* G4 F#4
+    0.7.2    C4 Ab4 G4 F#4
+    rule     s1 s4 s1 s1
 
-A * marks each note spelled otherwise: 7 notes. The package's
-PROVENANCE.md leaves them for a later change of S4, and
-egao1980/music-theory#18 (filed with this demo) tracks them. The usual
-rule spells a descending chromatic step with a flat (E Eb D in C major,
-above). Bach's F# reads as the leading tone of G, the dominant: a harmonic
-reading that the notes of the line alone do not show.
+All 501 notes now come out as notated. The guards still hold: C major and
+F major E Eb D keep the flat (the usual rule for a descending chromatic
+step), C minor D Db C keeps Db (the 2nd degree), A minor D E Eb D turns back
+and keeps Eb, and A minor A G# G keeps G#:
 
+  C major  E4 Eb4 D4
+  F major  E4 Eb4 D4
+  C minor  D4 Db4 C4
+  A minor  D4 E4 Eb4 D4
+  A minor  A4 G#4 G4
 Every example of the 0.5.0 rules earlier in this section comes out as before.
 
 
@@ -1976,5 +1992,5 @@ Properties:
 ========================================================================
 == Summary
 ========================================================================
-554 results checked against their expected values: 0 mismatched.
+559 results checked against their expected values: 0 mismatched.
 Every section ran to the end.
