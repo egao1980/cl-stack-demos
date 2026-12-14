@@ -66,7 +66,8 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
    - Jobs as threads, a job's later output, `repl-kill-thread`, and the `interrupt` restart of a `repl-timeout` stopping `sleep 30`.
    - The same short tour on bash 3.2 (no associative arrays), zsh and dash. dash has 11 capabilities: find-definitions, macroexpand and inspect refuse there, and `repl-trace :all` still works.
 7. **PowerShell.** Objects printed as values, the pipeline and host streams, an error stop with the call stack, frame locals, eval in frame, the inspector on the `ErrorRecord`, look-up (comment-based help, syntax, completions, apropos), the inspector on an array, trace of one function and `:all`.
-8. **Summary.** Backend versions, each session with its capability count and start time, each section with its status and time, skipped scenes with the reason, failed scenes and mismatches.
+8. **Other Lisps: capability gaps** (repl-protocol 0.13.0). `repl-capability-gaps` of the SBCL session (none), then one Swank image at a time of ECL, CCL and ABCL (`ros -L <impl>`; a Lisp Roswell lacks is skipped): each prints its gaps with the reason. On ECL and ABCL an error stop, `repl-eval-in-frame` refused with `repl-not-supported` (on ECL it used to crash the image), the fallback `repl-eval … :thread` that sees the stopped thread's binding, `ABORT`, and `repl-restart-frame` refused. CCL evaluates in a frame; its `repl-restart-frame` refuses.
+9. **Summary.** Backend versions, each session with its capability count and start time, each section with its status and time, skipped scenes with the reason, failed scenes and mismatches.
 
 ## The matrix of this run
 
