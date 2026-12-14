@@ -1,0 +1,66 @@
+; cl-repo: dependencies from cl-repo.lock (19 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-cal-147/harness/cme-settlement/src/demo.lisp" (written 14 DEC 2026 01:31:08 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-cal-147/harness/cme-settlement/src/demo-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.008
+cl-stack-calendars 0.76.0
+
+== 1. Good Friday 2026 on XCME, per product group
+  2026-04-03 equity         trades yes  settles no   unsettled yes  trade date 2026-04-03
+      Good Friday: equities abbreviated session, not settled
+  2026-04-03 interest-rate  trades yes  settles yes  unsettled no   trade date 2026-04-03
+  2026-04-03 fx             trades yes  settles yes  unsettled no   trade date 2026-04-03
+  ok        equity trades for Friday's trade date
+  ok        equity is not settled
+  ok        equity is unsettled, not a halt
+  ok        interest-rate settles
+  ok        equity halts 08:15 CT
+
+== 2. Every unsettled equity session in the CME data
+  2021-04-02 equity         trades yes  settles no   unsettled yes  trade date 2021-04-02
+      Good Friday
+  ok        2021-04-02 is its own trade date
+  2023-04-07 equity         trades yes  settles no   unsettled yes  trade date 2023-04-07
+      Good Friday: "Equities will trade an abbreviated session ... but will not be settled"
+  ok        2023-04-07 is its own trade date
+  2025-01-09 equity         trades yes  settles no   unsettled yes  trade date 2025-01-09
+      National Day of Mourning: equity settlements "copy/pasted from the prior business day"
+  ok        2025-01-09 is its own trade date
+  2026-04-03 equity         trades yes  settles no   unsettled yes  trade date 2026-04-03
+      Good Friday: equities abbreviated session, not settled
+  ok        2026-04-03 is its own trade date
+  ok        calendar level: CME-EQUITY 2021-04-02 unsettled
+  ok        calendar level: CME-INTEREST-RATE 2021-04-02 settled
+
+== 3. A Globex holiday halt, for contrast (MLK Day 2024)
+  2024-01-15 equity         trades yes  settles no   unsettled no   trade date 2024-01-16
+  ok        no settlement on MLK Day
+  ok        but not unsettled: trades go to Tuesday
+  2024-03-29 equity         trades no   settles no   unsettled no   trade date -
+  ok        Good Friday 2024 closed: no trade date
+
+== 4. Booking a week of trades (Mon 2026-03-30 .. Mon 2026-04-06)
+  trade date 2026-03-30 <- sessions 2026-03-30
+  trade date 2026-03-31 <- sessions 2026-03-31
+  trade date 2026-04-01 <- sessions 2026-04-01
+  trade date 2026-04-02 <- sessions 2026-04-02
+  trade date 2026-04-03 <- sessions 2026-04-03   (unsettled: marks from the day before)
+  trade date 2026-04-06 <- sessions 2026-04-06
+  ok        six trade dates, Good Friday among them
+
+== 5. Failure path: a product group the MIC does not have
+  (find-exchange "XNYM" :product-group :equity)
+    -> exchange-product-group-not-found: XNYM has no product group :EQUITY (it has :ENERGY)
+  ok        signals exchange-product-group-not-found
+  with (use-value nil): headline group energy
+  2026-04-03 energy         trades no   settles no   unsettled no   trade date -
+  ok        use-value NIL falls back to energy, closed on Good Friday
+
+17 checks, 0 mismatches
