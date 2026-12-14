@@ -22,7 +22,7 @@ it was started to run something and leave, so an exit status is wanted."
   #-sbcl nil)
 
 (defun print-summary (total-seconds)
-  (banner "8. Summary")
+  (banner "9. Summary")
   (out "  Backends:~%")
   (dolist (system *backend-systems*)
     (out "    ~26a ~a~%" system (or (version-of system) "not found")))
