@@ -2392,6 +2392,16 @@ or NIL when the package has none by that name."
   "How many of PITCHES are spelled as the pitch names TEXTS."
   (count t (mapcar (lambda (p text) (string= (pitch-name p) text)) pitches texts)))
 
+(defparameter *issue-18-rows*
+  '(("bach-royal-theme" ("C4" "Eb4" "G4" "Ab4" "B3" "G4" "Gb4" "F4" "Fb4" "Eb4" "D4"))
+    ("bach-royal-theme-in-eb-minor"
+     ("Eb4" "Gb4" "Bb4" "Cb5" "D4" "Bb4" "Bbb4" "Ab4" "Abb4" "Gb4" "F4"))
+    ("bwv289-bass-m5" ("E2" "E3" "A2" "A3" "Ab3" "G3" "F#3" "E3" "F#3" "B2"))
+    ("bwv328-alto-m33" ("E4" "F4" "E4" "D4" "Db4" "C4" "B3" "C4" "D4" "E4"))
+    ("wagner-tristan-cello-2" ("C4" "G#4" "G4" "F#4")))
+  "(id spelled): the five lines of mt51-chromatic.sexp that 0.5.1 to 0.7.1 spelled
+otherwise with the key, and that spelling, as egao1980/music-theory#18 records it.")
+
 (defun demo-spelling ()
   (para "Sections 23-25 are slice MT4, new in 0.5.0. A MIDI number says which key of a"
         "keyboard sounds, not how the note is written: 63 is D#4, Eb4 or Fbb4. SPELL-MIDI"
@@ -2612,10 +2622,10 @@ or NIL when the package has none by that name."
                            right-without (* 100 (/ right-without notes)) exact-without))
           (terpri)
           (check (mapcar (lambda (score) (subseq score 0 3)) scores)
-                 '((50 1699 1699) (100 3398 3398) (57 501 494)) "corpus spelling with the key")
-          (check (mapcar (lambda (score) (nth 4 score)) scores) '(1699 3072 468)
+                 '((50 1699 1699) (100 3398 3398) (57 501 501)) "corpus spelling with the key")
+          (check (mapcar (lambda (score) (nth 4 score)) scores) '(1699 3072 473)
                  "corpus spelling without a key")
-          (check (list (nth 3 (third scores)) (nth 5 (third scores))) '(52 36)
+          (check (list (nth 3 (third scores)) (nth 5 (third scores))) '(57 39)
                  "chromatic lines exact")
           (para "0.5.0 spelled the chromatic lines 477/501 = 95.21% with the key (35 lines"
                 "exact) and 457/501 = 91.22% without (32 lines), by the package's"
@@ -2634,28 +2644,45 @@ or NIL when the package has none by that name."
                 (destructuring-bind (lines notes right exact) (corpus-score rows :use-key t)
                   (format t "  ~20a~6d~7d~9d~8d~%" kind lines notes right exact)))))
           (terpri)
-          (para "The lines still spelled otherwise with the key, notated against 0.5.1. In"
-                "four of them a chromatic note passes down between two notes a whole step"
-                "apart, and Bach writes it as the leading tone of the note before (F# under"
-                "G, G# under A, C# under D), where S4 makes the step to the next note a"
-                "diatonic semitone (Gb to F). In the second Tristan phrase S1 keeps G#, the"
-                "raised 7th of A minor, where Wagner writes Ab:")
+          (para "Up to 0.7.1 five lines were spelled otherwise with the key. In four of them"
+                "a chromatic note passes down between two notes a whole step apart, and Bach"
+                "writes it as the leading tone of the note before (F# under G, G# under A, C#"
+                "under D), where S4 made the step to the next note a diatonic semitone (Gb to"
+                "F). In the second Tristan phrase S1 kept G#, the raised 7th of A minor, where"
+                "Wagner writes Ab. 0.7.2 (egao1980/music-theory#18, filed with this demo) adds"
+                "two S4 cases for minor keys: a step down from the 4th or 5th degree is its"
+                "leading tone unless the line turns back, and the raised 7th reached by an"
+                "augmented interval and falling a semitone is the lowered tonic. The five lines,"
+                "the 0.7.1 output as the issue records it (* marks a note spelled otherwise),"
+                "and now, with each note's deciding rule:")
           (let ((missed '()))
-            (loop for (id key nil texts midis) in chromatic
-                  for spelled = (names (spell-sequence midis :key (parse-key key)))
-                  unless (equal spelled texts)
-                    do (push id missed)
+            (loop for (id old) in *issue-18-rows*
+                  for (nil key nil texts midis) = (find id chromatic :key #'first :test #'string=)
+                  do (multiple-value-bind (pitches ambiguities rules)
+                         (spell-sequence midis :key (parse-key key))
+                       (declare (ignore ambiguities))
                        (out "  ~a, ~a~%" id key)
                        (out "    notated  ~{~a~^ ~}~%" texts)
-                       (out "    0.5.1    ~{~a~^ ~}~%" (marked-differences spelled texts)))
+                       (out "    0.7.1    ~{~a~^ ~}~%" (marked-differences old texts))
+                       (out "    0.7.2    ~{~a~^ ~}~%" (marked-differences (names pitches) texts))
+                       (out "    rule     ~{~(~a~)~^ ~}~%" rules)))
+            (loop for (id key nil texts midis) in chromatic
+                  unless (equal texts (names (spell-sequence midis :key (parse-key key))))
+                    do (push id missed))
             (terpri)
-            (check (length missed) 5 "chromatic lines not exact")
-            (para "A * marks each note spelled otherwise: 7 notes. The package's"
-                  "PROVENANCE.md leaves them for a later change of S4, and"
-                  "egao1980/music-theory#18 (filed with this demo) tracks them. The usual"
-                  "rule spells a descending chromatic step with a flat (E Eb D in C major,"
-                  "above). Bach's F# reads as the leading tone of G, the dominant: a harmonic"
-                  "reading that the notes of the line alone do not show.")))))
+            (check (length missed) 0 "chromatic lines not exact")
+            (para "All 501 notes now come out as notated. The guards still hold: C major and"
+                  "F major E Eb D keep the flat (the usual rule for a descending chromatic"
+                  "step), C minor D Db C keeps Db (the 2nd degree), A minor D E Eb D turns back"
+                  "and keeps Eb, and A minor A G# G keeps G#:")
+            (loop for (key midis expected) in '(("C major" (64 63 62) ("E4" "Eb4" "D4"))
+                                                ("F major" (64 63 62) ("E4" "Eb4" "D4"))
+                                                ("C minor" (62 61 60) ("D4" "Db4" "C4"))
+                                                ("A minor" (62 64 63 62) ("D4" "E4" "Eb4" "D4"))
+                                                ("A minor" (69 68 67) ("A4" "G#4" "G4")))
+                  for got = (names (spell-sequence midis :key (parse-key key)))
+                  do (out "  ~9a~{~a~^ ~}~%" key got)
+                     (check got expected (format nil "~a ~a" key midis)))))))
   (para "Every example of the 0.5.0 rules earlier in this section comes out as before."))
 
 ;;; 24. Key detection (MT4) ----------------------------------------------------------
