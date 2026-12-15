@@ -1,4 +1,4 @@
-unicode-backend-cl-unicode 0.2.2, cl-unicode 0.2.0, unicode-protocol 0.1.2
+unicode-backend-cl-unicode 0.2.3, cl-unicode 0.3.0, unicode-protocol 0.1.2
 
 == 1. Characters added after Unicode 13.0
   U+0558 name / script / cl-unicode:age
@@ -49,5 +49,33 @@ unicode-backend-cl-unicode 0.2.2, cl-unicode 0.2.0, unicode-protocol 0.1.2
     condition: IDNA error: U+0028 not allowed by STD3 rules; restart: Retry ToASCII without UseSTD3ASCIIRules.
   parenthesized one .com: handler-bind invokes RETRY-WITHOUT-STD3
     => "(1).com"
+
+== 5. cl-unicode 0.3.0: derived names, quick check, packed tables
+  U+9FFF name, and back with character-named
+    => ("CJK UNIFIED IDEOGRAPH-9FFF" 40959)
+  U+33479 name, and back with character-named
+    => ("CJK UNIFIED IDEOGRAPH-33479" 210041)
+  U+17000 name, and back with character-named
+    => ("TANGUT IDEOGRAPH-17000" 94208)
+  U+18E00 name, and back with character-named
+    => ("JURCHEN CHARACTER-18E00" 101888)
+  U+3D000 name, and back with character-named
+    => ("SMALL SEAL CHARACTER-3D000" 249856)
+  quick-check U+AC00 (Hangul syllable): NFD / NFC
+    => (:NO :YES)
+  quick-check "e" + U+0301 under NFC (composes, so maybe)
+    => :MAYBE
+  quick-check U+0301 U+0327 under NFD (combining classes out of order)
+    => :NO
+    condition: Unknown normalization form :NFX.
+  quick-check with form :nfx: UNICODE-ERROR
+    => :UNICODE-ERROR
+    condition: Unknown normalization form :NFX.; restart: Return a value in place of the quick check.
+  same call, handler-bind invokes USE-VALUE :yes
+    => :YES
+  ns per call over 20,000 code points (two-stage tables; 0.2.0: ~140 ns on SBCL)
+    general-category: 4 ns
+    script: 4 ns
+    combining-class: 4 ns
 
 mismatches: 0
