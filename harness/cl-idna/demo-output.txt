@@ -1,4 +1,4 @@
-cl-idna 0.2.0, cl-unicode 0.3.2, quri 0.7.4
+cl-idna 0.2.0, cl-unicode 0.3.2, quri 0.8.0
 
 == 1. What cl-idna 0.1.0 got wrong (cl-idna#7)
   STD3 rules are a check on ASCII now (16.0+ tables have no STD3 statuses)
@@ -71,7 +71,7 @@ cl-idna 0.2.0, cl-unicode 0.3.2, quri 0.7.4
     "a_b.com" => "<invalid u1>"
     "xn--0.pt" => "<invalid p4>"
 
-== 4. quri host encoding on cl-idna 0.2.0
+== 4. quri 0.8.0 host encoding: WHATWG URL "domain to ASCII" (cl-stack#872)
   host of a URL string
     (QURI.URI:URI-HOST (QURI.URI:URI "http://Bücher.de/a"))
     => "xn--bcher-kva.de"
@@ -85,9 +85,33 @@ cl-idna 0.2.0, cl-unicode 0.3.2, quri 0.7.4
     (QURI.URI:URI-HOST
  (QURI.URI:URI (BABEL:STRING-TO-OCTETS "http://münchen.de/" :ENCODING :UTF-8)))
     => "xn--mnchen-3ya.de"
-  an underscore next to non-ASCII: quri still uses the UTS #46 defaults (cl-stack#872)
+  an underscore next to non-ASCII: accepted, as browsers do (UseSTD3ASCIIRules off)
     (QURI.URI:URI-HOST (QURI.URI:URI "http://ab_ü.com/"))
+    => "xn--ab_-joa.com"
+    ... the same name with cl-idna's UTS #46 defaults is U1
+    (CL-IDNA:TO-ASCII "ab_ü.com")
     => IDNA-ERROR (:U1)
        IDNA processing of "ab_ü.com" failed: U1 (ASCII code point not allowed by STD3 rules)
+  a leading hyphen (CheckHyphens off)
+    (QURI.URI:URI-HOST (QURI.URI:URI "http://-ü.com/"))
+    => "xn----eha.com"
+  a trailing dot (VerifyDnsLength off)
+    (QURI.URI:URI-HOST (QURI.URI:URI "http://ü.com./"))
+    => "xn--tda.com."
+  ZWNJ between Latin letters still fails: URI-INVALID-HOST (C1)
+    (QURI.URI:URI-HOST (QURI.URI:URI "http://a‌b.com/"))
+    => URI-INVALID-HOST (:C1)
+       URI "http://a‌b.com/" has an invalid host "a‌b.com": C1.
+  Latin and Hebrew in one label still fails (Bidi)
+    (QURI.URI:URI-HOST (QURI.URI:URI "http://aא.com/"))
+    => URI-INVALID-HOST (:B5 :B6)
+       URI "http://aא.com/" has an invalid host "aא.com": B5, B6.
+  a fullwidth % maps to a forbidden domain code point
+    (QURI.URI:URI-HOST (QURI.URI:URI "http://ｕ％.com/"))
+    => URI-INVALID-HOST (:FORBIDDEN-DOMAIN-CODE-POINT)
+       URI "http://ｕ％.com/" has an invalid host "ｕ％.com": FORBIDDEN-DOMAIN-CODE-POINT.
+  Restarts on URI-INVALID-HOST
+    CONTINUE: http://a‌b.com/ => host "xn--ab-j1t.com"
+    USE-VALUE: http://a‌b.com/ => host "invalid.example"
 
 0 mismatches

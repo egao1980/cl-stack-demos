@@ -2,19 +2,25 @@
 
 (defvar *mismatches* 0)
 
+(defun outcome-codes (outcome)
+  "Status codes of an IDNA-ERROR or a quri URI-INVALID-HOST, else NIL."
+  (typecase outcome
+    (cl-idna:idna-error (cl-idna:idna-error-codes outcome))
+    (quri:uri-invalid-host (quri:uri-invalid-host-codes outcome))))
+
 (defun show (label form-text thunk &optional (expect nil expect-p))
-  "Print LABEL, the call and its value or IDNA-ERROR. EXPECT is a string or a
+  "Print LABEL, the call and its value or condition. EXPECT is a string or a
 list of status codes; a different outcome counts as a mismatch."
-  (let ((outcome (handler-case (funcall thunk)
-                   (cl-idna:idna-error (c) c))))
+  (let* ((outcome (handler-case (funcall thunk)
+                    (cl-idna:idna-error (c) c)
+                    (quri:uri-invalid-host (c) c)))
+         (errorp (typep outcome 'condition)))
     (format t "~&  ~@[~a~]~%    ~a~%    => " label form-text)
-    (if (typep outcome 'cl-idna:idna-error)
-        (format t "IDNA-ERROR ~s~%       ~a~%" (cl-idna:idna-error-codes outcome) outcome)
+    (if errorp
+        (format t "~a ~s~%       ~a~%" (type-of outcome) (outcome-codes outcome) outcome)
         (format t "~s~%" outcome))
     (when expect-p
-      (let ((got (if (typep outcome 'cl-idna:idna-error)
-                     (cl-idna:idna-error-codes outcome)
-                     outcome)))
+      (let ((got (if errorp (outcome-codes outcome) outcome)))
         (unless (equal got expect)
           (incf *mismatches*)
           (format t "    !! expected ~s~%" expect))))))
@@ -77,15 +83,37 @@ list of status codes; a different outcome counts as a mismatch."
               (cl-idna:to-ascii name)))))
 
 (defun demo-quri ()
-  (section "4. quri host encoding on cl-idna 0.2.0")
+  (section "4. quri 0.8.0 host encoding: WHATWG URL \"domain to ASCII\" (cl-stack#872)")
   (demo "host of a URL string" (quri:uri-host (quri:uri "http://Bücher.de/a")) "xn--bcher-kva.de")
   (demo "Cyrillic name and TLD" (quri:uri-host (quri:uri "https://пример.рф/")) "xn--e1afmkfd.xn--p1ai")
   (demo "Persian name with ZWNJ" (quri:uri-host (quri:uri "http://نامه‌ای.com/")) "xn--mgba3gch31f060k.com")
   (demo "URL given as UTF-8 octets"
         (quri:uri-host (quri:uri (babel:string-to-octets "http://münchen.de/" :encoding :utf-8)))
         "xn--mnchen-3ya.de")
-  (demo "an underscore next to non-ASCII: quri still uses the UTS #46 defaults (cl-stack#872)"
-        (quri:uri-host (quri:uri "http://ab_ü.com/")) '(:u1)))
+  (demo "an underscore next to non-ASCII: accepted, as browsers do (UseSTD3ASCIIRules off)"
+        (quri:uri-host (quri:uri "http://ab_ü.com/")) "xn--ab_-joa.com")
+  (demo "  ... the same name with cl-idna's UTS #46 defaults is U1"
+        (cl-idna:to-ascii "ab_ü.com") '(:u1))
+  (demo "a leading hyphen (CheckHyphens off)" (quri:uri-host (quri:uri "http://-ü.com/")) "xn----eha.com")
+  (demo "a trailing dot (VerifyDnsLength off)" (quri:uri-host (quri:uri "http://ü.com./")) "xn--tda.com.")
+  (demo "ZWNJ between Latin letters still fails: URI-INVALID-HOST (C1)"
+        (quri:uri-host (quri:uri "http://a‌b.com/")) '(:c1))
+  (demo "Latin and Hebrew in one label still fails (Bidi)"
+        (quri:uri-host (quri:uri "http://aא.com/")) '(:b5 :b6))
+  (demo "a fullwidth % maps to a forbidden domain code point"
+        (quri:uri-host (quri:uri "http://ｕ％.com/")) '(:forbidden-domain-code-point))
+  (format t "~&  Restarts on URI-INVALID-HOST~%")
+  (dolist (restart '(continue use-value))
+    (let ((host (handler-bind ((quri:uri-invalid-host
+                                 (lambda (c)
+                                   (if (eq restart 'continue)
+                                       (continue c)
+                                       (use-value "invalid.example" c)))))
+                  (quri:uri-host (quri:uri "http://a‌b.com/")))))
+      (format t "    ~a: http://a‌b.com/ => host ~s~%" restart host)
+      (unless (equal host (if (eq restart 'continue) "xn--ab-j1t.com" "invalid.example"))
+        (incf *mismatches*)
+        (format t "    !! unexpected host~%")))))
 
 (defun run-demos ()
   (let ((*mismatches* 0))
