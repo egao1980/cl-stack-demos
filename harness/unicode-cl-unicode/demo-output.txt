@@ -1,4 +1,4 @@
-unicode-backend-cl-unicode 0.2.4, cl-unicode 0.3.0, unicode-protocol 0.1.2
+unicode-backend-cl-unicode 0.2.5, cl-unicode 0.3.1, unicode-protocol 0.1.2
 
 == 1. Characters added after Unicode 13.0
   U+0558 name / script / cl-unicode:age
@@ -75,11 +75,23 @@ unicode-backend-cl-unicode 0.2.4, cl-unicode 0.3.0, unicode-protocol 0.1.2
     => :YES
   ns per call over 20,000 code points (two-stage tables; 0.2.0: ~140 ns on SBCL)
     general-category: 4 ns
-    script: 4 ns
+    script: 5 ns
     combining-class: 4 ns
 
 == 6. blank-p (UTS #18 POSIX blank: gc=Zs plus TAB)
   blank-p of SPACE, TAB, NBSP, IDEOGRAPHIC SPACE, LF, A
     => (T T T T NIL NIL)
+
+== 7. cl-unicode 0.3.1: XID_Start / XID_Continue as ICU (whole ranges excluded)
+  U+309C id-start / xid-start-p / xid-part-p
+    => (T NIL NIL)
+  U+FC63 id-start / xid-start-p / xid-part-p
+    => (T NIL NIL)
+  U+FF9F id-start / xid-start-p / xid-part-p
+    => (T NIL T)
+  U+0041 id-start / xid-start-p / xid-part-p
+    => (T T T)
+  Default_Ignorable_Code_Point of U+0601, U+FFFA, U+13430, U+200B
+    => (NIL NIL NIL T)
 
 mismatches: 0

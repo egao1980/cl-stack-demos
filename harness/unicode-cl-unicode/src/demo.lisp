@@ -149,6 +149,20 @@
                  '(#x20 #x09 #xA0 #x3000 #x0A #x41))
          '(t t t t nil nil)))
 
+(defun demo-identifiers ()
+  (section "7. cl-unicode 0.3.1: XID_Start / XID_Continue as ICU (whole ranges excluded)")
+  ;; U+309C semi-voiced sound mark, U+FC63 Arabic ligature (NFKC adds a space), U+FF9F
+  (loop for (code xid-start xid-part) in '((#x309C nil nil) (#xFC63 nil nil) (#xFF9F nil t) (#x41 t t))
+        do (check (format nil "U+~4,'0X id-start / xid-start-p / xid-part-p" code)
+                  (list (u:binary-property-p (code-char code) :id-start)
+                        (u:xid-start-p (code-char code))
+                        (u:xid-part-p (code-char code)))
+                  (list t xid-start xid-part)))
+  (check "Default_Ignorable_Code_Point of U+0601, U+FFFA, U+13430, U+200B"
+         (mapcar (lambda (code) (u:binary-property-p (code-char code) :default-ignorable-code-point))
+                 '(#x601 #xFFFA #x13430 #x200B))
+         '(nil nil nil t)))
+
 (defun run-demos ()
   (setf *mismatches* 0)
   (format t "unicode-backend-cl-unicode ~a, cl-unicode ~a, unicode-protocol ~a~%"
@@ -160,5 +174,6 @@
   (demo-idna)
   (demo-cl-unicode-030)
   (demo-blank)
+  (demo-identifiers)
   (format t "~&~%mismatches: ~D~%" *mismatches*)
   (zerop *mismatches*))
