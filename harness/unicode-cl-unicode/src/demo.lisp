@@ -142,6 +142,13 @@
                                         (list "combining-class" #'cl-unicode:combining-class))
           do (format t "    ~a: ~d ns~%" label (ns-per-call function code-points)))))
 
+(defun demo-blank ()
+  (section "6. blank-p (UTS #18 POSIX blank: gc=Zs plus TAB)")
+  (check "blank-p of SPACE, TAB, NBSP, IDEOGRAPHIC SPACE, LF, A"
+         (mapcar (lambda (code) (u:blank-p (code-char code)))
+                 '(#x20 #x09 #xA0 #x3000 #x0A #x41))
+         '(t t t t nil nil)))
+
 (defun run-demos ()
   (setf *mismatches* 0)
   (format t "unicode-backend-cl-unicode ~a, cl-unicode ~a, unicode-protocol ~a~%"
@@ -152,5 +159,6 @@
   (demo-case)
   (demo-idna)
   (demo-cl-unicode-030)
+  (demo-blank)
   (format t "~&~%mismatches: ~D~%" *mismatches*)
   (zerop *mismatches*))
