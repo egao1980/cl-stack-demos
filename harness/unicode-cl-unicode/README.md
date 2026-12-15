@@ -1,6 +1,6 @@
 # Unicode 18.0.0 on the portable backend
 
-`harness-demos-unicode-cl-unicode` shows **unicode-backend-cl-unicode 0.2.1** on **cl-unicode 0.2.0** (egao1980 fork, Unicode 18.0.0 data; [cl-stack#864](https://github.com/egao1980/cl-stack/issues/864), [unicode-backend-cl-unicode#12](https://github.com/egao1980/unicode-backend-cl-unicode/issues/12)). cl-unicode used to ship Unicode 13.0.0 data with no emoji properties.
+`harness-demos-unicode-cl-unicode` shows **unicode-backend-cl-unicode 0.2.2** on **cl-unicode 0.2.0** (egao1980 fork, Unicode 18.0.0 data; [cl-stack#864](https://github.com/egao1980/cl-stack/issues/864), [unicode-backend-cl-unicode#12](https://github.com/egao1980/unicode-backend-cl-unicode/issues/12)). cl-unicode used to ship Unicode 13.0.0 data with no emoji properties.
 
 Code: [`src/demo.lisp`](src/demo.lisp). [`demo-output.txt`](demo-output.txt) is the last run on the published packages.
 
