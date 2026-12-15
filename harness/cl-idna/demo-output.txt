@@ -1,0 +1,93 @@
+cl-idna 0.2.0, cl-unicode 0.3.2, quri 0.7.4
+
+== 1. What cl-idna 0.1.0 got wrong (cl-idna#7)
+  STD3 rules are a check on ASCII now (16.0+ tables have no STD3 statuses)
+    (CL-IDNA:TO-ASCII "a_b.com")
+    => IDNA-ERROR (:U1)
+       IDNA processing of "a_b.com" failed: U1 (ASCII code point not allowed by STD3 rules)
+    ... off on request
+    (CL-IDNA:TO-ASCII "a_b.com" :USE-STD3-ASCII-RULES-P NIL)
+    => "a_b.com"
+  Punycode decoding (0.1.0 signalled 'invalid status')
+    (CL-IDNA:TO-UNICODE "xn--mnchen-3ya.de")
+    => "münchen.de"
+    ... the RFC 3492 decoder itself
+    (CL-IDNA:PUNYCODE-DECODE "mnchen-3ya")
+    => "münchen"
+  mapping to several code points: U+00BD maps to 1 U+2044 2 (0.1.0 kept the 1)
+    (CL-IDNA:IDNA-MAP "½")
+    => "1⁄2"
+    ... ligature ﬀ maps to ff
+    (CL-IDNA:TO-ASCII "ﬀ.de")
+    => "ff.de"
+
+== 2. UTS #46 processing
+  mapping + Punycode
+    (CL-IDNA:TO-ASCII "Bücher.DE")
+    => "xn--bcher-kva.de"
+  ß kept (Nontransitional, the default)
+    (CL-IDNA:TO-ASCII "faß.de")
+    => "xn--fa-hia.de"
+  ẞ to ss (Transitional)
+    (CL-IDNA:TO-ASCII "FAẞ.de" :TRANSITIONAL-PROCESSING-P T)
+    => "fass.de"
+  ZWNJ between Arabic letters is allowed (CONTEXTJ, Joining_Type from cl-unicode 0.3.2)
+    (CL-IDNA:TO-ASCII "نامه‌ای.com")
+    => "xn--mgba3gch31f060k.com"
+    ... and back
+    (CL-IDNA:TO-UNICODE "xn--mgba3gch31f060k.com")
+    => "نامه‌ای.com"
+  ZWNJ between Latin letters is not (C1)
+    (CL-IDNA:TO-ASCII "a‌b.com")
+    => IDNA-ERROR (:C1)
+       IDNA processing of "a‌b.com" failed: C1 (ZERO WIDTH NON-JOINER out of context)
+  Latin and Hebrew in one label (Bidi rule 5)
+    (CL-IDNA:TO-ASCII "aא.com")
+    => IDNA-ERROR (:B5 :B6)
+       IDNA processing of "aא.com" failed: B5 (Bidi rule 5), B6 (Bidi rule 6)
+  hyphens in positions 3 and 4 (V2)
+    (CL-IDNA:TO-ASCII "ab--cd.example")
+    => IDNA-ERROR (:V2)
+       IDNA processing of "ab--cd.example" failed: V2 (hyphens in 3rd and 4th position)
+  an A-label that is not Punycode (P4)
+    (CL-IDNA:TO-UNICODE "xn--0.pt")
+    => IDNA-ERROR (:P4)
+       IDNA processing of "xn--0.pt" failed: P4 (bad Punycode label)
+  an A-label that decodes to ASCII only (P4)
+    (CL-IDNA:TO-UNICODE "xn--ASCII-")
+    => IDNA-ERROR (:P4)
+       IDNA processing of "xn--ASCII-" failed: P4 (bad Punycode label)
+  a 64-letter label (A4_2)
+    (CL-IDNA:TO-ASCII (MAKE-STRING 64 :INITIAL-ELEMENT #\a))
+    => IDNA-ERROR (:A4_2)
+       IDNA processing of "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" failed: A4_2 (label length not 1 to 63)
+
+== 3. Restarts
+  CONTINUE: the UTS #46 result with the errors recorded
+    (to-ascii "ab--cd.a_b.aא") => "ab--cd.a_b.xn--a-0hc", codes (:B5 :B6 :U1
+                                                                 :V2)
+  USE-VALUE: a fallback per name
+    "bücher.de" => "xn--bcher-kva.de"
+    "a_b.com" => "<invalid u1>"
+    "xn--0.pt" => "<invalid p4>"
+
+== 4. quri host encoding on cl-idna 0.2.0
+  host of a URL string
+    (QURI.URI:URI-HOST (QURI.URI:URI "http://Bücher.de/a"))
+    => "xn--bcher-kva.de"
+  Cyrillic name and TLD
+    (QURI.URI:URI-HOST (QURI.URI:URI "https://пример.рф/"))
+    => "xn--e1afmkfd.xn--p1ai"
+  Persian name with ZWNJ
+    (QURI.URI:URI-HOST (QURI.URI:URI "http://نامه‌ای.com/"))
+    => "xn--mgba3gch31f060k.com"
+  URL given as UTF-8 octets
+    (QURI.URI:URI-HOST
+ (QURI.URI:URI (BABEL:STRING-TO-OCTETS "http://münchen.de/" :ENCODING :UTF-8)))
+    => "xn--mnchen-3ya.de"
+  an underscore next to non-ASCII: quri still uses the UTS #46 defaults (cl-stack#872)
+    (QURI.URI:URI-HOST (QURI.URI:URI "http://ab_ü.com/"))
+    => IDNA-ERROR (:U1)
+       IDNA processing of "ab_ü.com" failed: U1 (ASCII code point not allowed by STD3 rules)
+
+0 mismatches
