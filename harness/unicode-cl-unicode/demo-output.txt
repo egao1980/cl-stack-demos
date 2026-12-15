@@ -1,0 +1,53 @@
+unicode-backend-cl-unicode 0.2.1, cl-unicode 0.2.0, unicode-protocol 0.1.2
+
+== 1. Characters added after Unicode 13.0
+  U+0558 name / script / cl-unicode:age
+    => ("MODIFIER LETTER ARMENIAN SMALL EH" :ARMENIAN (18 0))
+  U+10D40 name / script / cl-unicode:age
+    => ("GARAY DIGIT ZERO" :GARAY (16 0))
+  U+1C89 name / script / cl-unicode:age
+    => ("CYRILLIC CAPITAL LETTER TJE" :CYRILLIC (16 0))
+  U+1FAE8 name / script / cl-unicode:age
+    => ("SHAKING FACE" :COMMON (15 0))
+  downcase U+1C89 (16.0 case pair)
+    => "U+1C8A"
+
+== 2. Emoji properties (new :emoji capability)
+  :emoji in backend-capabilities
+    => T
+  U+1F600 extended-pictographic-p / emoji-p / emoji-presentation-p
+    => (T T T)
+  U+00A9 extended-pictographic-p / emoji-p / emoji-presentation-p
+    => (T T NIL)
+  U+0023 extended-pictographic-p / emoji-p / emoji-presentation-p
+    => (NIL T NIL)
+  U+231A extended-pictographic-p / emoji-p / emoji-presentation-p
+    => (T T T)
+  U+0041 extended-pictographic-p / emoji-p / emoji-presentation-p
+    => (NIL NIL NIL)
+
+== 3. Full case mapping (SpecialCasing, Final_Sigma) and titlecase
+  upcase Stra<sharp s>e
+    => "STRASSE"
+  upcase <fi>sh
+    => "FISH"
+  downcase Greek ODOS AS: final sigma at word ends
+    => "U+03BF U+03B4 U+03BF U+03C2 U+0020 U+03B1 U+03C2"
+  titlecase "don't stop x-ray"
+    => "Don't Stop X-Ray"
+  titlecase woman-astronaut ZWJ sequence + "ok"
+    => "U+1F469 U+200D U+1F680 U+0020 U+004F U+006B"
+
+== 4. IDNA (UTS #46 for 18.0: STD3 is a validity check)
+  bucher.de with u-umlaut
+    => "xn--bcher-kva.de"
+  fullwidth AB.com maps to ab.com
+    => "ab.com"
+    condition: IDNA error: U+005F not allowed by STD3 rules
+  a_b.com with STD3 rules: UNICODE-IDNA-ERROR
+    => UNICODE-PROTOCOL:UNICODE-IDNA-ERROR
+    condition: IDNA error: U+0028 not allowed by STD3 rules; restart: Retry ToASCII without UseSTD3ASCIIRules.
+  parenthesized one .com: handler-bind invokes RETRY-WITHOUT-STD3
+    => "(1).com"
+
+mismatches: 0
