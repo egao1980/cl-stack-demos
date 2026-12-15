@@ -90,6 +90,58 @@
            (to-ascii-or-relax (s #x2474 #x2E #x63 #x6F #x6D)))
          "(1).com"))
 
+(defun ns-per-call (function code-points &optional (rounds 20))
+  (let ((start (get-internal-real-time)))
+    (dotimes (round rounds)
+      (dolist (code-point code-points)
+        (funcall function code-point)))
+    (round (* 1e9 (/ (- (get-internal-real-time) start) internal-time-units-per-second))
+           (* rounds (length code-points)))))
+
+(defun quick-check-or (value c form)
+  "CL-UNICODE:QUICK-CHECK; restart USE-VALUE returns VALUE in its place."
+  (restart-case (cl-unicode:quick-check c form)
+    (use-value (v)
+      :report "Return a value in place of the quick check."
+      v)))
+
+(defun demo-cl-unicode-030 ()
+  (section "5. cl-unicode 0.3.0: derived names, quick check, packed tables")
+  (loop for (code name) in
+        '((#x9FFF "CJK UNIFIED IDEOGRAPH-9FFF") (#x33479 "CJK UNIFIED IDEOGRAPH-33479")
+          (#x17000 "TANGUT IDEOGRAPH-17000") (#x18E00 "JURCHEN CHARACTER-18E00")
+          (#x3D000 "SMALL SEAL CHARACTER-3D000"))
+        do (check (format nil "U+~4,'0X name, and back with character-named" code)
+                  (list (u:unicode-name (code-char code))
+                        (cl-unicode:character-named name :want-code-point-p t))
+                  (list name code)))
+  (check "quick-check U+AC00 (Hangul syllable): NFD / NFC"
+         (list (cl-unicode:quick-check #xAC00 :nfd) (cl-unicode:quick-check #xAC00 :nfc))
+         '(:no :yes))
+  (check "quick-check \"e\" + U+0301 under NFC (composes, so maybe)"
+         (cl-unicode:quick-check (s #x65 #x301) :nfc) :maybe)
+  (check "quick-check U+0301 U+0327 under NFD (combining classes out of order)"
+         (cl-unicode:quick-check (s #x301 #x327) :nfd) :no)
+  (check "quick-check with form :nfx: UNICODE-ERROR"
+         (handler-case (cl-unicode:quick-check #x41 :nfx)
+           (cl-unicode:unicode-error (c)
+             (format t "    condition: ~a~%" c)
+             :unicode-error))
+         :unicode-error)
+  (check "same call, handler-bind invokes USE-VALUE :yes"
+         (handler-bind ((cl-unicode:unicode-error
+                          (lambda (c)
+                            (format t "    condition: ~a; restart: ~a~%" c (find-restart 'use-value c))
+                            (use-value :yes c))))
+           (quick-check-or :yes #x41 :nfx))
+         :yes)
+  (let ((code-points (loop for i below 20000 collect (mod (* i 7919) #x32000))))
+    (format t "~&  ns per call over 20,000 code points (two-stage tables; 0.2.0: ~~140 ns on SBCL)~%")
+    (loop for (label function) in (list (list "general-category" #'cl-unicode:general-category)
+                                        (list "script" #'cl-unicode:script)
+                                        (list "combining-class" #'cl-unicode:combining-class))
+          do (format t "    ~a: ~d ns~%" label (ns-per-call function code-points)))))
+
 (defun run-demos ()
   (setf *mismatches* 0)
   (format t "unicode-backend-cl-unicode ~a, cl-unicode ~a, unicode-protocol ~a~%"
@@ -99,5 +151,6 @@
   (demo-emoji)
   (demo-case)
   (demo-idna)
+  (demo-cl-unicode-030)
   (format t "~&~%mismatches: ~D~%" *mismatches*)
   (zerop *mismatches*))
