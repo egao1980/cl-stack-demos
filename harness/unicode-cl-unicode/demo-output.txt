@@ -1,4 +1,4 @@
-unicode-backend-cl-unicode 0.2.5, cl-unicode 0.3.1, unicode-protocol 0.1.2
+unicode-backend-cl-unicode 0.3.0, cl-unicode 0.3.2, unicode-protocol 0.1.2
 
 == 1. Characters added after Unicode 13.0
   U+0558 name / script / cl-unicode:age
@@ -43,10 +43,10 @@ unicode-backend-cl-unicode 0.2.5, cl-unicode 0.3.1, unicode-protocol 0.1.2
     => "xn--bcher-kva.de"
   fullwidth AB.com maps to ab.com
     => "ab.com"
-    condition: IDNA error: U+005F not allowed by STD3 rules
+    condition: IDNA error: IDNA processing of "a_b.com" failed: U1 (ASCII code point not allowed by STD3 rules)
   a_b.com with STD3 rules: UNICODE-IDNA-ERROR
     => UNICODE-PROTOCOL:UNICODE-IDNA-ERROR
-    condition: IDNA error: U+0028 not allowed by STD3 rules; restart: Retry ToASCII without UseSTD3ASCIIRules.
+    condition: IDNA error: IDNA processing of "⑴.com" failed: U1 (ASCII code point not allowed by STD3 rules); restart: Retry ToASCII without UseSTD3ASCIIRules.
   parenthesized one .com: handler-bind invokes RETRY-WITHOUT-STD3
     => "(1).com"
 
@@ -75,7 +75,7 @@ unicode-backend-cl-unicode 0.2.5, cl-unicode 0.3.1, unicode-protocol 0.1.2
     => :YES
   ns per call over 20,000 code points (two-stage tables; 0.2.0: ~140 ns on SBCL)
     general-category: 4 ns
-    script: 5 ns
+    script: 4 ns
     combining-class: 4 ns
 
 == 6. blank-p (UTS #18 POSIX blank: gc=Zs plus TAB)
@@ -93,5 +93,28 @@ unicode-backend-cl-unicode 0.2.5, cl-unicode 0.3.1, unicode-protocol 0.1.2
     => (T T T)
   Default_Ignorable_Code_Point of U+0601, U+FFFA, U+13430, U+200B
     => (NIL NIL NIL T)
+
+== 8. IDNA by cl-idna 0.2.0 (IdnaTestV2.txt 18.0.0: 6396 of 6396 lines)
+  xn--mnchen-3ya.de to Unicode
+    => "U+006D U+00FC U+006E U+0063 U+0068 U+0065 U+006E U+002E U+0064 U+0065"
+    condition: IDNA error: IDNA processing of "xn--0" failed: P4 (bad Punycode label)
+  xn--0 (bad Punycode digit) signals; 0.2.5 accepted it
+    => :ERROR
+    condition: IDNA error: IDNA processing of "אa.com" failed: B2 (Bidi rule 2), B3 (Bidi rule 3)
+  alef + a .com: Bidi rules B2, B3
+    => :ERROR
+  same with :no-check-bidi
+    => "xn--a-zhc.com"
+    condition: IDNA error: IDNA processing of "a‍b" failed: C2 (ZERO WIDTH JOINER out of context)
+  a ZWJ b: CONTEXTJ rule C2
+    => :ERROR
+  64-letter label passes by default
+    => 64
+    condition: IDNA error: IDNA processing of "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" failed: A4_2 (label length not 1 to 63)
+  and fails with :verify-dns-length (A4_2)
+    => :ERROR
+    restarts: Return the UTS #46 result despite the errors. Return a value of your choice.
+  a_b.com: handler-bind invokes CONTINUE, the UTS #46 result
+    => "a_b.com"
 
 mismatches: 0
