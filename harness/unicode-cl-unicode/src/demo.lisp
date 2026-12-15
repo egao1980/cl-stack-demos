@@ -163,6 +163,43 @@
                  '(#x601 #xFFFA #x13430 #x200B))
          '(nil nil nil t)))
 
+(defun idna-error-or (thunk)
+  "Call THUNK; on UNICODE-IDNA-ERROR print it and return :ERROR."
+  (handler-case (funcall thunk)
+    (u:unicode-idna-error (c)
+      (format t "    condition: ~a~%" c)
+      :error)))
+
+(defun demo-idna-conformance ()
+  (section "8. IDNA by cl-idna 0.2.0 (IdnaTestV2.txt 18.0.0: 6396 of 6396 lines)")
+  (check "xn--mnchen-3ya.de to Unicode" (cps (u:idna-name-to-unicode "xn--mnchen-3ya.de"))
+         (cps (s #x6D #xFC #x6E #x63 #x68 #x65 #x6E #x2E #x64 #x65)))
+  (check "xn--0 (bad Punycode digit) signals; 0.2.5 accepted it"
+         (idna-error-or (lambda () (u:idna-name-to-unicode "xn--0")))
+         :error)
+  (let ((mixed (s #x5D0 #x61 #x2E #x63 #x6F #x6D)))
+    (check "alef + a .com: Bidi rules B2, B3"
+           (idna-error-or (lambda () (u:idna-name-to-ascii mixed)))
+           :error)
+    (check "same with :no-check-bidi" (u:idna-name-to-ascii mixed :options '(:no-check-bidi))
+           "xn--a-zhc.com"))
+  (check "a ZWJ b: CONTEXTJ rule C2"
+         (idna-error-or (lambda () (u:idna-name-to-ascii (s #x61 #x200D #x62))))
+         :error)
+  (let ((long (make-string 64 :initial-element #\a)))
+    (check "64-letter label passes by default" (length (u:idna-name-to-ascii long)) 64)
+    (check "and fails with :verify-dns-length (A4_2)"
+           (idna-error-or (lambda () (u:idna-name-to-ascii long :options '(:verify-dns-length))))
+           :error))
+  (check "a_b.com: handler-bind invokes CONTINUE, the UTS #46 result"
+         (handler-bind ((u:unicode-idna-error
+                          (lambda (c)
+                            (format t "    restarts: ~a ~a~%"
+                                    (find-restart 'continue c) (find-restart 'use-value c))
+                            (continue c))))
+           (u:idna-name-to-ascii "a_b.com"))
+         "a_b.com"))
+
 (defun run-demos ()
   (setf *mismatches* 0)
   (format t "unicode-backend-cl-unicode ~a, cl-unicode ~a, unicode-protocol ~a~%"
@@ -175,5 +212,6 @@
   (demo-cl-unicode-030)
   (demo-blank)
   (demo-identifiers)
+  (demo-idna-conformance)
   (format t "~&~%mismatches: ~D~%" *mismatches*)
   (zerop *mismatches*))
