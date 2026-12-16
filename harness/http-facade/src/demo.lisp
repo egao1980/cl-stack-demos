@@ -638,6 +638,14 @@
       (note "  after the restart: ~A" (%result-text res))
       (show-log mark))))
 
+(defun demo-7 ()
+  (banner "Demo 7 — optional HTTP systems")
+  (let ((loaded (hp:try-load-http-system "http-protocol"))
+        (missing (hp:try-load-http-system "harness-absent-http-backend")))
+    (assert (and loaded (not missing)))
+    (note "Already loaded http-protocol returned ~S." loaded)
+    (note "Missing backend returned ~S. The caller can choose a fallback." missing)))
+
 (defun run-demos ()
   (setf *maker-at-start* http-backend-async:*event-backend-maker*)
   (note "cl-stack-http ~A, http-protocol ~A, event-protocol ~A, http-backend-dexador ~A, http-backend-async ~A, event-backend-libuv ~A, dexador ~A"
@@ -651,15 +659,15 @@
   (multiple-value-bind (port stop) (start-origin)
     (setf *port* port)
     (unwind-protect
-        (progn
-          ;; The first facade request loads the optional content-encoding
-          ;; codecs (brotli, zstd, snappy); keep their compiler output out.
-          (let ((*standard-output* (make-broadcast-stream))
-                (*error-output* (make-broadcast-stream)))
-            (ignore-errors
-              (http:with-backend (:dexador) (http:get (url "/warm-up")))))
-          (note "(a warm-up request on dexador loaded the optional content-encoding codecs)")
-          (demo-1) (demo-2) (demo-3) (demo-4) (demo-4-redirects) (demo-4-precedence) (demo-5) (demo-6))
+         (progn
+           ;; The first facade request loads the optional content-encoding
+           ;; codecs (brotli, zstd, snappy); keep their compiler output out.
+           (let ((*standard-output* (make-broadcast-stream))
+                 (*error-output* (make-broadcast-stream)))
+             (ignore-errors
+               (http:with-backend (:dexador) (http:get (url "/warm-up")))))
+           (note "(a warm-up request on dexador loaded the optional content-encoding codecs)")
+           (demo-1) (demo-2) (demo-3) (demo-4) (demo-4-redirects) (demo-4-precedence) (demo-5) (demo-6) (demo-7))
       (funcall stop)))
   (banner "done")
   t)
