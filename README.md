@@ -37,7 +37,7 @@ Each port takes a small slice of a real Python project and rewrites it on cl-sta
 
 ## Harness demos
 
-Each folder under [`harness/`](harness/) is its own small project. It loads published packages from GHCR, runs a set of demos and saves what they print in `demo-output.txt`. The full list, with package versions and details, is in [harness/README.md](harness/README.md).
+Each folder under [`harness/`](harness/) is its own small project. It loads published packages from GHCR, runs a set of demos and saves what they print in `demo-output.txt`. The full list is in [harness/README.md](harness/README.md), and the package versions are in [harness/PACKAGES.md](harness/PACKAGES.md).
 
 Roughly by area:
 
