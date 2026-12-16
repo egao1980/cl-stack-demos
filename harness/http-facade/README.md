@@ -58,6 +58,8 @@ The demo uses no network beyond 127.0.0.1.
 
 6. **One default User-Agent on every backend (http-protocol#54).** http-protocol 0.6.0 adds `User-Agent: http-protocol/<version>` in `send` / `send-async` unless the session or the request names one; a `("User-Agent")` header (NIL value) sends none. Six cases run on dexador and on async: default, session sets, request sets, request over session, request NIL, session NIL. Both backends send what Python requests sends in each case: they merge with http-protocol's exported `merge-headers` (0.7.0, http-protocol#82), and the demo prints one call of it. Before http-backend-dexador 0.2.10, dexador kept the session value over the request's and sent its own `Dexador/…` when User-Agent was NIL (http-backend-dexador#50). Failure path: with `*default-user-agent*` NIL, `/needs-ua` answers 403 (as GitHub's REST API does), `raise-for-status` signals `http-client-error`, and a handler invokes the demo's `use-user-agent` restart, which retries with a User-Agent and gets 200.
 
+7. **Optional HTTP systems (http-protocol 0.7.3).** `http-protocol:try-load-http-system` returns true for the loaded HTTP protocol and false for a missing backend. Backends can use the result to choose a fallback. The loader shares a lock with content-coding probes. Only pass trusted system names.
+
 ## Notes
 
 - The `.asd` depends on plain `"event-protocol"`, not on `(:version … "0.3.0")`. With the local client (cl-oci 0.27.34), that pin failed in the client image ("installed … but below the required 0.3.0", the shape of cl-repository#180). The version line at the top of the output shows what the image loaded.

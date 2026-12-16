@@ -86,7 +86,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 
 | Project | What it shows | README |
 |---------|---------------|--------|
-| [`http-facade/`](http-facade/) | The cl-stack-http facade and promises. | [README](http-facade/README.md) |
+| [`http-facade/`](http-facade/) | The cl-stack-http facade, promises and optional HTTP systems. | [README](http-facade/README.md) |
 | [`shared-loop/`](shared-loop/) | Many HTTP requests sharing one I/O loop. | [README](shared-loop/README.md) |
 | [`dexador-http/`](dexador-http/) | The Dexador HTTP backend: proxies, timeouts, request bodies and redirects. | [README](dexador-http/README.md) |
 | [`http-server-errors/`](http-server-errors/) | How each HTTP server backend reports response errors. | [README](http-server-errors/README.md) |
