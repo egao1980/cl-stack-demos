@@ -1,0 +1,120 @@
+### sbcl (exit 0)
+SBCL 2.6.11 on Darwin ARM64, process-protocol 0.8.0
+
+== exit hooks
+  exit-hooks-supported-p: T
+  [ok] adding stop-workers again keeps one entry in its place
+  [ok] remove-exit-hook never-runs -> T
+  [ok] removing it again -> NIL
+  run order at exit: flush-metrics broken-hook stop-workers close-log
+  [ok] newest first
+
+== a bad hook designator, fixed with the store-value restart
+  SIMPLE-TYPE-ERROR: The value of PROCESS-PROTOCOL::HOOK is 42, which is not of type (OR FUNCTION (AND SYMBOL (NOT NULL))).
+  restart store-value #'close-log
+  [ok] store-value registered the function
+
+== Ctrl-C (SIGINT) as user-interrupt
+  user-interrupt-supported-p: T
+  handler-case caught INTERACTIVE-INTERRUPT
+  [ok] handler-case on user-interrupt catches raise-signal :int
+  handler-bind saw INTERACTIVE-INTERRUPT, restarts: continue continue abort abort exit
+  restart continue
+  [ok] continue resumed the interrupted code
+
+7 checks, 0 failed; now quitting, the hooks run next
+  exit hook: flush metrics (added last, runs first)
+;; exit hook HARNESS-DEMOS-EXIT-HOOKS-LISPS::BROKEN-HOOK failed: disk full while saving state
+  exit hook: stop the workers
+  exit hook: close the log (added first, runs last)
+
+### ecl (exit 0)
+ECL 26.5.5 on Darwin arm64, process-protocol 0.8.0
+
+== exit hooks
+  exit-hooks-supported-p: T
+  [ok] adding stop-workers again keeps one entry in its place
+  [ok] remove-exit-hook never-runs -> T
+  [ok] removing it again -> NIL
+  run order at exit: flush-metrics broken-hook stop-workers close-log
+  [ok] newest first
+
+== a bad hook designator, fixed with the store-value restart
+  SIMPLE-TYPE-ERROR: The value of PROCESS-PROTOCOL::HOOK is 42, which is not of type (OR FUNCTION (AND SYMBOL (NOT NULL))).
+  restart store-value #'close-log
+  [ok] store-value registered the function
+
+== Ctrl-C (SIGINT) as user-interrupt
+  user-interrupt-supported-p: T
+  handler-case caught INTERACTIVE-INTERRUPT
+  [ok] handler-case on user-interrupt catches raise-signal :int
+  handler-bind saw INTERACTIVE-INTERRUPT, restarts: continue continue abort
+  restart continue
+  [ok] continue resumed the interrupted code
+
+7 checks, 0 failed; now quitting, the hooks run next
+  exit hook: flush metrics (added last, runs first)
+;; exit hook HARNESS-DEMOS-EXIT-HOOKS-LISPS::BROKEN-HOOK failed: disk full while saving state
+  exit hook: stop the workers
+  exit hook: close the log (added first, runs last)
+
+### ccl (exit 0)
+Clozure Common Lisp Version 1.14 (v1.14) darwinarm64 on Darwin arm64, process-protocol 0.8.0
+
+== exit hooks
+  exit-hooks-supported-p: T
+  [ok] adding stop-workers again keeps one entry in its place
+  [ok] remove-exit-hook never-runs -> T
+  [ok] removing it again -> NIL
+  run order at exit: flush-metrics broken-hook stop-workers close-log
+  [ok] newest first
+
+== a bad hook designator, fixed with the store-value restart
+  TYPE-ERROR: The value 42 is not of the expected type (OR FUNCTION (AND SYMBOL (NOT NULL))).
+  restart store-value #'close-log
+  [ok] store-value registered the function
+
+== Ctrl-C (SIGINT) as user-interrupt
+  user-interrupt-supported-p: T
+  handler-case caught INTERRUPT-SIGNAL-CONDITION
+  [ok] handler-case on user-interrupt catches raise-signal :int
+  handler-bind saw INTERRUPT-SIGNAL-CONDITION, restarts: continue continue abort abort-break abort
+  restart continue
+  [ok] continue resumed the interrupted code
+
+7 checks, 0 failed; now quitting, the hooks run next
+  exit hook: flush metrics (added last, runs first)
+;; exit hook HARNESS-DEMOS-EXIT-HOOKS-LISPS::BROKEN-HOOK failed: disk full while saving state
+  exit hook: stop the workers
+  exit hook: close the log (added first, runs last)
+
+### abcl (exit 0)
+Armed Bear Common Lisp 1.9.3 on Mac OS X AARCH64, process-protocol 0.8.0
+
+== exit hooks
+  exit-hooks-supported-p: T
+  [ok] adding stop-workers again keeps one entry in its place
+  [ok] remove-exit-hook never-runs -> T
+  [ok] removing it again -> NIL
+  run order at exit: flush-metrics broken-hook stop-workers close-log
+  [ok] newest first
+
+== a bad hook designator, fixed with the store-value restart
+  SIMPLE-TYPE-ERROR: The value of PROCESS-PROTOCOL::HOOK is 42, which is not of type (OR FUNCTION (AND SYMBOL (NOT NULL))).
+  restart store-value #'close-log
+  [ok] store-value registered the function
+
+== Ctrl-C (SIGINT) as user-interrupt
+  user-interrupt-supported-p: T
+  handler-case caught %USER-INTERRUPT
+  [ok] handler-case on user-interrupt catches raise-signal :int
+  handler-bind saw %USER-INTERRUPT, restarts: continue
+  restart continue
+  [ok] continue resumed the interrupted code
+
+7 checks, 0 failed; now quitting, the hooks run next
+  exit hook: flush metrics (added last, runs first)
+;; exit hook HARNESS-DEMOS-EXIT-HOOKS-LISPS::BROKEN-HOOK failed: disk full while saving state
+  exit hook: stop the workers
+  exit hook: close the log (added first, runs last)
+
