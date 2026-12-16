@@ -1,0 +1,105 @@
+; cl-repo: dependencies from cl-repo.lock (1 package)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+concurrency-protocol 0.1.0 (SBCL 2.6.11, Darwin): threads, locks, semaphores, condition variables
+
+==============================================================================
+== 1. Which Lisp, which paths
+==============================================================================
+  (concurrency-implementation) -> :SBCL   (SBCL 2.6.11)
+
+  Each Lisp supplies a small kernel (guard mutex, parker, native threads).
+  Locks and semaphores use the Lisp's own object where it has the exact
+  operation; everything else runs on grant tokens: a waiter parks on a
+  token and whoever frees the resource hands it over.
+
+  On SBCL (README table of 0.1.0):
+    locks                       native
+    semaphores                  native
+    condition variables, joins  tokens (every Lisp)
+
+  (current-thread) -> "main thread", the same object twice: T
+
+==============================================================================
+== 2. Threads: all join values, a failed thread's cause, join timeouts
+==============================================================================
+  thread "multiply" returns (values 6 7 42); join-thread -> (6 7 42)
+  joined again (every joiner gets the values)      -> (6 7 42)
+
+  thread "spooler" signals an error nobody handles:
+    join-thread signals thread-failed: concurrency-protocol: #<CONCURRENCY-PROTOCOL:THREAD "spooler" failed {800639AC93}> ended with an error: disk full writing /var/spool/job-17
+    (thread-failed-cause c) -> SIMPLE-ERROR: disk full writing /var/spool/job-17
+    handler-bind + use-value :no-report -> :NO-REPORT
+
+  join :timeout 0.1 -> join-timeout: concurrency-protocol: #<CONCURRENCY-PROTOCOL:THREAD "slow" running {800639BE63}> did not finish within 0.1 s
+    restart retry: wait again
+    timed out again; restart use-value :gave-up
+    join-thread -> :GAVE-UP after 2 timeouts
+    after signal-semaphore the thread ends; join -> :FINALLY
+
+==============================================================================
+== 3. Mutual exclusion: a lost-update counter and with-lock
+==============================================================================
+  8 threads x 2000 increments, each read / thread-yield / write:
+    no lock        -> 2241   (13759 updates lost)
+    with-lock      -> 16000
+
+  while this thread holds it, another's acquire-lock :wait nil -> NIL
+  with-lock inside with-lock on a plain lock -> lock-already-owned: concurrency-protocol: #<CONCURRENCY-PROTOCOL:LOCK "counter" {800639D0D3}> is already held by this thread and is not recursive
+  release-lock without holding it -> lock-not-owned: concurrency-protocol: #<CONCURRENCY-PROTOCOL:LOCK "counter" {800639D0D3}> is not held by this thread
+  a recursive lock nests: three with-lock levels -> 3
+
+==============================================================================
+== 4. with-lock :timeout with the retry and use-value restarts
+==============================================================================
+  "holder" keeps "ledger" for 0.6 s; with-lock :timeout 0.25 ->
+    lock-timeout: concurrency-protocol: could not get #<CONCURRENCY-PROTOCOL:LOCK "ledger" {8006523403}> within 0.25 s
+    (concurrency-timeout-seconds c) -> 0.25; restart retry
+    retried after 2 timeouts, then the body ran -> :POSTED
+
+  same again, :timeout 0.1, restart use-value :busy-try-later -> :BUSY-TRY-LATER
+    body ran: NIL
+    after the holder ends: acquire-lock :timeout 0 -> T
+
+==============================================================================
+== 5. A semaphore bounds concurrency
+==============================================================================
+  10 "download" threads share (make-semaphore :count 3), 50 ms each:
+    finished 10, most running at once 3, semaphore-count after 3
+    wait-on-semaphore on an empty one, :timeout 0.05 -> NIL
+
+==============================================================================
+== 6. A bounded producer/consumer queue on condition variables
+==============================================================================
+  3 producers x 100 items, 3 consumers x 100 takes, capacity 4;
+  put waits on "not-full", take on "not-empty" (condition-wait in a loop):
+    consumed sum 315150 (expected 315150), left in queue 0
+    largest queue length 4; producers found it full at least once
+    condition-wait :timeout 0.05 with no notify -> NIL (lock held again)
+
+==============================================================================
+== 7. interrupt-thread and destroy-thread
+==============================================================================
+  interrupt-thread "poller": the function ran inside "poller" (ok)
+  destroy-thread, then join-thread -> thread-failed: concurrency-protocol: #<CONCURRENCY-PROTOCOL:THREAD "poller" destroyed {800652AA73}> was destroyed before it returned
+    cause NIL, unwind-protect cleanup :RAN, alive NIL
+    interrupt-thread on the dead thread -> NIL
+
+==============================================================================
+== 8. Special bindings in new threads
+==============================================================================
+  (defvar *tenant* :global); a new thread reads *tenant*:
+    caller's (let ((*tenant* :caller))) is not inherited -> :GLOBAL
+    *default-special-bindings* ((*tenant* . :default))  -> :DEFAULT
+    :initial-bindings ((*tenant* . :acme)) wins         -> :ACME
+    setf in a thread with its own binding -> :CHANGED; global still :GLOBAL
+
+==============================================================================
+== Summary
+==============================================================================
+  41 checks, 0 mismatches, 0 sections stopped
