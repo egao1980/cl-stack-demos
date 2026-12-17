@@ -92,7 +92,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`http-server-errors/`](http-server-errors/) | How each HTTP server backend reports response errors. | [README](http-server-errors/README.md) |
 | [`routes/`](routes/) | Named routes on an HTTP server, over real HTTP. | [README](routes/README.md) |
 | [`openapi-binding/`](openapi-binding/) | Requests checked and bound against an OpenAPI description. | [README](openapi-binding/README.md) |
-| [`middleware/`](middleware/) | The CORS middleware, checked against the Fetch Standard. | [README](middleware/README.md) |
+| [`middleware/`](middleware/) | The CORS middleware, checked against the Fetch Standard; the Host / Origin guard. | [README](middleware/README.md) |
 | [`middleware-ops/`](middleware-ops/) | Metrics, health checks and rate limits as middleware. | [README](middleware-ops/README.md) |
 | [`canvas/`](canvas/) | Live htmx views served straight from the running image. | [README](canvas/README.md) |
 | [`canvas-csp/`](canvas-csp/) | Canvas pages and the security policy for styles, checked in headless Chrome. | [README](canvas-csp/README.md) |
