@@ -89,6 +89,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`http-facade/`](http-facade/) | The cl-stack-http facade, promises and optional HTTP systems. | [README](http-facade/README.md) |
 | [`shared-loop/`](shared-loop/) | Many HTTP requests sharing one I/O loop. | [README](shared-loop/README.md) |
 | [`dexador-http/`](dexador-http/) | The Dexador HTTP backend: proxies, timeouts, request bodies and redirects. | [README](dexador-http/README.md) |
+| [`response-limits/`](response-limits/) | Response size limits on both HTTP client backends: endless heads, lying lengths, gzip bombs. | [README](response-limits/README.md) |
 | [`http-server-errors/`](http-server-errors/) | How each HTTP server backend reports response errors. | [README](http-server-errors/README.md) |
 | [`routes/`](routes/) | Named routes on an HTTP server, over real HTTP. | [README](routes/README.md) |
 | [`openapi-binding/`](openapi-binding/) | Requests checked and bound against an OpenAPI description. | [README](openapi-binding/README.md) |
