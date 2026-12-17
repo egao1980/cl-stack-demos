@@ -1,7 +1,151 @@
+; cl-repo: wrote cl-repo.lock (28 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.19/src/paths.lisp" (written 17 DEC 2026 08:14:24 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.19/src/paths-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.006
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.19/src/package.lisp" (written 17 DEC 2026 08:14:24 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.19/src/package-tmpAAURSO1.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.19/src/internals.lisp" (written 17 DEC 2026 08:14:24 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.19/src/internals-tmp5GEXGEG5.fasl
+; compilation finished in 0:00:00.007
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.19/src/system-certs.lisp" (written 17 DEC 2026 08:14:24 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.19/src/system-certs-tmpAR3FSGEY.fasl
+; compilation finished in 0:00:00.074
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.19/src/image.lisp" (written 17 DEC 2026 08:14:24 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.19/src/image-tmpJAIDFZTC.fasl
+; compilation finished in 0:00:00.004
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.19/src/ssl-io.lisp" (written 17 DEC 2026 08:14:24 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.19/src/ssl-io-tmp8V3J6PE9.fasl
+; compilation finished in 0:00:00.020
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.19/src/handshake.lisp" (written 17 DEC 2026 08:14:24 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.19/src/handshake-tmp9V47YWQF.fasl
+; compilation finished in 0:00:00.042
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.19/src/tls-defaults.lisp" (written 17 DEC 2026 08:14:24 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.19/src/tls-defaults-tmp9BN22RMA.fasl
+; compilation finished in 0:00:00.009
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.19/src/client-stream.lisp" (written 17 DEC 2026 08:14:24 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.19/src/client-stream-tmp1CXFJSK9.fasl
+; compilation finished in 0:00:00.008
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.19/src/setup.lisp" (written 17 DEC 2026 08:14:24 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.19/src/setup-tmpX4BRKI0R.fasl
+; compilation finished in 0:00:00.001
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/io-protocol/0.3.0/src/package.lisp" (written 17 DEC 2026 03:06:19 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/io-protocol/0.3.0/src/package-tmpQ371UGST.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/io-protocol/0.3.0/src/conditions.lisp" (written 17 DEC 2026 03:06:19 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/io-protocol/0.3.0/src/conditions-tmp2OWI3Q7U.fasl
+; compilation finished in 0:00:00.001
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/io-protocol/0.3.0/src/protocol.lisp" (written 17 DEC 2026 03:06:19 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/io-protocol/0.3.0/src/protocol-tmp9KKTJMYV.fasl
+; compilation finished in 0:00:00.034
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/io-socket/0.11.0/socket/package.lisp" (written 17 DEC 2026 03:06:20 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/io-socket/0.11.0/socket/package-tmpJU0JWO19.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/io-socket/0.11.0/socket/internals.lisp" (written 17 DEC 2026 03:06:20 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/io-socket/0.11.0/socket/internals-tmpZX2WN8N4.fasl
+; compilation finished in 0:00:00.001
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/io-socket/0.11.0/socket/conditions.lisp" (written 17 DEC 2026 03:06:20 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/io-socket/0.11.0/socket/conditions-tmpOU81XRV0.fasl
+; compilation finished in 0:00:00.003
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/io-socket/0.11.0/socket/deadline.lisp" (written 17 DEC 2026 03:06:20 PM):
+
+; file: /Users/nikolaimatiushev/.local/share/cl-repository/systems/io-socket/0.11.0/socket/deadline.lisp
+; in: DEFUN %EXTEND-IO-DEADLINE
+;     (IF (INTEGERP SB-IMPL::*DEADLINE*)
+;         IO-SOCKET:*IO-DEADLINE*
+;         (SB-IMPL::MAKE-DEADLINE IO-SOCKET:*IO-DEADLINE* IO-SOCKET::SECONDS))
+; ==>
+;   IO-SOCKET:*IO-DEADLINE*
+; 
+; note: deleting unreachable code
+
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/io-socket/0.11.0/socket/deadline-tmpY2ML9CFA.fasl
+; compilation finished in 0:00:00.006
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/io-socket/0.11.0/socket/platform.lisp" (written 17 DEC 2026 03:06:20 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/io-socket/0.11.0/socket/platform-tmpX2JYJDQE.fasl
+; compilation finished in 0:00:00.007
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/io-socket/0.11.0/socket/stream.lisp" (written 17 DEC 2026 03:06:20 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/io-socket/0.11.0/socket/stream-tmpOPCILR65.fasl
+; compilation finished in 0:00:00.035
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/io-socket/0.11.0/socket/connect.lisp" (written 17 DEC 2026 03:06:20 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/io-socket/0.11.0/socket/connect-tmpRV9F8A9A.fasl
+; compilation finished in 0:00:00.019
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/io-socket/0.11.0/socket/listen.lisp" (written 17 DEC 2026 03:06:20 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/io-socket/0.11.0/socket/listen-tmpK2ZAJT4I.fasl
+; compilation finished in 0:00:00.013
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/io-socket/0.11.0/socket/portable.lisp" (written 17 DEC 2026 03:06:20 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/io-socket/0.11.0/socket/portable-tmpUX5S4ADN.fasl
+; compilation finished in 0:00:00.001
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/io-socket/0.11.0/socket/udp.lisp" (written 17 DEC 2026 03:06:20 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/io-socket/0.11.0/socket/udp-tmp10401X32.fasl
+; compilation finished in 0:00:00.036
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/io-socket/0.11.0/socket/unix.lisp" (written 17 DEC 2026 03:06:20 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/io-socket/0.11.0/socket/unix-tmpZ7CBRM0G.fasl
+; compilation finished in 0:00:00.027
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/io-socket/0.11.0/socket/pipe.lisp" (written 17 DEC 2026 03:06:20 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/io-socket/0.11.0/socket/pipe-tmp9OZEQ0G2.fasl
+; compilation finished in 0:00:00.005
+WARNING: redefining IRONCLAD:BLOCK-LENGTH in DEFGENERIC
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-fix-ssl/harness/tls-handshake/src/package.lisp" (written 17 DEC 2026 07:54:22 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-fix-ssl/harness/tls-handshake/src/package-tmpB2JTL1W9.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-fix-ssl/harness/tls-handshake/src/support.lisp" (written 17 DEC 2026 07:54:22 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-fix-ssl/harness/tls-handshake/src/support-tmpP3BI68WQ.fasl
+; compilation finished in 0:00:00.007
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-fix-ssl/harness/tls-handshake/src/peers.lisp" (written 17 DEC 2026 07:54:22 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-fix-ssl/harness/tls-handshake/src/peers-tmpQDARA81Z.fasl
+; compilation finished in 0:00:00.018
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-fix-ssl/harness/tls-handshake/src/client.lisp" (written 17 DEC 2026 07:54:22 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-fix-ssl/harness/tls-handshake/src/client-tmpYEMMM7SE.fasl
+; compilation finished in 0:00:00.010
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-fix-ssl/harness/tls-handshake/src/demo.lisp" (written 17 DEC 2026 07:54:51 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-fix-ssl/harness/tls-handshake/src/demo-tmp73HU0RPK.fasl
+; compilation finished in 0:00:00.016
+; 
+; compilation unit finished
+;   printed 1 note
+
 ==============================================================================
 == TLS client handshake with cl-stack-ssl
 ==============================================================================
-  cl-stack-ssl 3.5.9.17 (OpenSSL 3.5.9), crypto-protocol 0.10.0, io-socket 0.10.2
+  cl-stack-ssl 3.5.9.19 (OpenSSL 3.5.9), crypto-protocol 0.11.0, io-socket 0.11.0
 
 -- PKI (crypto-protocol, P-256)
   ca.pem      CN=tls-handshake demo CA,O=tls-handshake demo
@@ -29,20 +173,20 @@
   [ok] both ends agree on ALPN h2
   [ok] both ends agree on version and cipher
   [ok] ping → pong through the BIOs
-  ciphertext the demo carried: 1628 octets out, 2597 in
+  ciphertext the demo carried: 1628 octets out, 2601 in
 
 -- ssl-peer-certificate
-  526 DER octets, verified-p T
+  528 DER octets, verified-p T
   subject CN=api.demo.test,O=tls-handshake demo; DNS names api.demo.test
-  SHA-256 E5:76:D6:57:DA:A7:9F:5D:CB:AD:43:F4:D4:69:B0:B5:F9:AC:94:1D:A5:A5:C9:E5:A3:E1:E0:A5:2C:3A:D4:AB
+  SHA-256 22:39:65:CD:E8:E8:D4:59:DC:06:6A:AE:ED:1D:AB:7B:64:5B:E5:B3:7D:8E:1C:C0:A6:55:B9:0B:AD:F5:D2:24
   [ok] verified-p is T: the chain ends at the demo CA
   [ok] DER = server.pem's DER
-  openssl x509 -fingerprint -sha256: E5:76:D6:57:DA:A7:9F:5D:CB:AD:43:F4:D4:69:B0:B5:F9:AC:94:1D:A5:A5:C9:E5:A3:E1:E0:A5:2C:3A:D4:AB
+  openssl x509 -fingerprint -sha256: 22:39:65:CD:E8:E8:D4:59:DC:06:6A:AE:ED:1D:AB:7B:64:5B:E5:B3:7D:8E:1C:C0:A6:55:B9:0B:AD:F5:D2:24
   [ok] fingerprint = openssl CLI's
 
 -- ssl-verify-peer
   [ok] ssl-verify-peer ssl "api.demo.test" → T
-  "evil.test" → CL-STACK-SSL:SSL-VERIFY-ERROR: TLS peer verification failed for evil.test: Condition CL+SSL::UNABLE-TO-MATCH-COMMON-NAME was signalled.
+  "evil.test" → CL-STACK-SSL:SSL-VERIFY-ERROR: TLS peer verification failed for evil.test: the certificate does not name evil.test
   [ok] wrong host: ssl-verify-error, hostname evil.test, no X509 code
   ALPN offered (spdy/3) → NIL; server: {"sni": "api.demo.test", "alpn": null, "version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384"}
   [ok] no common ALPN protocol: NIL, the handshake still completes
@@ -52,13 +196,13 @@
 ==============================================================================
 
 -- The process default context (system trust store) does not know the demo CA
-  ssl-peer-certificate: 526 octets, verified-p NIL
+  ssl-peer-certificate: 528 octets, verified-p NIL
   [ok] the DER still comes back; verified-p NIL
   → CL-STACK-SSL:SSL-VERIFY-ERROR: TLS peer verification failed for api.demo.test: unable to get local issuer certificate (X509 error 20)
   [ok] ssl-verify-error with an X509 code, its reason = verify-error-string
 
 -- rogue.pem: same names, another CA, under *ctx*
-  pinned SHA-256 (from rogue.pem): 68:17:6D:0A:F7:99:B4:B6:B3:03:72:22:DD:D5:34:52:59:8E:69:44:3E:CE:40:7C:AC:F7:72:68:DE:98:49:3C
+  pinned SHA-256 (from rogue.pem): 77:9F:FD:69:85:6A:DE:B9:33:6C:6C:D2:BF:50:C2:12:5A:49:78:96:91:7A:F6:FC:0A:6E:8C:D7:EB:1C:C0:8E
   handler: CL-STACK-SSL:SSL-VERIFY-ERROR: TLS peer verification failed for api.demo.test: unable to get local issuer certificate (X509 error 20)
   handler: restarts accept-pinned, continue, abort, abort, exit
   handler: fingerprint matches the pin → accept-pinned
@@ -96,7 +240,41 @@
   [ok] ssl-io-error and ssl-verify-error are cl-stack-ssl's own, not cl+ssl-error
 
 ==============================================================================
+== 6. make-tls-client-stream: a verified client stream, TLS conditions
+==============================================================================
+  (cl-stack-ssl:make-tls-client-stream fd :hostname h [:ca-file f] [:verify nil])
+
+-- Verified by default
+  server saw: {"sni": "api.demo.test", "alpn": null, "version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384"}
+  [ok] CA file + host name: ping → pong
+  server saw: {"sni": null, "alpn": null, "version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384"}
+  [ok] IP literal 127.0.0.1: matched by the IP address entry, no SNI sent
+
+-- Refused: ssl-verify-error, a tls-error
+  another host name → CL-STACK-SSL:SSL-VERIFY-ERROR: TLS peer verification failed for evil.test: the certificate does not name evil.test
+  [ok] another host name: ssl-verify-error, tls-error-hostname set
+  rogue CA under the demo CA file → CL-STACK-SSL:SSL-VERIFY-ERROR: TLS peer verification failed for api.demo.test: unable to get local issuer certificate (X509 error 20)
+  [ok] rogue CA under the demo CA file: ssl-verify-error code 20, tls-error-hostname set
+  demo CA under the OS trust store → CL-STACK-SSL:SSL-VERIFY-ERROR: TLS peer verification failed for api.demo.test: unable to get local issuer certificate (X509 error 20)
+  [ok] demo CA under the OS trust store: ssl-verify-error code 20, tls-error-hostname set
+
+-- Refused: tls-handshake-error
+  plain-HTTP peer → CL-STACK-SSL:TLS-HANDSHAKE-ERROR: TLS handshake with api.demo.test failed: A failure in the SSL library occurred; OpenSSL: wrong version number
+    cause: CL+SSL::SSL-ERROR-SSL: A failure in the SSL library occurred; OpenSSL: wrong version number
+  [ok] tls-handshake-error, a tls-error, cl+ssl's condition as its cause
+
+-- Checking off only when asked
+  no host name, verify on → SIMPLE-ERROR: MAKE-TLS-CLIENT-STREAM: VERIFY :REQUIRED needs the server's HOSTNAME; pass :VERIFY NIL to connect without checking the server
+  [ok] refused before any I/O, a call error (not a tls-error)
+  server saw: {"sni": null, "alpn": null, "version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384"}
+  [ok] :verify nil: the rogue server is accepted, as asked
+
+-- A restart: trust the demo CA file and retry
+  handler: CL-STACK-SSL:SSL-VERIFY-ERROR: TLS peer verification failed for api.demo.test: unable to get local issuer certificate (X509 error 20)
+  [ok] ssl-verify-error under the OS store → trust-ca-file → pong
+
+==============================================================================
 == Summary
 ==============================================================================
-  27 checks, 0 failed
+  36 checks, 0 failed
   known bugs: none
