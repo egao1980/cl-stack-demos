@@ -1,8 +1,8 @@
-middleware-cors 0.3.1 (cors-handler) on middleware-protocol 0.4.0, middleware-backend-clack 0.2.0,
-policy-protocol 0.4.1, logic-backend-datalog 0.4.1,
+middleware-cors 0.4.0 (cors-handler) on middleware-protocol 0.4.0, middleware-backend-clack 0.2.0,
+policy-protocol 0.6.0, logic-backend-datalog 0.8.0,
 middleware-backend-blackbird 0.2.0,
-middleware-timing 0.1.0, middleware-headers 0.1.0, http-server-backend-hunchentoot 0.2.0,
-http-backend-async 0.2.38 on event-backend-libuv 0.2.6 (SBCL 2.6.11)
+middleware-timing 0.1.0, middleware-headers 0.1.0, http-server-backend-hunchentoot 0.6.2,
+http-backend-async 0.6.9 on event-backend-libuv 0.2.12 (SBCL 2.6.11)
 serving on http://127.0.0.1:18473/ (Hunchentoot)
 
 ==============================================================================
@@ -27,16 +27,16 @@ runs before the Clack app. A = https://a.example, B = https://b.example.
 /creds/hello
     :CORS-ORIGINS ("https://a.example" "https://b.example") :CORS-CREDENTIALS T
 /creds-all/hello
-    :CORS-CREDENTIALS T
+    :CORS-ORIGINS :ALL-WITH-CREDENTIALS :CORS-CREDENTIALS T
 /wildcard/hello
     :CORS-SEND-WILDCARD T
 /wildcard-creds/hello
-    :CORS-SEND-WILDCARD T :CORS-CREDENTIALS T
+    :CORS-ORIGINS :ALL-WITH-CREDENTIALS :CORS-SEND-WILDCARD T :CORS-CREDENTIALS T
 /star/hello
     :CORS-METHODS ("*") :CORS-ALLOW-HEADERS ("*") :CORS-EXPOSE-HEADERS ("*") :CORS-SEND-WILDCARD T
     app: sets X-Total: 42 and X-Secret: s3
 /star-creds/hello
-    :CORS-METHODS ("*") :CORS-ALLOW-HEADERS ("*") :CORS-EXPOSE-HEADERS ("*") :CORS-CREDENTIALS T
+    :CORS-ORIGINS :ALL-WITH-CREDENTIALS :CORS-METHODS ("*") :CORS-ALLOW-HEADERS ("*") :CORS-EXPOSE-HEADERS ("*") :CORS-CREDENTIALS T
     app: sets X-Total: 42 and X-Secret: s3
 /slash/hello
     :CORS-ORIGINS ("https://a.example/")
@@ -61,26 +61,27 @@ A default handler's options (the accessors):
   max-age NIL, send-wildcard NIL, policy NIL
   (cors-policy handler request): the policy each request is decided with, a
   policy-protocol layered-policy of 1 layer (layered-policy-layers), built from the options:
-    layer "cors-options": combining :FORBID-OVERRIDES, 1 named default, 16 rules
+    layer "cors-options": combining :FORBID-OVERRIDES, 1 named default, 17 rules
       named defaults (policy-defaults), tried in order:
           (FORBID :ID "method-not-allowed" :FOR-ACTION "method" :FEEDBACK "The method is not in the allowed methods (GET, HEAD, POST, OPTIONS, PUT, PATCH, DELETE); GET, HEAD and POST always pass; methods compare byte for byte.")
       rules (policy-rules):
          1 (PERMIT :ID "origin-any" :ACTION "origin" :RESOURCE "*" :WHEN (OR (CREDENTIALS) (NOT (SEND-WILDCARD))) :OBLIGATION (ALLOW-ORIGIN "echo"))
          2 (PERMIT :ID "origin-any-wildcard" :ACTION "origin" :RESOURCE "*" :WHEN (AND (SEND-WILDCARD) (NOT (CREDENTIALS))) :OBLIGATION (ALLOW-ORIGIN "*"))
-         3 (FORBID :ID "origin-malformed" :ACTION "origin" :WHEN (MALFORMED-ORIGIN) :FEEDBACK "The Origin header is not a serialized origin or \"null\" (RFC 6454 7.1, 7.3).")
-         4 (PERMIT :ID "method-safelisted-get" :ACTION "method" :RESOURCE (:EXACT "GET"))
-         5 (PERMIT :ID "method-safelisted-head" :ACTION "method" :RESOURCE (:EXACT "HEAD"))
-         6 (PERMIT :ID "method-safelisted-post" :ACTION "method" :RESOURCE (:EXACT "POST"))
-         7 (PERMIT :ID "method-0" :ACTION "method" :RESOURCE (:EXACT "GET"))
-         8 (PERMIT :ID "method-1" :ACTION "method" :RESOURCE (:EXACT "HEAD"))
-         9 (PERMIT :ID "method-2" :ACTION "method" :RESOURCE (:EXACT "POST"))
-        10 (PERMIT :ID "method-3" :ACTION "method" :RESOURCE (:EXACT "OPTIONS"))
-        11 (PERMIT :ID "method-4" :ACTION "method" :RESOURCE (:EXACT "PUT"))
-        12 (PERMIT :ID "method-5" :ACTION "method" :RESOURCE (:EXACT "PATCH"))
-        13 (PERMIT :ID "method-6" :ACTION "method" :RESOURCE (:EXACT "DELETE"))
-        14 (FORBID :ID "method-not-token" :ACTION "method" :RESOURCE "*/*" :FEEDBACK "Not an HTTP method token.")
-        15 (PERMIT :ID "header-all" :ACTION "header" :RESOURCE "*")
-        16 (FORBID :ID "header-not-token" :ACTION "header" :RESOURCE "*/*" :FEEDBACK "Not an HTTP header token.")
+         3 (FORBID :ID "origin-any-null-credentials" :ACTION "origin" :RESOURCE (:EXACT "null") :WHEN (CREDENTIALS) :FEEDBACK "\"null\" is not covered by any origin with credentials; list it to allow it.")
+         4 (FORBID :ID "origin-malformed" :ACTION "origin" :WHEN (MALFORMED-ORIGIN) :FEEDBACK "The Origin header is not a serialized origin or \"null\" (RFC 6454 7.1, 7.3).")
+         5 (PERMIT :ID "method-safelisted-get" :ACTION "method" :RESOURCE (:EXACT "GET"))
+         6 (PERMIT :ID "method-safelisted-head" :ACTION "method" :RESOURCE (:EXACT "HEAD"))
+         7 (PERMIT :ID "method-safelisted-post" :ACTION "method" :RESOURCE (:EXACT "POST"))
+         8 (PERMIT :ID "method-0" :ACTION "method" :RESOURCE (:EXACT "GET"))
+         9 (PERMIT :ID "method-1" :ACTION "method" :RESOURCE (:EXACT "HEAD"))
+        10 (PERMIT :ID "method-2" :ACTION "method" :RESOURCE (:EXACT "POST"))
+        11 (PERMIT :ID "method-3" :ACTION "method" :RESOURCE (:EXACT "OPTIONS"))
+        12 (PERMIT :ID "method-4" :ACTION "method" :RESOURCE (:EXACT "PUT"))
+        13 (PERMIT :ID "method-5" :ACTION "method" :RESOURCE (:EXACT "PATCH"))
+        14 (PERMIT :ID "method-6" :ACTION "method" :RESOURCE (:EXACT "DELETE"))
+        15 (FORBID :ID "method-not-token" :ACTION "method" :RESOURCE "*/*" :FEEDBACK "Not an HTTP method token.")
+        16 (PERMIT :ID "header-all" :ACTION "header" :RESOURCE "*")
+        17 (FORBID :ID "header-not-token" :ACTION "header" :RESOURCE "*/*" :FEEDBACK "Not an HTTP header token.")
   /layered/ adds its :cors-policy as an inner layer: layered-policy, layers "cors-options" > "demo-cors-layer"
   the demo's :cors-policy layer (pp:defpolicy demo-cors-layer):
     layer "demo-cors-layer": combining :FORBID-OVERRIDES, 0 named defaults, 2 rules
@@ -198,15 +199,13 @@ in 0.2.0). They are marked and must come out as meant.
     => as meant (fixed in 0.2.0: https://github.com/egao1980/middleware-cors/issues/3)
 
 11. get-null-creds-all (/creds-all/)
-    intent    allowed: origins :all takes null too (sandboxed frames, data: URLs)
+    intent    refused: :all-with-credentials never takes null (sandboxed frames, data: URLs)
     fetch     GET /creds-all/hello from null, credentials include
     request   Origin: null
     answer    200, the app ran
-              access-control-allow-credentials: true
-              access-control-allow-origin: null
               vary: Origin
-    oracle    a browser allows this (4.10 step 7: the origin matches, Allow-Credentials is true)
-    => as meant
+    oracle    a browser blocks this: 4.10 step 2 fails, no Access-Control-Allow-Origin
+    => as meant (fixed in 0.4.0: https://github.com/egao1980/middleware-cors/issues/17)
 
 12. get-expose (/expose/)
     intent    allowed: X-Total is exposed; X-Secret is not
@@ -609,11 +608,12 @@ in 0.2.0). They are marked and must come out as meant.
               vary: Origin
     => as meant
 
-44 cases: 44 as meant (12 of them on fixed issues), 0 findings on open issues, 0 unexpected.
+44 cases: 44 as meant (13 of them on fixed issues), 0 findings on open issues, 0 unexpected.
   https://github.com/egao1980/middleware-cors/issues/3 [closed]: get-refused (fixed), get-other-scheme (fixed), get-other-port (fixed), get-slash-config (fixed), get-null (fixed), get-pattern-refused (fixed), get-no-origin (fixed), get-no-origin-wildcard (fixed)
   https://github.com/egao1980/middleware-cors/issues/4 [closed]: preflight-patch-lowercase (fixed)
   https://github.com/egao1980/middleware-cors/issues/5 [closed]: preflight-star (fixed)
   https://github.com/egao1980/middleware-cors/issues/6 [closed]: two-origin-headers (fixed), origin-list (fixed)
+  https://github.com/egao1980/middleware-cors/issues/17 [closed]: get-null-creds-all (fixed)
 
 ==============================================================================
 == 3. EXPLAIN-CORS: why a request is refused
@@ -848,24 +848,25 @@ a) The options layer of /preflight/ and of /star/ (an option of :all has no defa
         11 (PERMIT :ID "header-0" :ACTION "header" :RESOURCE (:EXACT "content-type"))
         12 (PERMIT :ID "header-1" :ACTION "header" :RESOURCE (:EXACT "x-token"))
         13 (FORBID :ID "header-not-token" :ACTION "header" :RESOURCE "*/*" :FEEDBACK "Not an HTTP header token.")
-    layer "cors-options": combining :FORBID-OVERRIDES, 2 named defaults, 13 rules
+    layer "cors-options": combining :FORBID-OVERRIDES, 2 named defaults, 14 rules
       named defaults (policy-defaults), tried in order:
           (FORBID :ID "method-not-allowed" :FOR-ACTION "method" :FEEDBACK "The method is not in the allowed methods (*); GET, HEAD and POST always pass; methods compare byte for byte.")
           (FORBID :ID "header-not-allowed" :FOR-ACTION "header" :FEEDBACK "The header is not in the allowed headers (*).")
       rules (policy-rules):
          1 (PERMIT :ID "origin-any" :ACTION "origin" :RESOURCE "*" :WHEN (OR (CREDENTIALS) (NOT (SEND-WILDCARD))) :OBLIGATION (ALLOW-ORIGIN "echo"))
          2 (PERMIT :ID "origin-any-wildcard" :ACTION "origin" :RESOURCE "*" :WHEN (AND (SEND-WILDCARD) (NOT (CREDENTIALS))) :OBLIGATION (ALLOW-ORIGIN "*"))
-         3 (FORBID :ID "origin-malformed" :ACTION "origin" :WHEN (MALFORMED-ORIGIN) :FEEDBACK "The Origin header is not a serialized origin or \"null\" (RFC 6454 7.1, 7.3).")
-         4 (PERMIT :ID "method-safelisted-get" :ACTION "method" :RESOURCE (:EXACT "GET"))
-         5 (PERMIT :ID "method-safelisted-head" :ACTION "method" :RESOURCE (:EXACT "HEAD"))
-         6 (PERMIT :ID "method-safelisted-post" :ACTION "method" :RESOURCE (:EXACT "POST"))
-         7 (PERMIT :ID "method-any" :ACTION "method" :RESOURCE "*" :WHEN (NOT (CREDENTIALS)))
-         8 (PERMIT :ID "method-0" :ACTION "method" :RESOURCE (:EXACT "*"))
-         9 (FORBID :ID "method-not-token" :ACTION "method" :RESOURCE "*/*" :FEEDBACK "Not an HTTP method token.")
-        10 (PERMIT :ID "header-any" :ACTION "header" :RESOURCE "*" :WHEN (NOT (CREDENTIALS)))
-        11 (PERMIT :ID "header-0" :ACTION "header" :RESOURCE (:EXACT "*"))
-        12 (FORBID :ID "header-not-token" :ACTION "header" :RESOURCE "*/*" :FEEDBACK "Not an HTTP header token.")
-        13 (FORBID :ID "header-any-authorization" :ACTION "header" :RESOURCE (:EXACT "authorization") :WHEN (NOT (CREDENTIALS)) :FEEDBACK "\"*\" does not cover Authorization; list it by name (Fetch 2.2.2).")
+         3 (FORBID :ID "origin-any-null-credentials" :ACTION "origin" :RESOURCE (:EXACT "null") :WHEN (CREDENTIALS) :FEEDBACK "\"null\" is not covered by any origin with credentials; list it to allow it.")
+         4 (FORBID :ID "origin-malformed" :ACTION "origin" :WHEN (MALFORMED-ORIGIN) :FEEDBACK "The Origin header is not a serialized origin or \"null\" (RFC 6454 7.1, 7.3).")
+         5 (PERMIT :ID "method-safelisted-get" :ACTION "method" :RESOURCE (:EXACT "GET"))
+         6 (PERMIT :ID "method-safelisted-head" :ACTION "method" :RESOURCE (:EXACT "HEAD"))
+         7 (PERMIT :ID "method-safelisted-post" :ACTION "method" :RESOURCE (:EXACT "POST"))
+         8 (PERMIT :ID "method-any" :ACTION "method" :RESOURCE "*" :WHEN (NOT (CREDENTIALS)))
+         9 (PERMIT :ID "method-0" :ACTION "method" :RESOURCE (:EXACT "*"))
+        10 (FORBID :ID "method-not-token" :ACTION "method" :RESOURCE "*/*" :FEEDBACK "Not an HTTP method token.")
+        11 (PERMIT :ID "header-any" :ACTION "header" :RESOURCE "*" :WHEN (NOT (CREDENTIALS)))
+        12 (PERMIT :ID "header-0" :ACTION "header" :RESOURCE (:EXACT "*"))
+        13 (FORBID :ID "header-not-token" :ACTION "header" :RESOURCE "*/*" :FEEDBACK "Not an HTTP header token.")
+        14 (FORBID :ID "header-any-authorization" :ACTION "header" :RESOURCE (:EXACT "authorization") :WHEN (NOT (CREDENTIALS)) :FEEDBACK "\"*\" does not cover Authorization; list it by name (Fetch 2.2.2).")
 
 b) The three named defaults, each deciding its own action. In process, on a
 handler built like /preflight/; the policy-protocol decision of the refused check:
@@ -949,7 +950,7 @@ its intent (raw cases: the server-side rules).
   get-safelisted-headers       allowed   get-one-origin               allowed 
   get-other-scheme             refused   get-other-port               refused 
   get-slash-config             refused   get-null                     refused 
-  get-null-creds-all           allowed   get-expose                   allowed 
+  get-null-creds-all           refused   get-expose                   allowed 
   put-expose                   allowed   preflight-ok                 allowed 
   preflight-header-case        allowed   post-json                    allowed 
   preflight-bad-method         refused   preflight-bad-header         refused 
@@ -1010,11 +1011,11 @@ slots, for plain values refused at MAKE-INSTANCE:
     report  CORS option :CORS-MAX-AGE: "600" is not NIL or a non-negative integer
     option :CORS-MAX-AGE, datum "600", expected-type (OR NULL (INTEGER 0))
   (:CORS-ORIGINS 42)
-    report  CORS option :CORS-ORIGINS: 42 is not the keyword :ALL, a string, or a proper list of strings
-    option :CORS-ORIGINS, datum 42, expected-type (OR (EQL :ALL) STRING LIST)
+    report  CORS option :CORS-ORIGINS: 42 is not the keyword :ALL or :ALL-WITH-CREDENTIALS, a string, or a proper list of strings
+    option :CORS-ORIGINS, datum 42, expected-type (OR (MEMBER :ALL :ALL-WITH-CREDENTIALS) STRING LIST)
   (:CORS-ORIGINS ("https://a.example" :B))
-    report  CORS option :CORS-ORIGINS: ("https://a.example" :B) is not the keyword :ALL, a string, or a proper list of strings
-    option :CORS-ORIGINS, datum ("https://a.example" :B), expected-type (OR (EQL :ALL) STRING LIST)
+    report  CORS option :CORS-ORIGINS: ("https://a.example" :B) is not the keyword :ALL or :ALL-WITH-CREDENTIALS, a string, or a proper list of strings
+    option :CORS-ORIGINS, datum ("https://a.example" :B), expected-type (OR (MEMBER :ALL :ALL-WITH-CREDENTIALS) STRING LIST)
   (:CORS-METHODS "GET")
     report  CORS option :CORS-METHODS: "GET" is not a proper list of strings or symbols
     option :CORS-METHODS, datum "GET", expected-type LIST
@@ -1059,7 +1060,7 @@ b) Every option value is read per request, so a simple GET signals it too:
 c) Over HTTP with nothing to catch it: the error leaves the middleware and
    Clack's Hunchentoot handler answers 500. It prints the error on stderr,
    the next lines (no newline at its end):
-[2026-12-06 10:41:23 [ERROR]] CORS option :CORS-MAX-AGE: "600" is not NIL or a non-negative integer (the value of its function)
+[2026-12-17 15:17:49 [ERROR]] CORS option :CORS-MAX-AGE: "600" is not NIL or a non-negative integer (the value of its function)
 
    OPTIONS /bad/hello (preflight) → 500 "Internal Server Error", CORS headers NIL
 
@@ -1155,13 +1156,13 @@ a) Clack streaming responses over HTTP. Each stack is
   Clack's Hunchentoot handler prints it on stderr, shown inline.
 
   GET /other-type/hello  (:error-type type-error does not match a body-error)
-    server stderr: [2026-12-06 10:41:23 [ERROR]] body failed: before the head
+    server stderr: [2026-12-17 15:17:49 [ERROR]] body failed: before the head
 
     client: 500, body "Internal Server Error", X-Content-Type-Options (none)
     error function calls 0, finish-response calls 0
 
   GET /late/hello  (the body fails after the head and one chunk)
-    server stderr: [2026-12-06 10:41:23 [ERROR]] body failed: after the head (after the response head; connection aborted)
+    server stderr: [2026-12-17 15:17:49 [ERROR]] body failed: after the head (after the response head; connection aborted)
 
     client: the request failed: incomplete HTTP response after 231 response octets
       (HP:HTTP-INCOMPLETE-RESPONSE)
@@ -1196,13 +1197,13 @@ c) Dispatch cost: the published middleware-protocol/bench (also
    `cl-repo test middleware-protocol/bench`). ns per HANDLE call through N mixins.
 SBCL 2.6.11, 1,000,000 calls, best of 5
 layers       pass        map    closure  closure-map   (ns per call)
-     0       23.9       24.0        5.8          5.8
-     1       25.7       33.9        5.9          7.2
-     2       28.2       41.6        5.8          8.6
-     4       29.0       58.5        5.8         11.4
-     8       33.1       91.1        6.6         19.4
-    16       42.8      174.2        8.9         33.7
-per layer: pass 1.1 ns, map 9.3 ns, closure 0.2 ns, closure-map 1.8 ns; HANDLE with no mixin 23.9 ns
+     0       26.4       26.4        5.9          6.0
+     1       26.1       33.7        5.9          7.2
+     2       27.8       42.6        5.8          8.4
+     4       29.1       59.9        5.8         11.3
+     8       33.3       92.8        6.6         19.0
+    16       41.4      173.6        9.2         34.7
+per layer: pass 1.0 ns, map 9.2 ns, closure 0.2 ns, closure-map 1.8 ns; HANDLE with no mixin 26.4 ns
 
 ==============================================================================
 == 11. Threads: no process-wide lock (middleware-cors 0.3.0, #10)
@@ -1225,7 +1226,7 @@ a) Concurrent requests over HTTP. Each kind of request, once:
   One loop: 8 rounds of 25 requests in flight at once, the 8 kinds mixed, on
   one libuv loop in this thread (http:request-async, gathered), 25 connections,
   so Hunchentoot decides them on 25 worker threads in parallel.
-  200 requests in 0.06 s: 200 right, 0 wrong
+  200 requests in 0.07 s: 200 right, 0 wrong
 
   Client threads: 8 threads, each with its own http-backend-async client and
   its own libuv loop, 25 requests each (5 at a time: 40 in flight in all).
@@ -1233,7 +1234,7 @@ a) Concurrent requests over HTTP. Each kind of request, once:
   https://github.com/egao1980/event-backend-libuv/issues/31).
   5 at a time, not 25: 200 connects at once overflow the server's accept queue
   (Hunchentoot's listen backlog 50; https://github.com/egao1980/http-server-protocol/issues/26).
-  8 threads x 25 requests in 0.05 s (threads done at 0.02, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05 s):
+  8 threads x 25 requests in 0.04 s (threads done at 0.02, 0.03, 0.03, 0.03, 0.04, 0.04, 0.03, 0.03 s):
   200 right, 0 wrong, 0 errors (0 threads failed)
 
 b) One handler, many threads, in process: CORS-DECISION on the /layered/
@@ -1245,7 +1246,7 @@ handler (options layer + demo layer) and on a /preflight/ handler, shared.
     (T NIL "https://a.example")
     (NIL :METHOD "https://a.example")
     (NIL :HEADERS "https://a.example")
-  8 threads x 250 decisions: 2000 in 0.23 s, 0 different from the one-thread answer
+  8 threads x 250 decisions: 2000 in 0.16 s, 0 different from the one-thread answer
 
 c) A slow CORS-POLICY method. /slow/ is
      (make-handler '(slow-policy cors-handler clack-handler) :cors-origins (A))
@@ -1258,12 +1259,73 @@ c) A slow CORS-POLICY method. /slow/ is
   /listed/ GET 3: 200, Allow-Origin https://a.example, done at 0.001 s
   /listed/ GET 4: 200, Allow-Origin https://a.example, done at 0.001 s
   /listed/ GET 5: 200, Allow-Origin https://a.example, done at 0.001 s
-  /slow/   GET 1: 200, Allow-Origin https://a.example, done at 1.012 s
-  /slow/   GET 2: 200, Allow-Origin https://a.example, done at 1.012 s
+  /slow/   GET 1: 200, Allow-Origin https://a.example, done at 1.011 s
+  /slow/   GET 2: 200, Allow-Origin https://a.example, done at 1.009 s
+
+==============================================================================
+== 12. middleware-cors 0.4.0: the Host / Origin guard, and credentials need listed origins
+==============================================================================
+A local server is reachable from every page the user opens. A page can POST to
+it, and with DNS rebinding (its own name resolving to 127.0.0.1) read the answer.
+ORIGIN-GUARD-HANDLER refuses (403) a request whose Host or Origin does not name
+the server: localhost, 127.0.0.1, [::1] at the bound port, plus :allowed-hosts.
+It moved here from mcp-backend-streamable-http 0.5.0 (middleware-cors#18).
+
+a) WRAP-ORIGIN-GUARD around a plain Clack app, mounted at /guard/:
+   (cors:wrap-origin-guard #'guarded-hello)   ; loopback names at the bound port
+
+  loopback, no Origin    Host 127.0.0.1:18473        Origin (none)                           -> 200 (app ran)
+                         curl, a script: no Origin; over HTTP
+  same-origin page       Host 127.0.0.1:18473        Origin http://127.0.0.1:18473           -> 200 (app ran)
+                         a page served by this server; over HTTP
+  cross-site page        Host 127.0.0.1:18473        Origin https://evil.example             -> 403 (app not run)
+                         Origin names another site; over HTTP
+  sandboxed frame        Host 127.0.0.1:18473        Origin null                             -> 403 (app not run)
+                         null is never this server; over HTTP
+  other port             Host 127.0.0.1:18473        Origin http://127.0.0.1:9999            -> 403 (app not run)
+                         another origin on the same host; over HTTP
+  DNS rebinding          Host evil.example:18473     Origin http://evil.example:18473        -> 403 (app not run)
+                         Host and Origin agree, but neither is this server; in process
+  look-alike host        Host 127.0.0.1              Origin http://127.0.0.1.evil.example    -> 403 (app not run)
+                         exact names, no prefixes; in process
+  no Host                Host (none)                 Origin (none)                           -> 403 (app not run)
+                         HTTP/1.0 or a broken client; in process
+
+   The decision is policy-protocol's (ORIGIN-GUARD-DECISION, POLICY-EXPLAIN):
+   handler: (origin-guard-handler clack-handler), :origin-guard-allowed-hosts ("api.example")
+   response: (403 (:CONTENT-TYPE "text/plain; charset=utf-8") ("forbidden host"))
+   refusal :HOST, reason "forbidden host"
+   ORIGIN-GUARD-REFUSED, logged by a HANDLER-BIND around HANDLE:
+     Origin guard refused the request: host "evil.example:18473" (rule host-not-allowed). The Host is not one of the server's names (localhost, 127.0.0.1, [::1], api.example) at port 18473.
+   POLICY-EXPLAIN of the host check:
+     Decision: forbid.
+     Deciding layer: origin-guard-options.
+     No rule decided; the layer's default host-not-allowed (forbid) for action "host" applies.
+     Feedback: The Host is not one of the server's names (localhost, 127.0.0.1, [::1], api.example) at port 18473.
+
+   A bad option: ORIGIN-GUARD-OPTION-ERROR at MAKE-HANDLER, restart STORE-VALUE:
+   signalled: Origin guard option :ORIGIN-GUARD-ALLOWED-HOSTS: "api.example" is not the keyword :ANY or a proper list of "name" / "name:port" strings
+   restarts: STORE-VALUE, CONTINUE, ABORT, EXIT
+   stored: ("api.example")
+
+b) rpc-backend-http 0.2.0: MAKE-RPC-APP uses the guard, and wants application/json.
+   A page can POST text/plain cross-site without a preflight; before 0.2.0 the
+   handler ran (rpc-backend-http#11). The guard runs first. Mounted at /rpc/, over HTTP:
+  cross-site text/plain  -> 403 (handler not run) forbidden origin
+  cross-site JSON        -> 403 (handler not run) forbidden origin
+  local text/plain       -> 415 (handler not run) Content-Type must be application/json
+  local client JSON      -> 200 (handler ran) {"id":1,"jsonrpc":"2.0","result":"ran delete-everything"}
+
+c) :cors-credentials t with :cors-origins :all (middleware-cors#17):
+   signalled cors-credentials-origins-error: CORS option :CORS-ORIGINS: :ALL with :CORS-CREDENTIALS true would echo every origin, "null" included, with Access-Control-Allow-Credentials: true; list the origins, or opt in with :ALL-WITH-CREDENTIALS
+   restarts: STORE-VALUE, CONTINUE, ABORT, EXIT
+   STORE-VALUE ("https://a.example"): origins now ("https://a.example")
+   :all-with-credentials, Origin https://evil.example   -> Allow-Origin "https://evil.example"
+   :all-with-credentials, Origin null                   -> Allow-Origin NIL
 
 server stopped
 
 ==============================================================================
 == Summary
 ==============================================================================
-258 checks, 0 mismatches
+293 checks, 0 mismatches

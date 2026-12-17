@@ -126,14 +126,14 @@ own Access-Control-Allow-Origin, :TOTAL the headers X-Total and X-Secret,
                   :cors-allow-headers ("Content-Type" "X-Token") :cors-max-age 600)
      nil :varies)
     ("creds" (:cors-origins (,+a+ ,+b+) :cors-credentials t) nil :varies)
-    ("creds-all" (:cors-credentials t) nil :varies)
+    ("creds-all" (:cors-origins :all-with-credentials :cors-credentials t) nil :varies)
     ("wildcard" (:cors-send-wildcard t) nil :star)
-    ("wildcard-creds" (:cors-send-wildcard t :cors-credentials t) nil :varies)
+    ("wildcard-creds" (:cors-origins :all-with-credentials :cors-send-wildcard t :cors-credentials t) nil :varies)
     ("star" (:cors-methods ("*") :cors-allow-headers ("*") :cors-expose-headers ("*")
              :cors-send-wildcard t)
      :total :star)
-    ("star-creds" (:cors-methods ("*") :cors-allow-headers ("*") :cors-expose-headers ("*")
-                   :cors-credentials t)
+    ("star-creds" (:cors-origins :all-with-credentials :cors-methods ("*") :cors-allow-headers ("*")
+                   :cors-expose-headers ("*") :cors-credentials t)
      :total :varies)
     ("slash" (:cors-origins ("https://a.example/")) nil :varies)
     ("vary" (:cors-origins (,+a+ ,+b+)) :vary :varies)
@@ -279,7 +279,8 @@ Rule forms print in PACKAGE, where they were written."
     (:bad-origin "https://github.com/egao1980/middleware-cors/issues/6" :closed "0.2.0")
     (:layer-static "https://github.com/egao1980/middleware-cors/issues/8" :closed "0.2.1")
     (:rebuild "https://github.com/egao1980/middleware-cors/issues/9" :closed "0.2.1")
-    (:explain "https://github.com/egao1980/middleware-cors/issues/12" :closed "0.2.2"))
+    (:explain "https://github.com/egao1980/middleware-cors/issues/12" :closed "0.2.2")
+    (:creds-all "https://github.com/egao1980/middleware-cors/issues/17" :closed "0.4.0"))
   "Departures filed on middleware-cors: key, URL, state, the version that fixed
 it. A case with :FIXED names a closed one (it was a finding before that version
 and must now come out as meant); a case with :ISSUE names an open one (its
@@ -316,7 +317,8 @@ finding is expected).")
      :intent :refuse :why "null is not listed" :fixed :vary)
     (:id "get-null-creds-all" :config "creds-all" :origin "null" :method "GET"
      :credentials :include
-     :intent :allow :why "origins :all takes null too (sandboxed frames, data: URLs)")
+     :intent :refuse :why ":all-with-credentials never takes null (sandboxed frames, data: URLs)"
+     :fixed :creds-all)
     (:id "get-expose" :config "expose" :origin ,+a+ :method "GET"
      :reads (("X-Total" . t) ("X-Secret" . nil) ("Content-Type" . t))
      :intent :allow :why "X-Total is exposed; X-Secret is not")
@@ -1237,7 +1239,8 @@ tally plist."
       (demo-option-errors)
       (demo-composition)
       (demo-deferred-errors)
-      (demo-threads))
+      (demo-threads)
+      (demo-origin-guard))
     (out "~&~%server stopped~%")
     (banner "Summary")
     (out "~d checks, ~d mismatches~:[~;, sections stopped: ~:*~{~a~^; ~}~]~%"
