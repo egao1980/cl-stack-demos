@@ -1,0 +1,301 @@
+; cl-repo: ensure deps for local harness-demos-jwk → crypto-protocol, crypto-backend-ironclad
+; cl-repo: found crypto-protocol:0.11.0 in https://ghcr.io (CL-REPO)
+Pulling egao1980/cl-systems/crypto-protocol:0.11.0 from https://ghcr.io...
+  Recorded file manifest (129 files)
+Installed crypto-protocol 0.11.0 to /Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/
+; cl-repo: found crypto-backend-ironclad:0.5.0 in https://ghcr.io (CL-REPO)
+Pulling egao1980/cl-systems/crypto-backend-ironclad:0.5.0 from https://ghcr.io...
+  Recorded file manifest (94 files)
+Installed crypto-backend-ironclad 0.5.0 to /Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-backend-ironclad/0.5.0/
+; cl-repo: wrote cl-repo.lock (22 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/asn1-protocol/0.1.1/src/package.lisp" (written 17 DEC 2026 02:21:56 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/asn1-protocol/0.1.1/src/package-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.001
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/asn1-protocol/0.1.1/src/conditions.lisp" (written 17 DEC 2026 02:21:56 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/asn1-protocol/0.1.1/src/conditions-tmpAAURSO1.fasl
+; compilation finished in 0:00:00.005
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/asn1-protocol/0.1.1/src/node.lisp" (written 17 DEC 2026 02:21:56 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/asn1-protocol/0.1.1/src/node-tmp5GEXGEG5.fasl
+; compilation finished in 0:00:00.015
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/asn1-protocol/0.1.1/src/oid.lisp" (written 17 DEC 2026 02:21:56 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/asn1-protocol/0.1.1/src/oid-tmpAR3FSGEY.fasl
+; compilation finished in 0:00:00.011
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/asn1-protocol/0.1.1/src/decode.lisp" (written 17 DEC 2026 02:21:56 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/asn1-protocol/0.1.1/src/decode-tmpJAIDFZTC.fasl
+; compilation finished in 0:00:00.041
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/asn1-protocol/0.1.1/src/encode.lisp" (written 17 DEC 2026 02:21:56 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/asn1-protocol/0.1.1/src/encode-tmp8V3J6PE9.fasl
+; compilation finished in 0:00:00.034
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/asn1-protocol/0.1.1/src/schema.lisp" (written 17 DEC 2026 02:21:56 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/asn1-protocol/0.1.1/src/schema-tmp9V47YWQF.fasl
+; compilation finished in 0:00:00.032
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/asn1-protocol/0.1.1/src/pkix.lisp" (written 17 DEC 2026 02:21:56 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/asn1-protocol/0.1.1/src/pkix-tmp9BN22RMA.fasl
+; compilation finished in 0:00:00.006
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/package.lisp" (written 17 DEC 2026 06:15:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/package-tmp1CXFJSK9.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/conditions.lisp" (written 17 DEC 2026 06:15:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/conditions-tmpX4BRKI0R.fasl
+; compilation finished in 0:00:00.004
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/protocol.lisp" (written 17 DEC 2026 06:15:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/protocol-tmpQ371UGST.fasl
+; compilation finished in 0:00:00.025
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/sha256.lisp" (written 17 DEC 2026 06:15:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/sha256-tmp2OWI3Q7U.fasl
+; compilation finished in 0:00:00.026
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/sha512.lisp" (written 17 DEC 2026 06:15:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/sha512-tmp9KKTJMYV.fasl
+; compilation finished in 0:00:00.043
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/sha1.lisp" (written 17 DEC 2026 06:15:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/sha1-tmpJU0JWO19.fasl
+; compilation finished in 0:00:00.020
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/md5.lisp" (written 17 DEC 2026 06:15:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/md5-tmpZX2WN8N4.fasl
+; compilation finished in 0:00:00.036
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/x509.lisp" (written 17 DEC 2026 06:15:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/x509-tmpOU81XRV0.fasl
+; compilation finished in 0:00:00.021
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/defaults.lisp" (written 17 DEC 2026 06:15:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/defaults-tmpY2ML9CFA.fasl
+; compilation finished in 0:00:00.004
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/math.lisp" (written 17 DEC 2026 06:15:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/math-tmpX2JYJDQE.fasl
+; compilation finished in 0:00:00.009
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/der.lisp" (written 17 DEC 2026 06:15:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/der-tmpOPCILR65.fasl
+; compilation finished in 0:00:00.031
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/pem.lisp" (written 17 DEC 2026 06:15:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/pem-tmpRV9F8A9A.fasl
+; compilation finished in 0:00:00.007
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/keys.lisp" (written 17 DEC 2026 06:15:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/keys-tmpK2ZAJT4I.fasl
+; compilation finished in 0:00:00.029
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/certificates.lisp" (written 17 DEC 2026 06:15:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/certificates-tmpUX5S4ADN.fasl
+; compilation finished in 0:00:00.023
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/rsa.lisp" (written 17 DEC 2026 06:15:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/rsa-tmp10401X32.fasl
+; compilation finished in 0:00:00.009
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/pkcs12.lisp" (written 17 DEC 2026 06:15:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/pkcs12-tmpZ7CBRM0G.fasl
+; compilation finished in 0:00:00.010
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/pq.lisp" (written 17 DEC 2026 06:15:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/pq-tmp9OZEQ0G2.fasl
+; compilation finished in 0:00:00.006
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/jwk.lisp" (written 17 DEC 2026 06:15:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-protocol/0.11.0/src/jwk-tmpB2JTL1W9.fasl
+; compilation finished in 0:00:00.012
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/secrets-protocol/0.1.3/src/package.lisp" (written 01 NOV 2026 03:04:18 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/secrets-protocol/0.1.3/src/package-tmpP3BI68WQ.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/secrets-protocol/0.1.3/src/conditions.lisp" (written 01 NOV 2026 03:04:18 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/secrets-protocol/0.1.3/src/conditions-tmpQDARA81Z.fasl
+; compilation finished in 0:00:00.001
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/secrets-protocol/0.1.3/src/protocol.lisp" (written 01 NOV 2026 03:04:18 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/secrets-protocol/0.1.3/src/protocol-tmpYEMMM7SE.fasl
+; compilation finished in 0:00:00.011
+WARNING: redefining IRONCLAD:BLOCK-LENGTH in DEFGENERIC
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-backend-ironclad/0.5.0/src/package.lisp" (written 17 DEC 2026 06:15:11 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-backend-ironclad/0.5.0/src/package-tmp73HU0RPK.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-backend-ironclad/0.5.0/src/backend.lisp" (written 17 DEC 2026 06:15:11 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-backend-ironclad/0.5.0/src/backend-tmpIO5N7K88.fasl
+; compilation finished in 0:00:00.009
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-backend-ironclad/0.5.0/src/sign.lisp" (written 17 DEC 2026 06:15:11 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-backend-ironclad/0.5.0/src/sign-tmpCM21U60Z.fasl
+; compilation finished in 0:00:00.040
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-backend-ironclad/0.5.0/src/math.lisp" (written 17 DEC 2026 06:15:11 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-backend-ironclad/0.5.0/src/math-tmp9DT7SEFG.fasl
+; compilation finished in 0:00:00.005
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-backend-ironclad/0.5.0/src/secrets.lisp" (written 17 DEC 2026 06:15:11 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-backend-ironclad/0.5.0/src/secrets-tmp8065ESJT.fasl
+; compilation finished in 0:00:00.013
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-backend-ironclad/0.5.0/src/end.lisp" (written 17 DEC 2026 06:15:11 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/crypto-backend-ironclad/0.5.0/src/end-tmp7S8Z6FGF.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/serdes-protocol/0.5.0/src/package.lisp" (written 17 DEC 2026 01:18:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/serdes-protocol/0.5.0/src/package-tmpSIT3QPKP.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/serdes-protocol/0.5.0/src/conditions.lisp" (written 17 DEC 2026 01:18:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/serdes-protocol/0.5.0/src/conditions-tmpE0PA0714.fasl
+; compilation finished in 0:00:00.002
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/serdes-protocol/0.5.0/src/protocol.lisp" (written 17 DEC 2026 01:18:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/serdes-protocol/0.5.0/src/protocol-tmpJRWHHVG0.fasl
+; compilation finished in 0:00:00.015
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/serdes-protocol/0.5.0/src/streams.lisp" (written 17 DEC 2026 01:18:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/serdes-protocol/0.5.0/src/streams-tmp4WZVROCX.fasl
+; compilation finished in 0:00:00.030
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/json-protocol/0.4.0/src/package.lisp" (written 17 DEC 2026 02:12:22 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/json-protocol/0.4.0/src/package-tmpA0I3UKX8.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/json-protocol/0.4.0/src/conditions.lisp" (written 17 DEC 2026 02:12:22 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/json-protocol/0.4.0/src/conditions-tmp267Y2N80.fasl
+; compilation finished in 0:00:00.001
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/json-protocol/0.4.0/src/python.lisp" (written 17 DEC 2026 02:12:22 PM):
+
+; file: /Users/nikolaimatiushev/.local/share/cl-repository/systems/json-protocol/0.4.0/src/python.lisp
+; in: DEFUN %CODE-POINT<
+;     (LET ((JSON-PROTOCOL::X
+;            (ENCODING-PROTOCOL:STRING-CODE-POINTS JSON-PROTOCOL::A))
+;           (JSON-PROTOCOL::Y
+;            (ENCODING-PROTOCOL:STRING-CODE-POINTS JSON-PROTOCOL::B)))
+;       (LOOP
+;        (COND ((NULL JSON-PROTOCOL::X) (RETURN #))
+;              ((NULL JSON-PROTOCOL::Y) (RETURN NIL)) ((/= # #) (RETURN #)))
+;        (POP JSON-PROTOCOL::X)
+;        (POP JSON-PROTOCOL::Y)))
+; 
+; note: deleting unreachable code
+
+; in: DEFUN %PY-WRITE-STRING
+;     (<= 55296 JSON-PROTOCOL::CODE 56319)
+; 
+; note: deleting unreachable code
+
+;     (1+ JSON-PROTOCOL::I)
+; 
+; note: deleting unreachable code
+
+;     (<= 56320 (CHAR-CODE (CHAR STRING (1+ JSON-PROTOCOL::I))) 57343)
+; 
+; note: deleting unreachable code
+
+;     (WRITE-STRING STRING STREAM :START JSON-PROTOCOL::I :END
+;                   (+ JSON-PROTOCOL::I 2))
+; 
+; note: deleting unreachable code
+
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/json-protocol/0.4.0/src/python-tmpOUPE5FSJ.fasl
+; compilation finished in 0:00:00.022
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/json-protocol/0.4.0/src/protocol.lisp" (written 17 DEC 2026 02:12:22 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/json-protocol/0.4.0/src/protocol-tmpIGHCU6ZA.fasl
+; compilation finished in 0:00:00.050
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/json-protocol/0.4.0/src/serdes.lisp" (written 17 DEC 2026 02:12:22 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/json-protocol/0.4.0/src/serdes-tmpBO0TUGLK.fasl
+; compilation finished in 0:00:00.002
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/json-backend-jzon/0.4.0/src/backend-jzon/package.lisp" (written 17 DEC 2026 02:12:19 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/json-backend-jzon/0.4.0/src/backend-jzon/package-tmpIIXPIQNW.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/json-backend-jzon/0.4.0/src/backend-jzon/backend.lisp" (written 17 DEC 2026 02:12:19 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/json-backend-jzon/0.4.0/src/backend-jzon/backend-tmpOHM494YR.fasl
+; compilation finished in 0:00:00.015
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/json-backend-jzon/0.4.0/src/backend-jzon/events.lisp" (written 17 DEC 2026 02:12:19 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/json-backend-jzon/0.4.0/src/backend-jzon/events-tmpOVFB07XF.fasl
+; compilation finished in 0:00:00.007
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-fix-crypto-secrets/harness/jwk/src/package.lisp" (written 17 DEC 2026 06:14:51 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-fix-crypto-secrets/harness/jwk/src/package-tmpG6VFGMYP.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-fix-crypto-secrets/harness/jwk/src/demo.lisp" (written 17 DEC 2026 06:14:51 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-fix-crypto-secrets/harness/jwk/src/demo-tmp4QIPRMOF.fasl
+; compilation finished in 0:00:00.011
+; 
+; compilation unit finished
+;   printed 5 notes
+crypto-protocol 0.11.0, crypto-backend-ironclad 0.5.0, json-protocol 0.4.0
+
+==============================================================================
+== 1. A JWKS read with json-protocol, keys imported or skipped (SKIP-KEY restart)
+==============================================================================
+  skip: unsupported JWK kty: key type not supported
+        (crypto-jwk-unsupported, member "kty")
+  skip: bad JWK member "x": must be 32 octets for P-256
+        (crypto-jwk-error, member "x")
+  skip: bad JWK: point is not on P-256
+        (crypto-jwk-error, member NIL)
+
+  imported 5 of 8 keys:
+  rfc7517-a1-ec        EC P-256, point 65 octets
+      SPKI SHA-256 51b944cdfa544d4c3273aa6bf350625a
+  rfc7517-a1-rsa       RSA 2048 bits, e=65537
+      SPKI SHA-256 ad32320cf6c596d884b05381ba573aba
+  rfc7515-a2           RSA 2048 bits, e=65537
+      SPKI SHA-256 6fd13c2435a361e7c588cd17f55f5ad3
+  rfc7515-a3           EC P-256, point 65 octets
+      SPKI SHA-256 2bd1bb0c44a897c30a7aa0991cde38d8
+  rfc8037-a2           ED25519, 32 octets
+      SPKI SHA-256 06e3fd8fda29bb60ab59557de61edb0a
+
+==============================================================================
+== 2. RFC 7515 A.2 (RS256), A.3 (ES256), RFC 8037 A.4 (EdDSA) with the imported keys
+==============================================================================
+
+  rfc7515-a2 (RS256), key rfc7515-a2
+    payload "{\"iss\":\"joe\",
+ \"exp\":1300819380,
+ \"http://example.com/is_root\":true}"
+    signature verifies
+    tampered payload: crypto authentication failed: signature verification failed
+
+  rfc7515-a3 (ES256), key rfc7515-a3
+    payload "{\"iss\":\"joe\",
+ \"exp\":1300819380,
+ \"http://example.com/is_root\":true}"
+    signature verifies
+    tampered payload: crypto authentication failed: signature verification failed
+
+  rfc8037-a2 (EdDSA), key rfc8037-a2
+    payload "Example of Ed25519 signing"
+    signature verifies
+    tampered payload: crypto authentication failed: signature verification failed
+
+==============================================================================
+== Summary
+==============================================================================
+11 checks, 0 mismatches
