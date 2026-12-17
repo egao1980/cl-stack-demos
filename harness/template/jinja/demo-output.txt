@@ -1,9 +1,9 @@
 ; cl-repo: ensure deps for local harness-demos-template-jinja → template-backend-jinja
-; cl-repo: found template-backend-jinja:0.8.0 in https://ghcr.io (CL-REPO)
-Pulling egao1980/cl-systems/template-backend-jinja:0.8.0 from https://ghcr.io...
-  Recorded file manifest (80 files)
-Installed template-backend-jinja 0.8.0 to /Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/
-; cl-repo: wrote cl-repo.lock (13 packages)
+; cl-repo: found template-backend-jinja:0.11.0 in https://ghcr.io (CL-REPO)
+Pulling egao1980/cl-systems/template-backend-jinja:0.11.0 from https://ghcr.io...
+  Recorded file manifest (82 files)
+Installed template-backend-jinja 0.11.0 to /Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/
+; cl-repo: wrote cl-repo.lock (19 packages)
 This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
 More information about SBCL is available at <http://www.sbcl.org/>.
 
@@ -11,59 +11,63 @@ SBCL is free software, provided as is, with absolutely no warranty.
 It is mostly in the public domain; some portions are provided under
 BSD-style licenses.  See the CREDITS and COPYING files in the
 distribution for more information.
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/package.lisp" (written 12 DEC 2026 09:56:08 PM):
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/package.lisp" (written 17 DEC 2026 08:36:03 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/package-tmpGHU3ALSV.fasl
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/package-tmpGHU3ALSV.fasl
 ; compilation finished in 0:00:00.001
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/syntax.lisp" (written 12 DEC 2026 09:56:08 PM):
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/syntax.lisp" (written 17 DEC 2026 08:36:03 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/syntax-tmpAAURSO1.fasl
-; compilation finished in 0:00:00.002
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/python.lisp" (written 12 DEC 2026 09:56:08 PM):
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/syntax-tmpAAURSO1.fasl
+; compilation finished in 0:00:00.003
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/python.lisp" (written 17 DEC 2026 08:36:03 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/python-tmp5GEXGEG5.fasl
-; compilation finished in 0:00:00.065
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/values.lisp" (written 12 DEC 2026 09:56:08 PM):
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/python-tmp5GEXGEG5.fasl
+; compilation finished in 0:00:00.147
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/values.lisp" (written 17 DEC 2026 08:36:03 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/values-tmpAR3FSGEY.fasl
-; compilation finished in 0:00:00.007
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/lexer.lisp" (written 12 DEC 2026 09:56:08 PM):
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/values-tmpAR3FSGEY.fasl
+; compilation finished in 0:00:00.013
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/lexer.lisp" (written 17 DEC 2026 08:36:03 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/lexer-tmpJAIDFZTC.fasl
-; compilation finished in 0:00:00.039
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/parser.lisp" (written 12 DEC 2026 09:56:08 PM):
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/lexer-tmpJAIDFZTC.fasl
+; compilation finished in 0:00:00.042
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/parser.lisp" (written 17 DEC 2026 08:36:03 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/parser-tmp8V3J6PE9.fasl
-; compilation finished in 0:00:00.060
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/runtime.lisp" (written 12 DEC 2026 09:56:08 PM):
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/parser-tmp8V3J6PE9.fasl
+; compilation finished in 0:00:00.098
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/runtime.lisp" (written 17 DEC 2026 08:36:03 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/runtime-tmp9V47YWQF.fasl
-; compilation finished in 0:00:00.089
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/i18n.lisp" (written 12 DEC 2026 09:56:08 PM):
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/runtime-tmp9V47YWQF.fasl
+; compilation finished in 0:00:00.183
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/i18n.lisp" (written 17 DEC 2026 08:36:03 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/i18n-tmp9BN22RMA.fasl
-; compilation finished in 0:00:00.002
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/registry.lisp" (written 12 DEC 2026 09:56:08 PM):
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/i18n-tmp9BN22RMA.fasl
+; compilation finished in 0:00:00.006
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/registry.lisp" (written 17 DEC 2026 08:36:03 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/registry-tmp1CXFJSK9.fasl
-; compilation finished in 0:00:00.002
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/environment.lisp" (written 12 DEC 2026 09:56:08 PM):
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/registry-tmp1CXFJSK9.fasl
+; compilation finished in 0:00:00.006
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/environment.lisp" (written 17 DEC 2026 08:36:03 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.8.0/src/environment-tmpX4BRKI0R.fasl
-; compilation finished in 0:00:00.005
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos-jinja-i18n-lane/harness/template/jinja/src/package.lisp" (written 12 DEC 2026 09:12:07 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos-jinja-i18n-lane/harness/template/jinja/src/package-tmpQ371UGST.fasl
-; compilation finished in 0:00:00.000
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos-jinja-i18n-lane/harness/template/jinja/src/demo.lisp" (written 12 DEC 2026 09:56:01 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos-jinja-i18n-lane/harness/template/jinja/src/demo-tmp2OWI3Q7U.fasl
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/environment-tmpX4BRKI0R.fasl
 ; compilation finished in 0:00:00.014
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos-jinja-i18n-lane/harness/template/jinja/src/i18n.lisp" (written 12 DEC 2026 09:17:57 PM):
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-template-exports/harness/template/jinja/src/package.lisp" (written 17 DEC 2026 08:31:21 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/cl-stack-demos-jinja-i18n-lane/harness/template/jinja/src/i18n-tmp9KKTJMYV.fasl
-; compilation finished in 0:00:00.004
-template-backend-jinja 0.8.0 on template-protocol 0.9.0 (SBCL 2.6.11, Darwin)
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-template-exports/harness/template/jinja/src/package-tmpQ371UGST.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-template-exports/harness/template/jinja/src/demo.lisp" (written 17 DEC 2026 08:31:44 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-template-exports/harness/template/jinja/src/demo-tmp2OWI3Q7U.fasl
+; compilation finished in 0:00:00.046
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-template-exports/harness/template/jinja/src/i18n.lisp" (written 17 DEC 2026 08:31:21 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-template-exports/harness/template/jinja/src/i18n-tmp9KKTJMYV.fasl
+; compilation finished in 0:00:00.005
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-template-exports/harness/template/jinja/src/budget.lisp" (written 17 DEC 2026 08:31:44 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-template-exports/harness/template/jinja/src/budget-tmpJU0JWO19.fasl
+; compilation finished in 0:00:00.003
+template-backend-jinja 0.11.0 on template-protocol 0.12.0 (SBCL 2.6.11, Darwin)
 
 ==============================================================================
 == 1. A layout and a child page: extends, block, super(), self.title(), include
@@ -97,7 +101,7 @@ IR of order.html (positions dropped):
 ")
     (:FOR ("item" (:VAR "items"))
      ((:SET "loop_index" (:GET (:VAR "loop") "index"))
-      (:INCLUDE "card.html" :INHERIT-BLOCKS NIL :HIDE ("loop") :HIDE-SCOPE :INNER)))
+      (:INCLUDE "card.html" :INHERIT-BLOCKS NIL :HIDE ("loop") :HIDE-SCOPE :LOOP)))
     (:TEXT "
 </ul>
 ")))))
@@ -195,12 +199,12 @@ IR of line.html and catalog.html (positions dropped):
 ")
  (:FOR ("item" (:VAR "items"))
   ((:LET (("price" (:MACRO "price")) ("badge" (:MACRO "badge")))
-    (:INCLUDE "line.html" :INHERIT-BLOCKS NIL :HIDE ("loop") :HIDE-SCOPE :INNER))))
+    (:INCLUDE "line.html" :INHERIT-BLOCKS NIL :HIDE ("loop") :HIDE-SCOPE :LOOP))))
  (:TEXT "</ul>
 ")
  (:FOR ("badge" (:LIST "sale"))
   ((:LET (("price" (:MACRO "price")))
-    (:INCLUDE "shadow.html" :INHERIT-BLOCKS NIL :HIDE ("loop") :HIDE-SCOPE :INNER)))))
+    (:INCLUDE "shadow.html" :INHERIT-BLOCKS NIL :HIDE ("loop") :HIDE-SCOPE :LOOP)))))
 
 l) {% include 'oops.html' %}: nope() is neither a variable nor a global (Jinja: UndefinedError: 'nope' is undefined):
   signalled TEMPLATE-PROTOCOL:TEMPLATE-UNDEFINED-ERROR: Template in oops.html at line 1, column 4: "nope" is undefined
@@ -303,7 +307,24 @@ e) i18n-protocol directly: TRANSLATE of a missing key signals I18N-MISSING-MESSA
   => "Danke!"
 
 ==============================================================================
+== 6. center, keyword keys and the render's value budget (0.11.0 on template-protocol 0.12.0)
+==============================================================================
+compile center(8):       [  Tea   ][  Cups  ]
+compile keyword keys:     name=Ada role=admin! 
+interpret center(8):       [  Tea   ][  Cups  ]
+interpret keyword keys:     name=Ada role=admin! 
+
+Untrusted presets: :value-size 16,000,000, :total-value-size 64,000,000
+
+{{ range(1000)|map('string')|map('indent', 400, true)|map('length')|sum }}
+under (:value-size 1000 :total-value-size 100000):
+  compile: TEMPLATE-PROTOCOL:TEMPLATE-LIMIT-EXCEEDED, limit :TOTAL-VALUE-SIZE 100,000
+  interpret: TEMPLATE-PROTOCOL:TEMPLATE-LIMIT-EXCEEDED, limit :TOTAL-VALUE-SIZE 100,000
+  CONTINUE on :TOTAL-VALUE-SIZE: lifted for this render
+  after CONTINUE:   402890
+
+==============================================================================
 == Summary
 ==============================================================================
-45 results checked against their expected values: 0 mismatched.
+52 results checked against their expected values: 0 mismatched.
 Every section ran to the end.
