@@ -414,6 +414,8 @@ over the macro. OOPS.HTML calls a name nobody defines.")
       (demo-block-failures))
     (section "5. i18n (0.8.0): trans / pluralize / context strings and gettext globals in two locales"
       (demo-i18n))
+    (section "6. center, keyword keys and the render's value budget (0.11.0 on template-protocol 0.12.0)"
+      (demo-budget))
     (banner "Summary")
     (format t "~d results checked against their expected values: ~d mismatched.~%~
                ~:[Every section ran to the end.~;Sections that stopped on an error: ~:*~{~a~^; ~}.~]~%"
