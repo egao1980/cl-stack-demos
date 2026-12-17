@@ -243,7 +243,7 @@ TRUST-CA-FILE, which retries trusting only a CA file. → the reply."
 
 (defun demo-client-stream ()
   (banner "6. make-tls-client-stream: a verified client stream, TLS conditions")
-  (note "(cl-stack-ssl:make-tls-client-stream fd :hostname h [:ca-file f] [:verify nil])")
+  (note "(cl-stack-ssl:make-tls-client-stream fd :hostname h [:ca-file f] [:verify :chain | nil])")
   (let ((ca (tmp-file "ca.pem")))
     (section "Verified by default")
     (let ((r (client-stream-ping (peer-port *good*) :hostname +host+ :ca-file ca)))
@@ -278,13 +278,35 @@ TRUST-CA-FILE, which retries trusting only a CA file. → the reply."
              (and (typep e 'ssl:tls-handshake-error)
                   (typep (ssl:tls-error-cause e) 'ssl:cl+ssl-error))))
     (section "Checking off only when asked")
-    (let ((e (client-stream-ping (peer-port *good*))))
+    (let ((e (prog1 (client-stream-ping (peer-port *good*))
+               (peer-saw *good*))))
       (note "no host name, verify on → ~a" (describe-condition e))
       (check "refused before any I/O, a call error (not a tls-error)"
              (and (typep e 'error) (not (typep e 'ssl:tls-error)))))
     (let ((r (client-stream-ping (peer-port *rogue*) :verify nil)))
       (note "server saw: ~a" (peer-saw *rogue*))
       (check ":verify nil: the rogue server is accepted, as asked" (equal "pong" r)))
+    (section "Chain only: :verify :chain (3.5.9.20)")
+    (note "chain checked against the trust store or :ca-file; host name not checked")
+    (note "for a private CA that signs one service (MySQL's auto-generated ca.pem)")
+    (let ((r (client-stream-ping (peer-port *good*) :hostname "evil.test" :verify :chain
+                                                    :ca-file ca)))
+      (note "server saw: ~a" (peer-saw *good*))
+      (check "good chain, wrong name (evil.test): accepted under :chain" (equal "pong" r)))
+    (let ((r (client-stream-ping (peer-port *good*) :verify :chain :ca-file ca)))
+      (note "server saw: ~a" (peer-saw *good*))
+      (check "no host name needed under :chain" (equal "pong" r)))
+    (flet ((refused (label e)
+             (note "~a → ~a" label (describe-condition e))
+             (check (format nil "~a: ssl-verify-error code 20" label)
+                    (and (typep e 'ssl:ssl-verify-error) (eql 20 (ssl:ssl-verify-error-code e))))))
+      (refused ":chain, rogue CA under the demo CA file"
+               (prog1 (client-stream-ping (peer-port *rogue*) :hostname +host+ :verify :chain
+                                                              :ca-file ca)
+                 (peer-saw *rogue*)))
+      (refused ":chain, demo CA under the OS trust store"
+               (prog1 (client-stream-ping (peer-port *good*) :verify :chain)
+                 (peer-saw *good*))))
     (section "A restart: trust the demo CA file and retry")
     (let ((r (handler-bind ((ssl:ssl-verify-error
                               (lambda (e)

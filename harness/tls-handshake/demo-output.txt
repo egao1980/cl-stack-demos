@@ -1,8 +1,7 @@
-
 ==============================================================================
 == TLS client handshake with cl-stack-ssl
 ==============================================================================
-  cl-stack-ssl 3.5.9.19 (OpenSSL 3.5.9), crypto-protocol 0.11.0, io-socket 0.11.0
+  cl-stack-ssl 3.5.9.20 (OpenSSL 3.5.9), crypto-protocol 0.11.0, io-socket 0.11.0
 
 -- PKI (crypto-protocol, P-256)
   ca.pem      CN=tls-handshake demo CA,O=tls-handshake demo
@@ -30,15 +29,15 @@
   [ok] both ends agree on ALPN h2
   [ok] both ends agree on version and cipher
   [ok] ping → pong through the BIOs
-  ciphertext the demo carried: 1628 octets out, 2600 in
+  ciphertext the demo carried: 1628 octets out, 2598 in
 
 -- ssl-peer-certificate
-  528 DER octets, verified-p T
+  527 DER octets, verified-p T
   subject CN=api.demo.test,O=tls-handshake demo; DNS names api.demo.test
-  SHA-256 B0:8E:5A:25:89:B7:74:5F:00:CF:83:51:16:91:A8:2F:7A:CE:01:B8:CF:CE:0D:10:DE:11:CA:9F:97:CE:35:9E
+  SHA-256 FE:1F:E9:A3:34:B4:A6:38:D0:A7:21:F9:6E:2A:4B:61:40:32:78:16:6C:20:AB:55:EB:B3:B4:8E:09:19:56:AF
   [ok] verified-p is T: the chain ends at the demo CA
   [ok] DER = server.pem's DER
-  openssl x509 -fingerprint -sha256: B0:8E:5A:25:89:B7:74:5F:00:CF:83:51:16:91:A8:2F:7A:CE:01:B8:CF:CE:0D:10:DE:11:CA:9F:97:CE:35:9E
+  openssl x509 -fingerprint -sha256: FE:1F:E9:A3:34:B4:A6:38:D0:A7:21:F9:6E:2A:4B:61:40:32:78:16:6C:20:AB:55:EB:B3:B4:8E:09:19:56:AF
   [ok] fingerprint = openssl CLI's
 
 -- ssl-verify-peer
@@ -53,13 +52,13 @@
 ==============================================================================
 
 -- The process default context (system trust store) does not know the demo CA
-  ssl-peer-certificate: 528 octets, verified-p NIL
+  ssl-peer-certificate: 527 octets, verified-p NIL
   [ok] the DER still comes back; verified-p NIL
   → CL-STACK-SSL:SSL-VERIFY-ERROR: TLS peer verification failed for api.demo.test: unable to get local issuer certificate (X509 error 20)
   [ok] ssl-verify-error with an X509 code, its reason = verify-error-string
 
 -- rogue.pem: same names, another CA, under *ctx*
-  pinned SHA-256 (from rogue.pem): 7A:59:3E:C7:9D:BB:B2:FE:85:ED:00:35:F7:5B:C4:C9:9D:F1:29:02:4E:80:D3:4B:81:E9:FF:12:28:5A:99:83
+  pinned SHA-256 (from rogue.pem): BF:9F:07:6C:D0:87:97:E9:07:1B:E0:83:95:B9:4A:78:92:3C:12:72:53:8B:73:7D:C2:56:38:5A:57:38:D1:31
   handler: CL-STACK-SSL:SSL-VERIFY-ERROR: TLS peer verification failed for api.demo.test: unable to get local issuer certificate (X509 error 20)
   handler: restarts accept-pinned, continue, abort, abort, exit
   handler: fingerprint matches the pin → accept-pinned
@@ -99,7 +98,7 @@
 ==============================================================================
 == 6. make-tls-client-stream: a verified client stream, TLS conditions
 ==============================================================================
-  (cl-stack-ssl:make-tls-client-stream fd :hostname h [:ca-file f] [:verify nil])
+  (cl-stack-ssl:make-tls-client-stream fd :hostname h [:ca-file f] [:verify :chain | nil])
 
 -- Verified by default
   server saw: {"sni": "api.demo.test", "alpn": null, "version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384"}
@@ -121,10 +120,22 @@
   [ok] tls-handshake-error, a tls-error, cl+ssl's condition as its cause
 
 -- Checking off only when asked
-  no host name, verify on → SIMPLE-ERROR: MAKE-TLS-CLIENT-STREAM: VERIFY :REQUIRED needs the server's HOSTNAME; pass :VERIFY NIL to connect without checking the server
+  no host name, verify on → SIMPLE-ERROR: MAKE-TLS-CLIENT-STREAM: VERIFY :REQUIRED needs the server's HOSTNAME; pass :VERIFY :CHAIN to check the chain only, or :VERIFY NIL to connect without checking the server
   [ok] refused before any I/O, a call error (not a tls-error)
   server saw: {"sni": null, "alpn": null, "version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384"}
   [ok] :verify nil: the rogue server is accepted, as asked
+
+-- Chain only: :verify :chain (3.5.9.20)
+  chain checked against the trust store or :ca-file; host name not checked
+  for a private CA that signs one service (MySQL's auto-generated ca.pem)
+  server saw: {"sni": "evil.test", "alpn": null, "version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384"}
+  [ok] good chain, wrong name (evil.test): accepted under :chain
+  server saw: {"sni": null, "alpn": null, "version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384"}
+  [ok] no host name needed under :chain
+  :chain, rogue CA under the demo CA file → CL-STACK-SSL:SSL-VERIFY-ERROR: TLS peer verification failed for api.demo.test: unable to get local issuer certificate (X509 error 20)
+  [ok] :chain, rogue CA under the demo CA file: ssl-verify-error code 20
+  :chain, demo CA under the OS trust store → CL-STACK-SSL:SSL-VERIFY-ERROR: TLS peer verification failed: unable to get local issuer certificate (X509 error 20)
+  [ok] :chain, demo CA under the OS trust store: ssl-verify-error code 20
 
 -- A restart: trust the demo CA file and retry
   handler: CL-STACK-SSL:SSL-VERIFY-ERROR: TLS peer verification failed for api.demo.test: unable to get local issuer certificate (X509 error 20)
@@ -133,5 +144,5 @@
 ==============================================================================
 == Summary
 ==============================================================================
-  36 checks, 0 failed
+  40 checks, 0 failed
   known bugs: none
