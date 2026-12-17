@@ -214,6 +214,87 @@ connection. → the reply to ping and the peer DER, or the condition."
          (and (not (subtypep 'ssl:ssl-io-error 'ssl:cl+ssl-error))
               (not (subtypep 'ssl:ssl-verify-error 'ssl:cl+ssl-error)))))
 
+(defun client-stream-ping (port &rest args)
+  "MAKE-TLS-CLIENT-STREAM with ARGS over an io-socket connection to PORT, then
+ping. → the reply, or the condition."
+  (let ((raw (ios:socket-connect "127.0.0.1" port :connect-timeout 5 :read-timeout 10)))
+    (unwind-protect
+         (handler-case
+             (let ((s (apply #'ssl:make-tls-client-stream (ios:deadline-stream-fd raw) args)))
+               (unwind-protect
+                    (let ((in (make-array 4 :element-type '(unsigned-byte 8))))
+                      (write-sequence (octets "ping") s)
+                      (finish-output s)
+                      (text in (read-sequence in s)))
+                 (ignore-errors (close s))))
+           (error (e) e))
+      (ignore-errors (close raw)))))
+
+(defun connect-or-trust (port hostname)
+  "A caller's policy: connect with the OS trust store; offer the restart
+TRUST-CA-FILE, which retries trusting only a CA file. → the reply."
+  (loop
+    (restart-case
+        (let ((r (client-stream-ping port :hostname hostname)))
+          (if (typep r 'ssl:ssl-verify-error) (error r) (return r)))
+      (trust-ca-file (ca-file)
+        :report "Retry, trusting only the certificates of a CA file."
+        (return (client-stream-ping port :hostname hostname :ca-file ca-file))))))
+
+(defun demo-client-stream ()
+  (banner "6. make-tls-client-stream: a verified client stream, TLS conditions")
+  (note "(cl-stack-ssl:make-tls-client-stream fd :hostname h [:ca-file f] [:verify nil])")
+  (let ((ca (tmp-file "ca.pem")))
+    (section "Verified by default")
+    (let ((r (client-stream-ping (peer-port *good*) :hostname +host+ :ca-file ca)))
+      (note "server saw: ~a" (peer-saw *good*))
+      (check "CA file + host name: ping → pong" (equal "pong" r)))
+    (let ((r (client-stream-ping (peer-port *good*) :hostname "127.0.0.1" :ca-file ca)))
+      (note "server saw: ~a" (peer-saw *good*))
+      (check "IP literal 127.0.0.1: matched by the IP address entry, no SNI sent" (equal "pong" r)))
+    (section "Refused: ssl-verify-error, a tls-error")
+    (flet ((refused (label e &optional code)
+             (note "~a → ~a" label (describe-condition e))
+             (check (format nil "~a: ssl-verify-error~@[ code ~d~], tls-error-hostname set" label code)
+                    (and (typep e 'ssl:ssl-verify-error) (typep e 'ssl:tls-error)
+                         (ssl:tls-error-hostname e)
+                         (or (null code) (eql code (ssl:ssl-verify-error-code e)))))))
+      (refused "another host name"
+               (prog1 (client-stream-ping (peer-port *good*) :hostname "evil.test" :ca-file ca)
+                 (peer-saw *good*)))
+      (refused "rogue CA under the demo CA file"
+               (prog1 (client-stream-ping (peer-port *rogue*) :hostname +host+ :ca-file ca)
+                 (peer-saw *rogue*))
+               20)
+      (refused "demo CA under the OS trust store"
+               (prog1 (client-stream-ping (peer-port *good*) :hostname +host+)
+                 (peer-saw *good*))
+               20))
+    (section "Refused: tls-handshake-error")
+    (let ((e (client-stream-ping (junk-port *junk*) :hostname +host+ :ca-file ca)))
+      (note "plain-HTTP peer → ~a" (describe-condition e))
+      (note "  cause: ~a" (describe-condition (ssl:tls-error-cause e)))
+      (check "tls-handshake-error, a tls-error, cl+ssl's condition as its cause"
+             (and (typep e 'ssl:tls-handshake-error)
+                  (typep (ssl:tls-error-cause e) 'ssl:cl+ssl-error))))
+    (section "Checking off only when asked")
+    (let ((e (client-stream-ping (peer-port *good*))))
+      (note "no host name, verify on → ~a" (describe-condition e))
+      (check "refused before any I/O, a call error (not a tls-error)"
+             (and (typep e 'error) (not (typep e 'ssl:tls-error)))))
+    (let ((r (client-stream-ping (peer-port *rogue*) :verify nil)))
+      (note "server saw: ~a" (peer-saw *rogue*))
+      (check ":verify nil: the rogue server is accepted, as asked" (equal "pong" r)))
+    (section "A restart: trust the demo CA file and retry")
+    (let ((r (handler-bind ((ssl:ssl-verify-error
+                              (lambda (e)
+                                (note "handler: ~a" (describe-condition e))
+                                (invoke-restart 'trust-ca-file ca))))
+               (connect-or-trust (peer-port *good*) +host+))))
+      (peer-saw *good*)
+      (peer-saw *good*)
+      (check "ssl-verify-error under the OS store → trust-ca-file → pong" (equal "pong" r)))))
+
 (defun run-demos ()
   (let ((*checks* 0) (*failures* '()) (*known-bugs* '())
         (*tmp* (uiop:ensure-directory-pathname
@@ -235,7 +316,7 @@ connection. → the reply to ping and the peer DER, or the condition."
            (demo-handshake)
            (demo-untrusted)
            (demo-io-error)
-           (demo-cl+ssl-error))
+           (progn (demo-cl+ssl-error) (demo-client-stream)))
       (stop-python-peer *good*)
       (stop-python-peer *rogue*)
       (stop-junk *junk*)

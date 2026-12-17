@@ -1,7 +1,8 @@
+
 ==============================================================================
 == TLS client handshake with cl-stack-ssl
 ==============================================================================
-  cl-stack-ssl 3.5.9.17 (OpenSSL 3.5.9), crypto-protocol 0.10.0, io-socket 0.10.2
+  cl-stack-ssl 3.5.9.19 (OpenSSL 3.5.9), crypto-protocol 0.11.0, io-socket 0.11.0
 
 -- PKI (crypto-protocol, P-256)
   ca.pem      CN=tls-handshake demo CA,O=tls-handshake demo
@@ -29,20 +30,20 @@
   [ok] both ends agree on ALPN h2
   [ok] both ends agree on version and cipher
   [ok] ping → pong through the BIOs
-  ciphertext the demo carried: 1628 octets out, 2597 in
+  ciphertext the demo carried: 1628 octets out, 2600 in
 
 -- ssl-peer-certificate
-  526 DER octets, verified-p T
+  528 DER octets, verified-p T
   subject CN=api.demo.test,O=tls-handshake demo; DNS names api.demo.test
-  SHA-256 E5:76:D6:57:DA:A7:9F:5D:CB:AD:43:F4:D4:69:B0:B5:F9:AC:94:1D:A5:A5:C9:E5:A3:E1:E0:A5:2C:3A:D4:AB
+  SHA-256 B0:8E:5A:25:89:B7:74:5F:00:CF:83:51:16:91:A8:2F:7A:CE:01:B8:CF:CE:0D:10:DE:11:CA:9F:97:CE:35:9E
   [ok] verified-p is T: the chain ends at the demo CA
   [ok] DER = server.pem's DER
-  openssl x509 -fingerprint -sha256: E5:76:D6:57:DA:A7:9F:5D:CB:AD:43:F4:D4:69:B0:B5:F9:AC:94:1D:A5:A5:C9:E5:A3:E1:E0:A5:2C:3A:D4:AB
+  openssl x509 -fingerprint -sha256: B0:8E:5A:25:89:B7:74:5F:00:CF:83:51:16:91:A8:2F:7A:CE:01:B8:CF:CE:0D:10:DE:11:CA:9F:97:CE:35:9E
   [ok] fingerprint = openssl CLI's
 
 -- ssl-verify-peer
   [ok] ssl-verify-peer ssl "api.demo.test" → T
-  "evil.test" → CL-STACK-SSL:SSL-VERIFY-ERROR: TLS peer verification failed for evil.test: Condition CL+SSL::UNABLE-TO-MATCH-COMMON-NAME was signalled.
+  "evil.test" → CL-STACK-SSL:SSL-VERIFY-ERROR: TLS peer verification failed for evil.test: the certificate does not name evil.test
   [ok] wrong host: ssl-verify-error, hostname evil.test, no X509 code
   ALPN offered (spdy/3) → NIL; server: {"sni": "api.demo.test", "alpn": null, "version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384"}
   [ok] no common ALPN protocol: NIL, the handshake still completes
@@ -52,13 +53,13 @@
 ==============================================================================
 
 -- The process default context (system trust store) does not know the demo CA
-  ssl-peer-certificate: 526 octets, verified-p NIL
+  ssl-peer-certificate: 528 octets, verified-p NIL
   [ok] the DER still comes back; verified-p NIL
   → CL-STACK-SSL:SSL-VERIFY-ERROR: TLS peer verification failed for api.demo.test: unable to get local issuer certificate (X509 error 20)
   [ok] ssl-verify-error with an X509 code, its reason = verify-error-string
 
 -- rogue.pem: same names, another CA, under *ctx*
-  pinned SHA-256 (from rogue.pem): 68:17:6D:0A:F7:99:B4:B6:B3:03:72:22:DD:D5:34:52:59:8E:69:44:3E:CE:40:7C:AC:F7:72:68:DE:98:49:3C
+  pinned SHA-256 (from rogue.pem): 7A:59:3E:C7:9D:BB:B2:FE:85:ED:00:35:F7:5B:C4:C9:9D:F1:29:02:4E:80:D3:4B:81:E9:FF:12:28:5A:99:83
   handler: CL-STACK-SSL:SSL-VERIFY-ERROR: TLS peer verification failed for api.demo.test: unable to get local issuer certificate (X509 error 20)
   handler: restarts accept-pinned, continue, abort, abort, exit
   handler: fingerprint matches the pin → accept-pinned
@@ -96,7 +97,41 @@
   [ok] ssl-io-error and ssl-verify-error are cl-stack-ssl's own, not cl+ssl-error
 
 ==============================================================================
+== 6. make-tls-client-stream: a verified client stream, TLS conditions
+==============================================================================
+  (cl-stack-ssl:make-tls-client-stream fd :hostname h [:ca-file f] [:verify nil])
+
+-- Verified by default
+  server saw: {"sni": "api.demo.test", "alpn": null, "version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384"}
+  [ok] CA file + host name: ping → pong
+  server saw: {"sni": null, "alpn": null, "version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384"}
+  [ok] IP literal 127.0.0.1: matched by the IP address entry, no SNI sent
+
+-- Refused: ssl-verify-error, a tls-error
+  another host name → CL-STACK-SSL:SSL-VERIFY-ERROR: TLS peer verification failed for evil.test: the certificate does not name evil.test
+  [ok] another host name: ssl-verify-error, tls-error-hostname set
+  rogue CA under the demo CA file → CL-STACK-SSL:SSL-VERIFY-ERROR: TLS peer verification failed for api.demo.test: unable to get local issuer certificate (X509 error 20)
+  [ok] rogue CA under the demo CA file: ssl-verify-error code 20, tls-error-hostname set
+  demo CA under the OS trust store → CL-STACK-SSL:SSL-VERIFY-ERROR: TLS peer verification failed for api.demo.test: unable to get local issuer certificate (X509 error 20)
+  [ok] demo CA under the OS trust store: ssl-verify-error code 20, tls-error-hostname set
+
+-- Refused: tls-handshake-error
+  plain-HTTP peer → CL-STACK-SSL:TLS-HANDSHAKE-ERROR: TLS handshake with api.demo.test failed: A failure in the SSL library occurred; OpenSSL: wrong version number
+    cause: CL+SSL::SSL-ERROR-SSL: A failure in the SSL library occurred; OpenSSL: wrong version number
+  [ok] tls-handshake-error, a tls-error, cl+ssl's condition as its cause
+
+-- Checking off only when asked
+  no host name, verify on → SIMPLE-ERROR: MAKE-TLS-CLIENT-STREAM: VERIFY :REQUIRED needs the server's HOSTNAME; pass :VERIFY NIL to connect without checking the server
+  [ok] refused before any I/O, a call error (not a tls-error)
+  server saw: {"sni": null, "alpn": null, "version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384"}
+  [ok] :verify nil: the rogue server is accepted, as asked
+
+-- A restart: trust the demo CA file and retry
+  handler: CL-STACK-SSL:SSL-VERIFY-ERROR: TLS peer verification failed for api.demo.test: unable to get local issuer certificate (X509 error 20)
+  [ok] ssl-verify-error under the OS store → trust-ca-file → pong
+
+==============================================================================
 == Summary
 ==============================================================================
-  27 checks, 0 failed
+  36 checks, 0 failed
   known bugs: none
