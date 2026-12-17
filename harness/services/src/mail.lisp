@@ -3,9 +3,10 @@
 ;;; Section 3 and the mail lines of section 6. NOT in the build: they need
 ;;; mail-protocol / mail-backend-smtp 0.3.0 (egao1980/mail-protocol#6, merged,
 ;;; not yet on GHCR). To bring them back once 0.3.0 is published:
-;;;   - harness-demos-services.asd: pin mail-protocol and mail-backend-smtp
-;;;     0.3.0, add (:feature :sbcl (:require "sb-posix")) and (:file "mail")
-;;;     after "package";
+;;;   - harness-demos-services.asd: pin mail-protocol 0.3.0 and
+;;;     mail-backend-smtp 0.6.0 (:allow-plaintext-auth for Mailpit's plain
+;;;     AUTH port), add (:feature :sbcl (:require "sb-posix")) and
+;;;     (:file "mail") after "package";
 ;;;   - package.lisp: the local nicknames mail -> mail-protocol and
 ;;;     smtp -> mail-backend-smtp;
 ;;;   - demo.lisp: call (demo-mail) after (demo-redis) in RUN-DEMOS and
@@ -58,10 +59,15 @@
       (let ((port (parse-integer (env "DEMO_SMTP_AUTH_PORT" "11026"))))
         (live ("SMTP AUTH" host port)
           (try (format nil "port ~d, no login" port) (smtp:make-smtp-backend :host host :port port))
-          (try (format nil "port ~d, :username ~a" port user)
+          ;; mail-backend-smtp 0.6.0: AUTH without TLS is refused unless asked for.
+          (try (format nil "port ~d, :username ~a, no TLS (refused)" port user)
                (smtp:make-smtp-backend :host host :port port :username user :password password))
+          (try (format nil "port ~d, :username ~a, :allow-plaintext-auth t" port user)
+               (smtp:make-smtp-backend :host host :port port :username user :password password
+                                       :allow-plaintext-auth t))
           (try (format nil "port ~d, wrong password" port)
-               (smtp:make-smtp-backend :host host :port port :username user :password "nope"))))
+               (smtp:make-smtp-backend :host host :port port :username user :password "nope"
+                                       :allow-plaintext-auth t))))
       (cond
         ((not (trust-demo-ca)) (format t "  SKIP STARTTLS / TLS: DEMO_CA not set~%"))
         (t
