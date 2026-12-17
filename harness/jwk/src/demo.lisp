@@ -135,14 +135,19 @@ a SKIP-KEY restart, so a handler decides what to do with a key that does not."
 (defun run-demos ()
   (setf *checks* 0 *mismatches* 0 *failed-sections* '() *skipped* '())
   (let ((keys nil))
-    (out "crypto-protocol ~a, crypto-backend-ironclad ~a, json-protocol ~a~%"
+    (out "crypto-protocol ~a, crypto-backend-ironclad ~a, json-protocol ~a, cl-stack-oauth2 ~a~%"
          (asdf:component-version (asdf:find-system "crypto-protocol"))
          (asdf:component-version (asdf:find-system "crypto-backend-ironclad"))
-         (asdf:component-version (asdf:find-system "json-protocol")))
+         (asdf:component-version (asdf:find-system "json-protocol"))
+         (asdf:component-version (asdf:find-system "cl-stack-oauth2")))
     (section "1. A JWKS read with json-protocol, keys imported or skipped (SKIP-KEY restart)"
       (setf keys (demo-import)))
     (section "2. RFC 7515 A.2 (RS256), A.3 (ES256), RFC 8037 A.4 (EdDSA) with the imported keys"
       (demo-verify keys))
+    (section "3. cl-stack-oauth2: ID tokens against a JWKS from a loopback endpoint"
+      (funcall 'demo-oidc))
+    (section "4. JWKS endpoint down (USE-CACHED-KEYS restart), size cap, plain http"
+      (funcall 'demo-oidc-outage))
     (banner "Summary")
     (out "~d checks, ~d mismatches~@[, sections stopped: ~{~a~^; ~}~]~%"
          *checks* *mismatches* (reverse *failed-sections*))
