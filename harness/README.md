@@ -88,6 +88,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 
 | Project | What it shows | README |
 |---------|---------------|--------|
+| [`http-codecs/`](http-codecs/) | Register an HTTP body codec, read an alias and override the decoder temporarily. | [README](http-codecs/README.md) |
 | [`http-facade/`](http-facade/) | The cl-stack-http facade, promises and optional HTTP systems. | [README](http-facade/README.md) |
 | [`http2-headers/`](http2-headers/) | Read repeated HTTP/2 fields in order and look up the last value. | [README](http2-headers/README.md) |
 | [`shared-loop/`](shared-loop/) | Many HTTP requests sharing one I/O loop. | [README](shared-loop/README.md) |

@@ -1,0 +1,4 @@
+Media type application/x-note (5 bytes)
+Temporary decoder returned 5
+Registered decoder returned "café"
+After removal the alias falls back to octets.
