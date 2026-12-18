@@ -1,0 +1,18 @@
+(in-package #:harness-demos-buffer)
+
+(defun run-demos ()
+  "Round-trip a binary payload with a one-byte length prefix."
+  (let* ((payload (make-array 3 :element-type '(unsigned-byte 8)
+                                :initial-contents '(0 128 255)))
+         (packet (with-output-to-octets (out)
+                   (write-byte (length payload) out)
+                   (write-sequence payload out))))
+    (assert (equalp packet #(3 0 128 255)))
+    (with-input-from-octets (in packet)
+      (let* ((size (read-byte in))
+             (bytes (make-array size :element-type '(unsigned-byte 8))))
+        (assert (= size (read-sequence bytes in)))
+        (assert (equalp bytes payload))
+        (assert (eq :end (read-byte in nil :end)))
+        (format t "~&Packet: ~S~%Payload: ~S~%" packet bytes))))
+  t)
