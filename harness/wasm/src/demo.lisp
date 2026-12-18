@@ -1,0 +1,230 @@
+(in-package #:harness-demos-wasm)
+
+(defvar *mismatches* 0)
+
+(defun section (title)
+  (format t "~&~%== ~a~%" title))
+
+(defun check (label got expect)
+  "Print LABEL and GOT; a GOT not EQUALP to EXPECT counts as a mismatch."
+  (format t "~&  ~a: ~s~%" label got)
+  (unless (equalp got expect)
+    (incf *mismatches*)
+    (format t "    !! expected ~s~%" expect)))
+
+(defun indented (text)
+  "Print TEXT with every line indented by four spaces."
+  (with-input-from-string (in text)
+    (loop for line = (read-line in nil)
+          while line
+          do (format t "    ~a~%" line))))
+
+(defun idx-text (idx)
+  (format nil "~d ($~a)" (stack-wasm:idx-value idx) (stack-wasm:idx-name idx)))
+
+(defun comment-text (c)
+  (format nil "~(~a~) ~s" (stack-wasm:comment-kind c) (stack-wasm:comment-text c)))
+
+(defparameter *module-source*
+  "(module $demo
+  ;;@think a tiny module: two functions, memory with a greeting, two constants
+  (memory $mem (export \"mem\") 1)
+  (data (i32.const 16) \"h\\u{e9}llo \\u{1F600}\\00\\ff\")
+  ;; adds two numbers
+  (func $add (export \"add\") (param $a i32) (param $b i32) (result i32)
+    (i32.add (local.get $a) (local.get $b)))
+  (func $fac (export \"fac\") (param $n i64) (result i64)
+    (if (result i64) (i64.eqz (local.get $n))
+      (then (i64.const 1))
+      (else (i64.mul (local.get $n) (call $fac (i64.sub (local.get $n) (i64.const 1)))))))
+  (global $tau f64 (f64.const 0x1.921fb54442d18p+2))
+  (global $quiet f32 (f32.const nan:0x200000)) (; a NaN with a payload ;))")
+
+(defun demo-module ()
+  (section "1. A module read, looked at, printed and read back")
+  (format t "~&  Source:~%")
+  (indented *module-source*)
+  (let* ((m (stack-wasm:read-wat *module-source*))
+         (memory (first (stack-wasm:module-memories m)))
+         (add (first (stack-wasm:module-funcs m)))
+         (fac (second (stack-wasm:module-funcs m)))
+         (data (first (stack-wasm:module-datas m)))
+         (if-instr (find :if (stack-wasm:func-body fac) :key #'stack-wasm:instruction-op))
+         (call (find :call (stack-wasm:instruction-else if-instr)
+                     :key #'stack-wasm:instruction-op)))
+    (format t "~&~%  Model:~%")
+    (check "module name" (stack-wasm:module-name m) "demo")
+    (check "fields, inline exports expanded in place"
+           (mapcar (lambda (f) (string-downcase (type-of f))) (stack-wasm:module-fields m))
+           '("memory" "wasm-export" "data-segment" "func" "wasm-export" "func"
+             "wasm-export" "global" "global"))
+    (check "exports (name kind index)"
+           (mapcar (lambda (e)
+                     (list (stack-wasm:export-name e) (stack-wasm:export-kind e)
+                           (idx-text (stack-wasm:export-index e))))
+                   (stack-wasm:module-exports m))
+           '(("mem" :memory "0 ($mem)") ("add" :func "0 ($add)") ("fac" :func "1 ($fac)")))
+    (check "comment before the memory" (mapcar #'comment-text (stack-wasm:node-comments memory))
+           '("line \"@think a tiny module: two functions, memory with a greeting, two constants\""))
+    (check "comment before $add" (mapcar #'comment-text (stack-wasm:node-comments add))
+           '("line \" adds two numbers\""))
+    (check "module trailing comment" (mapcar #'comment-text (stack-wasm:node-trailing-comments m))
+           '("block \" a NaN with a payload \""))
+    (check "$add params"
+           (mapcar (lambda (p) (list (car p) (stack-wasm:num-type-kind (cdr p))))
+                   (stack-wasm:type-use-params (stack-wasm:func-type-use add)))
+           '(("a" :i32) ("b" :i32)))
+    (check "$add body, unfolded (op and index beside its name)"
+           (mapcar (lambda (i)
+                     (cons (stack-wasm:instruction-op i)
+                           (mapcar #'idx-text (stack-wasm:instruction-args i))))
+                   (stack-wasm:func-body add))
+           '((:local.get "0 ($a)") (:local.get "1 ($b)") (:i32.add)))
+    (check "$fac recursion: call in the else branch"
+           (idx-text (first (stack-wasm:instruction-args call))) "1 ($fac)")
+    (check "data octets (\\u{e9}, \\u{1F600} as UTF-8, then \\00 \\ff)"
+           (coerce (stack-wasm:data-bytes data) 'list)
+           '(104 195 169 108 108 111 32 240 159 152 128 0 255))
+    (check "data offset" (mapcar #'stack-wasm:instruction-args (stack-wasm:data-offset data))
+           '((16)))
+    (check "float constants as bit patterns"
+           (mapcar (lambda (g)
+                     (list (stack-wasm:global-name g)
+                           (stack-wasm:num-type-kind (stack-wasm:global-val-type g))
+                           (format nil "#x~x" (first (stack-wasm:instruction-args
+                                                      (first (stack-wasm:global-init g)))))))
+                   (stack-wasm:module-globals m))
+           '(("tau" :f64 "#x401921FB54442D18") ("quiet" :f32 "#x7FA00000")))
+    (let ((folded (stack-wasm:write-wat m))
+          (flat (stack-wasm:write-wat m :style :flat)))
+      (format t "~&~%  (write-wat m) ; :folded~%")
+      (indented folded)
+      (format t "~&  (write-wat m :style :flat)~%")
+      (indented flat)
+      (check "(wasm-equal m (read-wat folded))"
+             (stack-wasm:wasm-equal m (stack-wasm:read-wat folded)) t)
+      (check "(wasm-equal m (read-wat flat))"
+             (stack-wasm:wasm-equal m (stack-wasm:read-wat flat)) t))
+    m))
+
+(defun demo-input (m)
+  (section "2. REPL input against the module (read-wat-input)")
+  (flet ((input (text expect-kind)
+           (multiple-value-bind (object kind) (stack-wasm:read-wat-input text :module m)
+             (format t "~&  ~s~%" text)
+             (check "  kind" kind expect-kind)
+             (format t "    :flat~%")
+             (indented (stack-wasm:write-wat object :style :flat))
+             object)))
+    (let ((fields (input "(func $double (param $x i32) (result i32) (call $add (local.get $x) (local.get $x)))"
+                         :fields)))
+      (check "  $add resolved against the module"
+             (idx-text (first (stack-wasm:instruction-args
+                               (third (stack-wasm:func-body (first fields))))))
+             "0 ($add)"))
+    (let ((instrs (input "i32.const 2 i32.const 3 call $add" :instructions)))
+      (check "  ops" (mapcar #'stack-wasm:instruction-op instrs) '(:i32.const :i32.const :call)))
+    (input "(call $fac (i64.const 5))" :instructions)))
+
+(defparameter *script*
+  "(module $m (func (export \"add\") (param i32 i32) (result i32) (i32.add (local.get 0) (local.get 1))))
+(assert_return (invoke \"add\" (i32.const 1) (i32.const 2)) (i32.const 3))
+(assert_return (invoke $m \"add\" (i32.const 0xffffffff) (i32.const 1)) (i32.const 0))
+(assert_malformed (module quote \"(func (i32.const 0x))\") \"unknown operator\")
+(register \"lib\" $m)")
+
+(defun demo-wast ()
+  (section "3. A .wast script (read-wast)")
+  (indented *script*)
+  (let ((commands (stack-wasm:read-wast *script*)))
+    (dolist (c commands)
+      (let ((a (stack-wasm:wast-command-action c))
+            (source (stack-wasm:wast-command-module-source c)))
+        (format t "~&  line ~d ~(~a~)~@[ [~(~a~)]~]~@[ $~a~]~@[ ~a~]~@[ expect ~s~]~@[ quote ~s~]~@[ message ~s~]~@[ as ~s~]~%"
+                (stack-wasm:wast-command-line c)
+                (stack-wasm:wast-command-kind c)
+                (stack-wasm:wast-command-module-form c)
+                (unless a (stack-wasm:wast-command-module-name c))
+                (when a
+                  (format nil "(~(~a~)~@[ $~a~] ~s~{ ~s~})"
+                          (stack-wasm:wast-action-kind a) (stack-wasm:wast-action-module a)
+                          (stack-wasm:wast-action-name a)
+                          (mapcar #'stack-wasm:instruction-args (stack-wasm:wast-action-args a))))
+                (mapcar #'stack-wasm:instruction-args (stack-wasm:wast-command-expected c))
+                (when source (map 'string #'code-char source))
+                (stack-wasm:wast-command-message c)
+                (stack-wasm:wast-command-name c))))
+    (check "kinds" (mapcar #'stack-wasm:wast-command-kind commands)
+           '(:module :assert-return :assert-return :assert-malformed :register))
+    (check "0xffffffff reads as signed"
+           (stack-wasm:instruction-args
+            (first (stack-wasm:wast-action-args (stack-wasm:wast-command-action (third commands)))))
+           '(-1))))
+
+(defun restart-names (c)
+  (remove-duplicates (mapcar #'restart-name (compute-restarts c)) :from-end t))
+
+(defun demo-errors ()
+  (section "4. Errors and restarts")
+  (let ((text "(module
+  (func $f (result i32)
+    (i32.const 1))
+  (func $g (result i32) i32.const \"x\"))"))
+    (format t "~&  Malformed text:~%")
+    (indented text)
+    (handler-case (stack-wasm:read-wat text)
+      (stack-wasm:wat-syntax-error (c)
+        (format t "    => ~(~a~): ~a~%" (type-of c) c)
+        (check "line, column" (list (stack-wasm:wat-syntax-error-line c)
+                                    (stack-wasm:wat-syntax-error-column c))
+               '(4 35)))))
+  (let ((text "(module
+  (func $one (result i32) (i32.const 1))
+  (func $bad (result i32) (i32.frobnicate))
+  (func $two (result i32) (i32.const 2)))")
+        (taken nil))
+    (format t "~&~%  A module with one bad field:~%")
+    (indented text)
+    (let ((m (handler-bind ((stack-wasm:wat-syntax-error
+                              (lambda (c)
+                                (format t "    signalled ~(~a~): ~a~%" (type-of c) c)
+                                (format t "    restarts: ~{~(~a~)~^ ~}~%" (restart-names c))
+                                (format t "    taken: skip-field~%")
+                                (setf taken t)
+                                (invoke-restart 'stack-wasm:skip-field))))
+               (stack-wasm:read-wat text))))
+      (check "skip-field taken" taken t)
+      (check "functions left" (mapcar #'stack-wasm:func-name (stack-wasm:module-funcs m))
+             '("one" "two"))))
+  (let ((text "(module
+  (func $add (param i32 i32) (result i32) (i32.add (local.get 0) (local.get 1)))
+  (func $main (result i32) (call $ad (i32.const 2) (i32.const 3))))"))
+    (format t "~&~%  A typo in an identifier ($ad for $add):~%")
+    (indented text)
+    (let* ((m (handler-bind ((stack-wasm:wat-unknown-identifier
+                               (lambda (c)
+                                 (format t "    signalled ~(~a~): ~a~%" (type-of c) c)
+                                 (format t "    name ~s, space ~s, restarts: ~{~(~a~)~^ ~}~%"
+                                         (stack-wasm:wat-unknown-identifier-name c)
+                                         (stack-wasm:wat-unknown-identifier-space c)
+                                         (restart-names c))
+                                 (format t "    taken: (use-value 0)~%")
+                                 (use-value 0 c))))
+                (stack-wasm:read-wat text)))
+           (main (second (stack-wasm:module-funcs m)))
+           (call (car (last (stack-wasm:func-body main)))))
+      (check "the call now" (idx-text (first (stack-wasm:instruction-args call))) "0 ($ad)")
+      (format t "~&  Known issue wasm-protocol#8: the name $ad is kept, so the printed module does not read back:~%")
+      (format t "    ~a~%"
+              (handler-case (progn (stack-wasm:read-wat (stack-wasm:write-wat m)) "read back")
+                (stack-wasm:wat-syntax-error (c) (princ-to-string c)))))))
+
+(defun run-demos ()
+  (let ((*mismatches* 0)
+        (*print-right-margin* 200))
+    (format t "wasm-protocol ~a~%" (asdf:component-version (asdf:find-system "wasm-protocol")))
+    (demo-input (demo-module))
+    (demo-wast)
+    (demo-errors)
+    (format t "~&~%~d mismatch~a~%" *mismatches* (if (= *mismatches* 1) "" "es"))
+    (zerop *mismatches*)))
