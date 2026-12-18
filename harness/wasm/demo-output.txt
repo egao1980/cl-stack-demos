@@ -1,5 +1,5 @@
 ; cl-repo: dependencies from cl-repo.lock (6 packages)
-wasm-protocol 0.1.0
+wasm-protocol 0.2.0
 
 == 1. A module read, looked at, printed and read back
   Source:
@@ -192,4 +192,82 @@ wasm-protocol 0.1.0
   Known issue wasm-protocol#8: the name $ad is kept, so the printed module does not read back:
     WAT syntax error at line 9, column 11: unknown func $ad
 
+== 5. Save as .wasm and load back
+  write-wasm: 351 octets: 00 61 73 6D 01 00 00 00 01 0C 02 60 02 7F 7F 01 ...
+  magic and version: (0 97 115 109 1 0 0 0)
+  custom sections in the file: ("name" "cl-stack.comments")
+  without names and comments: 130 octets
+  saved to demo.wasm
+  read back equals module-binary-form: T
+  names back: ("demo" "add" "fac" ("a" "b"))
+  comments back: (("line \"@think a tiny module: two functions, memory with a greeting, two constants\"") ("line \" adds two numbers\""))
+  call in $fac still names $fac: "1 ($fac)"
+  Loaded module printed (types the binary needs are now explicit):
+    (module $demo
+      (type (func (param i32) (param i32) (result i32)))
+      (type (func (param i64) (result i64)))
+      ;; adds two numbers
+      (func $add (type 0) (param $a i32) (param $b i32) (result i32)
+        (i32.add
+          (local.get $a)
+          (local.get $b)
+        )
+      )
+      (func $fac (type 1) (param $n i64) (result i64)
+        (if (result i64)
+          (i64.eqz
+            (local.get $n)
+          )
+          (then
+            (i64.const 1)
+          )
+          (else
+            (i64.mul
+              (local.get $n)
+              (call $fac
+                (i64.sub
+                  (local.get $n)
+                  (i64.const 1)
+                )
+              )
+            )
+          )
+        )
+      )
+      ;;@think a tiny module: two functions, memory with a greeting, two constants
+      (memory $mem 1)
+      (global $tau f64
+        (f64.const 0x1.921fb54442d18p+2)
+      )
+      (global $quiet f32
+        (f32.const nan:0x200000)
+      )
+      (export "mem" (memory $mem))
+      (export "add" (func $add))
+      (export "fac" (func $fac))
+      (data (memory $mem)
+        (offset
+          (i32.const 16)
+        )
+        "h\c3\a9llo \f0\9f\98\80\00\ff"
+      )
+      (; a NaN with a payload ;)
+    )
+  a bare file has no names: NIL
+
+  Truncated file:
+    => wasm-binary-error: WebAssembly binary error at offset 32: section size mismatch: unexpected end
+  offset within the input: T
+
+  A damaged comments section:
+    signalled wasm-custom-section-error: Malformed "cl-stack.comments" custom section at offset 46: unexpected end of section or function
+    restarts: skip-section continue abort exit
+    taken: skip-section
+  skip-section taken: T
+  kept as an opaque custom section: ("cl-stack.comments")
+  name of $f still read: "f"
+
 0 mismatches
+node v26.15.0: add(2, 3) = 5, fac(20) = 2432902008176640000
+custom sections: name (1), cl-stack.comments (1)
+greeting: héllo 😀
