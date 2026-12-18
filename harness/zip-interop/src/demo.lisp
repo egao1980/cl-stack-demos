@@ -1,7 +1,8 @@
 ;;;; compression-protocol 0.10.0's zip writer (compression-protocol#23):
 ;;;; the same entries written stored and deflated, read back here, then
-;;;; opened by CPython zipfile through uv. RUN-DEMOS returns NIL when a
-;;;; check differs or a section stops on an error.
+;;;; opened by CPython zipfile through uv; 0.12.0 (#39): junk after a bzip2
+;;;; stream. RUN-DEMOS returns NIL when a check differs or a section stops
+;;;; on an error.
 
 (in-package #:harness-demos-zip-interop)
 
@@ -195,9 +196,85 @@
     (out "    :date 1979-12-31 -> ~a~%" outcome)
     (check (stringp outcome) t "1979 refused")))
 
+;;; compression-protocol 0.12.0 (#39): junk after the last bzip2 stream.
+
+(defparameter *hello-bz2*
+  "425a68393141592653594eece83600000251800010400006449080200031064c4101a7a9a580bb9431f8bb9229c28482776741b0"
+  "bz2.compress(b'hello world\\n', 9) from CPython 3.15, as hex.")
+
+(defun hex-octets (hex)
+  (let ((octets (make-array (floor (length hex) 2) :element-type '(unsigned-byte 8))))
+    (dotimes (i (length octets) octets)
+      (setf (aref octets i) (parse-integer hex :start (* 2 i) :end (+ 2 (* 2 i)) :radix 16)))))
+
+(defun text-of (octets)
+  (map 'string #'code-char octets))
+
+(defun section-trailing (dir)
+  (let* ((stream (hex-octets *hello-bz2*))
+         (junk (concatenate '(vector (unsigned-byte 8)) #(0 0 0 0) (utf8 "junk after the stream")))
+         (data (concatenate '(vector (unsigned-byte 8)) stream junk))
+         (expected (format nil "hello world~%")))
+    (out "  ~d octets: one bzip2 stream (~d, from CPython bz2) + ~d octets of junk (4 zeros, text)~%"
+         (length data) (length stream) (length junk))
+    (out "~%  a) default, no handler: WARN prints, the data comes back~%")
+    (let ((text (let ((*error-output* *standard-output*))
+                  (text-of (zip:decompress data :algorithm :bzip2)))))
+      (out "     -> ~s~%" text)
+      (check text expected "default, no handler"))
+    (out "~%  b) default, a handler-bind that prints the condition and muffles it~%")
+    (let* ((seen nil)
+           (text (handler-bind ((zip:trailing-data-warning
+                                  (lambda (c)
+                                    (setf seen c)
+                                    (out "     handler: ~(~a~): ~a~%" (type-of c) c)
+                                    (out "     offset ~d, count ~d; restart continue: ~a~%"
+                                         (zip:trailing-data-offset c) (zip:trailing-data-count c)
+                                         (find-restart 'continue c))
+                                    (muffle-warning c))))
+                   (text-of (zip:decompress data :algorithm :bzip2)))))
+      (out "     -> ~s~%" text)
+      (check text expected "default, handler")
+      (check (and seen (list (zip:trailing-data-offset seen) (zip:trailing-data-count seen)))
+             (list (length stream) (length junk)) "offset and count"))
+    (out "~%  c) the stream, the handler invokes continue~%")
+    (let* ((path (merge-pathnames "hello.bz2" dir))
+           (text (progn
+                   (with-open-file (f path :direction :output :element-type '(unsigned-byte 8)
+                                           :if-exists :supersede)
+                     (write-sequence data f))
+                   (with-open-file (file path :element-type '(unsigned-byte 8))
+                     (handler-bind ((zip:trailing-data-warning (lambda (c) (continue c))))
+                       (let ((in (zip:make-decompressing-stream file :algorithm :bzip2))
+                             (out (make-string-output-stream)))
+                         (loop for octet = (read-byte in nil) while octet
+                               do (write-char (code-char octet) out))
+                         (get-output-stream-string out)))))))
+      (out "     ~a (~d octets) -> ~s~%" (file-namestring path) (length data) text)
+      (check text expected "stream, continue"))
+    (out "~%  d) :trailing-data :error refuses it~%")
+    (let ((outcome (handler-case (zip:decompress data :algorithm :bzip2 :trailing-data :error)
+                     (zip:compression-error (e) (format nil "~(~a~): ~a" (type-of e) e)))))
+      (out "     -> ~a~%" outcome)
+      (check (stringp outcome) t ":error signals"))
+    (out "~%  e) :trailing-data :ignore: no condition~%")
+    (let* ((seen nil)
+           (text (handler-bind ((zip:trailing-data (lambda (c) (setf seen c))))
+                   (text-of (zip:decompress data :algorithm :bzip2 :trailing-data :ignore)))))
+      (out "     -> ~s, condition seen: ~a~%" text (if seen "yes" "no"))
+      (check (list text seen) (list expected nil) ":ignore silent"))
+    (out "~%  f) a second stream that starts and is cut short is still an error~%")
+    (let ((outcome (handler-case
+                       (zip:decompress (concatenate '(vector (unsigned-byte 8)) stream (subseq stream 0 20))
+                                       :algorithm :bzip2)
+                     (zip:compression-error (e) (format nil "~(~a~): ~a" (type-of e) e)))))
+      (out "     -> ~a~%" outcome)
+      (check (and (stringp outcome) (not (search "trailing" outcome))) t "cut stream"))))
+
 (defun run-demos ()
   (setf *checks* 0 *mismatches* 0 *failed-sections* '())
-  (out "compression-protocol 0.10.0 (~a ~a, ~a): zip deflate + dates, read by CPython zipfile~%"
+  (out "compression-protocol ~a (~a ~a, ~a): zip deflate + dates, read by CPython zipfile; trailing data~%"
+       (asdf:component-version (asdf:find-system "compression-protocol"))
        (lisp-implementation-type) (lisp-implementation-version) (software-type))
   (let* ((dir (uiop:ensure-directory-pathname
                (merge-pathnames (format nil "zip-interop-~36r/" (random (expt 36 6) (make-random-state t)))
@@ -212,7 +289,9 @@
            (section "2. CPython zipfile opens both (uv run python)"
              (section-python paths))
            (section "3. Dates out of range"
-             (section-errors)))
+             (section-errors))
+           (section "4. Junk after a bzip2 stream (compression-protocol 0.12.0)"
+             (section-trailing dir)))
       (uiop:delete-directory-tree dir :validate t :if-does-not-exist :ignore)))
   (out "~&~%Parity (compression-protocol tests): 5 of 5 entries agree with zipfile both ways.~%")
   (out "~d checks, ~d mismatches~@[, sections stopped: ~{~a~^; ~}~]~%"

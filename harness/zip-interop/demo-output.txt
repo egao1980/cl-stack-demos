@@ -1,16 +1,5 @@
-; cl-repo: dependencies from cl-repo.lock (21 packages)
-This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
-More information about SBCL is available at <http://www.sbcl.org/>.
-
-SBCL is free software, provided as is, with absolutely no warranty.
-It is mostly in the public domain; some portions are provided under
-BSD-style licenses.  See the CREDITS and COPYING files in the
-distribution for more information.
-; compiling file "<tmp>" (written 08 DEC 2026 11:55:31 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64<tmp>
-; compilation finished in 0:00:00.017
-compression-protocol 0.10.0 (SBCL 2.6.11, Darwin): zip deflate + dates, read by CPython zipfile
+; cl-repo run, compression-protocol 0.12.0 + compression-backend-chipz 0.6.0 from GHCR (load and compile lines dropped)
+compression-protocol 0.12.0 (SBCL 2.6.11, Darwin): zip deflate + dates, read by CPython zipfile; trailing data
 
 ==============================================================================
 == 1. One set of entries, stored and deflated
@@ -65,5 +54,35 @@ compression-protocol 0.10.0 (SBCL 2.6.11, Darwin): zip deflate + dates, read by 
   DOS dates cover 1980..2107; a date outside is an archive-error:
     :date 1979-12-31 -> archive-error: compression error: zip entry old.txt: year 1979 is outside 1980-2107
 
+==============================================================================
+== 4. Junk after a bzip2 stream (compression-protocol 0.12.0)
+==============================================================================
+  77 octets: one bzip2 stream (52, from CPython bz2) + 25 octets of junk (4 zeros, text)
+
+  a) default, no handler: WARN prints, the data comes back
+WARNING: 25 octets of trailing data at offset 52, after the last bzip2 stream
+     -> "hello world
+"
+
+  b) default, a handler-bind that prints the condition and muffles it
+     handler: trailing-data-warning: 25 octets of trailing data at offset 52, after the last bzip2 stream
+     offset 52, count 25; restart continue: Ignore the trailing data and return the decoded data.
+     -> "hello world
+"
+
+  c) the stream, the handler invokes continue
+     hello.bz2 (77 octets) -> "hello world
+"
+
+  d) :trailing-data :error refuses it
+     -> trailing-data-error: 25 octets of trailing data at offset 52, after the last bzip2 stream
+
+  e) :trailing-data :ignore: no condition
+     -> "hello world
+", condition seen: no
+
+  f) a second stream that starts and is cut short is still an error
+     -> compression-error: compression error (:BZIP2): corrupt bzip2 data: Unexpected EOF
+
 Parity (compression-protocol tests): 5 of 5 entries agree with zipfile both ways.
-90 checks, 0 mismatches
+97 checks, 0 mismatches
