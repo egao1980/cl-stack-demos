@@ -1,0 +1,21 @@
+(in-package #:harness-demos-atomic)
+
+(defun run-demos ()
+  "Publish one payload and check it after the writer finishes."
+  (let ((ready (stack-atomic:make-atomic-flag))
+        (payload nil))
+    (flet ((publish ()
+             (setf payload 42)
+             (stack-atomic:memory-barrier :write)
+             (stack-atomic:atomic-flag-test-and-set ready))
+           (read-if-ready ()
+             (when (stack-atomic:atomic-flag-value ready)
+               (stack-atomic:memory-barrier :read)
+               payload)))
+      (assert (null (read-if-ready)))
+      (stack-concurrency:join-thread
+       (stack-concurrency:make-thread #'publish :name "writer"))
+      (let ((value (read-if-ready)))
+        (assert (eql 42 value))
+        (format t "~&Published value: ~D~%" value))))
+  t)

@@ -1,9 +1,10 @@
 # Generate tokens without logging them
 
-Load only `secrets-protocol` 0.3.0. The demo requests 32 random bytes and
-checks the lengths of hexadecimal and URL-safe tokens. It then disables the
-backend for one dynamic scope, catches `secrets-error`, and supplies the
-original backend explicitly for one call.
+Load only `secrets-protocol` 0.4.0 in a fresh image. The demo requests 32
+random bytes and checks the lengths of hexadecimal and URL-safe tokens.
+With `*secrets-backend*` bound to `nil`, it checks that the OS still supplies
+random bytes, that `:backend nil` signals `secrets-error`, and that passing
+the original backend explicitly works.
 
 Run from this directory with the cl-repo client.
 

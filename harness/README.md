@@ -154,7 +154,9 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`tls-handshake/`](tls-handshake/) | The TLS client handshake, the verified client stream (and its chain-only mode) and their errors. | [README](tls-handshake/README.md) |
 | [`policy/`](policy/) | Layered agent permissions written as Datalog rules. | [README](policy/README.md) |
 | [`sexp-safe-read/`](sexp-safe-read/) | Read untrusted settings and successive stream messages with `safe-read-sexp`. | [README](sexp-safe-read/README.md) |
-| [`secrets/`](secrets/) | Generate tokens from the operating system and check backend selection without logging secrets. | [README](secrets/README.md) |
+| [`atomic/`](atomic/) | Publish a value with a ready flag and memory barriers. | [README](atomic/README.md) |
+| [`csv/`](csv/) | Round-trip escaped fields and distinguish blank lines from empty fields. | [README](csv/README.md) |
+| [`secrets/`](secrets/) | Try the OS fallback and explicit opt-out without logging secrets. | [README](secrets/README.md) |
 
 ### Logic and verification
 
