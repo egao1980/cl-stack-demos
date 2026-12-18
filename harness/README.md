@@ -216,7 +216,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`unicode-cl-unicode/`](unicode-cl-unicode/) | Unicode data, emoji properties and opt-in IDNA checks on the portable backend. | [README](unicode-cl-unicode/README.md) |
 | [`unicode-tiers/`](unicode-tiers/) | Which Unicode backend a Lisp gets (ICU, its own tables, pure Lisp) and the three answering the same questions. | [README](unicode-tiers/README.md) |
 | [`buffer/`](buffer/) | Write and read a length-prefixed binary packet in memory. | [README](buffer/README.md) |
-| [`encoding/`](encoding/) | Round-trip a legacy ZIP entry name in CP437. | [README](encoding/README.md) |
+| [`encoding/`](encoding/) | Round-trip a legacy ZIP entry name in CP437 and compare Base64 line breaks. | [README](encoding/README.md) |
 | [`text-non-bmp/`](text-non-bmp/) | Characters past U+FFFF through every text encoding, on every Lisp. | [README](text-non-bmp/README.md) |
 | [`mail-addr-spec/`](mail-addr-spec/) | Strict checks of e-mail addresses. | [README](mail-addr-spec/README.md) |
 | [`datetime-rfc3339/`](datetime-rfc3339/) | Gregorian date validation and recovery, strict internet timestamps, time zone suffixes and durations. | [README](datetime-rfc3339/README.md) |

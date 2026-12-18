@@ -1,7 +1,7 @@
 (in-package #:harness-demos-encoding)
 
 (defun run-demos ()
-  "Read a CP437 entry name and verify that writing it preserves its bytes."
+  "Round-trip a CP437 filename and compare MIME and PEM line endings."
   (let* ((bytes #(#x66 #x81 #x72 #x2e #x74 #x78 #x74))
          (name (stack-encoding:decode bytes :encoding :cp437))
          (encoded (stack-encoding:encode name :encoding :ibm437)))
@@ -9,4 +9,12 @@
     (assert (equalp bytes encoded))
     (format t "~&Entry name: ~A~%CP437 bytes: ~{~2,'0X~^ ~}~%"
             name (coerce encoded 'list)))
+  (let* ((text (make-string 49 :initial-element #\A))
+         (mime (stack-encoding:encode text :encoding :base64 :columns 64))
+         (pem (stack-encoding:encode text :encoding :base64 :columns 64 :line-break :lf)))
+    (assert (= 64 (position #\Return mime) (position #\Newline pem)))
+    (assert (= 65 (position #\Newline mime)))
+    (assert (string= pem (remove #\Return mime)))
+    (assert (= 69 (length pem)))
+    (format t "~&Base64 after 64 columns: CRLF by default, LF for PEM~%"))
   t)

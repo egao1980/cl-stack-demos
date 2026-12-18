@@ -1,2 +1,3 @@
 Entry name: für.txt
 CP437 bytes: 66 81 72 2E 74 78 74
+Base64 after 64 columns: CRLF by default, LF for PEM
