@@ -288,13 +288,148 @@
            '("cl-stack.comments"))
     (check "name of $f still read" (stack-wasm:func-name (first (stack-wasm:module-funcs back))) "f")))
 
+(defun type-name (type)
+  "TYPE (a val-type) as its WAT name."
+  (if (typep type 'stack-wasm:num-type)
+      (string-downcase (stack-wasm:num-type-kind type))
+      (format nil "~(~a~)ref" (stack-wasm:ref-type-heap-type type))))
+
+(defun type-names (types)
+  (mapcar #'type-name types))
+
+(defun typed (text m)
+  "Type the bare instructions TEXT against M, REPL-style: (results params polymorphic),
+types as WAT names."
+  (multiple-value-bind (results params polymorphic)
+      (stack-wasm:type-instructions (stack-wasm:read-wat-input text :module m) :module m)
+    (list (type-names results) (type-names params) polymorphic)))
+
+(defun check-typed (what text m expect)
+  (format t "~&  ~a~%    ~a~%" what text)
+  (check "  results, params, polymorphic" (typed text m) expect))
+
+(defun validation-text (thunk)
+  "Call THUNK; the wasm-validation-error it signals as text, or :valid."
+  (handler-case (progn (funcall thunk) :valid)
+    (stack-wasm:wasm-validation-error (c) (princ-to-string c))))
+
+(defparameter *session-source*
+  "(module $session
+  (func $add (param i32 i32) (result i32) (i32.add (local.get 0) (local.get 1)))
+  (func $double (param $x i32) (result i32) (call $add (local.get $x) (local.get $x))))")
+
+(defparameter *invalid-source*
+  "(module
+  (func $one (result i32) (i32.const 1))
+  (func $bad (result i32) (i32.add (i32.const 1) (f32.const 2)))
+  (func $two (result i64) (call $one))
+  (global $g i32 (i64.const 0))
+  (export \"one\" (func $one))
+  (export \"one\" (func $two)))")
+
+(defun demo-validate (m)
+  (section "6. Validate")
+  (check "(validate-module m) returns m" (eq m (stack-wasm:validate-module m)) t)
+  (format t "~&~%  Bare expressions typed against the module (type-instructions), as a REPL would:~%")
+  (check-typed "constants, a module call and a global"
+               "(call $add (i32.const 1) (i32.const 2)) (global.get $tau)" m '(("i32" "f64") () nil))
+  (check-typed "operands missing from the stack become params, deepest first"
+               "i64.eqz i32.add" m '(("i32") ("i32" "i64") nil))
+  (check-typed "a call with its argument still to come" "call $fac" m '(("i64") ("i64") nil))
+  (check-typed "after unreachable the stack is polymorphic"
+               "(i32.const 1) unreachable i32.add" m '(("i32") () t))
+  (format t "~&~%  A sequence that does not type:~%")
+  (check "(i32.add (i32.const 1) (i64.const 2))"
+         (validation-text
+          (lambda () (typed "(i32.add (i32.const 1) (i64.const 2))" m)))
+         "instructions: i32.add (instructions 2): type mismatch: expected [i32 i32], got [i32 i64]")
+  (format t "~&~%  A new function checked against the module (validate-fields):~%")
+  (let ((fields (stack-wasm:read-wat-input
+                 "(func $square (export \"square\") (param $x i64) (result i64) (i64.mul (local.get $x) (local.get $x)))"
+                 :module m)))
+    (check "fields read (an inline export is a second field)"
+           (mapcar (lambda (f) (string-downcase (type-of f))) fields) '("func" "wasm-export"))
+    (check "validate-fields returns them" (eq fields (stack-wasm:validate-fields fields m)) t))
+  (check "a new function whose body does not fit"
+         (validation-text
+          (lambda ()
+            (stack-wasm:validate-fields
+             (stack-wasm:read-wat-input "(func $half (param f64) (result i32) (f64.div (local.get 0) (f64.const 2)))"
+                                        :module m)
+             m)))
+         "func 2 $half (body 3): type mismatch: expected [i32], got [f64]")
+  (format t "~&~%  Redefining a function with another type. The session module:~%")
+  (indented *session-source*)
+  (let* ((s (stack-wasm:validate-module (stack-wasm:read-wat *session-source*)))
+         (old (first (stack-wasm:module-funcs s)))
+         (text "(func $add (param i64 i64) (result i64) (i64.add (local.get 0) (local.get 1)))"))
+    (format t "~&  Known issue wasm-protocol#12: read against the module, the new $add is a duplicate:~%    ~a~%"
+            (handler-case (progn (stack-wasm:read-wat-input text :module s) "read")
+              (stack-wasm:wat-syntax-error (c) (princ-to-string c))))
+    (format t "~&  So it is read on its own (its body names nothing in the module):~%    ~a~%" text)
+    (let* ((new (first (stack-wasm:read-wat-input text)))
+           (c (handler-case (progn (stack-wasm:validate-fields (list new) s :replaces (list (cons new old)))
+                              nil)
+                (stack-wasm:wasm-validation-error (c) c))))
+      (format t "    => ~(~a~): ~a~%" (type-of c) c)
+      (check "the error names the caller"
+             (and c (list (princ-to-string c)
+                          (eq (stack-wasm:wasm-validation-error-field c) (second (stack-wasm:module-funcs s)))
+                          (stack-wasm:wasm-validation-error-path c)
+                          (type-names (stack-wasm:wasm-validation-error-expected c))
+                          (type-names (stack-wasm:wasm-validation-error-actual c))))
+             '("func 1 $double: call (body 2): type mismatch: expected [i64 i64], got [i32 i32]"
+               t (:body 2) ("i64" "i64") ("i32" "i32"))))
+    (check "same type: only the new body is checked"
+           (validation-text
+            (lambda ()
+              (let ((new (first (stack-wasm:read-wat-input
+                                 "(func $add (param i32 i32) (result i32) (i32.sub (local.get 0) (local.get 1)))"))))
+                (stack-wasm:validate-fields (list new) s :replaces (list (cons new old))))))
+           :valid))
+  (format t "~&~%  A module with four errors:~%")
+  (indented *invalid-source*)
+  (let ((bad (stack-wasm:read-wat *invalid-source*))
+        (errors '()))
+    (format t "~&  (validate-module bad) => ~a~%"
+            (validation-text (lambda () (stack-wasm:validate-module bad))))
+    (let* ((names nil)
+           (c (block first-error
+                (handler-bind ((stack-wasm:wasm-validation-error
+                                 (lambda (c)
+                                   (setf names (restart-names c))
+                                   (return-from first-error c))))
+                  (stack-wasm:validate-module bad)))))
+      (format t "    restarts: ~{~(~a~)~^ ~}~%" names)
+      (check "skip-field offered" (and (member 'stack-wasm:skip-field names) t) t)
+      (check "message, index, path"
+             (list (stack-wasm:wasm-validation-error-message c)
+                   (idx-text (stack-wasm:wasm-validation-error-index c))
+                   (stack-wasm:wasm-validation-error-path c))
+             '("type mismatch" "0 ($g)" (:init 1))))
+    (format t "~&  A handler that records each error and takes skip-field:~%")
+    (let ((result (handler-bind ((stack-wasm:wasm-validation-error
+                                   (lambda (c)
+                                     (push (princ-to-string c) errors)
+                                     (format t "    ~a~%" c)
+                                     (invoke-restart 'stack-wasm:skip-field))))
+                    (stack-wasm:validate-module bad))))
+      (check "validate-module returns the module" (eq result bad) t)
+      (check "every error, in the reference interpreter's order" (reverse errors)
+             '("global 0 $g (init 1): type mismatch: expected [i32], got [i64]"
+               "func 1 $bad: i32.add (body 2): type mismatch: expected [i32 i32], got [i32 f32]"
+               "func 2 $two (body 1): type mismatch: expected [i64], got [i32]"
+               "export \"one\": duplicate export name")))))
+
 (defun run-demos ()
   (let ((*mismatches* 0)
         (*print-right-margin* 200))
     (format t "wasm-protocol ~a~%" (asdf:component-version (asdf:find-system "wasm-protocol")))
-    (demo-input (demo-module))
-    (demo-wast)
-    (demo-errors)
-    (demo-binary)
+    (let ((m (demo-module)))
+      (demo-input m)
+      (demo-wast)
+      (demo-errors)
+      (demo-binary)
+      (demo-validate m))
     (format t "~&~%~d mismatch~a~%" *mismatches* (if (= *mismatches* 1) "" "es"))
     (zerop *mismatches*)))

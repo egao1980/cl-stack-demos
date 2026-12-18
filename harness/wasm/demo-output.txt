@@ -1,5 +1,5 @@
 ; cl-repo: dependencies from cl-repo.lock (6 packages)
-wasm-protocol 0.2.0
+wasm-protocol 0.3.0
 
 == 1. A module read, looked at, printed and read back
   Source:
@@ -266,6 +266,65 @@ wasm-protocol 0.2.0
   skip-section taken: T
   kept as an opaque custom section: ("cl-stack.comments")
   name of $f still read: "f"
+
+== 6. Validate
+  (validate-module m) returns m: T
+
+  Bare expressions typed against the module (type-instructions), as a REPL would:
+  constants, a module call and a global
+    (call $add (i32.const 1) (i32.const 2)) (global.get $tau)
+    results, params, polymorphic: (("i32" "f64") NIL NIL)
+  operands missing from the stack become params, deepest first
+    i64.eqz i32.add
+    results, params, polymorphic: (("i32") ("i32" "i64") NIL)
+  a call with its argument still to come
+    call $fac
+    results, params, polymorphic: (("i64") ("i64") NIL)
+  after unreachable the stack is polymorphic
+    (i32.const 1) unreachable i32.add
+    results, params, polymorphic: (("i32") NIL T)
+
+  A sequence that does not type:
+  (i32.add (i32.const 1) (i64.const 2)): "instructions: i32.add (instructions 2): type mismatch: expected [i32 i32], got [i32 i64]"
+
+  A new function checked against the module (validate-fields):
+  fields read (an inline export is a second field): ("func" "wasm-export")
+  validate-fields returns them: T
+  a new function whose body does not fit: "func 2 $half (body 3): type mismatch: expected [i32], got [f64]"
+
+  Redefining a function with another type. The session module:
+    (module $session
+      (func $add (param i32 i32) (result i32) (i32.add (local.get 0) (local.get 1)))
+      (func $double (param $x i32) (result i32) (call $add (local.get $x) (local.get $x))))
+  Known issue wasm-protocol#12: read against the module, the new $add is a duplicate:
+    WAT syntax error at line 1, column 7: duplicate func $add
+  So it is read on its own (its body names nothing in the module):
+    (func $add (param i64 i64) (result i64) (i64.add (local.get 0) (local.get 1)))
+    => wasm-validation-error: func 1 $double: call (body 2): type mismatch: expected [i64 i64], got [i32 i32]
+  the error names the caller: ("func 1 $double: call (body 2): type mismatch: expected [i64 i64], got [i32 i32]" T (:BODY 2) ("i64" "i64") ("i32" "i32"))
+  same type: only the new body is checked: :VALID
+
+  A module with four errors:
+    (module
+      (func $one (result i32) (i32.const 1))
+      (func $bad (result i32) (i32.add (i32.const 1) (f32.const 2)))
+      (func $two (result i64) (call $one))
+      (global $g i32 (i64.const 0))
+      (export "one" (func $one))
+      (export "one" (func $two)))
+  (validate-module bad) => global 0 $g (init 1): type mismatch: expected [i32], got [i64]
+    restarts: skip-field continue abort exit
+  skip-field offered: T
+  message, index, path: ("type mismatch" "0 ($g)" (:INIT 1))
+  A handler that records each error and takes skip-field:
+    global 0 $g (init 1): type mismatch: expected [i32], got [i64]
+    func 1 $bad: i32.add (body 2): type mismatch: expected [i32 i32], got [i32 f32]
+    func 2 $two (body 1): type mismatch: expected [i64], got [i32]
+    export "one": duplicate export name
+  validate-module returns the module: T
+  every error, in the reference interpreter's order: ("global 0 $g (init 1): type mismatch: expected [i32], got [i64]"
+                                                      "func 1 $bad: i32.add (body 2): type mismatch: expected [i32 i32], got [i32 f32]"
+                                                      "func 2 $two (body 1): type mismatch: expected [i64], got [i32]" "export \"one\": duplicate export name")
 
 0 mismatches
 node v26.15.0: add(2, 3) = 5, fac(20) = 2432902008176640000
