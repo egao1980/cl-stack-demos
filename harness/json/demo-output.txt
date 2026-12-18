@@ -1,0 +1,4 @@
+Jzon first=blue last=gold
+  strict decoding rejected the repeated name color
+Yason first=blue last=gold
+  strict decoding rejected the repeated name color
