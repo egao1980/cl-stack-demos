@@ -186,4 +186,5 @@
       (demo-origin-guard-decision)
       (demo-origin-guard-option-error)
       (demo-rpc-behind-guard)
-      (demo-credentials-all))))
+      (demo-credentials-all)
+      (demo-ag-ui-guard))))
