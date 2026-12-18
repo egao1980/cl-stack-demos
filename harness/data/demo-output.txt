@@ -1,524 +1,3 @@
-WARNING: System definition file #P"~/.cl-repository-client/trivial-garbage-0.21/trivial-garbage.asd" contains definition for system "trivial-garbage-tests". Please only define "trivial-garbage" and secondary systems with a name starting with "trivial-garbage/" (e.g. "trivial-garbage/test") in that file.
-; cl-repo: cl-repo.lock is not current (cl-stack-duckdb not installed or too old); resolving
-; cl-repo: cl-stack-duckdb 2.0.1.2 is installed and 2.0.1.3 is published; resolving the newest
-; cl-repo: ensure deps for local harness-demos-data → cl-stack-duckdb
-; cl-repo: found cl-stack-duckdb:2.0.1.3 in https://ghcr.io (CL-REPO)
-Pulling egao1980/cl-systems/cl-stack-duckdb:2.0.1.3 from https://ghcr.io...
-  Recorded file manifest (13 files)
-Installed cl-stack-duckdb 2.0.1.3 to ~/.local/share/cl-repository/systems/cl-stack-duckdb/2.0.1.3/
-; cl-repo: wrote cl-repo.lock (41 packages)
-This is SBCL 2.6.9, an implementation of ANSI Common Lisp.
-More information about SBCL is available at <http://www.sbcl.org/>.
-
-SBCL is free software, provided as is, with absolutely no warranty.
-It is mostly in the public domain; some portions are provided under
-BSD-style licenses.  See the CREDITS and COPYING files in the
-distribution for more information.
-WARNING: System definition file #P"~/.local/share/cl-repository/systems/trivial-garbage/0.21/trivial-garbage.asd" contains definition for system "trivial-garbage-tests". Please only define "trivial-garbage" and secondary systems with a name starting with "trivial-garbage/" (e.g. "trivial-garbage/test") in that file.
-WARNING: redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-ERROR>
-WARNING: redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-WARNING>
-WARNING: redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-INTERFACE-ERROR>
-WARNING:
-   redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-UNIMPLEMENTED-ERROR>
-WARNING: redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-DATABASE-ERROR>
-WARNING: redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-DATA-ERROR>
-WARNING:
-   redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-OPERATIONAL-ERROR>
-WARNING: redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-INTEGRITY-ERROR>
-WARNING: redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-INTERNAL-ERROR>
-WARNING:
-   redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-PROGRAMMING-ERROR>
-WARNING:
-   redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-NOTSUPPORTED-ERROR>
-WARNING:
-   redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-ALREADY-COMMITED-ERROR>
-WARNING:
-   redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-ALREADY-ROLLED-BACK-ERROR>
-WARNING: redefining DEFTYPE type to be a class: DBI.DRIVER:<DBI-DRIVER>
-WARNING: redefining DEFTYPE type to be a class: DBI.DRIVER:<DBI-CONNECTION>
-WARNING: redefining DEFTYPE type to be a class: DBI.DRIVER:<DBI-QUERY>
-WARNING:
-   bare references to struct types are deprecated. Please use (:POINTER
-                                                               (:STRUCT
-                                                                SQLITE3)) or (:STRUCT
-                                                                              SQLITE3) instead.
-WARNING:
-   bare references to struct types are deprecated. Please use (:POINTER
-                                                               (:STRUCT
-                                                                SQLITE3-STMT)) or (:STRUCT
-                                                                                   SQLITE3-STMT) instead.
-WARNING: redefining DEFTYPE type to be a class: DBD.SQLITE3:<DBD-SQLITE3>
-WARNING:
-   redefining DEFTYPE type to be a class: DBD.SQLITE3:<DBD-SQLITE3-CONNECTION>
-WARNING: redefining DEFTYPE type to be a class: DBD.SQLITE3:<DBD-SQLITE3-QUERY>
-; compiling file "~/.local/share/cl-repository/systems/cl-stack-duckdb/2.0.1.3/src/package.lisp" (written 28 NOV 2026 07:09:48 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/cl-stack-duckdb/2.0.1.3/src/package-tmpGHU3ALSV.fasl
-; compilation finished in 0:00:00.001
-; compiling file "~/.local/share/cl-repository/systems/cl-stack-duckdb/2.0.1.3/src/conditions.lisp" (written 28 NOV 2026 07:09:48 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/cl-stack-duckdb/2.0.1.3/src/conditions-tmpAAURSO1.fasl
-; compilation finished in 0:00:00.013
-; compiling file "~/.local/share/cl-repository/systems/cl-stack-duckdb/2.0.1.3/src/ffi.lisp" (written 28 NOV 2026 07:09:48 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/cl-stack-duckdb/2.0.1.3/src/ffi-tmp5GEXGEG5.fasl
-; compilation finished in 0:00:00.066
-; compiling file "~/.local/share/cl-repository/systems/cl-stack-duckdb/2.0.1.3/src/decode.lisp" (written 28 NOV 2026 07:09:48 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/cl-stack-duckdb/2.0.1.3/src/decode-tmpAR3FSGEY.fasl
-; compilation finished in 0:00:00.038
-; compiling file "~/.local/share/cl-repository/systems/cl-stack-duckdb/2.0.1.3/src/api.lisp" (written 28 NOV 2026 07:09:48 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/cl-stack-duckdb/2.0.1.3/src/api-tmpJAIDFZTC.fasl
-; compilation finished in 0:00:00.043
-; compiling file "~/.local/share/cl-repository/systems/cl-stack-duckdb/2.0.1.3/src/appender.lisp" (written 28 NOV 2026 07:09:48 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/cl-stack-duckdb/2.0.1.3/src/appender-tmp8V3J6PE9.fasl
-; compilation finished in 0:00:00.011
-; compiling file "~/.local/share/cl-repository/systems/buffer-protocol/0.2.0/src/package.lisp" (written 28 NOV 2026 07:01:26 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/buffer-protocol/0.2.0/src/package-tmp9V47YWQF.fasl
-; compilation finished in 0:00:00.000
-; compiling file "~/.local/share/cl-repository/systems/buffer-protocol/0.2.0/src/conditions.lisp" (written 28 NOV 2026 07:01:26 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/buffer-protocol/0.2.0/src/conditions-tmp9BN22RMA.fasl
-; compilation finished in 0:00:00.003
-; compiling file "~/.local/share/cl-repository/systems/buffer-protocol/0.2.0/src/element-types.lisp" (written 28 NOV 2026 07:01:26 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/buffer-protocol/0.2.0/src/element-types-tmp1CXFJSK9.fasl
-; compilation finished in 0:00:00.001
-; compiling file "~/.local/share/cl-repository/systems/buffer-protocol/0.2.0/src/copy.lisp" (written 28 NOV 2026 07:01:26 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/buffer-protocol/0.2.0/src/copy-tmpX4BRKI0R.fasl
-; compilation finished in 0:00:00.009
-; compiling file "~/.local/share/cl-repository/systems/buffer-protocol/0.2.0/src/buffer.lisp" (written 28 NOV 2026 07:01:26 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/buffer-protocol/0.2.0/src/buffer-tmpQ371UGST.fasl
-; compilation finished in 0:00:00.049
-; compiling file "~/.local/share/cl-repository/systems/buffer-protocol/0.2.0/src/builder.lisp" (written 28 NOV 2026 07:01:26 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/buffer-protocol/0.2.0/src/builder-tmp2OWI3Q7U.fasl
-; compilation finished in 0:00:00.010
-; compiling file "~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/package.lisp" (written 28 NOV 2026 07:01:24 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/package-tmp9KKTJMYV.fasl
-; compilation finished in 0:00:00.000
-; compiling file "~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/conditions.lisp" (written 28 NOV 2026 07:01:24 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/conditions-tmpJU0JWO19.fasl
-; compilation finished in 0:00:00.001
-; compiling file "~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/types.lisp" (written 28 NOV 2026 07:01:24 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/types-tmpZX2WN8N4.fasl
-; compilation finished in 0:00:00.037
-; compiling file "~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/buffers.lisp" (written 28 NOV 2026 07:01:24 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/buffers-tmpOU81XRV0.fasl
-; compilation finished in 0:00:00.017
-; compiling file "~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/array.lisp" (written 28 NOV 2026 07:01:24 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/array-tmpY2ML9CFA.fasl
-; compilation finished in 0:00:00.080
-; compiling file "~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/table.lisp" (written 28 NOV 2026 07:01:24 PM):
-
-; file: ~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/table.lisp
-; in: DEFUN MAKE-TABLE
-;     'NIL
-; 
-; note: deleting unreachable code
-
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/table-tmpX2JYJDQE.fasl
-; compilation finished in 0:00:00.026
-; compiling file "~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/storage.lisp" (written 28 NOV 2026 07:01:24 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/storage-tmpOPCILR65.fasl
-; compilation finished in 0:00:00.008
-; compiling file "~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/flatbuffers.lisp" (written 28 NOV 2026 07:01:24 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/flatbuffers-tmpRV9F8A9A.fasl
-; compilation finished in 0:00:00.022
-; compiling file "~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/ipc.lisp" (written 28 NOV 2026 07:01:24 PM):
-
-; file: ~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/ipc.lisp
-; in: DEFUN %READ-SCHEMA
-;     'NIL
-; 
-; note: deleting unreachable code
-
-; in: DEFUN %READ-RECORD-BATCH
-;     'NIL
-; 
-; note: deleting unreachable code
-; 
-; note: deleting unreachable code
-
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/ipc-tmpK2ZAJT4I.fasl
-; compilation finished in 0:00:00.089
-; compiling file "~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/rle.lisp" (written 28 NOV 2026 07:01:24 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/rle-tmpUX5S4ADN.fasl
-; compilation finished in 0:00:00.016
-; compiling file "~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/delta.lisp" (written 28 NOV 2026 07:01:24 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/delta-tmp10401X32.fasl
-; compilation finished in 0:00:00.027
-; compiling file "~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/dremel.lisp" (written 28 NOV 2026 07:01:24 PM):
-
-; file: ~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/dremel.lisp
-; in: DEFUN %SHRED-VALUE
-;     (ARROW-PROTOCOL::REP
-;      (ARROW-PROTOCOL::PQ-NODE-REPETITION ARROW-PROTOCOL::NODE))
-; 
-; caught STYLE-WARNING:
-;   The variable REP is defined but never used.
-
-; in: DEFUN %GROUP-BY-ROWS
-;     (DEFUN ARROW-PROTOCOL::%GROUP-BY-ROWS
-;            (ARROW-PROTOCOL::DEFS ARROW-PROTOCOL::REPS ARROW-PROTOCOL::MAX-REP)
-;       "Split a leaf stream into per-row index ranges. → list of (start . end)"
-;       (LET ((ARROW-PROTOCOL::RANGES 'NIL)
-;             (ARROW-PROTOCOL::START 0)
-;             (ARROW-PROTOCOL::N (LENGTH ARROW-PROTOCOL::REPS)))
-;         (LOOP ARROW-PROTOCOL::FOR ARROW-PROTOCOL::I ARROW-PROTOCOL::FROM 0 ARROW-PROTOCOL::BELOW ARROW-PROTOCOL::N
-;               WHEN (AND (PLUSP ARROW-PROTOCOL::I) (ZEROP #))
-;               DO (PUSH (CONS ARROW-PROTOCOL::START ARROW-PROTOCOL::I)
-;                        ARROW-PROTOCOL::RANGES) (SETF ARROW-PROTOCOL::START
-;                                                        ARROW-PROTOCOL::I))
-;         (WHEN (OR (PLUSP ARROW-PROTOCOL::N) (ZEROP ARROW-PROTOCOL::N))
-;           (PUSH (CONS ARROW-PROTOCOL::START ARROW-PROTOCOL::N)
-;                 ARROW-PROTOCOL::RANGES))
-;         (NREVERSE ARROW-PROTOCOL::RANGES)))
-; --> SB-IMPL::%DEFUN SB-IMPL::%DEFUN SB-INT:NAMED-LAMBDA 
-; ==>
-;   #'(SB-INT:NAMED-LAMBDA ARROW-PROTOCOL::%GROUP-BY-ROWS
-;         (ARROW-PROTOCOL::DEFS ARROW-PROTOCOL::REPS ARROW-PROTOCOL::MAX-REP)
-;       (DECLARE (SB-C::TOP-LEVEL-FORM))
-;       "Split a leaf stream into per-row index ranges. → list of (start . end)"
-;       (BLOCK ARROW-PROTOCOL::%GROUP-BY-ROWS
-;         (LET ((ARROW-PROTOCOL::RANGES 'NIL)
-;               (ARROW-PROTOCOL::START 0)
-;               (ARROW-PROTOCOL::N #))
-;           (LOOP ARROW-PROTOCOL::FOR ARROW-PROTOCOL::I ARROW-PROTOCOL::FROM 0 ARROW-PROTOCOL::BELOW ARROW-PROTOCOL::N
-;                 WHEN (AND # #)
-;                 DO (PUSH # ARROW-PROTOCOL::RANGES) (SETF #))
-;           (WHEN (OR # #) (PUSH # ARROW-PROTOCOL::RANGES))
-;           (NREVERSE ARROW-PROTOCOL::RANGES))))
-; 
-; caught STYLE-WARNING:
-;   The variable DEFS is defined but never used.
-; 
-; caught STYLE-WARNING:
-;   The variable MAX-REP is defined but never used.
-
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/dremel-tmpZ7CBRM0G.fasl
-; compilation finished in 0:00:00.041
-WARNING:
-   Lisp compilation had style-warnings while
-   compiling #<CL-SOURCE-FILE "arrow-protocol" "dremel">
-; compiling file "~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/compress.lisp" (written 28 NOV 2026 07:01:24 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/compress-tmp9OZEQ0G2.fasl
-; compilation finished in 0:00:00.015
-; compiling file "~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/crypto.lisp" (written 28 NOV 2026 07:01:24 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/crypto-tmpB2JTL1W9.fasl
-; compilation finished in 0:00:00.007
-; compiling file "~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/parquet.lisp" (written 28 NOV 2026 07:01:24 PM):
-
-; file: ~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/parquet.lisp
-; in: DEFUN READ-PAGE-HEADER
-;     (ARROW-PROTOCOL::IS-DICT NIL)
-; 
-; caught STYLE-WARNING:
-;   The variable IS-DICT is assigned but never read.
-
-;     (ARROW-PROTOCOL::V2 NIL)
-; 
-; caught STYLE-WARNING:
-;   The variable V2 is assigned but never read.
-
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/parquet-tmpP3BI68WQ.fasl
-; compilation finished in 0:00:00.184
-WARNING:
-   Lisp compilation had style-warnings while
-   compiling #<CL-SOURCE-FILE "arrow-protocol" "parquet">
-; compiling file "~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/protocol.lisp" (written 28 NOV 2026 07:01:24 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/protocol-tmpQDARA81Z.fasl
-; compilation finished in 0:00:00.010
-; compiling file "~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/serdes.lisp" (written 28 NOV 2026 07:01:24 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/serdes-tmpYEMMM7SE.fasl
-; compilation finished in 0:00:00.051
-; compiling file "~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/c-data/package.lisp" (written 28 NOV 2026 07:01:24 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/c-data/package-tmp73HU0RPK.fasl
-; compilation finished in 0:00:00.001
-; compiling file "~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/c-data/structs.lisp" (written 28 NOV 2026 07:01:24 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/c-data/structs-tmpIO5N7K88.fasl
-; compilation finished in 0:00:00.006
-; compiling file "~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/c-data/format.lisp" (written 28 NOV 2026 07:01:24 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/c-data/format-tmpCM21U60Z.fasl
-; compilation finished in 0:00:00.044
-; compiling file "~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/c-data/import.lisp" (written 28 NOV 2026 07:01:24 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/c-data/import-tmp9DT7SEFG.fasl
-; compilation finished in 0:00:00.036
-; compiling file "~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/c-data/export.lisp" (written 28 NOV 2026 07:01:24 PM):
-
-; file: ~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/c-data/export.lisp
-; in: CFFI:DEFCALLBACK %RELEASE-ARRAY
-;     (ARROW-PROTOCOL/C-DATA::%RELEASE-STRUCT ARROW-PROTOCOL/C-DATA::POINTER
-;      'ARROW-PROTOCOL/C-DATA:C-ARROW-ARRAY T)
-; 
-; note: doing SAP to pointer coercion (cost 20)
-
-; in: CFFI:DEFCALLBACK %RELEASE-SCHEMA
-;     (ARROW-PROTOCOL/C-DATA::%RELEASE-STRUCT ARROW-PROTOCOL/C-DATA::POINTER
-;      'ARROW-PROTOCOL/C-DATA:C-ARROW-SCHEMA T)
-; 
-; note: doing SAP to pointer coercion (cost 20)
-
-; in: CFFI:DEFCALLBACK %STREAM-GET-SCHEMA
-;     (ARROW-PROTOCOL/C-DATA::%STREAM-CALLBACK (ARROW-PROTOCOL/C-DATA::STATE STREAM)
-;       (ARROW-PROTOCOL/C-DATA:EXPORT-ARROW-SCHEMA
-;        (ARROW-PROTOCOL/C-DATA::STREAM-STATE-SCHEMA ARROW-PROTOCOL/C-DATA::STATE)
-;        ARROW-PROTOCOL/C-DATA::OUT))
-; ==>
-;   (ARROW-PROTOCOL/C-DATA::%STREAM-STATE STREAM)
-; 
-; note: doing SAP to pointer coercion (cost 20)
-
-;     (ARROW-PROTOCOL/C-DATA:EXPORT-ARROW-SCHEMA
-;      (ARROW-PROTOCOL/C-DATA::STREAM-STATE-SCHEMA ARROW-PROTOCOL/C-DATA::STATE)
-;      ARROW-PROTOCOL/C-DATA::OUT)
-; 
-; note: doing SAP to pointer coercion (cost 20)
-
-; in: CFFI:DEFCALLBACK %STREAM-GET-NEXT
-;     (ARROW-PROTOCOL/C-DATA::%STREAM-CALLBACK (ARROW-PROTOCOL/C-DATA::STATE STREAM)
-;       (LET ((ARROW-PROTOCOL/C-DATA::BATCH (POP #)))
-;         (IF ARROW-PROTOCOL/C-DATA::BATCH
-;             (ARROW-PROTOCOL/C-DATA:EXPORT-RECORD-BATCH
-;              ARROW-PROTOCOL/C-DATA::BATCH ARROW-PROTOCOL/C-DATA::OUT)
-;             (SETF # #))))
-; ==>
-;   (ARROW-PROTOCOL/C-DATA::%STREAM-STATE STREAM)
-; 
-; note: doing SAP to pointer coercion (cost 20)
-
-;     (ARROW-PROTOCOL/C-DATA:EXPORT-RECORD-BATCH ARROW-PROTOCOL/C-DATA::BATCH
-;      ARROW-PROTOCOL/C-DATA::OUT)
-; 
-; note: doing SAP to pointer coercion (cost 20)
-
-; in: CFFI:DEFCALLBACK %STREAM-GET-LAST-ERROR
-;     (ARROW-PROTOCOL/C-DATA::%STREAM-STATE STREAM)
-; 
-; note: doing SAP to pointer coercion (cost 20)
-
-; in: CFFI:DEFCALLBACK %STREAM-RELEASE
-;     (CFFI:DEFCALLBACK ARROW-PROTOCOL/C-DATA::%STREAM-RELEASE
-;         :VOID
-;         ((STREAM :POINTER))
-;       (LET ((ARROW-PROTOCOL/C-DATA::PLACE
-;              '(:STRUCT ARROW-PROTOCOL/C-DATA:C-ARROW-ARRAY-STREAM)))
-;         (UNLESS
-;             (CFFI-SYS:NULL-POINTER-P
-;              (CFFI:FOREIGN-SLOT-VALUE STREAM ARROW-PROTOCOL/C-DATA::PLACE
-;                                       'ARROW-PROTOCOL/C-DATA::RELEASE))
-;           (LET (#)
-;             (SETF #)
-;             (WHEN ARROW-PROTOCOL/C-DATA::H #)))))
-; --> CFFI-SYS:%DEFCALLBACK SETF LET* LET* ALIEN-SAP SB-ALIEN::ALIEN-LAMBDA 
-; --> SB-ALIEN::%ALIEN-CALLBACK-ALIEN SB-ALIEN::ALIEN-LAMBDA2 LAMBDA FUNCTION 
-; --> LET LET LOCALLY 
-; ==>
-;   (LET ((STREAM STREAM))
-;     (BLOCK ARROW-PROTOCOL/C-DATA::%STREAM-RELEASE
-;       (LET ((ARROW-PROTOCOL/C-DATA::PLACE '#))
-;         (UNLESS (CFFI-SYS:NULL-POINTER-P #)
-;           (LET #
-;             #
-;             #)))))
-; 
-; note: doing SAP to pointer coercion (cost 20) to STREAM
-
-;     (CFFI:FOREIGN-SLOT-VALUE STREAM ARROW-PROTOCOL/C-DATA::PLACE
-;                              'ARROW-PROTOCOL/C-DATA::RELEASE)
-; ==>
-;   (CFFI::FOREIGN-SLOT-SET #:STORE2 STREAM #:TYPE-TMP4 #:SLOT-NAME-TMP3)
-; 
-; note: doing SAP to pointer coercion (cost 20)
-
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/arrow-protocol/0.3.0/src/c-data/export-tmp8065ESJT.fasl
-; compilation finished in 0:00:00.052
-; compiling file "~/.local/share/cl-repository/systems/cl-stack-duckdb/2.0.1.3/src/arrow.lisp" (written 28 NOV 2026 07:09:48 PM):
-
-; file: ~/.local/share/cl-repository/systems/cl-stack-duckdb/2.0.1.3/src/arrow.lisp
-; in: DEFUN QUERY-ARROW
-;     (DEFUN CL-STACK-DUCKDB/ARROW:QUERY-ARROW
-;            (CL-STACK-DUCKDB/ARROW::CONN CL-STACK-DUCKDB/ARROW::SQL
-;             &OPTIONAL CL-STACK-DUCKDB/ARROW::PARAMS
-;             &KEY (CL-STACK-DUCKDB/ARROW::STORAGE :LISP))
-;       "Run SQL on CONN (a cl-stack-duckdb connection) and return an arrow-table
-;      (STORAGE as for RESULT-TO-ARROW)."
-;       (CL-STACK-DUCKDB:WITH-RESULT (CL-STACK-DUCKDB/ARROW::R
-;                                     (CL-STACK-DUCKDB:EXECUTE
-;                                      CL-STACK-DUCKDB/ARROW::CONN
-;                                      CL-STACK-DUCKDB/ARROW::SQL
-;                                      CL-STACK-DUCKDB/ARROW::PARAMS))
-;         (CL-STACK-DUCKDB/ARROW:RESULT-TO-ARROW CL-STACK-DUCKDB/ARROW::R :STORAGE
-;          CL-STACK-DUCKDB/ARROW::STORAGE)))
-; --> SB-IMPL::%DEFUN SB-IMPL::%DEFUN SB-INT:NAMED-LAMBDA 
-; ==>
-;   #'(SB-INT:NAMED-LAMBDA CL-STACK-DUCKDB/ARROW:QUERY-ARROW
-;         (CL-STACK-DUCKDB/ARROW::CONN CL-STACK-DUCKDB/ARROW::SQL &OPTIONAL
-;          CL-STACK-DUCKDB/ARROW::PARAMS &KEY
-;          (CL-STACK-DUCKDB/ARROW::STORAGE :LISP))
-;       (DECLARE (SB-C::TOP-LEVEL-FORM))
-;       "Run SQL on CONN (a cl-stack-duckdb connection) and return an arrow-table
-;    (STORAGE as for RESULT-TO-ARROW)."
-;       (BLOCK CL-STACK-DUCKDB/ARROW:QUERY-ARROW
-;         (CL-STACK-DUCKDB:WITH-RESULT (CL-STACK-DUCKDB/ARROW::R
-;                                       (CL-STACK-DUCKDB:EXECUTE
-;                                        CL-STACK-DUCKDB/ARROW::CONN
-;                                        CL-STACK-DUCKDB/ARROW::SQL
-;                                        CL-STACK-DUCKDB/ARROW::PARAMS))
-;           (CL-STACK-DUCKDB/ARROW:RESULT-TO-ARROW CL-STACK-DUCKDB/ARROW::R
-;            :STORAGE CL-STACK-DUCKDB/ARROW::STORAGE))))
-; 
-; caught STYLE-WARNING:
-;   &OPTIONAL and &KEY found in the same lambda list: (CONN SQL &OPTIONAL PARAMS
-;                                                      &KEY (STORAGE LISP))
-
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/cl-stack-duckdb/2.0.1.3/src/arrow-tmp7S8Z6FGF.fasl
-; compilation finished in 0:00:00.079
-WARNING:
-   Lisp compilation had style-warnings while
-   compiling #<CL-SOURCE-FILE "cl-stack-duckdb/arrow" "arrow">
-; compiling file "~/.local/share/cl-repository/systems/sql-backend-duckdb/0.1.0/src/package.lisp" (written 28 NOV 2026 08:14:59 AM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/sql-backend-duckdb/0.1.0/src/package-tmpSIT3QPKP.fasl
-; compilation finished in 0:00:00.000
-; compiling file "~/.local/share/cl-repository/systems/sql-backend-duckdb/0.1.0/src/backend.lisp" (written 28 NOV 2026 08:14:59 AM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/.local/share/cl-repository/systems/sql-backend-duckdb/0.1.0/src/backend-tmpE0PA0714.fasl
-; compilation finished in 0:00:00.021
-; compiling file "~/Projects/cl-workspace/cl-stack-demos/harness/data/package.lisp" (written 28 NOV 2026 06:45:34 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/Projects/cl-workspace/cl-stack-demos/harness/data/package-tmpJRWHHVG0.fasl
-; compilation finished in 0:00:00.003
-; compiling file "~/Projects/cl-workspace/cl-stack-demos/harness/data/diff-demo.lisp" (written 23 NOV 2026 12:37:27 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/Projects/cl-workspace/cl-stack-demos/harness/data/diff-demo-tmp4WZVROCX.fasl
-; compilation finished in 0:00:00.008
-; compiling file "~/Projects/cl-workspace/cl-stack-demos/harness/data/revision-demo.lisp" (written 23 NOV 2026 12:37:27 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/Projects/cl-workspace/cl-stack-demos/harness/data/revision-demo-tmpA0I3UKX8.fasl
-; compilation finished in 0:00:00.013
-; compiling file "~/Projects/cl-workspace/cl-stack-demos/harness/data/orm-demo.lisp" (written 23 NOV 2026 12:37:27 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/Projects/cl-workspace/cl-stack-demos/harness/data/orm-demo-tmp267Y2N80.fasl
-; compilation finished in 0:00:00.010
-; compiling file "~/Projects/cl-workspace/cl-stack-demos/harness/data/migrate-demo.lisp" (written 23 NOV 2026 12:37:27 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/Projects/cl-workspace/cl-stack-demos/harness/data/migrate-demo-tmpOUPE5FSJ.fasl
-; compilation finished in 0:00:00.009
-; compiling file "~/Projects/cl-workspace/cl-stack-demos/harness/data/lisp-diff-demo.lisp" (written 23 NOV 2026 12:37:27 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/Projects/cl-workspace/cl-stack-demos/harness/data/lisp-diff-demo-tmpIGHCU6ZA.fasl
-; compilation finished in 0:00:00.007
-; compiling file "~/Projects/cl-workspace/cl-stack-demos/harness/data/engine-api-demo.lisp" (written 23 NOV 2026 12:37:27 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/Projects/cl-workspace/cl-stack-demos/harness/data/engine-api-demo-tmpBO0TUGLK.fasl
-; compilation finished in 0:00:00.014
-; compiling file "~/Projects/cl-workspace/cl-stack-demos/harness/data/duckdb-demo.lisp" (written 28 NOV 2026 06:46:04 PM):
-
-; file: ~/Projects/cl-workspace/cl-stack-demos/harness/data/duckdb-demo.lisp
-; in: DEFUN DUCKDB-ARROW-POINTER
-;     (CFFI:WITH-FOREIGN-OBJECTS ((HARNESS-DEMOS-DATA::A
-;                                  '(:STRUCT ARROW-PROTOCOL/C-DATA:C-ARROW-ARRAY))
-;                                 (HARNESS-DEMOS-DATA::S
-;                                  '(:STRUCT ARROW-PROTOCOL/C-DATA:C-ARROW-SCHEMA)))
-;       (CL-STACK-DUCKDB/ARROW::%CHECK-ERROR-DATA
-;        (CL-STACK-DUCKDB::%CHUNK-TO-ARROW HARNESS-DEMOS-DATA::OPTIONS
-;                                          (CL-STACK-DUCKDB::%HANDLE
-;                                           HARNESS-DEMOS-DATA::CHUNK)
-;                                          HARNESS-DEMOS-DATA::A)
-;        "duckdb_data_chunk_to_arrow")
-;       (LET* ((HARNESS-DEMOS-DATA::CHILDREN
-;               (CFFI:FOREIGN-SLOT-VALUE HARNESS-DEMOS-DATA::A '#
-;                                        'ARROW-PROTOCOL/C-DATA::CHILDREN))
-;              (HARNESS-DEMOS-DATA::CHILD
-;               (CFFI:MEM-AREF HARNESS-DEMOS-DATA::CHILDREN :POINTER
-;                              HARNESS-DEMOS-DATA::COLUMN))
-;              (HARNESS-DEMOS-DATA::BUFFERS
-;               (CFFI:FOREIGN-SLOT-VALUE HARNESS-DEMOS-DATA::CHILD '#
-;                                        'ARROW-PROTOCOL/C-DATA::BUFFERS))
-;              (HARNESS-DEMOS-DATA::DUCKDB-ADDRESS (CFFI-SYS:POINTER-ADDRESS #))
-;              (HARNESS-DEMOS-DATA::SCHEMA (ARROW-PROTOCOL:MAKE-ARROW-SCHEMA #))
-;              (HARNESS-DEMOS-DATA::RELEASED
-;               (ARROW-PROTOCOL/C-DATA:IMPORT-RELEASE-COUNT)))
-;         (CL-STACK-DUCKDB:DESTROY-CHUNK HARNESS-DEMOS-DATA::CHUNK)
-;         (ARROW-PROTOCOL/C-DATA:WITH-IMPORTED-ARROW (HARNESS-DEMOS-DATA::BATCH
-;                                                     (ARROW-PROTOCOL/C-DATA:IMPORT-RECORD-BATCH
-;                                                      HARNESS-DEMOS-DATA::A
-;                                                      HARNESS-DEMOS-DATA::SCHEMA))
-;           (LET (#)
-;             (VALUES HARNESS-DEMOS-DATA::DUCKDB-ADDRESS # # # #)))))
-; --> CFFI-SYS:WITH-FOREIGN-POINTER WITH-ALIEN SYMBOL-MACROLET SYMBOL-MACROLET 
-; --> LET LET SB-C::RESTORING-NSP LET SYMBOL-MACROLET LET 
-; --> CFFI:WITH-FOREIGN-OBJECTS CFFI:WITH-FOREIGN-OBJECT 
-; --> CFFI-SYS:WITH-FOREIGN-POINTER WITH-ALIEN SYMBOL-MACROLET SYMBOL-MACROLET 
-; --> LET LET SB-C::RESTORING-NSP LET SYMBOL-MACROLET 
-; ==>
-;   (LET ((#:SIZE27 72) (HARNESS-DEMOS-DATA::S (ALIEN-SAP #:ALIEN28)))
-;     (DECLARE (IGNORABLE #:SIZE27))
-;     (CFFI:WITH-FOREIGN-OBJECTS NIL
-;       (CL-STACK-DUCKDB/ARROW::%CHECK-ERROR-DATA
-;        (CL-STACK-DUCKDB::%CHUNK-TO-ARROW HARNESS-DEMOS-DATA::OPTIONS
-;                                          (CL-STACK-DUCKDB::%HANDLE
-;                                           HARNESS-DEMOS-DATA::CHUNK)
-;                                          HARNESS-DEMOS-DATA::A)
-;        "duckdb_data_chunk_to_arrow")
-;       (LET* ((HARNESS-DEMOS-DATA::CHILDREN #)
-;              (HARNESS-DEMOS-DATA::CHILD #)
-;              (HARNESS-DEMOS-DATA::BUFFERS #)
-;              (HARNESS-DEMOS-DATA::DUCKDB-ADDRESS #)
-;              (HARNESS-DEMOS-DATA::SCHEMA #)
-;              (HARNESS-DEMOS-DATA::RELEASED #))
-;         (CL-STACK-DUCKDB:DESTROY-CHUNK HARNESS-DEMOS-DATA::CHUNK)
-;         (ARROW-PROTOCOL/C-DATA:WITH-IMPORTED-ARROW (HARNESS-DEMOS-DATA::BATCH #)
-;           (LET #
-;             #)))))
-; 
-; caught STYLE-WARNING:
-;   The variable S is defined but never used.
-
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/Projects/cl-workspace/cl-stack-demos/harness/data/duckdb-demo-tmpIIXPIQNW.fasl
-; compilation finished in 0:00:00.032
-WARNING:
-   Lisp compilation had style-warnings while
-   compiling #<CL-SOURCE-FILE "harness-demos-data" "duckdb-demo">
-; compiling file "~/Projects/cl-workspace/cl-stack-demos/harness/data/run.lisp" (written 28 NOV 2026 09:17:31 AM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.9-macosx-arm64~/Projects/cl-workspace/cl-stack-demos/harness/data/run-tmpOHM494YR.fasl
-; compilation finished in 0:00:00.001
-; 
-; compilation unit finished
-;   caught 7 STYLE-WARNING conditions
-;   printed 13 notes
-
 ========================================================================
 == Demo 1: diff-protocol 0.3.0
 ========================================================================
@@ -618,7 +97,7 @@ WARNING:
       | +++ b/README
       | @@ -1,3 +1,3 @@
       |  Demo repo
-      |  
+      |
       | -Line three.
       | +Line three, edited.
       | diff --git a/docs/new.md b/docs/new.md
@@ -669,7 +148,7 @@ WARNING:
       | +++ b/README
       | @@ -1,3 +1,3 @@
       |  Demo repo
-      |  
+      |
       | -Line three.
       | +Line three, edited.
       | diff --git a/docs/new.md b/docs/new.md
@@ -849,7 +328,7 @@ WARNING:
     (schema-snapshot-equal folded v2 :dialect :sqlite3) => T
     fold of the inverted ops from v2 = v1 => T
     diff-schema v2 v2 :complete t => no ops => T
-    folding the same ops onto v2 signals SNAPSHOT-CONFLICT: sql-orm: op #<SQL-ORM:DROP-COLUMN-OP {80068EF803}> conflicts with snapshot: no column ITEMS.LEGACY
+    folding the same ops onto v2 signals SNAPSHOT-CONFLICT: sql-orm: op #<SQL-ORM:DROP-COLUMN-OP {80085542F3}> conflicts with snapshot: no column ITEMS.LEGACY
 
 --- 3b. alter-column-op on SQLite: table rebuild, data preserved
     op: alter-column-op items: QTY INTEGER  =>  QTY INTEGER NOT NULL DEFAULT 0
@@ -868,15 +347,12 @@ WARNING:
     rows after: ((:ID 1 :NAME "bolt" :QTY 10 :LEGACY "x") (:ID 2 :NAME "nut" :QTY 25 :LEGACY "y"))
     live schema = (apply-ops-to-snapshot v1 (list op)) => T
     insert without qty -> DEFAULT applies: ((:NAME "washer" :QTY 0))
-    NULL qty now refused: SQLITE-CONSTRAINT-ERROR
+    NULL qty now refused: SQL-INTEGRITY-ERROR
     downgrade-schema: reflect = v1 => T
     rows after downgrade: ((:ID 1 :NAME "bolt" :QTY 10) (:ID 2 :NAME "nut" :QTY 25) (:ID 3 :NAME "washer" :QTY 0))
 
 --- 3c. alter-column to NOT NULL over existing NULLs (rebuild must fail atomically)
-    upgrade-schema signalled SQLITE-CONSTRAINT-ERROR: Error while resetting an sqlite statement.
-Code CONSTRAINT: NOT NULL constraint failed: items__sql_orm_rebuild.qty.
-Database: :memory:
-SQL: INSERT INTO "items__sql_orm_rebuild" ("id", "name", "qty", "legacy") SELECT "id", "name", "qty", "legacy" FROM "items"
+    upgrade-schema signalled SQL-INTEGRITY-ERROR: SQL error: NOT NULL constraint failed: items__sql_orm_rebuild.qty
     schema still v1 after the failure => T
     rows: ((:ID 1 :NAME "bolt" :QTY 10) (:ID 2 :NAME "unknown" :QTY NIL))
     tables: ("items" "notes" "sqlite_sequence")
@@ -904,6 +380,12 @@ SQL: INSERT INTO "items__sql_orm_rebuild" ("id", "name", "qty", "legacy") SELECT
     downgrade-schema ops: live = v1 => T
     items rows after downgrade: ((:ID 1 :NAME "bolt" :QTY 10 :LEGACY NIL))
     notes rows after downgrade: NIL (dropped table data is not restored)
+
+--- 3e. Query aliases without creating new keywords
+    Selected row (:ID 7 "Qty_batch_42" 25)
+    An existing keyword works with GETF => T
+    The generated alias keeps its spelling => T
+    No keyword was created for the alias => T
 
 ========================================================================
 == Demo 4: sql-migrate 0.2.1 (SQLite in memory)
@@ -954,24 +436,13 @@ SQL: INSERT INTO "items__sql_orm_rebuild" ("id", "name", "qty", "legacy") SELECT
 
 --- 4c. a failing step: one condition, two classes; retry-step
     trigger installed: stamping 0002 raises 'stamp rejected'
-    condition class: STEP-FAILED/SQLITE-CONSTRAINT-ERROR
+    condition class: STEP-FAILED/SQL-INTEGRITY-ERROR
     (typep e 'revision-protocol:step-failed) => T
-    (typep e 'sqlite:sqlite-error) => T
-    step #<REVISION-PROTOCOL:PLAN-STEP up 0001 -> 0002> attempt 1, cause SQLITE-CONSTRAINT-ERROR: Error while resetting an sqlite statement.
-Code CONSTRAINT: stamp rejected.
-Database: :memory:
-SQL: INSERT INTO sql_migrate_version (version_num) VALUES (?)
-    report (Code/Database/SQL block printed twice, sql-migrate#5): plan step #<REVISION-PROTOCOL:PLAN-STEP up 0001 -> 0002> failed (attempt 1): Error while resetting an sqlite statement.
-Code CONSTRAINT: stamp rejected.
-Database: :memory:
-SQL: INSERT INTO sql_migrate_version (version_num) VALUES (?)
+    (typep e 'sqlite:sqlite-error) => NIL  <-- UNEXPECTED
+    step #<REVISION-PROTOCOL:PLAN-STEP up 0001 -> 0002> attempt 1, cause SQL-INTEGRITY-ERROR: SQL error: stamp rejected
+    report (Code/Database/SQL block printed twice, sql-migrate#5): plan step #<REVISION-PROTOCOL:PLAN-STEP up 0001 -> 0002> failed (attempt 1): SQL error: stamp rejected
     after the failure: current-revision "0001", widgets.color present NIL
-    0.1-style (handler-case (upgrade c dir) (sqlite:sqlite-error () :caught)) => :CAUGHT
-    handler-bind: step 0002 failed (attempt 1); restarts (REVISION-PROTOCOL:RETRY-STEP REVISION-PROTOCOL:SKIP-STEP REVISION-PROTOCOL:ROLLBACK-TO-START)
-    handler-bind: DROP TRIGGER reject_stamp, then RETRY-STEP
-    upgrade => ("0002 add widgets.color" "0003 create gizmos")
-    attempts seen by the handler: (1)
-    current-revision "0003", widgets.color present T, live tables ("gizmos(id,widget-id,serial)" "sql_migrate_version(version_num)" "widgets(id,name,color)")
+    !! STEP FAILED: STEP-FAILED/SQL-INTEGRITY-ERROR: plan step #<REVISION-PROTOCOL:PLAN-STEP up 0001 -> 0002> failed (attempt 1): SQL error: stamp rejected
 
 --- 4d. a fork: head-revision signals multiple-heads
     history (a forked directory is still listed): ("a widgets" "b color on b" "c color on c")
@@ -990,10 +461,10 @@ SQL: INSERT INTO sql_migrate_version (version_num) VALUES (?)
 --- 5a. source-units: the file cut into top-level forms (comments go with the next form)
     23 units; keys: in-package process-protocol, defclass process-backend, defvar *process-backend*, defclass process-handle, defun %ensure-backend, defgeneric backend-run, defgeneric backend-launch, defgeneric process-wait, defgeneric process-kill, defgeneric process-alive-p, defgeneric process-stdin, defgeneric process-stdout, defgeneric process-stderr, defgeneric process-exit-code, defun run, defun launch, defun wait, defun kill, defun alive-p, defun stdin, defun stdout, defun stderr, defun exit-code
     unit 2 text (the header comment travels with its form):
-      | 
+      |
       | ;;; Python subprocess / Java ProcessBuilder / UIOP — CLOS protocol only.
       | ;;; RPC framing lives in rpc-protocol.
-      | 
+      |
       | (defclass process-backend () ())
     units concatenate to the file exactly => T
 
@@ -1034,7 +505,7 @@ SQL: INSERT INTO sql_migrate_version (version_num) VALUES (?)
       | -kills the child."))
       | +kills the child (the whole process tree with :PROCESS-GROUP T\).
       | +PROCESS-GROUP: as BACKEND-LAUNCH."))
-      |  
+      |
       | @@ -43,3 +45,4 @@
       |                                                   directory env env-mode shell
       | -                                                 element-type external-format)
@@ -1052,9 +523,9 @@ SQL: INSERT INTO sql_migrate_version (version_num) VALUES (?)
       | +(BACKEND-SUPPORTS-P :PROCESS-GROUP is NIL), or a combination it cannot honour
       | +\(e.g. stdin inherited from a terminal), signals PROCESS-GROUP-ERROR instead of
       | +silently launching a lone child."))
-      |  
+      |
       | @@ -59,3 +69,15 @@
-      |  
+      |
       | -(defgeneric process-kill (handle &key force))
       | +(defgeneric process-kill (handle &key force tree)
       | +  (:documentation "Stop the process. → T.
@@ -1069,9 +540,9 @@ SQL: INSERT INTO sql_migrate_version (version_num) VALUES (?)
       | +another group or session (setsid, a pty) is not. Windows: taskkill /T /F /PID,
       | +which walks parent pids at kill time (always forced); descendants whose parent
       | +already exited are not reached. Killing an exited process is not an error."))
-      |  
+      |
       | @@ -75,2 +97,19 @@
-      |  
+      |
       | +(defgeneric process-pid (handle)
       | +  (:documentation "The OS process id of the direct child (a positive integer), or NIL
       | +when the backend cannot tell (BACKEND-SUPPORTS-P :PID is NIL). On Unix with
@@ -1091,12 +562,12 @@ SQL: INSERT INTO sql_migrate_version (version_num) VALUES (?)
       | +
       |  (defun run (command &rest keys &key (backend *process-backend*) &allow-other-keys)
       | @@ -88,4 +127,4 @@
-      |  
+      |
       | -(defun kill (handle &key force)
       | -  (process-kill handle :force force))
       | +(defun kill (handle &key force tree)
       | +  (process-kill handle :force force :tree tree))
-      |  
+      |
       | @@ -98 +137,6 @@
       |  (defun exit-code (handle) (process-exit-code handle))
       | +(defun pid (handle) (process-pid handle))
@@ -1173,14 +644,15 @@ SQL: INSERT INTO sql_migrate_version (version_num) VALUES (?)
       | +another group or session (setsid, a pty) is not. Windows: taskkill /T /F /PID,
       | +which walks parent pids at kill time (always forced); descendants whose parent
       | +already exited are not reached. Killing an exited process is not an error."))
-      | @@ -75,0 +98,17 @@
+      | @@ -74,0 +97,7 @@
+      | +
       | +(defgeneric process-pid (handle)
       | +  (:documentation "The OS process id of the direct child (a positive integer), or NIL
       | +when the backend cannot tell (BACKEND-SUPPORTS-P :PID is NIL). On Unix with
       | +:PROCESS-GROUP T it is also the process group id. Stays the same after exit.")
       | +  (:method ((handle process-handle))
       | +    nil))
-      | +
+      | @@ -75,0 +105,10 @@
       | +(defgeneric backend-supports-p (backend capability)
       | +  (:documentation "True when BACKEND implements CAPABILITY (a keyword) on this
       | +implementation / platform. Unknown capabilities are NIL. Defined:
@@ -1219,7 +691,7 @@ SQL: INSERT INTO sql_migrate_version (version_num) VALUES (?)
       conflict footprint ("lisp:/defun kill"): ours :MODIFY / theirs :MODIFY
     ours vs theirs for the conflicting form (:text engine, :unified):
       | @@ -1,3 +1,4 @@
-      |  
+      |
       | -(defun kill (handle &key force tree)
       | -  (process-kill handle :force force :tree tree))
       | +(defun kill (handle &key (force t))
@@ -1382,7 +854,7 @@ SQL: INSERT INTO sql_migrate_version (version_num) VALUES (?)
 ========================================================================
 
 --- 6a. register-diff-engine and find-diff-engine
-    registered => #<HARNESS-DEMOS-DATA::ENV-DIFF-ENGINE {8005784013}>
+    registered => #<HARNESS-DEMOS-DATA::ENV-DIFF-ENGINE {800C5F5223}>
     find-diff-engine :env is the registered instance => T
     registering :env again keeps the first instance => T
 
@@ -1456,7 +928,7 @@ SQL: INSERT INTO sql_migrate_version (version_num) VALUES (?)
 ========================================================================
 == Demo 7 — DuckDB SQL Introduction (duckdb.org tutorial) on sql-query-duckdb + sql-backend-duckdb
 ========================================================================
-    cl-stack-duckdb 2.0.1.3, DuckDB library v2.0.1
+    cl-stack-duckdb 2.0.1.6, DuckDB library v2.0.1
     connection driver :DUCKDB → dialect DUCKDB-DIALECT
 
 --- Creating a New Table
@@ -1472,7 +944,7 @@ SQL: INSERT INTO sql_migrate_version (version_num) VALUES (?)
     SQL> INSERT INTO "weather" ("date", "city", "temp_hi", "temp_lo") VALUES (CAST('1994-11-29' AS DATE), 'Hayward', 54, 37)
     SQL> CREATE TABLE weather_csv AS SELECT * FROM weather LIMIT 0
     (0 rows)
-    SQL> COPY "weather_csv" FROM '~/Projects/cl-workspace/cl-stack-demos/harness/data/fixtures/duckdb/weather.csv'
+    SQL> COPY "weather_csv" FROM './fixtures/duckdb/weather.csv'
     SQL> SELECT * FROM "weather_csv"
     COPY weather FROM 'weather.csv' loads the same three rows => T
 
@@ -1561,7 +1033,7 @@ LINE 1: SELECT "city" FROM "weather" WHERE ("temp_lo" = max("temp_lo"))
     ├─────────┼──────────────┤
     │ Hayward │ 37           │
     … HAVING max(temp_lo) < 40 => T
-    SQL> SELECT "city", max("temp_lo") FROM "weather" WHERE "city" LIKE 'S%' GROUP BY "city" HAVING (max("temp_lo") < 40)
+    SQL> SELECT "city", max("temp_lo") FROM "weather" WHERE ("city" LIKE 'S%') GROUP BY "city" HAVING (max("temp_lo") < 40)
     (0 rows)
     … WHERE city LIKE 'S%' … HAVING max(temp_lo) < 40 → no rows => T
 
@@ -1585,8 +1057,8 @@ LINE 1: SELECT "city" FROM "weather" WHERE ("temp_lo" = max("temp_lo"))
     rows after DELETE => T
 
 --- Beyond the tutorial: Parquet, QUALIFY, the columnar API
-    SQL> COPY "weather_csv" TO '<tmp>/duckdb-demo-tmp63LQ7EX6.parquet' (FORMAT parquet, COMPRESSION zstd)
-    SQL> SELECT * EXCLUDE ("prcp") FROM read_parquet('<tmp>/duckdb-demo-tmp63LQ7EX6.parquet') QUALIFY (row_number() OVER (PARTITION BY city ORDER BY temp_hi DESC) = 1) ORDER BY "city"
+    SQL> COPY "weather_csv" TO '<tmp>/duckdb-demo-tmpCFVK1AC1.parquet' (FORMAT parquet, COMPRESSION zstd)
+    SQL> SELECT * EXCLUDE ("prcp") FROM read_parquet('<tmp>/duckdb-demo-tmpCFVK1AC1.parquet') QUALIFY (row_number() OVER (PARTITION BY city ORDER BY temp_hi DESC) = 1) ORDER BY "city"
     │ city          │ temp_lo │ temp_hi │ date       │
     ├───────────────┼─────────┼─────────┼────────────┤
     │ Hayward       │ 37      │ 54      │ 1994-11-29 │
@@ -1662,19 +1134,19 @@ LINE 1: SELECT "city" FROM "weather" WHERE ("temp_lo" = max("temp_lo"))
 
 --- Phase 6: zero copy, the Arrow C Data Interface (arrow-protocol/c-data)
     big: 10,000,000 rows of BIGINT i, DOUBLE d (every 10th NULL)
-    boxed decode (chunk-column-values):         0.261 s     307.0 MB consed  (20,000,000 cells)
-    query-arrow, 2.0.1.2 path (memcpy):         0.133 s     176.5 MB consed
-    with-query-arrow, C Data (zero-copy):       0.089 s      10.5 MB consed  (10,000,000 rows, 4,883 batches)
+    boxed decode (chunk-column-values):         0.333 s     307.0 MB consed  (20,000,000 cells)
+    query-arrow, 2.0.1.2 path (memcpy):         0.148 s     176.5 MB consed
+    with-query-arrow, C Data (zero-copy):       0.130 s      10.4 MB consed  (10,000,000 rows, 4,883 batches)
     every row imported => T
-      1.05 bytes consed per row: per-batch headers only (the columns are 16 bytes per row)
+      1.04 bytes consed per row: per-batch headers only (the columns are 16 bytes per row)
     no per-value allocation (< 2 bytes consed per row) => T
     no DuckDB release while the table is in scope => T
     DuckDB's release ran once per batch, at scope exit => T
-    duckdb_data_chunk_to_arrow buffers[1] = #x86D650000; imported column data = #x86D650000 (:foreign)
+    duckdb_data_chunk_to_arrow buffers[1] = #x78DCC1C000; imported column data = #x78DCC1C000 (:foreign)
     the imported column is a :foreign view of DuckDB's buffer => T
     value read in place => T
     release not called inside with-imported-arrow => T
-    append-arrow-table :via :c-data of the zero-copy table: 10,000,000 rows, 0.193 s, 22.3 MB consed
+    append-arrow-table :via :c-data of the zero-copy table: 10,000,000 rows, 0.368 s, 21.4 MB consed
     exported without a Lisp-side copy (< 4 bytes consed per row; the data is 16) => T
     DuckDB released every exported slice => T
     SQL> SELECT count("d") AS "n", sum("i") AS "sum_i", sum("d") AS "sum_d" FROM "big"

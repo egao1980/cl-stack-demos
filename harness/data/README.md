@@ -2,6 +2,8 @@
 
 `harness-demos-data` loads its packages from GHCR and runs the demos below. [`demo-output.txt`](demo-output.txt) is the output of the last run. The packages and versions are in [PACKAGES.md](../PACKAGES.md).
 
+Demo 3e queries an in-memory SQLite database. It checks that `getf` still finds `:id` and the alias `Qty_batch_42` stays a string without creating a keyword.
+
 ## Run
 
 ```bash

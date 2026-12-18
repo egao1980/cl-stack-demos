@@ -1,6 +1,6 @@
 # Strict RFC 3339 timestamps, zone suffixes and durations
 
-`harness-demos-datetime-rfc3339` runs **datetime-protocol 0.7.0** from GHCR, with cl-stack-tzdata for named zones ([datetime-protocol#19](https://github.com/egao1980/datetime-protocol/issues/19)). The setting: an API that takes timestamps, times of day and durations from untrusted JSON and checks them the way JSON Schema `format` asks.
+`harness-demos-datetime-rfc3339` runs **datetime-protocol 0.9.0** from GHCR, with cl-stack-tzdata for named zones ([datetime-protocol#19](https://github.com/egao1980/datetime-protocol/issues/19)). The setting: an API that takes timestamps, times of day and durations from untrusted JSON and checks them the way JSON Schema `format` asks.
 
 Every result with a known answer is checked, and the last line counts the mismatches. Code: [`src/demo.lisp`](src/demo.lisp). [`demo-output.txt`](demo-output.txt) is one run.
 
@@ -23,6 +23,7 @@ No network after the packages are installed. A run takes about a second.
 4. **Full-time.** `parse-rfc3339-time` returns the time of day and the offset. `15:59:60-08:00` is a leap second, `16:59:60-08:00` is not. `:leap-seconds nil` refuses `:60`, as JSON Schema 2020-12+ `time` does.
 5. **Durations.** `parse-iso-duration` splits Y M W D (a calendar `period`) from H M S (an exact `duration`). Added to 09:00 in Paris the day before the 2026 DST change, `P1D` lands on 09:00 and `PT24H` on 10:00. `:strict t` is RFC 3339 Appendix A: no fraction, no sign, no gaps (`P1Y2D`), weeks alone.
 6. **JSON-Schema-Test-Suite.** The string cases of commit e2a68a15 ([`suite-cases.sexp`](suite-cases.sexp), from `validation/tests/format-date-time.json`, `format-time.json` and `format-duration.json`): date-time 57 of 57, time 39 of 39, duration 45 of 45 agree.
+7. **Invalid Gregorian dates.** `make-date` rejects February 31. The caller can inspect the fields on `invalid-date` and invoke `normalize-date` to carry the extra days into March.
 
 ## Issues found
 

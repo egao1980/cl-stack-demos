@@ -103,7 +103,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`canvas-csp/`](canvas-csp/) | Canvas pages and the security policy for styles, checked in headless Chrome. | [README](canvas-csp/README.md) |
 | [`css/`](css/) | A classless page styled by a stylesheet built in Lisp, with themes, scoping and unused-rule checks. | [README](css/README.md) |
 | [`browser/`](browser/) | Playwright-style jobs on a real headless Chrome. | [README](browser/README.md) |
-| [`io-socket-server/`](io-socket-server/) | Socket listeners, TLS accept and UDP. | [README](io-socket-server/README.md) |
+| [`io-socket-server/`](io-socket-server/) | Socket listeners, TLS accept and read deadlines and UDP. | [README](io-socket-server/README.md) |
 | [`io-socket-lisps/`](io-socket-lisps/) | Sockets on SBCL, CCL, ECL and ABCL, with a cross-Lisp matrix. | [README](io-socket-lisps/README.md) |
 | [`unix-sockets/`](unix-sockets/) | Unix-domain sockets and TLS stream details. | [README](unix-sockets/README.md) |
 | [`dns/`](dns/) | DNS lookups against a small local zone. | [README](dns/README.md) |
@@ -116,7 +116,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 
 | Project | What it shows | README |
 |---------|---------------|--------|
-| [`data/`](data/) | Diffs and merges, a revision history, SQL schemas and migrations. | [README](data/README.md) |
+| [`data/`](data/) | Diffs and merges, a revision history, SQL result keys, schemas and migrations. | [README](data/README.md) |
 | [`mysql/`](mysql/) | MySQL and MariaDB on a scratch server. | [README](mysql/README.md) |
 | [`mysql-offline/`](mysql-offline/) | MySQL logins and the ORM with no database server. | [README](mysql-offline/README.md) |
 | [`redis/`](redis/) | Redis and Valkey on a scratch server: hashes, sorted sets, streams, pub/sub. | [README](redis/README.md) |
@@ -209,11 +209,11 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 |---------|---------------|--------|
 | [`idna/`](idna/) | International domain names converted like ICU does. | [README](idna/README.md) |
 | [`cl-idna/`](cl-idna/) | International domain names with the latest Unicode data. | [README](cl-idna/README.md) |
-| [`unicode-cl-unicode/`](unicode-cl-unicode/) | Current Unicode data, emoji properties included, on the portable backend. | [README](unicode-cl-unicode/README.md) |
+| [`unicode-cl-unicode/`](unicode-cl-unicode/) | Unicode data, emoji properties and opt-in IDNA checks on the portable backend. | [README](unicode-cl-unicode/README.md) |
 | [`unicode-tiers/`](unicode-tiers/) | Which Unicode backend a Lisp gets (ICU, its own tables, pure Lisp) and the three answering the same questions. | [README](unicode-tiers/README.md) |
 | [`text-non-bmp/`](text-non-bmp/) | Characters past U+FFFF through every text encoding, on every Lisp. | [README](text-non-bmp/README.md) |
 | [`mail-addr-spec/`](mail-addr-spec/) | Strict checks of e-mail addresses. | [README](mail-addr-spec/README.md) |
-| [`datetime-rfc3339/`](datetime-rfc3339/) | Strict internet timestamps, time zone suffixes and durations. | [README](datetime-rfc3339/README.md) |
+| [`datetime-rfc3339/`](datetime-rfc3339/) | Gregorian date validation and recovery, strict internet timestamps, time zone suffixes and durations. | [README](datetime-rfc3339/README.md) |
 | [`cme-settlement/`](cme-settlement/) | CME trades booked for a trade date that has no settlement. | [README](cme-settlement/README.md) |
 
 ## More

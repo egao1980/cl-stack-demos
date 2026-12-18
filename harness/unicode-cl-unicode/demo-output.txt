@@ -1,4 +1,4 @@
-unicode-backend-cl-unicode 0.3.0, cl-unicode 0.3.2, unicode-protocol 0.1.2
+unicode-backend-cl-unicode 0.6.0, cl-unicode 0.3.2, unicode-protocol 0.2.1
 
 == 1. Characters added after Unicode 13.0
   U+0558 name / script / cl-unicode:age
@@ -43,6 +43,8 @@ unicode-backend-cl-unicode 0.3.0, cl-unicode 0.3.2, unicode-protocol 0.1.2
     => "xn--bcher-kva.de"
   fullwidth AB.com maps to ab.com
     => "ab.com"
+  a_b.com with default options
+    => "a_b.com"
     condition: IDNA error: IDNA processing of "a_b.com" failed: U1 (ASCII code point not allowed by STD3 rules)
   a_b.com with STD3 rules: UNICODE-IDNA-ERROR
     => UNICODE-PROTOCOL:UNICODE-IDNA-ERROR
@@ -74,8 +76,8 @@ unicode-backend-cl-unicode 0.3.0, cl-unicode 0.3.2, unicode-protocol 0.1.2
   same call, handler-bind invokes USE-VALUE :yes
     => :YES
   ns per call over 20,000 code points (two-stage tables; 0.2.0: ~140 ns on SBCL)
-    general-category: 4 ns
-    script: 4 ns
+    general-category: 9 ns
+    script: 6 ns
     combining-class: 4 ns
 
 == 6. blank-p (UTS #18 POSIX blank: gc=Zs plus TAB)
@@ -103,10 +105,10 @@ unicode-backend-cl-unicode 0.3.0, cl-unicode 0.3.2, unicode-protocol 0.1.2
     condition: IDNA error: IDNA processing of "אa.com" failed: B2 (Bidi rule 2), B3 (Bidi rule 3)
   alef + a .com: Bidi rules B2, B3
     => :ERROR
-  same with :no-check-bidi
+  same with default options
     => "xn--a-zhc.com"
     condition: IDNA error: IDNA processing of "a‍b" failed: C2 (ZERO WIDTH JOINER out of context)
-  a ZWJ b: CONTEXTJ rule C2
+  a ZWJ b with :check-contextj
     => :ERROR
   64-letter label passes by default
     => 64

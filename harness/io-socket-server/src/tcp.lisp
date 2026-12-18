@@ -281,6 +281,19 @@ CA-FILE and the name localhost. → a TLS-STREAM."
   (cl+ssl:certificate-subject-common-names
    (cl+ssl:ssl-stream-x509-certificate (ios:tls-stream-ssl-stream tls))))
 
+(defun read-from-silent-peer (port ca-file)
+  (with-open-stream (raw (ios:socket-connect "127.0.0.1" port :connect-timeout 5))
+    (cl+ssl:with-global-context ((cl+ssl:make-context :verify-location ca-file
+                                                      :verify-mode cl+ssl:+ssl-verify-peer+)
+                                 :auto-free-p t)
+      (with-open-stream
+          (tls (ios:with-io-deadline (5)
+                 (ios:with-tls-io
+                     (cl+ssl:make-ssl-client-stream raw :unwrap-stream-p nil
+                                                        :hostname "localhost" :verify :required))))
+        (ios:with-io-deadline (1)
+          (ios:with-tls-io (read-byte tls)))))))
+
 (defun demo-4 ()
   (banner "Demo 4: tls-accept with a self-signed certificate made at run time")
   (multiple-value-bind (cert key) (make-self-signed "server")
@@ -293,6 +306,16 @@ CA-FILE and the name localhost. → a TLS-STREAM."
 
   (ios:with-listener (l "127.0.0.1" 0)
     (let ((port (ios:socket-listener-port l)))
+      (section "a verified TLS handshake followed by a silent server")
+      (let ((client (spawn "bounded TLS read"
+                           (lambda () (read-from-silent-peer port *cert*)))))
+        (with-open-stream (server (ios:tls-accept l :certificate *cert* :key *key*
+                                                    :timeout 5 :handshake-timeout 5))
+          (let ((result (join-within client 4)))
+            (note "client read → ~a" (type-of result))
+            (check "the Lisp BIO preserved the one-second read timeout"
+                   (and (typep result 'ios:io-read-timeout)
+                        (= 1 (ios:io-timeout-seconds result)))))))
       (section "a Lisp TLS client that verifies the certificate (CA = the cert itself, host localhost)")
       (let* ((client (spawn "tls client"
                             (lambda ()

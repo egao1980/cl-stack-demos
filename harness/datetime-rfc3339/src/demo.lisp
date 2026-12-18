@@ -135,6 +135,21 @@
       (agree "time (parse-rfc3339-time :leap-seconds nil)" times #'dt:parse-rfc3339-time :leap-seconds nil)
       (agree "duration (parse-iso-duration :strict t)" durations #'dt:parse-iso-duration :strict t))))
 
+(defun section-invalid-date ()
+  (section "7. Choosing what to do with February 31")
+  (let ((problem (outcome #'dt:make-date 2026 2 31)))
+    (check "INVALID-DATE preserves the supplied year, month and day"
+           (and (typep problem 'dt:invalid-date)
+                (= 2026 (dt:invalid-date-year problem))
+                (= 2 (dt:invalid-date-month problem))
+                (= 31 (dt:invalid-date-day problem)))))
+  (let ((date (handler-bind ((dt:invalid-date
+                               (lambda (c)
+                                 (invoke-restart (find-restart 'dt:normalize-date c)))))
+                (dt:make-date 2026 2 31))))
+    (check "NORMALIZE-DATE carries the extra days into March 3"
+           (dt:value= date (dt:make-date 2026 3 3)))))
+
 (defun run-demos ()
   (setf *checks* 0 *mismatches* 0)
   (format t "datetime-protocol ~a, cl-stack-tzdata ~a~%"
@@ -146,5 +161,6 @@
   (section-full-time)
   (section-durations)
   (section-suite)
+  (section-invalid-date)
   (format t "~%~d checks, ~d mismatches~%" *checks* *mismatches*)
   (zerop *mismatches*))
