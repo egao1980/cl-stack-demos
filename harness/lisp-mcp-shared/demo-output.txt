@@ -1,0 +1,112 @@
+; cl-repo: dependencies from cl-repo.lock (104 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+;;; Computing Hangul syllable names
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-single/harness/lisp-mcp-shared/src/demo.lisp" (written 18 DEC 2026 02:12:32 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-single/harness/lisp-mcp-shared/src/demo-tmpAAURSO1.fasl
+; compilation finished in 0:00:00.026
+
+========================================================================
+== lisp-mcp 0.22.0 on 127.0.0.1:58571 (root <tmp>/lisp-mcp-shared-*)
+========================================================================
+
+========================================================================
+== 1. One server, three endpoints
+========================================================================
+  GET /health -> 200
+  /code  tools: source-outline source-read source-check source-find-definitions source-find-references source-packages edit output-read
+  /image tools: 9 (repl-*, debug-*, inspect, job-*, output-read)
+  /mcp   tools: 16 (both sets)
+  ok   /code serves the source and edit tools, no repl
+  ok   /image serves repl-spawn
+
+========================================================================
+== 2. Two sessions, one image name each
+========================================================================
+  session A 9e15c7d2...
+  session B 372a3100...
+  A repl-spawn shell name=img:
+    | img: shell bash 5.3.20(1)-release, pid 75375, context /private/var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/lisp-mcp-shared-BHS5QT (spawned)
+    |   capabilities: eval output eval-context load-unit reload-unit compile-string compile-file compiler-notes redefine-function describe trace-all inspect completions apropos find-definitions macroexpand trace-function trace-values threads kill-thread documentation arglist interrupt
+  B repl-spawn shell name=img:
+    | img: shell bash 5.3.20(1)-release, pid 75395, context /private/var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/lisp-mcp-shared-BHS5QT (spawned)
+    |   capabilities: eval output eval-context load-unit reload-unit compile-string compile-file compiler-notes redefine-function describe trace-all inspect completions apropos find-definitions macroexpand trace-function trace-values threads kill-thread documentation arglist interrupt
+  A: echo $MARK in img:
+    | Output:
+    | from-a
+    | => 0
+  B: echo $MARK in img:
+    | Output:
+    | from-b
+    | => 0
+  ok   the same name is two images, one per session
+  A repl-list:
+    | *img: shell bash 5.3.20(1)-release, pid 75375, context /private/var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/lisp-mcp-shared-BHS5QT (spawned)
+    |   capabilities: eval output eval-context load-unit reload-unit compile-string compile-file compiler-notes redefine-function describe trace-all inspect completions apropos find-definitions macroexpand trace-function trace-values threads kill-thread documentation arglist interrupt
+    | Other sessions (repl-connect adopt=NAME takes one over):
+    |   img  session s3, live, idle 0 s
+    | Hidden until a connection can run them: repl-channel-open, repl-channel-close, repl-channel-list, repl-run-tests, repl-xref, debug-state, debug-backtrace, debug-frame-locals, debug-frame-source, debug-eval-in-frame, debug-invoke-restart, debug-step, inspect-history, debug-return-from-frame, debug-restart-frame, inspect-action, inspect-condition, inspect-frame-var.
+  ok   repl-list shows the other session's image with its owner
+
+========================================================================
+== 3. A reconnects: a new session takes its image back
+========================================================================
+  A goes away: DELETE its session -> 204
+  A' is session 5fdd9ea2...
+  A' repl-list:
+    | No connections. Use repl-spawn or repl-connect.
+    | Other sessions (repl-connect adopt=NAME takes one over):
+    |   img  session s2, ended, idle 0 s
+    |   img  session s3, live, idle 0 s
+    | Hidden until a connection can run them: repl-eval, repl-channel-open, repl-channel-close, repl-channel-list, repl-compile, repl-load-system, repl-run-tests, repl-interrupt, repl-output, repl-describe, repl-documentation, repl-arglist, repl-apropos, repl-complete, repl-macroexpand, repl-xref, repl-find-definitions, repl-threads, repl-trace, debug-state, debug-backtrace, debug-frame-locals, debug-frame-source, debug-eval-in-frame, debug-invoke-restart, debug-step, inspect-history, debug-return-from-frame, debug-restart-frame, inspect, inspect-part, inspect-action, inspect-back, inspect-condition, inspect-frame-var.
+  ok   A's image is kept and listed as ended
+  A' repl-eval connection=img before adopting:
+    | No connection named "img"; use repl-list, repl-connect or repl-spawn. Session s2, s3 have one: repl-connect adopt=img takes it over
+  ok   another session's image is not reachable by name
+  A' repl-connect adopt=img:
+    | Sessions s2, s3 each have "img": adopt LABEL/img
+  two sessions have an img: A' takes the ended one, s2
+  A' repl-connect adopt=s2/img:
+    | Adopted img from session s2
+    | img: shell bash 5.3.20(1)-release, pid 75375, context /private/var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/lisp-mcp-shared-BHS5QT (spawned)
+    |   capabilities: eval output eval-context load-unit reload-unit compile-string compile-file compiler-notes redefine-function describe trace-all inspect completions apropos find-definitions macroexpand trace-function trace-values threads kill-thread documentation arglist interrupt
+  A' echo $MARK in img:
+    | Output:
+    | from-a
+    | => 0
+  ok   after adopt it is the same image, state intact
+  ok   B's image is untouched
+
+========================================================================
+== 4. The guard
+========================================================================
+  ok   a ping with the token -> 200 (want 200)
+  ok   no token -> 401 (want 401)
+  ok   a wrong token -> 401 (want 401)
+  ok   a foreign Host (DNS rebinding) -> 403 (want 403)
+  ok   a foreign Origin (a web page) -> 403 (want 403)
+  ok   Lisp-Mcp-Root outside the server root -> 403 (want 403)
+
+========================================================================
+== 5. Edits stay in the session's root
+========================================================================
+  session root: Lisp-Mcp-Root /var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/lisp-mcp-shared-BHS5QT/proj-a/
+  source-outline src/a.lisp:
+    | src/a.lisp (hash 397b4260d76a586d, 1 forms)
+    |      L1  defun a ()  [path:0]
+  ok   a file in the session root is read
+  edit ../proj-b/b.lisp:
+    | edits[0] replace "defun b": ../proj-b/b.lisp is outside the project root /private/var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/lisp-mcp-shared-BHS5QT/proj-a/
+    | Nothing was written.
+  ok   an edit outside the session root is refused
+  ok   proj-b is unchanged
+
+========================================================================
+== 17 checks, 0 failed
+========================================================================
