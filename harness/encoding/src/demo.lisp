@@ -17,4 +17,30 @@
     (assert (string= pem (remove #\Return mime)))
     (assert (= 69 (length pem)))
     (format t "~&Base64 after 64 columns: CRLF by default, LF for PEM~%"))
+  (let ((out (stack-encoding:encode-uleb128 624485)))
+    ;; Several varints back to back, as in a WebAssembly section: a u32 size,
+    ;; an s33 block type (-64 is the empty type), an i64 constant.
+    (stack-encoding:encode-sleb128 -64 :bits 33 :into out)
+    (stack-encoding:encode-sleb128 (- (expt 2 63)) :bits 64 :into out)
+    (format t "~&LEB128 stream: ~{~2,'0X~^ ~}~%" (coerce out 'list))
+    (let ((pos 0) (decoded '()))
+      (loop for (signed bits) in '((nil 32) (t 33) (t 64))
+            do (multiple-value-bind (v next)
+                   (if signed
+                       (stack-encoding:decode-sleb128 out pos :bits bits)
+                       (stack-encoding:decode-uleb128 out pos :bits bits))
+                 (push v decoded)
+                 (setf pos next)))
+      (setf decoded (nreverse decoded))
+      (assert (equal decoded (list 624485 -64 (- (expt 2 63)))))
+      (assert (= pos (length out)))
+      (format t "~&Decoded: ~{~D~^, ~}~%" decoded)))
+  ;; A u32 whose fifth octet sets bits above 2^32: the WebAssembly spec's
+  ;; "integer too large". The condition carries the integer's start offset.
+  (let ((bad (make-array 6 :element-type '(unsigned-byte 8)
+                           :initial-contents '(0 #xFF #xFF #xFF #xFF #x1F))))
+    (handler-case (stack-encoding:decode-uleb128 bad 1 :bits 32)
+      (stack-encoding:leb128-too-large (c)
+        (assert (= 1 (stack-encoding:leb128-decode-error-position c)))
+        (format t "~&Rejected: ~A~%" c))))
   t)

@@ -1,3 +1,6 @@
 Entry name: für.txt
 CP437 bytes: 66 81 72 2E 74 78 74
 Base64 after 64 columns: CRLF by default, LF for PEM
+LEB128 stream: E5 8E 26 40 80 80 80 80 80 80 80 80 80 7F
+Decoded: 624485, -64, -9223372036854775808
+Rejected: leb128-too-large at 1 (bits 32): unsigned LEB128 (32 bits): value out of range
