@@ -4,6 +4,8 @@
                     (#:rpc #:rpc-protocol)
                     (#:rpc-http #:rpc-backend-http)
                     (#:a2a-jsonrpc #:a2a-backend-jsonrpc)
+                    (#:a2a-grpc #:a2a-backend-grpc)
+                    (#:grpc #:grpc-protocol)
                     (#:srv #:http-server-protocol)
                     (#:hp #:http-protocol)
                     (#:conc #:concurrency-protocol))
