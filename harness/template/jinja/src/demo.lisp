@@ -416,6 +416,8 @@ over the macro. OOPS.HTML calls a name nobody defines.")
       (demo-i18n))
     (section "6. center, keyword keys and the render's value budget (0.11.0 on template-protocol 0.12.0)"
       (demo-budget))
+    (section "7. Operators dispatch on the syntax (0.12.0 on template-protocol 0.13.0): Jinja, Lisp IR and a front end of our own"
+      (demo-operators))
     (banner "Summary")
     (format t "~d results checked against their expected values: ~d mismatched.~%~
                ~:[Every section ran to the end.~;Sections that stopped on an error: ~:*~{~a~^; ~}.~]~%"
