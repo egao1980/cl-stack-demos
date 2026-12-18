@@ -9,5 +9,7 @@
                     (#:srv #:http-server-protocol)
                     (#:hp #:http-protocol)
                     (#:bench #:middleware-protocol/bench)
-                    (#:evp #:event-protocol/promises))
+                    (#:evp #:event-protocol/promises)
+                    (#:agui #:ag-ui-protocol)
+                    (#:agui-sse #:ag-ui-backend-sse))
   (:export #:run-demos))
