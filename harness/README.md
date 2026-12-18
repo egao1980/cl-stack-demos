@@ -204,6 +204,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`exit-hooks-lisps/`](exit-hooks-lisps/) | Exit hooks and Ctrl-C as one condition on SBCL, ECL, CCL, ABCL and Miser. | [README](exit-hooks-lisps/README.md) |
 | [`sysinfo/`](sysinfo/) | CPU, memory, disk and process facts on a live Mac, checked against psutil. | [README](sysinfo/README.md) |
 | [`telemetry/`](telemetry/) | Metrics in Prometheus and OpenMetrics text. | [README](telemetry/README.md) |
+| [`telemetry-context/`](telemetry-context/) | Route scoped attributes to spans and metrics. | [README](telemetry-context/README.md) |
 | [`cli-completion/`](cli-completion/) | Shell completion scripts built from a command tree. | [README](cli-completion/README.md) |
 | [`tui-controls/`](tui-controls/) | Control characters kept off the terminal. | [README](tui-controls/README.md) |
 | [`tui-progress/`](tui-progress/) | Progress bars and tables with no terminal. | [README](tui-progress/README.md) |
