@@ -1,0 +1,43 @@
+### sbcl on Windows (exit 0)
+SBCL 2.6.11 on Win32, process-protocol 0.12.0, cl-stack-pathlib 0.17.0
+
+== parse-command-line: two grammars, no shell
+  posix  echo 'a b' "c\"d" $HOME *
+    -> ("echo" "a b" "c\"d" "$HOME" "*")
+  windows "C:\Program Files\x.exe" a\\"b c" C:\dir\
+    -> ("C:\\Program Files\\x.exe" "a\\b c" "C:\\dir\\")
+  [ok] posix: quotes group, backslash escapes, no $ or glob expansion
+  [ok] windows: CRT rules, a backslash not before a quote stays
+  [ok] runs of spaces give no empty arguments
+
+== command-line-words: each word's span and quoted flag
+  "C:/Program Files/Git/bin/sh.exe -c \"echo hi\""
+      0- 10 unquoted "C:/Program"
+     11- 31 unquoted "Files/Git/bin/sh.exe"
+     32- 34 unquoted "-c"
+     35- 44 quoted   "echo hi"
+  [ok] an unquoted word's span is its text
+
+== an unterminated quote (posix) is a process-error
+  COMMAND-LINE-SYNTAX-ERROR: unterminated ' at position 22 in command deploy
+  [ok] position is the opening quote
+  [ok] it is a process-error
+  [ok] the report names the program, not the arguments
+
+== resolve-command-line: the CreateProcess search (memory filesystem)
+  split on spaces
+    -> ("/Program" "Files/Git/bin/sh.exe" "-c" "'echo" "hi'")
+  resolve-command-line
+    -> ("/Program Files/Git/bin/sh.exe" "-c" "echo hi")
+  [ok] split on spaces runs /Program
+  [ok] resolve-command-line finds the program with spaces
+  [ok] a quoted program is never searched
+
+== a real program whose path holds a space
+  C:/Program Files/Git/bin/sh.exe -c "echo hello from sh"
+    -> ("C:/Program Files/Git/bin/sh.exe" "-c" "echo hello from sh")
+  [ok] argv[0] is the whole path
+  exit 0, output "hello from sh"
+  [ok] it ran
+
+12 checks, 0 failed
