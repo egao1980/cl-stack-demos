@@ -94,7 +94,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`routes/`](routes/) | Named routes on an HTTP server, over real HTTP. | [README](routes/README.md) |
 | [`openapi-binding/`](openapi-binding/) | Requests checked and bound against an OpenAPI description. | [README](openapi-binding/README.md) |
 | [`middleware/`](middleware/) | The CORS middleware, checked against the Fetch Standard; the Host / Origin guard, also in AG-UI (`make-ag-ui-app`, ag-ui-backend-sse `serve-ag-ui`). | [README](middleware/README.md) |
-| [`a2a-callers/`](a2a-callers/) | A2A tasks per caller: a bearer token mapped to a name by `:authenticate`, `serve-a2a` and the JSON-RPC binding over loopback HTTP; alice, bob and an anonymous caller each see only their own tasks. | [README](a2a-callers/README.md) |
+| [`a2a-callers/`](a2a-callers/) | A2A tasks per caller: a bearer token mapped to a name by `:authenticate`, `serve-a2a` and the JSON-RPC binding over loopback HTTP, and the gRPC binding (token as call metadata); alice, bob and an anonymous caller each see only their own tasks. | [README](a2a-callers/README.md) |
 | [`middleware-ops/`](middleware-ops/) | Metrics, health checks and rate limits as middleware. | [README](middleware-ops/README.md) |
 | [`canvas/`](canvas/) | Live htmx views served straight from the running image. | [README](canvas/README.md) |
 | [`canvas-csp/`](canvas-csp/) | Canvas pages and the security policy for styles, checked in headless Chrome. | [README](canvas-csp/README.md) |

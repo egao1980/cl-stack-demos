@@ -220,6 +220,129 @@
                  (sort (append made-b (copy-list before-b)) #'string<) "bob sees exactly his")
           (check (intersection seen-a seen-b :test #'equal) '() "no shared tasks"))))))
 
+;;; gRPC: a2a-backend-grpc 0.3.0 over rpc-protocol-grpc 0.3.0 / grpc-backend-http2 0.6.0
+
+(defvar *grpc-port* 18533)
+
+(defun tls-file (name)
+  (merge-pathnames (concatenate 'string "tls/" name)
+                   (asdf:system-source-directory "harness-demos-a2a-callers")))
+
+(defun grpc-authenticate (call)
+  "The principal for the call's bearer token (gRPC metadata), or NIL."
+  (let ((value (grpc:grpc-metadata-value (grpc:grpc-accept-stream-metadata call)
+                                         "authorization")))
+    (and (stringp value)
+         (> (length value) 7)
+         (string-equal "Bearer " value :end2 7)
+         (cdr (assoc (subseq value 7) *tokens* :test #'equal)))))
+
+(defun grpc-client (token)
+  "An A2A client over gRPC on its own HTTP/2 client (http-backend-async on
+libuv); TOKEN goes as authorization call metadata."
+  ;; Global, not LET: the calls may run in other threads (section 4's workers).
+  (setf http-backend-async:*event-backend-maker*
+        (lambda () (event-backend-libuv:make-libuv-backend)))
+  (http-backend-async:ensure-http2)
+  (let ((http (http-backend-async:make-async-backend)))
+    (a2a-grpc:make-grpc-a2a-backend
+     :target (format nil "127.0.0.1:~a" *grpc-port*)
+     :credentials :ssl
+     :backend (grpc-backend-http2:make-http2-grpc-backend)
+     :metadata (list* :http-backend http
+                      ;; The demo's self-signed certificate: no verification.
+                      :http-client (hp:make-http-client http :http-version :http/2 :verify nil)
+                      (and token (list :authorization (format nil "Bearer ~a" token)))))))
+
+(defun grpc-ids (backend)
+  (map 'list (lambda (task) (gethash "id" task))
+       (gethash "tasks" (a2a:list-tasks backend))))
+
+(defun grpc-send (backend text)
+  (a2a:a2a-task-id (a2a:send-message backend (a2a:make-a2a-message :text text))))
+
+(defun grpc-get-or-stand-in (backend id)
+  "GET-TASK's id. The A2A client offers USE-VALUE on its errors: a value the
+caller's handler supplies comes back from GET-TASK in place of the task."
+  (let ((task (a2a:get-task backend id)))
+    (if (typep task 'a2a:a2a-task) (a2a:a2a-task-id task) task)))
+
+(defun section-grpc ()
+  (section "4. a2a-backend-grpc: serve-a2a over gRPC with :authenticate, client :metadata"
+    (multiple-value-bind (stop server)
+        (a2a:serve-a2a (make-agent)
+                       :transport (a2a-grpc:grpc-a2a-listen
+                                   :port *grpc-port*
+                                   :backend (grpc-backend-http2:make-http2-grpc-backend)
+                                   :credentials (list :ssl :cert (tls-file "cert.pem")
+                                                      :key (tls-file "key.pem")))
+                       :authenticate #'grpc-authenticate)
+      (out "serving: serve-a2a on 127.0.0.1:~a (gRPC over TLS, grpc-backend-http2)~%"
+           (grpc:grpc-server-port server))
+      (unwind-protect
+           (let* ((alice (grpc-client "tok-alice-7f3a"))
+                  (bob (grpc-client "tok-bob-19c2"))
+                  (anon (grpc-client nil))
+                  (guess (grpc-client "tok-guess"))
+                  (a (grpc-send alice "alice: quarterly numbers"))
+                  (b (grpc-send bob "bob: travel plan"))
+                  (n (grpc-send anon "anonymous: hello")))
+             (out "created (id tails): alice ...~a, bob ...~a, anonymous ...~a~%"
+                  (short a) (short b) (short n))
+             (loop for (label backend expected) in (list (list "alice" alice a) (list "bob" bob b)
+                                                         (list "no credentials" anon n)
+                                                         (list "wrong token" guess n))
+                   do (let ((ids (grpc-ids backend)))
+                        (out "list-tasks as ~15a -> ~{...~a~^, ~}~%" label (mapcar #'short ids))
+                        (check ids (list expected) (format nil "gRPC list-tasks as ~a" label))))
+             (out "bob, then a caller with no credentials, ask for alice's task:~%")
+             (flet ((not-visible (who)
+                      (lambda (c)
+                        (out "    ~a: ~s (code ~a) -> restart USE-VALUE :not-visible~%"
+                             who (type-of c) (a2a:a2a-error-code c))
+                        (invoke-restart 'use-value :not-visible))))
+               (handler-bind ((a2a:a2a-task-not-found (not-visible "bob")))
+                 (check (grpc-get-or-stand-in bob a) :not-visible "gRPC bob get-task alice"))
+               (handler-bind ((a2a:a2a-task-not-found (not-visible "anonymous")))
+                 (check (grpc-get-or-stand-in anon a) :not-visible "gRPC anonymous get-task alice")))
+             (out "bob tries to cancel alice's task: ")
+             (check (handler-case (progn (a2a:cancel-task bob a) :cancelled)
+                      (a2a:a2a-task-not-found (c)
+                        (out "~s (code ~a)~%" (type-of c) (a2a:a2a-error-code c))
+                        :refused))
+                    :refused "gRPC bob cancel-task alice")
+             (check (a2a:a2a-task-id (a2a:get-task alice a)) a "gRPC alice get-task own")
+             (let ((task (a2a:cancel-task alice a)))
+               (out "alice reads and cancels her own: state ~a~%" (a2a:a2a-task-state task))
+               (check (a2a:a2a-task-state task) :canceled "gRPC alice cancels"))
+             (out "extended card as alice: ~s~%"
+                  (a2a:agent-card-name (a2a:fetch-agent-card (grpc-client "tok-alice-7f3a") "")))
+             (out "extended card without credentials: ")
+             (check (handler-case (progn (a2a:fetch-agent-card (grpc-client nil) "") :served)
+                      (a2a:a2a-error (c) (out "~s ~s~%" (type-of c) (a2a:a2a-error-message c))
+                        :refused))
+                    :refused "gRPC anonymous extended card")
+             (out "alice and bob at once: 2 client threads x 5 send + list~%")
+             (flet ((worker (token)
+                      (lambda ()
+                        (let* ((me (grpc-client token))
+                               (mine (loop repeat 5 collect (grpc-send me "burst"))))
+                          (list mine (grpc-ids me))))))
+               (let* ((before-b (grpc-ids bob))
+                      (ta (conc:make-thread (worker "tok-alice-7f3a") :name "alice gRPC client"))
+                      (tb (conc:make-thread (worker "tok-bob-19c2") :name "bob gRPC client")))
+                 (destructuring-bind ((made-a seen-a) (made-b seen-b))
+                     (list (conc:join-thread ta :timeout 60) (conc:join-thread tb :timeout 60))
+                   (out "alice made ~a, lists ~a; bob made ~a, lists ~a~%"
+                        (length made-a) (length seen-a) (length made-b) (length seen-b))
+                   (check (sort (copy-list seen-a) #'string<)
+                          (sort (cons a (copy-list made-a)) #'string<) "gRPC alice sees exactly hers")
+                   (check (sort (copy-list seen-b) #'string<)
+                          (sort (append made-b (copy-list before-b)) #'string<)
+                          "gRPC bob sees exactly his")
+                   (check (intersection seen-a seen-b :test #'equal) '() "gRPC no shared tasks")))))
+        (funcall stop)))))
+
 ;;; Entry -----------------------------------------------------------------------
 
 (defun run-demos ()
@@ -233,6 +356,9 @@
          (version-of "http-server-backend-hunchentoot") (version-of "http-backend-async")
          (version-of "event-backend-libuv")
          (lisp-implementation-type) (lisp-implementation-version))
+    (out "a2a-backend-grpc ~a, rpc-protocol-grpc ~a, grpc-protocol ~a, grpc-backend-http2 ~a~%"
+         (version-of "a2a-backend-grpc") (version-of "rpc-protocol-grpc")
+         (version-of "grpc-protocol") (version-of "grpc-backend-http2"))
     (http-server-backend-hunchentoot:use-hunchentoot-backend)
     (let ((server (a2a:serve-a2a (make-agent)
                                  :transport (rpc-http:make-http-rpc-transport)
@@ -245,7 +371,7 @@
              (section-serve-a2a)
              (section-concurrent))
         (srv:stop server)))
-    (section-jsonrpc-backend))
+    (progn (section-jsonrpc-backend) (section-grpc)))
   (banner "Summary")
   (out "~a checks, ~a mismatches~@[, sections stopped: ~{~a~^; ~}~]~%"
        *checks* *mismatches* (reverse *failed-sections*))
