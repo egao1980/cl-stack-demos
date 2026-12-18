@@ -82,7 +82,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`lisp-mcp-shared/`](lisp-mcp-shared/) | One lisp-mcp HTTP server for every session: images per session, a reconnect that adopts its image, the Host / Origin / token guard, several server roots. | [README](lisp-mcp-shared/README.md) |
 | [`repl/`](repl/) | One REPL API over Lisp, Python, JavaScript, shells and PowerShell. | [README](repl/README.md) |
 | [`repl-concurrency/`](repl-concurrency/) | REPL calls from several threads on one connection. | [README](repl-concurrency/README.md) |
-| [`rpc-stdio-serve/`](rpc-stdio-serve/) | A stdio RPC server where a slow request does not hold up a fast one. | [README](rpc-stdio-serve/README.md) |
+| [`rpc-stdio-serve/`](rpc-stdio-serve/) | Serve concurrent requests and distinguish peer errors, timeouts and disconnects. | [README](rpc-stdio-serve/README.md) |
 
 ### Web and network
 

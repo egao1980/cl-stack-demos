@@ -1,9 +1,10 @@
 (defsystem "harness-demos-rpc-stdio-serve"
-  :version "0.1.0"
-  :description "Demo of rpc-backend-stdio 0.6.0: rpc-serve with :dispatch :reader (a slow request holds a fast one) and :concurrent (the fast one answers at once; initialize as a barrier), and a handler that exhausts the stack answered -32603 while the server goes on"
+  :version "0.2.0"
+  :description "Concurrent stdio RPC, recoverable handler errors and portable transport conditions"
   :author "Nikolai Matiushev"
   :license "MIT"
-  :depends-on ((:version "rpc-backend-stdio" "0.6.0") "rpc-protocol" "bordeaux-threads")
+  :depends-on ((:version "rpc-backend-stdio" "0.8.0")
+               (:version "rpc-protocol" "0.4.0") "bordeaux-threads")
   :serial t
   :pathname "src"
   :components ((:file "package")

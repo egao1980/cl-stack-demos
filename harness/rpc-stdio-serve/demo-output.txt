@@ -1,4 +1,4 @@
-rpc-backend-stdio 0.6.0
+rpc-backend-stdio 0.8.0
 
 ======== 1. :dispatch :reader (0.5.0 behaviour): one line at a time
   list  → "1 connection" after 2.0 s
@@ -14,13 +14,14 @@ INFO: Control stack guard page unprotected "stdio-rpc request"
 Control stack guard page temporarily disabled: proceed with caution
 INFO: Control stack guard page reprotected "stdio-rpc request"
   condition RPC-PROTOCOL:RPC-ERROR, code -32603
-  message: Control stack exhausted (no more space for function call frames).
-This is probably due to heavily nested or infinitely recursive function
-calls, or a tail call that SBCL cannot or has not optimized away.
-
-PROCEED WITH CAUTION.
+  message: internal error
   restarts: SKIP-REQUEST, CONTINUE, ABORT, ABORT, EXIT
   deep  → :SKIPPED (restart SKIP-REQUEST)
   list  → "1 connection" (the server goes on)
+
+======== 4. Distinguish a peer error from a timeout or disconnect
+  unknown method → -32601
+  silent peer → :TIMEOUT
+  closed transport → :DISCONNECTED
 
 ======== done
