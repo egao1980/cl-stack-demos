@@ -196,6 +196,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`coverage/`](coverage/) | Test coverage reports from `cl-repo test --coverage`. | [README](coverage/README.md) |
 | [`mocks/`](mocks/) | Function and method mocks in tests. | [README](mocks/README.md) |
 | [`fs/`](fs/) | Files and processes: safe writes, snapshots, change journals, and git and jj backends. | [README](fs/README.md) |
+| [`event/`](event/) | Run deferred work and await promises without creating a loop by hand. | [README](event/README.md) |
 | [`executors/`](executors/) | Futures, timeouts, cancelling, parallel map and shutdown on thread pools. | [README](executors/README.md) |
 | [`concurrency/`](concurrency/) | Threads, locks, semaphores and condition variables on SBCL, CCL, ECL and ABCL. | [README](concurrency/README.md) |
 | [`task-groups/`](task-groups/) | Cancel tokens and task groups on the event loop. | [README](task-groups/README.md) |
