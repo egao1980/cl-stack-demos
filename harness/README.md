@@ -126,6 +126,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`serdes/`](serdes/) | Backend errors translated in place, with the backend's restarts still reachable. | [README](serdes/README.md) |
 | [`json-schema/`](json-schema/) | JSON Schema validation for every draft from 04 to 2020-12. | [README](json-schema/README.md) |
 | [`proto-schema/`](proto-schema/) | Protocol Buffers `.proto` files read as schema classes. | [README](proto-schema/README.md) |
+| [`xml/`](xml/) | Keep a doctype without fetching the external DTD. | [README](xml/README.md) |
 | [`xml-xpath/`](xml-xpath/) | XPath queries over a namespaced XML catalogue. | [README](xml-xpath/README.md) |
 | [`markdown-gfm/`](markdown-gfm/) | A GitHub-flavoured Markdown note parsed, written and parsed again. | [README](markdown-gfm/README.md) |
 | [`documents/`](documents/) | Text and data pulled out of PDF, Word, Excel, YAML, `.env` and image files. | [README](documents/README.md) |
@@ -213,6 +214,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`cl-idna/`](cl-idna/) | International domain names with the latest Unicode data. | [README](cl-idna/README.md) |
 | [`unicode-cl-unicode/`](unicode-cl-unicode/) | Unicode data, emoji properties and opt-in IDNA checks on the portable backend. | [README](unicode-cl-unicode/README.md) |
 | [`unicode-tiers/`](unicode-tiers/) | Which Unicode backend a Lisp gets (ICU, its own tables, pure Lisp) and the three answering the same questions. | [README](unicode-tiers/README.md) |
+| [`encoding/`](encoding/) | Round-trip a legacy ZIP entry name in CP437. | [README](encoding/README.md) |
 | [`text-non-bmp/`](text-non-bmp/) | Characters past U+FFFF through every text encoding, on every Lisp. | [README](text-non-bmp/README.md) |
 | [`mail-addr-spec/`](mail-addr-spec/) | Strict checks of e-mail addresses. | [README](mail-addr-spec/README.md) |
 | [`datetime-rfc3339/`](datetime-rfc3339/) | Gregorian date validation and recovery, strict internet timestamps, time zone suffixes and durations. | [README](datetime-rfc3339/README.md) |

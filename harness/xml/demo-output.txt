@@ -1,0 +1,2 @@
+Kept doctype: score PUBLIC "Example" "score.dtd"
+Unknown entity still rejected.

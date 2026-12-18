@@ -1,0 +1,2 @@
+Entry name: für.txt
+CP437 bytes: 66 81 72 2E 74 78 74
