@@ -1,0 +1,3 @@
+Deferred sum = 42
+Starter returned :READY
+Existing promise returned :DONE
