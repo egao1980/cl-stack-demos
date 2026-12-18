@@ -79,6 +79,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`mcp-host/`](mcp-host/) | An MCP host answering sampling and elicitation requests from a server. | [README](mcp-host/README.md) |
 | [`mcp-stdio-concurrent/`](mcp-stdio-concurrent/) | Several MCP requests in flight at once over stdio. | [README](mcp-stdio-concurrent/README.md) |
 | [`lisp-mcp-inspect/`](lisp-mcp-inspect/) | lisp-mcp inspector handles over stdio. | [README](lisp-mcp-inspect/README.md) |
+| [`lisp-mcp-shared/`](lisp-mcp-shared/) | One lisp-mcp HTTP server for every session: images per session, a reconnect that adopts its image, the Host / Origin / token guard. | [README](lisp-mcp-shared/README.md) |
 | [`repl/`](repl/) | One REPL API over Lisp, Python, JavaScript, shells and PowerShell. | [README](repl/README.md) |
 | [`repl-concurrency/`](repl-concurrency/) | REPL calls from several threads on one connection. | [README](repl-concurrency/README.md) |
 | [`rpc-stdio-serve/`](rpc-stdio-serve/) | A stdio RPC server where a slow request does not hold up a fast one. | [README](rpc-stdio-serve/README.md) |
