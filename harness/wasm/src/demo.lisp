@@ -213,11 +213,12 @@
                 (stack-wasm:read-wat text)))
            (main (second (stack-wasm:module-funcs m)))
            (call (car (last (stack-wasm:func-body main)))))
-      (check "the call now" (idx-text (first (stack-wasm:instruction-args call))) "0 ($ad)")
-      (format t "~&  Known issue wasm-protocol#8: the name $ad is kept, so the printed module does not read back:~%")
-      (format t "    ~a~%"
-              (handler-case (progn (stack-wasm:read-wat (stack-wasm:write-wat m)) "read back")
-                (stack-wasm:wat-syntax-error (c) (princ-to-string c)))))))
+      (check "the call now: index 0 takes that function's name"
+             (idx-text (first (stack-wasm:instruction-args call))) "0 ($add)")
+      (format t "~&  The recovered module printed:~%")
+      (indented (stack-wasm:write-wat m))
+      (check "and it reads back (wasm-equal)"
+             (stack-wasm:wasm-equal m (stack-wasm:read-wat (stack-wasm:write-wat m))) t))))
 
 (defun hex-head (octets n)
   (format nil "~{~2,'0x~^ ~}~:[~; ...~]" (coerce (subseq octets 0 (min n (length octets))) 'list)
@@ -363,29 +364,32 @@ types as WAT names."
   (let* ((s (stack-wasm:validate-module (stack-wasm:read-wat *session-source*)))
          (old (first (stack-wasm:module-funcs s)))
          (text "(func $add (param i64 i64) (result i64) (i64.add (local.get 0) (local.get 1)))"))
-    (format t "~&  Known issue wasm-protocol#12: read against the module, the new $add is a duplicate:~%    ~a~%"
-            (handler-case (progn (stack-wasm:read-wat-input text :module s) "read")
-              (stack-wasm:wat-syntax-error (c) (princ-to-string c))))
-    (format t "~&  So it is read on its own (its body names nothing in the module):~%    ~a~%" text)
-    (let* ((new (first (stack-wasm:read-wat-input text)))
-           (c (handler-case (progn (stack-wasm:validate-fields (list new) s :replaces (list (cons new old)))
-                              nil)
-                (stack-wasm:wasm-validation-error (c) c))))
-      (format t "    => ~(~a~): ~a~%" (type-of c) c)
-      (check "the error names the caller"
-             (and c (list (princ-to-string c)
-                          (eq (stack-wasm:wasm-validation-error-field c) (second (stack-wasm:module-funcs s)))
-                          (stack-wasm:wasm-validation-error-path c)
-                          (type-names (stack-wasm:wasm-validation-error-expected c))
-                          (type-names (stack-wasm:wasm-validation-error-actual c))))
-             '("func 1 $double: call (body 2): type mismatch: expected [i64 i64], got [i32 i32]"
-               t (:body 2) ("i64" "i64") ("i32" "i32"))))
-    (check "same type: only the new body is checked"
+    (format t "~&  Read against the module with :redefine t, the new $add takes the old one's place:~%    ~a~%" text)
+    (multiple-value-bind (fields kind replaces) (stack-wasm:read-wat-input text :module s :redefine t)
+      (check "kind, and the (new . old) pairs for :replaces"
+             (list kind (length replaces) (eq (car (first replaces)) (first fields))
+                   (eq (cdr (first replaces)) old))
+             '(:fields 1 t t))
+      (let ((c (handler-case (progn (stack-wasm:validate-fields fields s :replaces replaces) nil)
+                 (stack-wasm:wasm-validation-error (c) c))))
+        (format t "    => ~(~a~): ~a~%" (type-of c) c)
+        (check "the error names the caller"
+               (and c (list (princ-to-string c)
+                            (eq (stack-wasm:wasm-validation-error-field c) (second (stack-wasm:module-funcs s)))
+                            (stack-wasm:wasm-validation-error-path c)
+                            (type-names (stack-wasm:wasm-validation-error-expected c))
+                            (type-names (stack-wasm:wasm-validation-error-actual c))))
+               '("func 1 $double: call (body 2): type mismatch: expected [i64 i64], got [i32 i32]"
+                 t (:body 2) ("i64" "i64") ("i32" "i32")))))
+    (check "same type, a body that calls the module's $double: only the new body is checked"
            (validation-text
             (lambda ()
-              (let ((new (first (stack-wasm:read-wat-input
-                                 "(func $add (param i32 i32) (result i32) (i32.sub (local.get 0) (local.get 1)))"))))
-                (stack-wasm:validate-fields (list new) s :replaces (list (cons new old))))))
+              (multiple-value-bind (fields kind replaces)
+                  (stack-wasm:read-wat-input
+                   "(func $add (param i32 i32) (result i32) (i32.sub (local.get 0) (call $double (local.get 1))))"
+                   :module s :redefine t)
+                (declare (ignore kind))
+                (stack-wasm:validate-fields fields s :replaces replaces))))
            :valid))
   (format t "~&~%  A module with four errors:~%")
   (indented *invalid-source*)

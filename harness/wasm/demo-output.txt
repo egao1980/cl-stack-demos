@@ -1,5 +1,5 @@
 ; cl-repo: dependencies from cl-repo.lock (6 packages)
-wasm-protocol 0.3.0
+wasm-protocol 0.4.1
 
 == 1. A module read, looked at, printed and read back
   Source:
@@ -188,9 +188,23 @@ wasm-protocol 0.3.0
     signalled wat-unknown-identifier: WAT syntax error at line 3, column 34: unknown func $ad
     name "ad", space :FUNC, restarts: use-value continue abort exit
     taken: (use-value 0)
-  the call now: "0 ($ad)"
-  Known issue wasm-protocol#8: the name $ad is kept, so the printed module does not read back:
-    WAT syntax error at line 9, column 11: unknown func $ad
+  the call now: index 0 takes that function's name: "0 ($add)"
+  The recovered module printed:
+    (module
+      (func $add (param i32) (param i32) (result i32)
+        (i32.add
+          (local.get 0)
+          (local.get 1)
+        )
+      )
+      (func $main (result i32)
+        (call $add
+          (i32.const 2)
+          (i32.const 3)
+        )
+      )
+    )
+  and it reads back (wasm-equal): T
 
 == 5. Save as .wasm and load back
   write-wasm: 351 octets: 00 61 73 6D 01 00 00 00 01 0C 02 60 02 7F 7F 01 ...
@@ -260,7 +274,7 @@ wasm-protocol 0.3.0
   offset within the input: T
 
   A damaged comments section:
-    signalled wasm-custom-section-error: Malformed "cl-stack.comments" custom section at offset 46: unexpected end of section or function
+    signalled wasm-custom-section-error: Malformed "cl-stack.comments" custom section at offset 44: unexpected end of section or function
     restarts: skip-section continue abort exit
     taken: skip-section
   skip-section taken: T
@@ -296,13 +310,12 @@ wasm-protocol 0.3.0
     (module $session
       (func $add (param i32 i32) (result i32) (i32.add (local.get 0) (local.get 1)))
       (func $double (param $x i32) (result i32) (call $add (local.get $x) (local.get $x))))
-  Known issue wasm-protocol#12: read against the module, the new $add is a duplicate:
-    WAT syntax error at line 1, column 7: duplicate func $add
-  So it is read on its own (its body names nothing in the module):
+  Read against the module with :redefine t, the new $add takes the old one's place:
     (func $add (param i64 i64) (result i64) (i64.add (local.get 0) (local.get 1)))
+  kind, and the (new . old) pairs for :replaces: (:FIELDS 1 T T)
     => wasm-validation-error: func 1 $double: call (body 2): type mismatch: expected [i64 i64], got [i32 i32]
   the error names the caller: ("func 1 $double: call (body 2): type mismatch: expected [i64 i64], got [i32 i32]" T (:BODY 2) ("i64" "i64") ("i32" "i32"))
-  same type: only the new body is checked: :VALID
+  same type, a body that calls the module's $double: only the new body is checked: :VALID
 
   A module with four errors:
     (module
@@ -327,6 +340,6 @@ wasm-protocol 0.3.0
                                                       "func 2 $two (body 1): type mismatch: expected [i64], got [i32]" "export \"one\": duplicate export name")
 
 0 mismatches
-node v26.15.0: add(2, 3) = 5, fac(20) = 2432902008176640000
+node v20.18.0: add(2, 3) = 5, fac(20) = 2432902008176640000
 custom sections: name (1), cl-stack.comments (1)
 greeting: héllo 😀
