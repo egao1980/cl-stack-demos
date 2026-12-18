@@ -1,0 +1,37 @@
+a2a-protocol 0.5.0, rpc-protocol 0.3.0, rpc-backend-http 0.3.0, a2a-backend-jsonrpc 0.3.0
+http-server-backend-hunchentoot 0.6.2, http-backend-async 0.7.0 on event-backend-libuv 0.2.12 (SBCL 2.6.11)
+serving: serve-a2a on 127.0.0.1:18531/a2a (Hunchentoot), loopback only
+
+==============================================================================
+== 1. serve-a2a over rpc-backend-http with :authenticate
+==============================================================================
+tokens: alice -> tok-alice-7f3a, bob -> tok-bob-19c2; the agent sees names only
+created (id tails): alice ...98789725, bob ...1992ba51, anonymous ...ff25e017
+ListTasks as alice           -> ...98789725
+ListTasks as bob             -> ...1992ba51
+ListTasks as no credentials  -> ...ff25e017
+ListTasks as wrong token     -> ...ff25e017
+bob, then a caller with no credentials, ask for alice's task:
+    bob: RPC-PROTOCOL:RPC-ERROR code -32001 "task \"task-01a2886e-a24a-77df-9d74-636598789725\" not found" -> restart USE-VALUE :not-visible
+    anonymous: RPC-PROTOCOL:RPC-ERROR code -32001 "task \"task-01a2886e-a24a-77df-9d74-636598789725\" not found" -> restart USE-VALUE :not-visible
+bob tries to cancel alice's task: RPC-PROTOCOL:RPC-ERROR code -32001
+alice reads her own task: ...98789725 state TASK_STATE_INPUT_REQUIRED
+alice cancels it: state TASK_STATE_CANCELED
+extended card as alice: "notes (members)"
+extended card without credentials: RPC-PROTOCOL:RPC-ERROR "the extended agent card needs an authenticated caller"
+
+==============================================================================
+== 2. alice and bob at once: 2 client threads x 10 send + list
+==============================================================================
+alice made 10, now lists 11 (1 before); bob made 10, now lists 11 (1 before)
+
+==============================================================================
+== 3. a2a-backend-jsonrpc: make-a2a-app :authenticate, client GFs with :headers
+==============================================================================
+alice lists ...49e2aa68; bob lists ...5ab75de6; anonymous lists 0 task(s)
+bob: (a2a:get-task bob <alice's id>) -> A2A-PROTOCOL:A2A-TASK-NOT-FOUND (code -32001)
+
+==============================================================================
+== Summary
+==============================================================================
+17 checks, 0 mismatches

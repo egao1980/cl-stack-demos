@@ -1,0 +1,10 @@
+(defpackage #:harness-demos-a2a-callers
+  (:use #:cl)
+  (:local-nicknames (#:a2a #:a2a-protocol)
+                    (#:rpc #:rpc-protocol)
+                    (#:rpc-http #:rpc-backend-http)
+                    (#:a2a-jsonrpc #:a2a-backend-jsonrpc)
+                    (#:srv #:http-server-protocol)
+                    (#:hp #:http-protocol)
+                    (#:conc #:concurrency-protocol))
+  (:export #:run-demos))
