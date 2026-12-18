@@ -1,0 +1,2 @@
+CSV row: MiXeD,,1.5,"x,\\"
+Rows after skipping the blank line: 1
