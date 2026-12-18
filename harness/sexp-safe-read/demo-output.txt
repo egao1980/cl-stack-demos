@@ -16,12 +16,12 @@
   (#1=(x) #1#)                              :LABEL
   #P"/etc/passwd"                           :DISPATCH-MACRO
   `(permit ,x)                              :DISPATCH-MACRO
-  cl-user::DEMO-PROBE-X2JYJDQE              :QUALIFIED-SYMBOL
-  no-such-package::DEMO-PROBE-X2JYJDQE      :QUALIFIED-SYMBOL
+  cl-user::DEMO-PROBE-Q371UGST              :QUALIFIED-SYMBOL
+  no-such-package::DEMO-PROBE-Q371UGST      :QUALIFIED-SYMBOL
   ((((((((((... (5000 chars)                :DEPTH
   a constructor or #. ran
     => nil
-  DEMO-PROBE-X2JYJDQE interned anywhere
+  DEMO-PROBE-Q371UGST interned anywhere
     => nil
   (reason-of "rm-rf" :unknown-symbol :error)
     => :unknown-symbol
@@ -71,7 +71,19 @@
     => "refused syntax (qualified-symbol)"
   use-value in place of a refused policy
     => :no-policy
-  keyword :DEMO-PROBE-K2ZAJT4I interned
+  keyword :DEMO-PROBE-JU0JWO19 interned
     => nil
 
-28 checks, 0 mismatches
+== 7. Read a message without waiting for the next one
+  first message
+    => (1)
+  separator still available
+    => t
+  second message
+    => 42
+  end after comment
+    => :done
+  incomplete list
+    => :truncated
+
+33 checks, 0 mismatches

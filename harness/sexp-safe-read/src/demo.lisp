@@ -198,10 +198,25 @@
       (show (format nil "keyword :~a interned" kw) (interned-p kw))
       (check (interned-p kw) nil "unknown keyword is a name"))))
 
+(defun section-7 ()
+  (banner "7. Read a message without waiting for the next one")
+  (with-input-from-string (in "(1) 42 #| done |#")
+    (flet ((next-message ()
+             (safe-read-sexp in :preserve-whitespace t
+                                :eof-error-p nil :eof-value :done)))
+      (show "first message" (check (next-message) '(1) "list"))
+      (show "separator still available" (check (eql #\Space (read-char in)) t "separator"))
+      (show "second message" (check (next-message) 42 "integer"))
+      (show "end after comment" (check (next-message) :done "clean end"))))
+  (show "incomplete list"
+        (check (handler-case (safe-read-sexp "(1" :preserve-whitespace t :eof-error-p nil)
+                 (serdes:serdes-decode-error () :truncated))
+               :truncated "incomplete input")))
+
 (defun run-demos ()
   (setf *checks* 0 *mismatches* 0)
   (let ((ok t))
-    (dolist (section '(section-1 section-2 section-3 section-4 section-5 section-6))
+    (dolist (section '(section-1 section-2 section-3 section-4 section-5 section-6 section-7))
       (handler-case (funcall section)
         (error (e)
           (setf ok nil)
