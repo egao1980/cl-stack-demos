@@ -1,4 +1,3 @@
-; cl-repo: dependencies from cl-repo.lock (2 packages)
 This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
 More information about SBCL is available at <http://www.sbcl.org/>.
 
@@ -6,7 +5,8 @@ SBCL is free software, provided as is, with absolutely no warranty.
 It is mostly in the public domain; some portions are provided under
 BSD-style licenses.  See the CREDITS and COPYING files in the
 distribution for more information.
-cache-protocol 0.3.1 (SBCL 2.6.11, Darwin): the in-memory TTL cache
+;;; Computing Hangul syllable names
+cache-protocol 0.4.0 (SBCL 2.6.11, Darwin): the in-memory TTL cache
 
 ==============================================================================
 == 1. The default clock: sub-second, never early (#1)
@@ -21,7 +21,7 @@ cache-protocol 0.3.1 (SBCL 2.6.11, Darwin): the in-memory TTL cache
     read at once        -> "t-1"
     read 0.35 s later   -> NIL
   :ttl 1/200 (5 ms), 200 puts: gone before 5 ms had elapsed in 0 of them
-  :ttl 1/50 (20 ms), 20 puts polled without sleeping: lifetime 20.000 ms .. 20.003 ms
+  :ttl 1/50 (20 ms), 20 puts polled without sleeping: lifetime 20.003 ms .. 20.439 ms
 
 ==============================================================================
 == 2. An injected clock is exact
@@ -59,7 +59,7 @@ cache-protocol 0.3.1 (SBCL 2.6.11, Darwin): the in-memory TTL cache
 ==============================================================================
   8 threads x 20000 cache-incr          -> 160000 (0.1.0: 30609 .. 56113 of 160000)
   4 threads :delta 3 and 4 threads :delta -2, 10000 each -> 40000
-  8 threads racing cas N -> N+1, 5000 tries each: 24343 wins, value 24343
+  8 threads racing cas N -> N+1, 5000 tries each: 31342 wins, value 31342
     (equal: one winner per value; 0.1.0 had 33983 wins for value 31100)
   8 threads: cas "lock" nil -> "worker-i" (create if absent): 1 winner, held by "worker-0"
 
@@ -140,7 +140,13 @@ cache-protocol 0.3.1 (SBCL 2.6.11, Darwin): the in-memory TTL cache
   TTLCache, functools.lru_cache, cachetools.cached): 69 of 69 agree.
 
 ==============================================================================
+== 9. Redis memoization and result types
+==============================================================================
+  Text mode would convert 40 to a string. Memoization refused.
+  With a serializer, miss 40 and hit 40. Computations 1.
+
+==============================================================================
 == Summary
 ==============================================================================
-58 results checked against their expected values: 0 mismatched.
+63 results checked against their expected values: 0 mismatched.
 Every section ran to the end.

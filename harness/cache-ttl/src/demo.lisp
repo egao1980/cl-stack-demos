@@ -363,6 +363,30 @@ polled without sleeping."
          "Parity: cache-protocol's tests/parity replays 69 seeded cachetools runs (LRUCache,"
          "TTLCache, functools.lru_cache, cachetools.cached): 69 of 69 agree.")))
 
+(defun demo-redis-memoization ()
+  "Exercise the Redis codec against the backend's in-process server."
+  (flet ((store (&optional serializer)
+           (cache-backend-redis:make-redis-cache-backend
+            :send-fn (cache-backend-redis:fake-redis-send-fn
+                      (cache-backend-redis:make-fake-redis))
+            :serializer serializer)))
+    (let ((text (store)))
+      (check (cache:cache-preserves-values-p text) nil "text mode")
+      (check (handler-case (cache:memoize #'identity :cache text)
+               (cache:cache-error () :refused))
+             :refused "refuse text before the first call")
+      (out "  Text mode would convert 40 to a string. Memoization refused.~%"))
+    (let* ((typed (store (sexp-protocol:make-sexp-backend)))
+           (calls 0)
+           (double (cache:memoize (lambda (n) (incf calls) (* 2 n))
+                                  :cache typed :key #'princ-to-string))
+           (miss (funcall double 20))
+           (hit (funcall double 20)))
+      (check miss 40 "first result")
+      (check hit 40 "cached result")
+      (check calls 1 "one computation")
+      (out "  With a serializer, miss ~s and hit ~s. Computations ~d.~%" miss hit calls))))
+
 ;;; Run ---------------------------------------------------------------------------
 
 (defun run-demos ()
@@ -380,6 +404,7 @@ polled without sleeping."
     (section "6. cache-incr follows Redis INCR: text rules and int64 range (#4)" (demo-incr-rules))
     (section "7. cache-cas-mismatch and its USE-VALUE restart" (demo-cas-condition))
     (section "8. defmemo: LRU bound, on-evict, cache-stats, expiry (0.3.1)" (demo-defmemo))
+    (section "9. Redis memoization and result types" (demo-redis-memoization))
     (banner "Summary")
     (format t "~d results checked against their expected values: ~d mismatched.~%~
                ~:[Every section ran to the end.~;Sections that stopped on an error: ~:*~{~a~^; ~}.~]~%"

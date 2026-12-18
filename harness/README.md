@@ -88,6 +88,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | Project | What it shows | README |
 |---------|---------------|--------|
 | [`http-facade/`](http-facade/) | The cl-stack-http facade, promises and optional HTTP systems. | [README](http-facade/README.md) |
+| [`http2-headers/`](http2-headers/) | Read repeated HTTP/2 fields in order and look up the last value. | [README](http2-headers/README.md) |
 | [`shared-loop/`](shared-loop/) | Many HTTP requests sharing one I/O loop. | [README](shared-loop/README.md) |
 | [`dexador-http/`](dexador-http/) | The Dexador HTTP backend: proxies, timeouts, request bodies and redirects. | [README](dexador-http/README.md) |
 | [`response-limits/`](response-limits/) | Response size limits on both HTTP client backends: endless heads, lying lengths, gzip bombs. | [README](response-limits/README.md) |
@@ -119,7 +120,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`mysql-offline/`](mysql-offline/) | MySQL logins and the ORM with no database server. | [README](mysql-offline/README.md) |
 | [`redis/`](redis/) | Redis and Valkey on a scratch server: hashes, sorted sets, streams, pub/sub. | [README](redis/README.md) |
 | [`services/`](services/) | Cache, Redis, mail, AMQP and Kafka jobs done with cl-stack packages. | [README](services/README.md) |
-| [`cache-ttl/`](cache-ttl/) | The in-memory cache with expiry, atomic updates and memoised functions. | [README](cache-ttl/README.md) |
+| [`cache-ttl/`](cache-ttl/) | Expiry, atomic updates, and memoization in memory and with the Redis serializer. | [README](cache-ttl/README.md) |
 | [`value-records/`](value-records/) | Immutable value records and flat vectors, on a million notes. | [README](value-records/README.md) |
 | [`serdes/`](serdes/) | Backend errors translated in place, with the backend's restarts still reachable. | [README](serdes/README.md) |
 | [`json-schema/`](json-schema/) | JSON Schema validation for every draft from 04 to 2020-12. | [README](json-schema/README.md) |
@@ -152,6 +153,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`tls-handshake/`](tls-handshake/) | The TLS client handshake, the verified client stream (and its chain-only mode) and their errors. | [README](tls-handshake/README.md) |
 | [`policy/`](policy/) | Layered agent permissions written as Datalog rules. | [README](policy/README.md) |
 | [`sexp-safe-read/`](sexp-safe-read/) | Read untrusted settings and successive stream messages with `safe-read-sexp`. | [README](sexp-safe-read/README.md) |
+| [`secrets/`](secrets/) | Generate tokens from the operating system and check backend selection without logging secrets. | [README](secrets/README.md) |
 
 ### Logic and verification
 
