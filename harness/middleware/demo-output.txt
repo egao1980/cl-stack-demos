@@ -1,3 +1,12 @@
+; cl-repo: dependencies from cl-repo.lock (99 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+;;; Computing Hangul syllable namesWARNING: redefining IRONCLAD:BLOCK-LENGTH in DEFGENERIC
 middleware-cors 0.4.0 (cors-handler) on middleware-protocol 0.4.0, middleware-backend-clack 0.2.0,
 policy-protocol 0.6.1, logic-backend-datalog 0.8.1,
 middleware-backend-blackbird 0.2.0,
@@ -1060,7 +1069,7 @@ b) Every option value is read per request, so a simple GET signals it too:
 c) Over HTTP with nothing to catch it: the error leaves the middleware and
    Clack's Hunchentoot handler answers 500. It prints the error on stderr,
    the next lines (no newline at its end):
-[2026-12-18 00:48:59 [ERROR]] CORS option :CORS-MAX-AGE: "600" is not NIL or a non-negative integer (the value of its function)
+[2026-12-18 03:01:14 [ERROR]] CORS option :CORS-MAX-AGE: "600" is not NIL or a non-negative integer (the value of its function)
 
    OPTIONS /bad/hello (preflight) → 500 "Internal Server Error", CORS headers NIL
 
@@ -1156,13 +1165,13 @@ a) Clack streaming responses over HTTP. Each stack is
   Clack's Hunchentoot handler prints it on stderr, shown inline.
 
   GET /other-type/hello  (:error-type type-error does not match a body-error)
-    server stderr: [2026-12-18 00:48:59 [ERROR]] body failed: before the head
+    server stderr: [2026-12-18 03:01:14 [ERROR]] body failed: before the head
 
     client: 500, body "Internal Server Error", X-Content-Type-Options (none)
     error function calls 0, finish-response calls 0
 
   GET /late/hello  (the body fails after the head and one chunk)
-    server stderr: [2026-12-18 00:48:59 [ERROR]] body failed: after the head (after the response head; connection aborted)
+    server stderr: [2026-12-18 03:01:14 [ERROR]] body failed: after the head (after the response head; connection aborted)
 
     client: the request failed: incomplete HTTP response after 231 response octets
       (HP:HTTP-INCOMPLETE-RESPONSE)
@@ -1197,13 +1206,13 @@ c) Dispatch cost: the published middleware-protocol/bench (also
    `cl-repo test middleware-protocol/bench`). ns per HANDLE call through N mixins.
 SBCL 2.6.11, 1,000,000 calls, best of 5
 layers       pass        map    closure  closure-map   (ns per call)
-     0       31.3       30.6        5.9          5.9
-     1       30.6       38.9        5.8          9.3
-     2       34.3       50.5        5.8          8.5
-     4       35.8       66.4        5.9         11.5
-     8       41.1      111.0        6.7         19.7
-    16       42.4      202.8        9.4         36.2
-per layer: pass 0.8 ns, map 10.8 ns, closure 0.2 ns, closure-map 1.9 ns; HANDLE with no mixin 31.3 ns
+     0       30.2       26.4        5.9          5.9
+     1       33.5       42.7        5.8          7.3
+     2       28.4       47.3        6.0          8.5
+     4       36.6       71.4        6.0         14.0
+     8       37.8      103.5        6.6         18.7
+    16       48.4      207.1        9.2         34.0
+per layer: pass 1.1 ns, map 11.0 ns, closure 0.2 ns, closure-map 1.8 ns; HANDLE with no mixin 30.2 ns
 
 ==============================================================================
 == 11. Threads: no process-wide lock (middleware-cors 0.3.0, #10)
@@ -1226,7 +1235,7 @@ a) Concurrent requests over HTTP. Each kind of request, once:
   One loop: 8 rounds of 25 requests in flight at once, the 8 kinds mixed, on
   one libuv loop in this thread (http:request-async, gathered), 25 connections,
   so Hunchentoot decides them on 25 worker threads in parallel.
-  200 requests in 0.13 s: 200 right, 0 wrong
+  200 requests in 0.06 s: 200 right, 0 wrong
 
   Client threads: 8 threads, each with its own http-backend-async client and
   its own libuv loop, 25 requests each (5 at a time: 40 in flight in all).
@@ -1234,7 +1243,7 @@ a) Concurrent requests over HTTP. Each kind of request, once:
   https://github.com/egao1980/event-backend-libuv/issues/31).
   5 at a time, not 25: 200 connects at once overflow the server's accept queue
   (Hunchentoot's listen backlog 50; https://github.com/egao1980/http-server-protocol/issues/26).
-  8 threads x 25 requests in 0.06 s (threads done at 0.02, 0.05, 0.05, 0.06, 0.06, 0.06, 0.05, 0.05 s):
+  8 threads x 25 requests in 0.16 s (threads done at 0.11, 0.12, 0.15, 0.11, 0.16, 0.16, 0.16, 0.16 s):
   200 right, 0 wrong, 0 errors (0 threads failed)
 
 b) One handler, many threads, in process: CORS-DECISION on the /layered/
@@ -1246,7 +1255,7 @@ handler (options layer + demo layer) and on a /preflight/ handler, shared.
     (T NIL "https://a.example")
     (NIL :METHOD "https://a.example")
     (NIL :HEADERS "https://a.example")
-  8 threads x 250 decisions: 2000 in 0.25 s, 0 different from the one-thread answer
+  8 threads x 250 decisions: 2000 in 0.26 s, 0 different from the one-thread answer
 
 c) A slow CORS-POLICY method. /slow/ is
      (make-handler '(slow-policy cors-handler clack-handler) :cors-origins (A))
@@ -1254,13 +1263,13 @@ c) A slow CORS-POLICY method. /slow/ is
    Two GETs from A to /slow/ and five to /listed/ go out at once over HTTP.
    With one process-wide lock (before 0.3.0, #10) /listed/ would wait for the
    slow method, and the two slow GETs for each other.
-  /listed/ GET 1: 200, Allow-Origin https://a.example, done at 0.001 s
+  /listed/ GET 1: 200, Allow-Origin https://a.example, done at 0.002 s
   /listed/ GET 2: 200, Allow-Origin https://a.example, done at 0.001 s
   /listed/ GET 3: 200, Allow-Origin https://a.example, done at 0.002 s
-  /listed/ GET 4: 200, Allow-Origin https://a.example, done at 0.002 s
+  /listed/ GET 4: 200, Allow-Origin https://a.example, done at 0.001 s
   /listed/ GET 5: 200, Allow-Origin https://a.example, done at 0.002 s
-  /slow/   GET 1: 200, Allow-Origin https://a.example, done at 1.009 s
-  /slow/   GET 2: 200, Allow-Origin https://a.example, done at 1.012 s
+  /slow/   GET 1: 200, Allow-Origin https://a.example, done at 1.012 s
+  /slow/   GET 2: 200, Allow-Origin https://a.example, done at 1.004 s
 
 ==============================================================================
 == 12. middleware-cors 0.4.0: the Host / Origin guard, and credentials need listed origins
@@ -1323,20 +1332,20 @@ c) :cors-credentials t with :cors-origins :all (middleware-cors#17):
    :all-with-credentials, Origin https://evil.example   -> Allow-Origin "https://evil.example"
    :all-with-credentials, Origin null                   -> Allow-Origin NIL
 
-d) ag-ui-protocol 0.6.0: MAKE-AG-UI-APP has the guard built in (ag-ui-protocol#22).
+d) ag-ui-protocol 0.6.1: MAKE-AG-UI-APP has the guard built in (ag-ui-protocol#22).
    (agui:make-ag-ui-app agent :path "/agui/" :max-body-bytes 512), mounted at /agui/;
    a HANDLER-BIND around it logs ORIGIN-GUARD-REFUSED. Over HTTP:
   local GET capabilities GET      0 bytes -> 200 (agent not run) {"identity":{"name":"demo"},"transport":{"streaming":true}}
-[2026-12-18 00:49:05 [ERROR]] #<FUNCTION (LAMBDA (STREAM)
-                                           :IN
-                                           AG-UI-PROTOCOL::%RUN-RESPONSE) {80077384CB}> fell through ETYPECASE expression.
-                              Wanted one of (NULL PATHNAME LIST
-                                             (VECTOR (UNSIGNED-BYTE 8))).
-  local JSON run         POST   159 bytes -> 500 (agent not run) Internal Server Error
-                         open ag-ui-protocol#25: the SSE body is not a Clack body; 200 once fixed
+  local JSON run         POST   159 bytes -> 200 (agent ran) data: {"runId":"r","threadId":"t","type":"RUN_STARTED"}
   DNS rebinding Host     POST   159 bytes -> 403 (agent not run) forbidden host
   body over 512 bytes    POST  2154 bytes -> 413 (agent not run) Request body over 512 octets
   text/plain POST        POST   159 bytes -> 415 (agent not run) Content-Type must be application/json
+   The local JSON run, as text/event-stream (ag-ui-protocol#25 fixed in 0.6.1):
+     RUN_STARTED
+     TEXT_MESSAGE_START
+     TEXT_MESSAGE_CONTENT "hello"
+     TEXT_MESSAGE_END
+     RUN_FINISHED
    ORIGIN-GUARD-REFUSED for the rebinding request:
      Origin guard refused the request: host "evil.example:18473" (rule host-not-allowed). The Host is not one of the server's names (localhost, 127.0.0.1, [::1]) at port 18473.
 
@@ -1346,6 +1355,10 @@ e) ag-ui-backend-sse 0.3.0: SERVE-AG-UI passes the guard options on (ag-ui-backe
   GET  Host 127.0.0.1:18474        -> 200 (agent not run) {"identity":{"name":"demo"},"transport":{"streaming":true}}; loopback names stay allowed
   GET  Host evil.example:18474     -> 403 (agent not run) forbidden host; not listed
   POST Host agent.example:18474    -> 413 (agent not run) Request body over 1024 octets; over :max-body-bytes 1024
+
+   The sse client (:url http://127.0.0.1:18474/) runs a full turn over HTTP:
+     on-event: RUN_STARTED TEXT_MESSAGE_START TEXT_MESSAGE_CONTENT TEXT_MESSAGE_END RUN_FINISHED
+     reply: "one full turn"
 
    The sse client (:url) against /agui/ (512-byte cap), input over the cap:
    signalled ag-ui-run-error: ag-ui run error [413]: HTTP 413
@@ -1357,4 +1370,4 @@ server stopped
 ==============================================================================
 == Summary
 ==============================================================================
-310 checks, 0 mismatches
+314 checks, 0 mismatches
