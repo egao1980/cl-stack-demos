@@ -194,8 +194,8 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`executors/`](executors/) | Futures, timeouts, cancelling, parallel map and shutdown on thread pools. | [README](executors/README.md) |
 | [`concurrency/`](concurrency/) | Threads, locks, semaphores and condition variables on SBCL, CCL, ECL and ABCL. | [README](concurrency/README.md) |
 | [`task-groups/`](task-groups/) | Cancel tokens and task groups on the event loop. | [README](task-groups/README.md) |
-| [`signals-lisps/`](signals-lisps/) | Process signals on SBCL, ECL, CCL and ABCL. | [README](signals-lisps/README.md) |
-| [`exit-hooks-lisps/`](exit-hooks-lisps/) | Exit hooks and Ctrl-C as one condition on SBCL, ECL, CCL and ABCL. | [README](exit-hooks-lisps/README.md) |
+| [`signals-lisps/`](signals-lisps/) | Process signals on SBCL, ECL, CCL, ABCL and Miser. | [README](signals-lisps/README.md) |
+| [`exit-hooks-lisps/`](exit-hooks-lisps/) | Exit hooks and Ctrl-C as one condition on SBCL, ECL, CCL, ABCL and Miser. | [README](exit-hooks-lisps/README.md) |
 | [`sysinfo/`](sysinfo/) | CPU, memory, disk and process facts on a live Mac, checked against psutil. | [README](sysinfo/README.md) |
 | [`telemetry/`](telemetry/) | Metrics in Prometheus and OpenMetrics text. | [README](telemetry/README.md) |
 | [`cli-completion/`](cli-completion/) | Shell completion scripts built from a command tree. | [README](cli-completion/README.md) |

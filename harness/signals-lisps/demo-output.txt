@@ -138,3 +138,28 @@ Armed Bear Common Lisp 1.9.3 on Mac OS X AARCH64, process-protocol 0.7.0
   [ok] use-value gave :term's number
 
 5 checks, 0 failed
+
+### miser (exit 0)
+Miser dev on Darwin ARM64, process-protocol 0.11.0
+
+== numbers
+  signals-supported-p: NIL
+  valid-signals: (:ABRT :ALRM :BUS :CHLD :CONT :EMT :FPE :HUP :ILL :INFO :INT :IO :KILL :PIPE :PROF :QUIT :SEGV :STOP :SYS :TERM :TRAP :TSTP :TTIN :TTOU :URG :USR1 :USR2 :VTALRM :WINCH :XCPU :XFSZ)
+  :hup    1
+  :int    2
+  :term   15
+  :usr1   30
+  :usr2   31
+  :chld   20
+  [ok] :int is 2, :term is 15
+  [ok] signal-name inverts signal-number
+
+  no handlers on this Lisp: set-signal would signal process-signal-error
+
+== an unknown name, fixed with the use-value restart
+  PROCESS-SIGNAL-ERROR: process signal error: unknown signal :SIGBOGUS
+  restart use-value :term
+  => 15
+  [ok] use-value gave :term's number
+
+3 checks, 0 failed

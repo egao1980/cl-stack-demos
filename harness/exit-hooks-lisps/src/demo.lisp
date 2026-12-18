@@ -67,17 +67,20 @@
 (defun wait-for (place-fn)
   (loop repeat 100 until (funcall place-fn) do (sleep 0.05)))
 
-(defun ctrl-c ()
-  (section "Ctrl-C (SIGINT) as user-interrupt")
-  (format t "  user-interrupt-supported-p: ~S~%" (proc:user-interrupt-supported-p))
+(defun ctrl-c-caught ()
   (let ((caught (handler-case
                     (progn (proc:raise-signal :int)
-                           (wait-for (constantly nil))
-                           nil)
+                      (wait-for (constantly nil))
+                      nil)
                   (proc:user-interrupt (c)
                     (format t "  handler-case caught ~A~%" (type-of c))
                     t))))
-    (check "handler-case on user-interrupt catches raise-signal :int" caught))
+    (check "handler-case on user-interrupt catches raise-signal :int" caught)))
+
+(defun ctrl-c ()
+  (section "Ctrl-C (SIGINT) as user-interrupt")
+  (format t "  user-interrupt-supported-p: ~S~%" (proc:user-interrupt-supported-p))
+  (ctrl-c-caught)
   (let ((seen 0) (resumed nil))
     (handler-bind ((proc:user-interrupt
                      (lambda (c)
@@ -91,6 +94,22 @@
       (setf resumed t))
     (check "continue resumed the interrupted code" (and (= seen 1) resumed))))
 
+(defun ctrl-c-catch-only ()
+  "Miser: Ctrl-C is caught, but Miser offers CONTINUE only after the handlers
+ran, so USER-INTERRUPT-SUPPORTED-P is NIL and nothing resumes."
+  (section "Ctrl-C (SIGINT) as user-interrupt: catch only")
+  (format t "  user-interrupt-supported-p: ~S~%" (proc:user-interrupt-supported-p))
+  (ctrl-c-caught)
+  (let ((restart :unseen))
+    (handler-case
+        (handler-bind ((proc:user-interrupt
+                         (lambda (c) (setf restart (find-restart 'continue c)))))
+          (proc:raise-signal :int)
+          (wait-for (constantly nil)))
+      (proc:user-interrupt () nil))
+    (format t "  continue restart while the handlers run: ~:[none~;~:*~A~]~%" restart)
+    (check "no continue to resume with: the handler unwinds instead" (null restart))))
+
 (defun run-demos ()
   (setf *checks* 0 *bad* 0)
   (format t "~A ~A on ~A ~A, process-protocol ~A~%"
@@ -99,9 +118,9 @@
           (asdf:component-version (asdf:find-system "process-protocol")))
   (exit-hooks)
   (bad-designator)
-  (if (proc:user-interrupt-supported-p)
-      (ctrl-c)
-      (format t "~%  no user-interrupt on this Lisp~%"))
+  (cond ((proc:user-interrupt-supported-p) (ctrl-c))
+        ((find :miser *features*) (ctrl-c-catch-only))
+        (t (format t "~%  no user-interrupt on this Lisp~%")))
   (format t "~%~D checks, ~D failed; now quitting, the hooks run next~%" *checks* *bad*)
   (finish-output)
   (zerop *bad*))
