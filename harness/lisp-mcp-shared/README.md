@@ -1,6 +1,6 @@
 # lisp-mcp: one server for every session
 
-`harness-demos-lisp-mcp-shared` uses **lisp-mcp 0.22.0** ([egao1980/lisp-mcp#118](https://github.com/egao1980/lisp-mcp/issues/118)) from GHCR: one long-lived HTTP server on loopback serves every client session. Before, each client session started its own pair of stdio servers (`--tools code`, `--tools image`), and a dropped client left their images behind. The server runs in this image (`lisp-mcp:serve-http`, what `lisp-mcp --transport http` runs). The clients are mcp-protocol's streamable HTTP client over http-backend-async × libuv. The images are shell sessions (repl-backend-shell), which cost no memory. The demo is about the server's bookkeeping; a Slynk image works the same way. Code: [`src/demo.lisp`](src/demo.lisp). Last run: [`demo-output.txt`](demo-output.txt).
+`harness-demos-lisp-mcp-shared` uses **lisp-mcp 0.23.0** ([egao1980/lisp-mcp#118](https://github.com/egao1980/lisp-mcp/issues/118), [#127](https://github.com/egao1980/lisp-mcp/issues/127)) from GHCR: one long-lived HTTP server on loopback serves every client session. Before, each client session started its own pair of stdio servers (`--tools code`, `--tools image`), and a dropped client left their images behind. The server runs in this image (`lisp-mcp:serve-http`, what `lisp-mcp --transport http` runs). The clients are mcp-protocol's streamable HTTP client over http-backend-async × libuv. The images are shell sessions (repl-backend-shell), which cost no memory. The demo is about the server's bookkeeping; a Slynk image works the same way. Code: [`src/demo.lisp`](src/demo.lisp). Last run: [`demo-output.txt`](demo-output.txt).
 
 ## Run
 
@@ -24,3 +24,4 @@ You need SBCL, `cl-repo` and bash. There is no model, network or git. `run-demos
    - a foreign `Origin` (a web page): 403;
    - a `Lisp-Mcp-Root` outside the server root: 403.
 5. **The session root.** A session sends `Lisp-Mcp-Root: <root>/proj-a`. It reads files there. An edit of `../proj-b/b.lisp` is refused, and the file stays unchanged.
+6. **Several roots (0.23.0).** A second server has two roots, `home/` and `work/` (what `lisp-mcp --root A --root B` does; the Windows launcher passes `$HOME` and the project's drive). A session with no `Lisp-Mcp-Root` resolves paths in the first root. A session rooted at `work/proj` reads its file. The roots' common parent is refused (403).

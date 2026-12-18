@@ -1,4 +1,4 @@
-; cl-repo: dependencies from cl-repo.lock (104 packages)
+; cl-repo: dependencies from cl-repo.lock (106 packages)
 This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
 More information about SBCL is available at <http://www.sbcl.org/>.
 
@@ -7,18 +7,16 @@ It is mostly in the public domain; some portions are provided under
 BSD-style licenses.  See the CREDITS and COPYING files in the
 distribution for more information.
 ;;; Computing Hangul syllable names
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-single/harness/lisp-mcp-shared/src/demo.lisp" (written 18 DEC 2026 02:12:32 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-single/harness/lisp-mcp-shared/src/demo-tmpAAURSO1.fasl
-; compilation finished in 0:00:00.026
 
 ========================================================================
-== lisp-mcp 0.22.0 on 127.0.0.1:58571 (root <tmp>/lisp-mcp-shared-*)
+== lisp-mcp 0.23.0 on 127.0.0.1:52859 (root <tmp>/lisp-mcp-shared-*)
 ========================================================================
 
 ========================================================================
 == 1. One server, three endpoints
 ========================================================================
+WARNING:
+   Content-Encoding :SNAPPY unavailable (backend "http-encoding-snappy" not loaded); omitting from Accept-Encoding
   GET /health -> 200
   /code  tools: source-outline source-read source-check source-find-definitions source-find-references source-packages edit output-read
   /image tools: 9 (repl-*, debug-*, inspect, job-*, output-read)
@@ -29,13 +27,13 @@ distribution for more information.
 ========================================================================
 == 2. Two sessions, one image name each
 ========================================================================
-  session A 9e15c7d2...
-  session B 372a3100...
+  session A da8d81f8...
+  session B cd6c277a...
   A repl-spawn shell name=img:
-    | img: shell bash 5.3.20(1)-release, pid 75375, context /private/var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/lisp-mcp-shared-BHS5QT (spawned)
+    | img: shell bash 5.2.26(1)-release, pid 1189, context /tmp/lisp-mcp-shared-637KTO (spawned)
     |   capabilities: eval output eval-context load-unit reload-unit compile-string compile-file compiler-notes redefine-function describe trace-all inspect completions apropos find-definitions macroexpand trace-function trace-values threads kill-thread documentation arglist interrupt
   B repl-spawn shell name=img:
-    | img: shell bash 5.3.20(1)-release, pid 75395, context /private/var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/lisp-mcp-shared-BHS5QT (spawned)
+    | img: shell bash 5.2.26(1)-release, pid 1198, context /tmp/lisp-mcp-shared-637KTO (spawned)
     |   capabilities: eval output eval-context load-unit reload-unit compile-string compile-file compiler-notes redefine-function describe trace-all inspect completions apropos find-definitions macroexpand trace-function trace-values threads kill-thread documentation arglist interrupt
   A: echo $MARK in img:
     | Output:
@@ -47,7 +45,7 @@ distribution for more information.
     | => 0
   ok   the same name is two images, one per session
   A repl-list:
-    | *img: shell bash 5.3.20(1)-release, pid 75375, context /private/var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/lisp-mcp-shared-BHS5QT (spawned)
+    | *img: shell bash 5.2.26(1)-release, pid 1189, context /tmp/lisp-mcp-shared-637KTO (spawned)
     |   capabilities: eval output eval-context load-unit reload-unit compile-string compile-file compiler-notes redefine-function describe trace-all inspect completions apropos find-definitions macroexpand trace-function trace-values threads kill-thread documentation arglist interrupt
     | Other sessions (repl-connect adopt=NAME takes one over):
     |   img  session s3, live, idle 0 s
@@ -58,7 +56,7 @@ distribution for more information.
 == 3. A reconnects: a new session takes its image back
 ========================================================================
   A goes away: DELETE its session -> 204
-  A' is session 5fdd9ea2...
+  A' is session a5f6f952...
   A' repl-list:
     | No connections. Use repl-spawn or repl-connect.
     | Other sessions (repl-connect adopt=NAME takes one over):
@@ -74,7 +72,7 @@ distribution for more information.
   two sessions have an img: A' takes the ended one, s2
   A' repl-connect adopt=s2/img:
     | Adopted img from session s2
-    | img: shell bash 5.3.20(1)-release, pid 75375, context /private/var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/lisp-mcp-shared-BHS5QT (spawned)
+    | img: shell bash 5.2.26(1)-release, pid 1189, context /tmp/lisp-mcp-shared-637KTO (spawned)
     |   capabilities: eval output eval-context load-unit reload-unit compile-string compile-file compiler-notes redefine-function describe trace-all inspect completions apropos find-definitions macroexpand trace-function trace-values threads kill-thread documentation arglist interrupt
   A' echo $MARK in img:
     | Output:
@@ -96,17 +94,31 @@ distribution for more information.
 ========================================================================
 == 5. Edits stay in the session's root
 ========================================================================
-  session root: Lisp-Mcp-Root /var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/lisp-mcp-shared-BHS5QT/proj-a/
+  session root: Lisp-Mcp-Root <tmp>/lisp-mcp-shared-*/proj-a/
   source-outline src/a.lisp:
     | src/a.lisp (hash 397b4260d76a586d, 1 forms)
     |      L1  defun a ()  [path:0]
   ok   a file in the session root is read
   edit ../proj-b/b.lisp:
-    | edits[0] replace "defun b": ../proj-b/b.lisp is outside the project root /private/var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/lisp-mcp-shared-BHS5QT/proj-a/
+    | edits[0] replace "defun b": ../proj-b/b.lisp is outside the project root <tmp>/lisp-mcp-shared-*/proj-a/
     | Nothing was written.
   ok   an edit outside the session root is refused
   ok   proj-b is unchanged
 
 ========================================================================
-== 17 checks, 0 failed
+== 6. Several roots (0.23.0, lisp-mcp#127)
+========================================================================
+  roots: <tmp>/home/ (default), <tmp>/work/
+  no Lisp-Mcp-Root: source-outline notes.lisp:
+    | notes.lisp (hash 676dd15f3cc925fc, 1 forms)
+    |      L1  defun note ()  [path:0]
+  ok   no Lisp-Mcp-Root: paths resolve in the first root
+  Lisp-Mcp-Root <tmp>/work/proj: source-outline w.lisp:
+    | w.lisp (hash ee8e7fb202b355ef, 1 forms)
+    |      L1  defun w ()  [path:0]
+  ok   a session root inside the second root is accepted
+  ok   Lisp-Mcp-Root the roots' common parent -> 403 (want 403)
+
+========================================================================
+== 20 checks, 0 failed
 ========================================================================

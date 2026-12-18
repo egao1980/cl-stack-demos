@@ -1,9 +1,9 @@
 (defsystem "harness-demos-lisp-mcp-shared"
-  :version "0.1.0"
-  :description "Demo of lisp-mcp 0.22.0 (lisp-mcp#118): one HTTP server for every session, /code /image /mcp endpoints, two sessions with the same image name, a reconnect that adopts its image, the Host / Origin / token / root guard, edits kept in the session root"
+  :version "0.2.0"
+  :description "Demo of lisp-mcp 0.23.0 (lisp-mcp#118, #127): one HTTP server for every session, /code /image /mcp endpoints, two sessions with the same image name, a reconnect that adopts its image, the Host / Origin / token / root guard, edits kept in the session root, several server roots"
   :author "Nikolai Matiushev"
   :license "MIT"
-  :depends-on ((:version "lisp-mcp" "0.22.0")
+  :depends-on ((:version "lisp-mcp" "0.23.0")
                "lisp-mcp/http"
                "repl-backend-shell"
                "mcp-protocol"

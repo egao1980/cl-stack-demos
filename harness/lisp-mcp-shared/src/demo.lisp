@@ -12,13 +12,25 @@
 (defvar *token* "demo-token-not-a-secret-0123456789abcdef")
 (defvar *port* nil)
 
+(defvar *masks* '()
+  "Spellings of the demo's temporary root, longest first. SAY prints each as
+<tmp>/lisp-mcp-shared-*/ so the captured output carries no machine paths.")
+
 (defun banner (title)
   (format t "~&~%~72,,,'=a~%== ~a~%~72,,,'=a~%" "" title "")
   (finish-output))
 
+(defun mask (text)
+  "TEXT with every spelling in *MASKS* replaced by <tmp>/lisp-mcp-shared-*/."
+  (dolist (spelling *masks* text)
+    (loop for at = (search spelling text)
+          while at
+          do (setf text (concatenate 'string (subseq text 0 at) "<tmp>/lisp-mcp-shared-*/"
+                                     (subseq text (+ at (length spelling))))))))
+
 (defun say (fmt &rest args)
   (let ((*print-readably* nil))
-    (format t "  ~?~%" fmt args))
+    (format t "  ~A~%" (mask (format nil "~?" fmt args))))
   (finish-output))
 
 (defun check (claim ok)
@@ -159,7 +171,7 @@
   (banner "5. Edits stay in the session's root")
   (let* ((project (merge-pathnames "proj-a/" root))
          (code (connect "/code" :root project)))
-    (say "session root: Lisp-Mcp-Root ~A" (uiop:native-namestring project))
+    (say "session root: Lisp-Mcp-Root ~A" (namestring project))
     (multiple-value-bind (text error) (call code "source-outline" "path" "src/a.lisp")
       (show "source-outline src/a.lisp" text)
       (check "a file in the session root is read" (not error)))
@@ -171,11 +183,35 @@
     (check "proj-b is unchanged"
            (search ":b" (uiop:read-file-string (merge-pathnames "proj-b/b.lisp" root))))))
 
+(defun section-several-roots (root)
+  (banner "6. Several roots (0.23.0, lisp-mcp#127)")
+  ;; --root given twice: what the Windows launcher does when $HOME is on C:
+  ;; and the project on D:. The first root is the default.
+  (let* ((home (merge-pathnames "home/" root))
+         (work (merge-pathnames "work/" root))
+         (*port* (free-port))
+         (handle (lisp-mcp:serve-http (list (cons "/code" (lisp-mcp:make-lisp-mcp-server :root (list home work) :tools "code")))
+                                      :port *port* :token *token*)))
+    (say "roots: <tmp>/home/ (default), <tmp>/work/")
+    (unwind-protect
+         (progn
+           (multiple-value-bind (text error) (call (connect "/code") "source-outline" "path" "notes.lisp")
+             (show "no Lisp-Mcp-Root: source-outline notes.lisp" text)
+             (check "no Lisp-Mcp-Root: paths resolve in the first root" (not error)))
+           (multiple-value-bind (text error)
+               (call (connect "/code" :root (merge-pathnames "proj/" work)) "source-outline" "path" "w.lisp")
+             (show "Lisp-Mcp-Root <tmp>/work/proj: source-outline w.lisp" text)
+             (check "a session root inside the second root is accepted" (not error)))
+           (let ((got (raw :post "/code" :headers `(,@(bearer) ("Lisp-Mcp-Root" . ,(uiop:native-namestring root))))))
+             (check (format nil "Lisp-Mcp-Root the roots' common parent -> ~A (want 403)" got) (eql got 403))))
+      (http-server-protocol:stop handle))))
+
 (defun make-root ()
   (let ((root (uiop:ensure-directory-pathname
                (merge-pathnames (format nil "lisp-mcp-shared-~36R/" (random (expt 36 6) (make-random-state t)))
                                 (uiop:temporary-directory)))))
-    (dolist (file '(("proj-a/src/a.lisp" "(defun a () :a)") ("proj-b/b.lisp" "(defun b () :b)")))
+    (dolist (file '(("proj-a/src/a.lisp" "(defun a () :a)") ("proj-b/b.lisp" "(defun b () :b)")
+                    ("home/notes.lisp" "(defun note () :home)") ("work/proj/w.lisp" "(defun w () :work)")))
       (let ((path (merge-pathnames (first file) root)))
         (ensure-directories-exist path)
         (with-open-file (out path :direction :output :if-exists :supersede)
@@ -187,6 +223,12 @@
   (setf *checks* '())
   (let* ((root (make-root))
          (*port* (free-port))
+         (*masks* (sort (remove-duplicates
+                         (loop for path in (list root (truename root))
+                               collect (namestring path)
+                               collect (uiop:native-namestring path))
+                         :test #'string=)
+                        #'> :key #'length))
          (servers (list (cons "/mcp" (lisp-mcp:make-lisp-mcp-server :root root))
                         (cons "/code" (lisp-mcp:make-lisp-mcp-server :root root :tools "code"))
                         (cons "/image" (lisp-mcp:make-lisp-mcp-server :root root :tools "image"))))
@@ -198,7 +240,7 @@
            (section-health)
            (multiple-value-bind (a b) (section-sessions)
              (section-reconnect a b))
-           (section-guard root))
+           (progn (section-guard root) (section-several-roots root)))
       (http-server-protocol:stop handle)
       (uiop:delete-directory-tree root :validate t :if-does-not-exist :ignore))
     (let ((failed (count nil *checks* :key #'cdr)))
