@@ -1,6 +1,6 @@
-# Signals on four Lisps: process-protocol 0.7.0
+# Signals on five Lisps: process-protocol 0.7.0 and 0.11.0
 
-`harness-demos-signals-lisps` runs one short tour of **process-protocol 0.7.0** signals (from GHCR) on **SBCL, ECL, CCL and ABCL** on macOS ([process-protocol#18](https://github.com/egao1980/process-protocol/issues/18), PR [#20](https://github.com/egao1980/process-protocol/pull/20)). Before 0.7.0 only SBCL had signal numbers and handlers.
+`harness-demos-signals-lisps` runs one short tour of **process-protocol 0.7.0** signals (from GHCR) on **SBCL, ECL, CCL and ABCL** on macOS ([process-protocol#18](https://github.com/egao1980/process-protocol/issues/18), PR [#20](https://github.com/egao1980/process-protocol/pull/20)). Before 0.7.0 only SBCL had signal numbers and handlers. The **Miser** row (process-protocol 0.11.0, [#34](https://github.com/egao1980/process-protocol/issues/34)) has numbers and `raise-signal` but no handlers: Miser has no signal handler API, so `signals-supported-p` is `NIL` and `set-signal` signals `process-signal-error`.
 
 Each run shows:
 
@@ -23,5 +23,7 @@ cl-repo run -- ros -L ecl/26.5.5 +Q run -- --eval "$L" --eval "$R" < /dev/null
 cl-repo run -- ros -L ccl-bin/1.14 +Q run -- --eval "$L" --eval "$R" < /dev/null
 cl-repo run -- ros -L abcl-bin/1.9.3 +Q run -- --eval "$L" --eval "$R" < /dev/null
 ```
+
+Miser: `cl-repo run -- ros -L miser/0.1.0 +Q run -- --eval "$L" --eval "$R" < /dev/null` (the captured row ran on a Miser build of upstream main).
 
 Needs `ros` with `ecl/26.5.5`, `ccl-bin/1.14` and `abcl-bin/1.9.3`. A few seconds per Lisp once compiled.
