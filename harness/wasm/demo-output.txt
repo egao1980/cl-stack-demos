@@ -1,0 +1,195 @@
+; cl-repo: dependencies from cl-repo.lock (6 packages)
+wasm-protocol 0.1.0
+
+== 1. A module read, looked at, printed and read back
+  Source:
+    (module $demo
+      ;;@think a tiny module: two functions, memory with a greeting, two constants
+      (memory $mem (export "mem") 1)
+      (data (i32.const 16) "h\u{e9}llo \u{1F600}\00\ff")
+      ;; adds two numbers
+      (func $add (export "add") (param $a i32) (param $b i32) (result i32)
+        (i32.add (local.get $a) (local.get $b)))
+      (func $fac (export "fac") (param $n i64) (result i64)
+        (if (result i64) (i64.eqz (local.get $n))
+          (then (i64.const 1))
+          (else (i64.mul (local.get $n) (call $fac (i64.sub (local.get $n) (i64.const 1)))))))
+      (global $tau f64 (f64.const 0x1.921fb54442d18p+2))
+      (global $quiet f32 (f32.const nan:0x200000)) (; a NaN with a payload ;))
+
+  Model:
+  module name: "demo"
+  fields, inline exports expanded in place: ("memory" "wasm-export" "data-segment" "func" "wasm-export" "func" "wasm-export" "global" "global")
+  exports (name kind index): (("mem" :MEMORY "0 ($mem)") ("add" :FUNC "0 ($add)") ("fac" :FUNC "1 ($fac)"))
+  comment before the memory: ("line \"@think a tiny module: two functions, memory with a greeting, two constants\"")
+  comment before $add: ("line \" adds two numbers\"")
+  module trailing comment: ("block \" a NaN with a payload \"")
+  $add params: (("a" :I32) ("b" :I32))
+  $add body, unfolded (op and index beside its name): ((:LOCAL.GET "0 ($a)") (:LOCAL.GET "1 ($b)") (:I32.ADD))
+  $fac recursion: call in the else branch: "1 ($fac)"
+  data octets (\u{e9}, \u{1F600} as UTF-8, then \00 \ff): (104 195 169 108 108 111 32 240 159 152 128 0 255)
+  data offset: ((16))
+  float constants as bit patterns: (("tau" :F64 "#x401921FB54442D18") ("quiet" :F32 "#x7FA00000"))
+
+  (write-wat m) ; :folded
+    (module $demo
+      ;;@think a tiny module: two functions, memory with a greeting, two constants
+      (memory $mem 1)
+      (export "mem" (memory $mem))
+      (data (memory 0)
+        (offset
+          (i32.const 16)
+        )
+        "h\c3\a9llo \f0\9f\98\80\00\ff"
+      )
+      ;; adds two numbers
+      (func $add (param $a i32) (param $b i32) (result i32)
+        (i32.add
+          (local.get $a)
+          (local.get $b)
+        )
+      )
+      (export "add" (func $add))
+      (func $fac (param $n i64) (result i64)
+        (if (result i64)
+          (i64.eqz
+            (local.get $n)
+          )
+          (then
+            (i64.const 1)
+          )
+          (else
+            (i64.mul
+              (local.get $n)
+              (call $fac
+                (i64.sub
+                  (local.get $n)
+                  (i64.const 1)
+                )
+              )
+            )
+          )
+        )
+      )
+      (export "fac" (func $fac))
+      (global $tau f64
+        (f64.const 0x1.921fb54442d18p+2)
+      )
+      (global $quiet f32
+        (f32.const nan:0x200000)
+      )
+      (; a NaN with a payload ;)
+    )
+  (write-wat m :style :flat)
+    (module $demo
+      ;;@think a tiny module: two functions, memory with a greeting, two constants
+      (memory $mem 1)
+      (export "mem" (memory $mem))
+      (data (memory 0)
+        (offset
+          i32.const 16
+        )
+        "h\c3\a9llo \f0\9f\98\80\00\ff"
+      )
+      ;; adds two numbers
+      (func $add (param $a i32) (param $b i32) (result i32)
+        local.get $a
+        local.get $b
+        i32.add
+      )
+      (export "add" (func $add))
+      (func $fac (param $n i64) (result i64)
+        local.get $n
+        i64.eqz
+        if (result i64)
+          i64.const 1
+        else
+          local.get $n
+          local.get $n
+          i64.const 1
+          i64.sub
+          call $fac
+          i64.mul
+        end
+      )
+      (export "fac" (func $fac))
+      (global $tau f64
+        f64.const 0x1.921fb54442d18p+2
+      )
+      (global $quiet f32
+        f32.const nan:0x200000
+      )
+      (; a NaN with a payload ;)
+    )
+  (wasm-equal m (read-wat folded)): T
+  (wasm-equal m (read-wat flat)): T
+
+== 2. REPL input against the module (read-wat-input)
+  "(func $double (param $x i32) (result i32) (call $add (local.get $x) (local.get $x)))"
+    kind: :FIELDS
+    :flat
+    (func $double (param $x i32) (result i32)
+      local.get $x
+      local.get $x
+      call $add
+    )
+    $add resolved against the module: "0 ($add)"
+  "i32.const 2 i32.const 3 call $add"
+    kind: :INSTRUCTIONS
+    :flat
+    i32.const 2
+    i32.const 3
+    call $add
+    ops: (:I32.CONST :I32.CONST :CALL)
+  "(call $fac (i64.const 5))"
+    kind: :INSTRUCTIONS
+    :flat
+    i64.const 5
+    call $fac
+
+== 3. A .wast script (read-wast)
+    (module $m (func (export "add") (param i32 i32) (result i32) (i32.add (local.get 0) (local.get 1))))
+    (assert_return (invoke "add" (i32.const 1) (i32.const 2)) (i32.const 3))
+    (assert_return (invoke $m "add" (i32.const 0xffffffff) (i32.const 1)) (i32.const 0))
+    (assert_malformed (module quote "(func (i32.const 0x))") "unknown operator")
+    (register "lib" $m)
+  line 1 module [text] $m
+  line 2 assert-return (invoke "add" (1) (2)) expect ((3))
+  line 3 assert-return (invoke $m "add" (-1) (1)) expect ((0))
+  line 4 assert-malformed [quote] quote "(func (i32.const 0x))" message "unknown operator"
+  line 5 register $m as "lib"
+  kinds: (:MODULE :ASSERT-RETURN :ASSERT-RETURN :ASSERT-MALFORMED :REGISTER)
+  0xffffffff reads as signed: (-1)
+
+== 4. Errors and restarts
+  Malformed text:
+    (module
+      (func $f (result i32)
+        (i32.const 1))
+      (func $g (result i32) i32.const "x"))
+    => wat-syntax-error: WAT syntax error at line 4, column 35: unexpected token x: expected a constant
+  line, column: (4 35)
+
+  A module with one bad field:
+    (module
+      (func $one (result i32) (i32.const 1))
+      (func $bad (result i32) (i32.frobnicate))
+      (func $two (result i32) (i32.const 2)))
+    signalled wat-syntax-error: WAT syntax error at line 3, column 28: unknown operator i32.frobnicate
+    restarts: skip-field continue abort exit
+    taken: skip-field
+  skip-field taken: T
+  functions left: ("one" "two")
+
+  A typo in an identifier ($ad for $add):
+    (module
+      (func $add (param i32 i32) (result i32) (i32.add (local.get 0) (local.get 1)))
+      (func $main (result i32) (call $ad (i32.const 2) (i32.const 3))))
+    signalled wat-unknown-identifier: WAT syntax error at line 3, column 34: unknown func $ad
+    name "ad", space :FUNC, restarts: use-value continue abort exit
+    taken: (use-value 0)
+  the call now: "0 ($ad)"
+  Known issue wasm-protocol#8: the name $ad is kept, so the printed module does not read back:
+    WAT syntax error at line 9, column 11: unknown func $ad
+
+0 mismatches

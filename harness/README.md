@@ -205,6 +205,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`tui-controls/`](tui-controls/) | Control characters kept off the terminal. | [README](tui-controls/README.md) |
 | [`tui-progress/`](tui-progress/) | Progress bars and tables with no terminal. | [README](tui-progress/README.md) |
 | [`ui-headless/`](ui-headless/) | The UI library's headless backend. | [README](ui-headless/README.md) |
+| [`wasm/`](wasm/) | WebAssembly text read into Lisp objects and printed back, comments kept, with recovery from errors. | [README](wasm/README.md) |
 
 ### Other
 
