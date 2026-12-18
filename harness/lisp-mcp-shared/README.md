@@ -17,7 +17,7 @@ You need SBCL, `cl-repo` and bash. There is no model, network or git. `run-demos
 
 1. **Endpoints.** `GET /health` returns `lisp-mcp VERSION`. `/code` has the source and edit tools, `/image` has the image tools, and `/mcp` has both. Claude Code mounts `/code` and `/image` under the old names `lisp-code` and `lisp-image`.
 2. **Sessions own their images.** Sessions A and B each spawn an image named `img`. These are two images. `repl-list` lists your own images first, then other sessions' images with their session label and state.
-3. **A reconnect.** A ends its session (DELETE), as a client does when it goes away. Its image is kept and listed as `ended`. The new session A' cannot reach `img` by name. Then `repl-connect adopt=img` moves the image to A', and its shell variable is still set. B's image is untouched. (`--orphan-timeout S` stops ended sessions' images instead.)
+3. **A reconnect.** A ends its session (DELETE), as a client does when it goes away. Its image is kept and listed as `ended`. The new session A' cannot reach `img` by name. B also has an `img`, so `adopt=img` asks which one. A' then calls `adopt=s2/img`, with the label from `repl-list`. That moves the image to A', and its shell variable is still set. B's image is untouched. (`--orphan-timeout S` stops ended sessions' images instead.)
 4. **The guard.** These requests are refused:
    - no bearer token, or a wrong one: 401;
    - a foreign `Host` (DNS rebinding): 403;
