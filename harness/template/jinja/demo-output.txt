@@ -1,9 +1,4 @@
-; cl-repo: ensure deps for local harness-demos-template-jinja → template-backend-jinja
-; cl-repo: found template-backend-jinja:0.11.0 in https://ghcr.io (CL-REPO)
-Pulling egao1980/cl-systems/template-backend-jinja:0.11.0 from https://ghcr.io...
-  Recorded file manifest (82 files)
-Installed template-backend-jinja 0.11.0 to /Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/
-; cl-repo: wrote cl-repo.lock (19 packages)
+; cl-repo: dependencies from cl-repo.lock (19 packages)
 This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
 More information about SBCL is available at <http://www.sbcl.org/>.
 
@@ -11,63 +6,23 @@ SBCL is free software, provided as is, with absolutely no warranty.
 It is mostly in the public domain; some portions are provided under
 BSD-style licenses.  See the CREDITS and COPYING files in the
 distribution for more information.
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/package.lisp" (written 17 DEC 2026 08:36:03 PM):
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-template/harness/template/jinja/src/demo.lisp" (written 18 DEC 2026 10:23:46 AM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/package-tmpGHU3ALSV.fasl
-; compilation finished in 0:00:00.001
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/syntax.lisp" (written 17 DEC 2026 08:36:03 PM):
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-template/harness/template/jinja/src/demo-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.024
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-template/harness/template/jinja/src/i18n.lisp" (written 18 DEC 2026 10:20:38 AM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/syntax-tmpAAURSO1.fasl
-; compilation finished in 0:00:00.003
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/python.lisp" (written 17 DEC 2026 08:36:03 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/python-tmp5GEXGEG5.fasl
-; compilation finished in 0:00:00.147
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/values.lisp" (written 17 DEC 2026 08:36:03 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/values-tmpAR3FSGEY.fasl
-; compilation finished in 0:00:00.013
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/lexer.lisp" (written 17 DEC 2026 08:36:03 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/lexer-tmpJAIDFZTC.fasl
-; compilation finished in 0:00:00.042
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/parser.lisp" (written 17 DEC 2026 08:36:03 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/parser-tmp8V3J6PE9.fasl
-; compilation finished in 0:00:00.098
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/runtime.lisp" (written 17 DEC 2026 08:36:03 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/runtime-tmp9V47YWQF.fasl
-; compilation finished in 0:00:00.183
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/i18n.lisp" (written 17 DEC 2026 08:36:03 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/i18n-tmp9BN22RMA.fasl
-; compilation finished in 0:00:00.006
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/registry.lisp" (written 17 DEC 2026 08:36:03 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/registry-tmp1CXFJSK9.fasl
-; compilation finished in 0:00:00.006
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/environment.lisp" (written 17 DEC 2026 08:36:03 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-jinja/0.11.0/src/environment-tmpX4BRKI0R.fasl
-; compilation finished in 0:00:00.014
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-template-exports/harness/template/jinja/src/package.lisp" (written 17 DEC 2026 08:31:21 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-template-exports/harness/template/jinja/src/package-tmpQ371UGST.fasl
-; compilation finished in 0:00:00.000
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-template-exports/harness/template/jinja/src/demo.lisp" (written 17 DEC 2026 08:31:44 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-template-exports/harness/template/jinja/src/demo-tmp2OWI3Q7U.fasl
-; compilation finished in 0:00:00.046
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-template-exports/harness/template/jinja/src/i18n.lisp" (written 17 DEC 2026 08:31:21 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-template-exports/harness/template/jinja/src/i18n-tmp9KKTJMYV.fasl
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-template/harness/template/jinja/src/i18n-tmpAAURSO1.fasl
 ; compilation finished in 0:00:00.005
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-template-exports/harness/template/jinja/src/budget.lisp" (written 17 DEC 2026 08:31:44 PM):
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-template/harness/template/jinja/src/budget.lisp" (written 18 DEC 2026 10:20:38 AM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-template-exports/harness/template/jinja/src/budget-tmpJU0JWO19.fasl
-; compilation finished in 0:00:00.003
-template-backend-jinja 0.11.0 on template-protocol 0.12.0 (SBCL 2.6.11, Darwin)
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-template/harness/template/jinja/src/budget-tmp5GEXGEG5.fasl
+; compilation finished in 0:00:00.006
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-template/harness/template/jinja/src/operators.lisp" (written 18 DEC 2026 10:23:54 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-template/harness/template/jinja/src/operators-tmpAR3FSGEY.fasl
+; compilation finished in 0:00:00.012
+template-backend-jinja 0.12.0 on template-protocol 0.13.0 (SBCL 2.6.11, Darwin)
 
 ==============================================================================
 == 1. A layout and a child page: extends, block, super(), self.title(), include
@@ -324,7 +279,47 @@ under (:value-size 1000 :total-value-size 100000):
   after CONTINUE:   402890
 
 ==============================================================================
+== 7. Operators dispatch on the syntax (0.12.0 on template-protocol 0.13.0): Jinja, Lisp IR and a front end of our own
+==============================================================================
+a) Jinja: Python's operator rules on plain data (methods on jinja-syntax):
+  {{ true + 1 }}                   => 2
+  {{ 1 == true }}                  => True
+  {{ true * 3 }}                   => 3
+  {{ flag + flag }}                => 2
+  {{ -true }}                      => -1
+  {{ 2 ** true }}                  => 2
+  {{ true * 'ab' }}                => ab
+  {{ 7 // 2 }}                     => 3
+  {{ '%d items' % 3 }}             => 3 items
+  {{ '%s/%s' % (1, 2) }}           => 1/2
+  {{ '%(a)s and %(n)d' % d }}      => <x> and 3
+
+b) The Lisp IR syntax keeps the core rules: true + 1 is refused.
+  (:TEMPLATE (:SYNTAX :LISP) (:TEXT "total: ") (:VALUE (:OP "+" :TRUE 1)))
+  compile: Template render error: unsupported operand type(s) for +: 'bool' and 'int'
+  interpret: Template render error: unsupported operand type(s) for +: 'bool' and 'int'
+  1 == true under :lisp => False (Jinja: True)
+  failure path: TEMPLATE-RENDER-ERROR answered with USE-VALUE:
+    TEMPLATE-PROTOCOL:TEMPLATE-RENDER-ERROR: Template render error: unsupported operand type(s) for +: 'bool' and 'int'
+    restarts: use-value continue abort exit
+    rendered: total: n/a
+
+c) EVALUATE-EXPRESSION takes the syntax too:
+  :syntax :jinja => 2; no syntax => Template render error: unsupported operand type(s) for +: 'bool' and 'int'
+
+d) A front end of our own, :sheet, owns one rule: a cell of digits adds as a number.
+  source: {qty} + 4 = {qty + 4}; {'10' + 5}
+  IR: (:TEMPLATE (:SYNTAX :SHEET) (:VALUE (:VAR "qty")) (:TEXT " + 4 = ") (:VALUE (:OP "+" (:VAR "qty") 4))
+       (:TEXT "; ") (:VALUE (:OP "+" "10" 5)))
+  compile: 3 + 4 = 7; 15
+  interpret: 3 + 4 = 7; 15
+  the same '3' + 4 elsewhere:
+    :jinja Template render error at line 1, column 1: unsupported operand type(s) for +: 'str' and 'int'
+    :lisp  Template render error: unsupported operand type(s) for +: 'str' and 'int'
+  {true + 1} under :sheet (no bool rule of its own): Template render error: unsupported operand type(s) for +: 'bool' and 'int'
+
+==============================================================================
 == Summary
 ==============================================================================
-52 results checked against their expected values: 0 mismatched.
+83 results checked against their expected values: 0 mismatched.
 Every section ran to the end.

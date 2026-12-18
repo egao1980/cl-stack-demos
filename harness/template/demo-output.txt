@@ -1,9 +1,15 @@
 ; cl-repo: ensure deps for local harness-demos-template → template-backend-mustache
-; cl-repo: found template-backend-mustache:0.2.0 in https://ghcr.io (CL-REPO)
-Pulling egao1980/cl-systems/template-backend-mustache:0.2.0 from https://ghcr.io...
-  Recorded file manifest (34 files)
-Installed template-backend-mustache 0.2.0 to ~/.local/share/cl-repository/systems/template-backend-mustache/0.2.0/
-; cl-repo: wrote cl-repo.lock (12 packages)
+; cl-repo: found template-backend-mustache:0.3.1 in https://ghcr.io (CL-REPO)
+Pulling egao1980/cl-systems/template-backend-mustache:0.3.1 from https://ghcr.io...
+  Recorded file manifest (35 files)
+Installed template-backend-mustache 0.3.1 to /Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-mustache/0.3.1/
+; cl-repo: html-protocol 0.7.0 is installed and 0.7.1 is published; resolving the newest
+; cl-repo: ensure deps for local harness-demos-template → html-protocol
+; cl-repo: found html-protocol:0.7.1 in https://ghcr.io (CL-REPO)
+Pulling egao1980/cl-systems/html-protocol:0.7.1 from https://ghcr.io...
+  Recorded file manifest (25 files)
+Installed html-protocol 0.7.1 to /Users/nikolaimatiushev/.local/share/cl-repository/systems/html-protocol/0.7.1/
+; cl-repo: wrote cl-repo.lock (19 packages)
 This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
 More information about SBCL is available at <http://www.sbcl.org/>.
 
@@ -11,35 +17,67 @@ SBCL is free software, provided as is, with absolutely no warranty.
 It is mostly in the public domain; some portions are provided under
 BSD-style licenses.  See the CREDITS and COPYING files in the
 distribution for more information.
-; compiling file "~/.local/share/cl-repository/systems/template-backend-mustache/0.2.0/src/package.lisp" (written 12 DEC 2026 06:09:31 PM):
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/html-protocol/0.7.1/src/package.lisp" (written 18 DEC 2026 10:24:18 AM):
 
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/template-backend-mustache/0.2.0/src/package-tmpGHU3ALSV.fasl
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/html-protocol/0.7.1/src/package-tmpGHU3ALSV.fasl
 ; compilation finished in 0:00:00.001
-; compiling file "~/.local/share/cl-repository/systems/template-backend-mustache/0.2.0/src/syntax.lisp" (written 12 DEC 2026 06:09:31 PM):
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/html-protocol/0.7.1/src/conditions.lisp" (written 18 DEC 2026 10:24:18 AM):
 
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/template-backend-mustache/0.2.0/src/syntax-tmpAAURSO1.fasl
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/html-protocol/0.7.1/src/conditions-tmpAAURSO1.fasl
 ; compilation finished in 0:00:00.001
-; compiling file "~/.local/share/cl-repository/systems/template-backend-mustache/0.2.0/src/runtime.lisp" (written 12 DEC 2026 06:09:31 PM):
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/html-protocol/0.7.1/src/nodes.lisp" (written 18 DEC 2026 10:24:18 AM):
 
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/template-backend-mustache/0.2.0/src/runtime-tmp5GEXGEG5.fasl
-; compilation finished in 0:00:00.007
-; compiling file "~/.local/share/cl-repository/systems/template-backend-mustache/0.2.0/src/scanner.lisp" (written 12 DEC 2026 06:09:31 PM):
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/html-protocol/0.7.1/src/nodes-tmp5GEXGEG5.fasl
+; compilation finished in 0:00:00.010
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/html-protocol/0.7.1/src/context.lisp" (written 18 DEC 2026 10:24:18 AM):
 
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/template-backend-mustache/0.2.0/src/scanner-tmpAR3FSGEY.fasl
-; compilation finished in 0:00:00.026
-; compiling file "~/.local/share/cl-repository/systems/template-backend-mustache/0.2.0/src/parser.lisp" (written 12 DEC 2026 06:09:31 PM):
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/html-protocol/0.7.1/src/context-tmpAR3FSGEY.fasl
+; compilation finished in 0:00:00.009
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/html-protocol/0.7.1/src/serialize.lisp" (written 18 DEC 2026 10:24:18 AM):
 
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/template-backend-mustache/0.2.0/src/parser-tmpJAIDFZTC.fasl
-; compilation finished in 0:00:00.012
-; compiling file "~/Projects/cl-workspace/cl-stack-demos-mustache-lane/harness/template/src/package.lisp" (written 12 DEC 2026 06:08:29 PM):
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/html-protocol/0.7.1/src/serialize-tmpJAIDFZTC.fasl
+; compilation finished in 0:00:00.010
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/html-protocol/0.7.1/src/charref.lisp" (written 18 DEC 2026 10:24:18 AM):
 
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/Projects/cl-workspace/cl-stack-demos-mustache-lane/harness/template/src/package-tmp8V3J6PE9.fasl
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/html-protocol/0.7.1/src/charref-tmp8V3J6PE9.fasl
+; compilation finished in 0:00:00.002
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/html-protocol/0.7.1/src/select.lisp" (written 18 DEC 2026 10:24:18 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/html-protocol/0.7.1/src/select-tmp9V47YWQF.fasl
+; compilation finished in 0:00:00.018
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/html-protocol/0.7.1/src/protocol.lisp" (written 18 DEC 2026 10:24:18 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/html-protocol/0.7.1/src/protocol-tmp9BN22RMA.fasl
+; compilation finished in 0:00:00.011
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-mustache/0.3.1/src/package.lisp" (written 18 DEC 2026 10:24:15 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-mustache/0.3.1/src/package-tmp1CXFJSK9.fasl
 ; compilation finished in 0:00:00.000
-; compiling file "~/Projects/cl-workspace/cl-stack-demos-mustache-lane/harness/template/src/demo.lisp" (written 12 DEC 2026 06:09:17 PM):
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-mustache/0.3.1/src/syntax.lisp" (written 18 DEC 2026 10:24:15 AM):
 
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/Projects/cl-workspace/cl-stack-demos-mustache-lane/harness/template/src/demo-tmp9V47YWQF.fasl
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-mustache/0.3.1/src/syntax-tmpX4BRKI0R.fasl
+; compilation finished in 0:00:00.001
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-mustache/0.3.1/src/runtime.lisp" (written 18 DEC 2026 10:24:15 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-mustache/0.3.1/src/runtime-tmpQ371UGST.fasl
+; compilation finished in 0:00:00.008
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-mustache/0.3.1/src/scanner.lisp" (written 18 DEC 2026 10:24:15 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-mustache/0.3.1/src/scanner-tmp2OWI3Q7U.fasl
+; compilation finished in 0:00:00.034
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-mustache/0.3.1/src/parser.lisp" (written 18 DEC 2026 10:24:15 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-mustache/0.3.1/src/parser-tmp9KKTJMYV.fasl
 ; compilation finished in 0:00:00.013
-template-backend-mustache 0.2.0 on template-protocol 0.4.0 (SBCL 2.6.11, Darwin)
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-template/harness/template/src/package.lisp" (written 18 DEC 2026 10:20:38 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-template/harness/template/src/package-tmpJU0JWO19.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-template/harness/template/src/demo.lisp" (written 18 DEC 2026 10:20:38 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-template/harness/template/src/demo-tmpZX2WN8N4.fasl
+; compilation finished in 0:00:00.037
+template-backend-mustache 0.3.1 on template-protocol 0.13.0 (SBCL 2.6.11, Darwin)
 
 ==============================================================================
 == 1. A page: partials, a list, a lambda, a parent with block overrides, escaping

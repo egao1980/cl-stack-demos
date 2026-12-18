@@ -327,8 +327,8 @@ attribute.")
           (let ((got (render source data)))
             (out "  ~a  =>  ~a~%" source got)
             (check got expected source))))
-      (let ((v (tp:template-add (html:safe-html "<b>") "<i>")))
-        (out "  (tp:template-add (safe-html \"<b>\") \"<i>\") => safe-html ~s~%"
+      (let ((v (tp:template-add nil (html:safe-html "<b>") "<i>")))
+        (out "  (tp:template-add nil (safe-html \"<b>\") \"<i>\") => safe-html ~s~%"
              (html:safe-html-string v))
         (check (html:safe-html-string v) "<b>&lt;i&gt;" "template-add"))
       (out "  failure path: {{ s + n }} (Markup + int is an error in Jinja too):~%")

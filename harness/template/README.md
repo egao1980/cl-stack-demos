@@ -1,6 +1,6 @@
 # Template demo: Mustache through template-protocol
 
-`harness-demos-template` is a tour of **template-backend-mustache 0.2.0** on **template-protocol 0.4.0** from GHCR. Mustache source becomes template-protocol IR and renders in both compile modes.
+`harness-demos-template` is a tour of **template-backend-mustache 0.3.1** on **template-protocol 0.13.0** from GHCR. Mustache source becomes template-protocol IR and renders in both compile modes.
 
 Every result with a known answer is checked (26 checks), and the summary line reports the mismatches. Everything is in [`src/demo.lisp`](src/demo.lisp). [`demo-output.txt`](demo-output.txt) is the output of one run.
 
