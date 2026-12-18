@@ -1,0 +1,20 @@
+(in-package #:harness-demos-secrets)
+
+(defun run-demos ()
+  "Check the default provider without printing secret material."
+  (let* ((backend stack-secrets:*secrets-backend*)
+         (bytes (stack-secrets:random-bytes 32))
+         (hex (stack-secrets:token-hex 32))
+         (token (stack-secrets:token-urlsafe 32)))
+    (assert (typep bytes '(vector (unsigned-byte 8) 32)))
+    (assert (= 64 (length hex)))
+    (assert (= 43 (length token)))
+    (format t "~&~d random bytes. Hex length ~d. URL-safe length ~d.~%"
+            (length bytes) (length hex) (length token))
+    (let ((stack-secrets:*secrets-backend* nil))
+      (handler-case (progn (stack-secrets:random-bytes 1)
+                           (error "Expected a disabled backend"))
+        (stack-secrets:secrets-error ()
+          (format t "Disabled backend signaled SECRETS-ERROR.~%")))
+      (assert (= 32 (length (stack-secrets:random-bytes 32 :backend backend))))
+      (format t "Explicit backend returned 32 bytes.~%"))))
