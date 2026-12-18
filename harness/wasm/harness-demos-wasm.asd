@@ -1,10 +1,13 @@
 (defsystem "harness-demos-wasm"
-  :version "0.3.0"
-  :description "Demo of wasm-protocol 0.3.0: WAT read and printed with comments kept, names beside indices, exact float bits, REPL input, .wast scripts, WAT-SYNTAX-ERROR with SKIP-FIELD and USE-VALUE, a module saved as .wasm and loaded back with names and comments (WASM-BINARY-ERROR, SKIP-SECTION), and validation: a module, a bare expression typed REPL-style, new and redefined fields (WASM-VALIDATION-ERROR, SKIP-FIELD)"
+  :version "0.4.0"
+  :description "Demo of wasm-protocol 0.4.0 and wasm-backend-lisp 0.1.0: WAT read and printed with comments kept, names beside indices, exact float bits, REPL input, .wast scripts, WAT-SYNTAX-ERROR with SKIP-FIELD and USE-VALUE, a module saved as .wasm and loaded back (WASM-BINARY-ERROR, SKIP-SECTION), validation (WASM-VALIDATION-ERROR, SKIP-FIELD), and running modules on the Lisp interpreter: host imports, state, traps as conditions, WASM-HOST-ERROR and WASM-LINK-ERROR with USE-VALUE, depth and fuel, the spec suite"
   :author "Nikolai Matiushev"
   :license "MIT"
-  :depends-on ((:version "wasm-protocol" "0.3.0"))
+  :depends-on ((:version "wasm-protocol" "0.4.0")
+               "wasm-protocol/conformance"
+               (:version "wasm-backend-lisp" "0.1.0"))
   :serial t
   :pathname "src"
   :components ((:file "package")
-               (:file "demo")))
+               (:file "demo")
+               (:file "engine")))
