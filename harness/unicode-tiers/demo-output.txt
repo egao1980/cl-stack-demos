@@ -1,0 +1,68 @@
+; cl-repo: dependencies from cl-repo.lock (10 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+;;; Computing Hangul syllable names
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-icu/harness/unicode-tiers/src/demo.lisp" (written 18 DEC 2026 02:46:27 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-icu/harness/unicode-tiers/src/demo-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.013
+
+== 1. Which backend this Lisp gets, and why
+  Lisp: SBCL 2.6.11 on Darwin
+  Tier order (unicode-protocol): (:cl-stack :native :pure-lisp)
+  Registered, best first:
+    icu-backend          tier :cl-stack   available yes
+      capabilities: properties normalize nfkc-casefold casefold idna script emoji char-name breaks uset
+    sbcl-backend         tier :native     available yes
+      capabilities: properties normalize casefold script char-name
+    cl-unicode-backend   tier :pure-lisp  available yes
+      capabilities: properties normalize casefold idna script char-name emoji
+  *unicode-backend*: NIL (nothing set explicitly)
+  default for :any         => icu-backend
+  default for :properties  => icu-backend
+  default for :casefold    => icu-backend
+  default for :idna        => icu-backend
+  default for :breaks      => icu-backend
+
+== 2. The same questions, each tier on its own (:backend)
+  icu-backend (:cl-stack)
+    casefold "Straße"                             => "strasse"
+    simple-casefold of ß (no S fold: stays U+00DF) => "U+00DF"
+    Word_Break of '                               => :single-quote
+    East_Asian_Width of あ (W in EastAsianWidth.txt) => :w
+    idna-map "ΑΒΓ.ＣＯＭ"                            => "αβγ.com"
+    idna-map E + U+0301 (no NFC in the Map step)  => ("u+0065" "u+0301")
+    idna-name-to-ascii "bücher.de"                => "xn--bcher-kva.de"
+  sbcl-backend (:native)
+    casefold "Straße"                             => "strasse"
+    simple-casefold of ß (no S fold: stays U+00DF) => "U+00DF"
+    Word_Break of '                               => :single-quote
+    East_Asian_Width of あ (W in EastAsianWidth.txt) => :w
+    idna-map "ΑΒΓ.ＣＯＭ"                            => unicode-unsupported: unicode capability unsupported: backend #<SBCL-BACKEND {8009BEB993}> lacks :IDNA (:IDNA)
+    idna-map E + U+0301 (no NFC in the Map step)  => unicode-unsupported: unicode capability unsupported: backend #<SBCL-BACKEND {8009BEB993}> lacks :IDNA (:IDNA)
+    idna-name-to-ascii "bücher.de"                => unicode-unsupported: unicode capability unsupported: backend #<SBCL-BACKEND {8009BEB993}> lacks :IDNA (:IDNA)
+  cl-unicode-backend (:pure-lisp)
+    casefold "Straße"                             => "strasse"
+    simple-casefold of ß (no S fold: stays U+00DF) => "U+0073"
+    Word_Break of '                               => :single-quote
+    East_Asian_Width of あ (W in EastAsianWidth.txt) => nil
+    idna-map "ΑΒΓ.ＣＯＭ"                            => "αβγ.com"
+    idna-map E + U+0301 (no NFC in the Map step)  => ("u+0065" "u+0301")
+    idna-name-to-ascii "bücher.de"                => "xn--bcher-kva.de"
+
+== 3. A preference overrides the tiers, for a while
+  with cl-unicode preferred: default => cl-unicode-backend, casefold => "strasse"
+  after: default => icu-backend
+
+== 4. Failure paths: conditions and restarts
+  U+2488 is disallowed in IDNA: unicode-idna-error: IDNA error: disallowed code point U+2488 in "a⒈b"
+  ... restart CONTINUE keeps it: "a⒈b"
+  ... restart USE-VALUE on a name: "invalid.example"
+  An explicit backend never falls through: unicode-unsupported: unicode capability unsupported: backend #<SBCL-BACKEND {8009BEB993}> lacks :IDNA (:IDNA)
+
+done

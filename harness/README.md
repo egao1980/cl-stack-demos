@@ -209,6 +209,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`idna/`](idna/) | International domain names converted like ICU does. | [README](idna/README.md) |
 | [`cl-idna/`](cl-idna/) | International domain names with the latest Unicode data. | [README](cl-idna/README.md) |
 | [`unicode-cl-unicode/`](unicode-cl-unicode/) | Current Unicode data, emoji properties included, on the portable backend. | [README](unicode-cl-unicode/README.md) |
+| [`unicode-tiers/`](unicode-tiers/) | Which Unicode backend a Lisp gets (ICU, its own tables, pure Lisp) and the three answering the same questions. | [README](unicode-tiers/README.md) |
 | [`text-non-bmp/`](text-non-bmp/) | Characters past U+FFFF through every text encoding, on every Lisp. | [README](text-non-bmp/README.md) |
 | [`mail-addr-spec/`](mail-addr-spec/) | Strict checks of e-mail addresses. | [README](mail-addr-spec/README.md) |
 | [`datetime-rfc3339/`](datetime-rfc3339/) | Strict internet timestamps, time zone suffixes and durations. | [README](datetime-rfc3339/README.md) |
