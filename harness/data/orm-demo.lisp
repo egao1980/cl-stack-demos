@@ -158,4 +158,14 @@
           (check "downgrade-schema ops: live = v1" (orm:schema-snapshot-equal (orm:reflect-schema c) v1 :dialect :sqlite3))
           (say "items rows after downgrade: ~S" (rows c "SELECT * FROM items"))
           (say "notes rows after downgrade: ~S (dropped table data is not restored)"
-               (rows c "SELECT * FROM notes")))))))
+               (rows c "SELECT * FROM notes")))))
+    (demo-step ("3e. Query aliases without creating new keywords")
+      (sql:with-connection (c :driver :sqlite3 :database-name ":memory:")
+        (let ((row (first (rows c "SELECT 7 AS id, 25 AS Qty_batch_42"))))
+          (say "Selected row ~S" row)
+          (check "An existing keyword works with GETF" (= 7 (getf row :id)))
+          (check "The generated alias keeps its spelling"
+                 (equal '(:id 7 "Qty_batch_42" 25) row))
+          (check "No keyword was created for the alias"
+                 (not (or (find-symbol "Qty_batch_42" :keyword)
+                          (find-symbol "QTY_BATCH_42" :keyword)))))))))

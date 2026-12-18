@@ -38,7 +38,7 @@
 (defun demo-emoji ()
   (section "2. Emoji properties (new :emoji capability)")
   (check ":emoji in backend-capabilities"
-         (and (member :emoji (u:backend-capabilities u:*unicode-backend*)) t) t)
+         (and (member :emoji (u:backend-capabilities (u:default-unicode-backend :emoji))) t) t)
   (loop for (code pict emoji presentation) in
         '((#x1F600 t t t) (#x00A9 t t nil) (#x0023 nil t nil)
           (#x231A t t t) (#x0041 nil nil nil))
@@ -64,10 +64,10 @@
 
 (defun to-ascii-or-relax (name)
   "IDNA ToASCII with STD3 rules; restart RETRY-WITHOUT-STD3 retries without them."
-  (restart-case (u:idna-name-to-ascii name)
+  (restart-case (u:idna-name-to-ascii name :options '(:std3))
     (retry-without-std3 ()
       :report "Retry ToASCII without UseSTD3ASCIIRules."
-      (u:idna-name-to-ascii name :options '(:no-std3)))))
+      (u:idna-name-to-ascii name))))
 
 (defun demo-idna ()
   (section "4. IDNA (UTS #46 for 18.0: STD3 is a validity check)")
@@ -75,8 +75,9 @@
          "xn--bcher-kva.de")
   (check "fullwidth AB.com maps to ab.com" (u:idna-name-to-ascii (s #xFF21 #xFF22 #x2E #x63 #x6F #x6D))
          "ab.com")
+  (check "a_b.com with default options" (u:idna-name-to-ascii "a_b.com") "a_b.com")
   (check "a_b.com with STD3 rules: UNICODE-IDNA-ERROR"
-         (handler-case (u:idna-name-to-ascii "a_b.com")
+         (handler-case (u:idna-name-to-ascii "a_b.com" :options '(:std3))
            (u:unicode-idna-error (c)
              (format t "    condition: ~a~%" c)
              (type-of c)))
@@ -179,12 +180,13 @@
          :error)
   (let ((mixed (s #x5D0 #x61 #x2E #x63 #x6F #x6D)))
     (check "alef + a .com: Bidi rules B2, B3"
-           (idna-error-or (lambda () (u:idna-name-to-ascii mixed)))
+           (idna-error-or (lambda () (u:idna-name-to-ascii mixed :options '(:check-bidi))))
            :error)
-    (check "same with :no-check-bidi" (u:idna-name-to-ascii mixed :options '(:no-check-bidi))
+    (check "same with default options" (u:idna-name-to-ascii mixed)
            "xn--a-zhc.com"))
-  (check "a ZWJ b: CONTEXTJ rule C2"
-         (idna-error-or (lambda () (u:idna-name-to-ascii (s #x61 #x200D #x62))))
+  (check "a ZWJ b with :check-contextj"
+         (idna-error-or (lambda () (u:idna-name-to-ascii (s #x61 #x200D #x62)
+                                                         :options '(:check-contextj))))
          :error)
   (let ((long (make-string 64 :initial-element #\a)))
     (check "64-letter label passes by default" (length (u:idna-name-to-ascii long)) 64)
@@ -197,7 +199,7 @@
                             (format t "    restarts: ~a ~a~%"
                                     (find-restart 'continue c) (find-restart 'use-value c))
                             (continue c))))
-           (u:idna-name-to-ascii "a_b.com"))
+           (u:idna-name-to-ascii "a_b.com" :options '(:std3)))
          "a_b.com"))
 
 (defun run-demos ()

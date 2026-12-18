@@ -1,5 +1,5 @@
 (defsystem "harness-demos-data"
-  :version "0.4.0"
+  :version "0.5.0"
   :description "Live demos of the harness data layer: diff-protocol (and its engine API), diff-backend-lisp-source, revision-protocol, sql-orm schema diff, sql-migrate, DuckDB (sql-query-duckdb + sql-backend-duckdb)"
   :author "Nikolai Matiushev"
   :license "MIT"
@@ -7,6 +7,8 @@
                (:version "diff-backend-lisp-source" "0.1.0")
                (:version "datetime-protocol" "0.1.3")
                (:version "revision-protocol" "0.3.0")
+               (:version "sql-protocol" "0.7.0")
+               (:version "sql-backend-dbi" "0.3.0")
                (:version "sql-orm" "0.4.0")
                (:version "sql-migrate" "0.2.1")
                (:version "sql-query-sqlite3" "0.2.0")

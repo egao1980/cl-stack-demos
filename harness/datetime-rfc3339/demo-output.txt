@@ -1,69 +1,4 @@
-; cl-repo: ensure deps for local harness-demos-datetime-rfc3339 → datetime-protocol
-; cl-repo: found datetime-protocol:0.7.0 in https://ghcr.io (CL-REPO)
-Pulling egao1980/cl-systems/datetime-protocol:0.7.0 from https://ghcr.io...
-  Recorded file manifest (49 files)
-Installed datetime-protocol 0.7.0 to ~/.local/share/cl-repository/systems/datetime-protocol/0.7.0/
-; cl-repo: wrote cl-repo.lock (2 packages)
-This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
-More information about SBCL is available at <http://www.sbcl.org/>.
-
-SBCL is free software, provided as is, with absolutely no warranty.
-It is mostly in the public domain; some portions are provided under
-BSD-style licenses.  See the CREDITS and COPYING files in the
-distribution for more information.
-; compiling file "~/.local/share/cl-repository/systems/datetime-protocol/0.7.0/src/package.lisp" (written 12 DEC 2026 11:49:55 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/datetime-protocol/0.7.0/src/package-tmpGHU3ALSV.fasl
-; compilation finished in 0:00:00.003
-; compiling file "~/.local/share/cl-repository/systems/datetime-protocol/0.7.0/src/conditions.lisp" (written 12 DEC 2026 11:49:55 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/datetime-protocol/0.7.0/src/conditions-tmpAAURSO1.fasl
-; compilation finished in 0:00:00.006
-; compiling file "~/.local/share/cl-repository/systems/datetime-protocol/0.7.0/src/chronology.lisp" (written 12 DEC 2026 11:49:55 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/datetime-protocol/0.7.0/src/chronology-tmp5GEXGEG5.fasl
-; compilation finished in 0:00:00.010
-; compiling file "~/.local/share/cl-repository/systems/datetime-protocol/0.7.0/src/types.lisp" (written 12 DEC 2026 11:49:55 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/datetime-protocol/0.7.0/src/types-tmpAR3FSGEY.fasl
-; compilation finished in 0:00:00.023
-; compiling file "~/.local/share/cl-repository/systems/datetime-protocol/0.7.0/src/dates.lisp" (written 12 DEC 2026 11:49:55 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/datetime-protocol/0.7.0/src/dates-tmpJAIDFZTC.fasl
-; compilation finished in 0:00:00.014
-; compiling file "~/.local/share/cl-repository/systems/datetime-protocol/0.7.0/src/operators.lisp" (written 12 DEC 2026 11:49:55 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/datetime-protocol/0.7.0/src/operators-tmp8V3J6PE9.fasl
-; compilation finished in 0:00:00.024
-; compiling file "~/.local/share/cl-repository/systems/datetime-protocol/0.7.0/src/recurrence.lisp" (written 12 DEC 2026 11:49:55 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/datetime-protocol/0.7.0/src/recurrence-tmp9V47YWQF.fasl
-; compilation finished in 0:00:00.105
-; compiling file "~/.local/share/cl-repository/systems/datetime-protocol/0.7.0/src/timezone.lisp" (written 12 DEC 2026 11:49:55 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/datetime-protocol/0.7.0/src/timezone-tmp9BN22RMA.fasl
-; compilation finished in 0:00:00.016
-; compiling file "~/.local/share/cl-repository/systems/datetime-protocol/0.7.0/src/clock.lisp" (written 12 DEC 2026 11:49:55 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/datetime-protocol/0.7.0/src/clock-tmp1CXFJSK9.fasl
-; compilation finished in 0:00:00.004
-; compiling file "~/.local/share/cl-repository/systems/datetime-protocol/0.7.0/src/parse.lisp" (written 12 DEC 2026 11:49:55 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/datetime-protocol/0.7.0/src/parse-tmpX4BRKI0R.fasl
-; compilation finished in 0:00:00.051
-; compiling file "~/.local/share/cl-repository/systems/datetime-protocol/0.7.0/src/relative.lisp" (written 12 DEC 2026 11:49:55 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/.local/share/cl-repository/systems/datetime-protocol/0.7.0/src/relative-tmpQ371UGST.fasl
-; compilation finished in 0:00:00.025
-; compiling file "~/Projects/cl-workspace/lane-demos-datetime-rfc3339/harness/datetime-rfc3339/src/package.lisp" (written 12 DEC 2026 11:44:46 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/Projects/cl-workspace/lane-demos-datetime-rfc3339/harness/datetime-rfc3339/src/package-tmp2OWI3Q7U.fasl
-; compilation finished in 0:00:00.000
-; compiling file "~/Projects/cl-workspace/lane-demos-datetime-rfc3339/harness/datetime-rfc3339/src/demo.lisp" (written 12 DEC 2026 11:46:36 PM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/Projects/cl-workspace/lane-demos-datetime-rfc3339/harness/datetime-rfc3339/src/demo-tmp9KKTJMYV.fasl
-; compilation finished in 0:00:00.020
-datetime-protocol 0.7.0, cl-stack-tzdata 2026.6.0.1
+datetime-protocol 0.9.0, cl-stack-tzdata 2026.6.0.1
 
 == 1. Lenient ISO 8601 profile vs strict RFC 3339
   "2026-03-28T09:00:00+01:00" :strict t
@@ -88,7 +23,7 @@ datetime-protocol 0.7.0, cl-stack-tzdata 2026.6.0.1
     -> datetime-parse-error: datetime parse error: leap second (:60) is only valid at 23:59 UTC (input "1998-12-31T23:58:60Z")
   ok        "1998-12-31T23:58:60Z" lenient rejects, strict rejects
   "1985-04-12T23:20:50.Z" :strict t
-    -> datetime-parse-error: datetime parse error: fraction needs at least one digit after '.' (input "1985-04-12T23:20:50.Z")
+    -> datetime-parse-error: datetime parse error: fraction needs at least one digit after the separator (input "1985-04-12T23:20:50.Z")
   ok        "1985-04-12T23:20:50.Z" lenient rejects, strict rejects
   ok        a leap second reads as 23:59:59 of the same instant
 
@@ -176,4 +111,8 @@ datetime-protocol 0.7.0, cl-stack-tzdata 2026.6.0.1
   ok        time (parse-rfc3339-time :leap-seconds nil): 39 of 39 agree
   ok        duration (parse-iso-duration :strict t): 45 of 45 agree
 
-35 checks, 0 mismatches
+== 7. Choosing what to do with February 31
+  ok        INVALID-DATE preserves the supplied year, month and day
+  ok        NORMALIZE-DATE carries the extra days into March 3
+
+37 checks, 0 mismatches
