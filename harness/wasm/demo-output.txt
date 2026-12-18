@@ -1,5 +1,13 @@
-; cl-repo: dependencies from cl-repo.lock (6 packages)
-wasm-protocol 0.3.0
+; cl-repo: wrote cl-repo.lock (7 packages)
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-engine/harness/wasm/src/demo.lisp" (written 18 DEC 2026 11:30:08 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-engine/harness/wasm/src/demo-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.036
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-engine/harness/wasm/src/engine.lisp" (written 18 DEC 2026 11:29:48 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-engine/harness/wasm/src/engine-tmpAAURSO1.fasl
+; compilation finished in 0:00:00.005
+wasm-protocol 0.4.1, wasm-backend-lisp 0.1.0
 
 == 1. A module read, looked at, printed and read back
   Source:
@@ -188,9 +196,9 @@ wasm-protocol 0.3.0
     signalled wat-unknown-identifier: WAT syntax error at line 3, column 34: unknown func $ad
     name "ad", space :FUNC, restarts: use-value continue abort exit
     taken: (use-value 0)
-  the call now: "0 ($ad)"
-  Known issue wasm-protocol#8: the name $ad is kept, so the printed module does not read back:
-    WAT syntax error at line 9, column 11: unknown func $ad
+  the call now: "0 ($add)"
+  use-value takes the target's name (wasm-protocol#8, fixed in 0.4.1), so the printed module reads back:
+    read back
 
 == 5. Save as .wasm and load back
   write-wasm: 351 octets: 00 61 73 6D 01 00 00 00 01 0C 02 60 02 7F 7F 01 ...
@@ -260,7 +268,7 @@ wasm-protocol 0.3.0
   offset within the input: T
 
   A damaged comments section:
-    signalled wasm-custom-section-error: Malformed "cl-stack.comments" custom section at offset 46: unexpected end of section or function
+    signalled wasm-custom-section-error: Malformed "cl-stack.comments" custom section at offset 44: unexpected end of section or function
     restarts: skip-section continue abort exit
     taken: skip-section
   skip-section taken: T
@@ -325,6 +333,40 @@ wasm-protocol 0.3.0
   every error, in the reference interpreter's order: ("global 0 $g (init 1): type mismatch: expected [i32], got [i64]"
                                                       "func 1 $bad: i32.add (body 2): type mismatch: expected [i32 i32], got [i32 f32]"
                                                       "func 2 $two (body 1): type mismatch: expected [i64], got [i32]" "export \"one\": duplicate export name")
+
+== 7. Running it: wasm-backend-lisp's interpreter behind the engine protocol
+  engine LISP-ENGINE, capabilities (:FUEL)
+  add(2, 3): wasm adds, the Lisp host doubles: (10)
+  add(#xFFFFFFFF, 1): unsigned in, signed out: (0)
+  fac(20), i64: (2432902008176640000)
+  half(3): floats come back as bit patterns: (:F64 1.5d0)
+  global $calls after two calls of add: 2
+  after (setf global-value) 40 and one more call: 41
+  memory octets written and read from Lisp: #(104 105)
+  memory size, pages: 1
+  A trap is a condition, signalled where it happens:
+    integer divide by zero: func 2 $div, i32.div_s (body 2)
+  seen by handler-bind at the trap site (message, path): ("integer divide by zero" (:BODY 2))
+  i32.div_s overflow: WASM-PROTOCOL:WASM-INTEGER-OVERFLOW
+  A host function fails: wasm-host-error, taken with use-value:
+    Host function "scale" signalled an error: scale: the host is out of paper
+    cause: scale: the host is out of paper
+  add(1, 2) with the host's result supplied by use-value: (99)
+  A missing import: wasm-link-error, fixed with use-value:
+    unknown import: "host" "scale"
+  the instance linked with the supplied host function: (4)
+  Bounds: deep recursion on the interpreter's own frame stack, fuel:
+  down(50000): 50 001 wasm frames, no Lisp recursion: (0)
+  down(50000) with :max-depth 1000: (WASM-PROTOCOL:WASM-CALL-STACK-EXHAUSTED "call stack exhausted: func 4 $down, call (body 2 else 3)")
+  fac(20) with :fuel 10: WASM-PROTOCOL:WASM-FUEL-EXHAUSTED
+
+== 8. The spec suite: wasm-protocol/conformance over wasm-backend-lisp
+  i32.wast: module 1/1, assert_return 364/364, assert_trap 10/10, assert_invalid 83/83, assert_malformed 2/2
+  f64.wast: module 1/1, assert_return 2500/2500, assert_invalid 11/11, assert_malformed 2/2
+  call_indirect.wast: module 3/3, assert_return 114/114, assert_trap 18/18, assert_exhaustion 2/2, assert_malformed 11/11, assert_invalid 24/24
+  traps.wast: module 4/4, assert_trap 32/32
+  90 files in 1.0 s
+  failures over the whole wg-2.0 suite: 0
 
 0 mismatches
 node v26.15.0: add(2, 3) = 5, fac(20) = 2432902008176640000
