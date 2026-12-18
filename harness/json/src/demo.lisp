@@ -1,0 +1,22 @@
+(in-package #:harness-demos-json)
+
+(defun show-duplicates (name backend)
+  (let ((json:*json-backend* backend)
+        (json:*json-duplicate-keys* :error)
+        (text "{\"color\":\"blue\",\"color\":\"gold\"}"))
+    (let ((first (gethash "color" (json:decode text :duplicate-keys :first)))
+          (last (gethash "color" (json:decode text :duplicate-keys :last))))
+      (assert (string= "blue" first))
+      (assert (string= "gold" last))
+      (format t "~&~A first=~A last=~A~%" name first last))
+    (handler-case (progn (json:decode text)
+                         (error "Expected a duplicate name error"))
+      (json:json-parse-error (condition)
+        (assert (search "color" (json:json-error-message condition)))
+        (format t "  strict decoding rejected the repeated name color~%")))))
+
+(defun run-demos ()
+  "Compare explicit policies and a dynamically bound strict default."
+  (show-duplicates "Jzon" (json-backend-jzon:make-jzon-backend))
+  (show-duplicates "Yason" (json-backend-yason:make-yason-backend))
+  t)
