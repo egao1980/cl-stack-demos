@@ -1,5 +1,5 @@
-; cl-repo: dependencies from cl-repo.lock (7 packages)
-wasm-protocol 0.4.1, wasm-backend-lisp 0.1.0
+; cl-repo: dependencies from cl-repo.lock (8 packages)
+wasm-protocol 0.5.0, wasm-backend-lisp 0.2.0
 
 == 1. A module read, looked at, printed and read back
   Source:
@@ -326,7 +326,7 @@ wasm-protocol 0.4.1, wasm-backend-lisp 0.1.0
                                                       "func 2 $two (body 1): type mismatch: expected [i64], got [i32]" "export \"one\": duplicate export name")
 
 == 7. Running it: wasm-backend-lisp's interpreter behind the engine protocol
-  engine LISP-ENGINE, capabilities (:FUEL)
+  engine LISP-ENGINE, capabilities (:FUEL :LIVE-FRAMES :STEP :INTERRUPT :REDEFINE)
   add(2, 3): wasm adds, the Lisp host doubles: (10)
   add(#xFFFFFFFF, 1): unsigned in, signed out: (0)
   fac(20), i64: (2432902008176640000)
@@ -356,10 +356,62 @@ wasm-protocol 0.4.1, wasm-backend-lisp 0.1.0
   f64.wast: module 1/1, assert_return 2500/2500, assert_invalid 11/11, assert_malformed 2/2
   call_indirect.wast: module 3/3, assert_return 114/114, assert_trap 18/18, assert_exhaustion 2/2, assert_malformed 11/11, assert_invalid 24/24
   traps.wast: module 4/4, assert_trap 32/32
-  90 files in 2.6 s
+  90 files in 1.0 s
   failures over the whole wg-2.0 suite: 0
 
+== 9. Fix and continue: the debugger
+  wasm-protocol 0.5.0, wasm-backend-lisp 0.2.0
+  capabilities: (:FUEL :LIVE-FRAMES :STEP :INTERRUPT :REDEFINE)
+  Fix and continue: report(5, 0) calls avg(50, 0), which divides by zero.
+    integer divide by zero: func 0 $avg, i32.div_s (body 2)
+  restarts offered: (WASM-PROTOCOL:RETRY-INSTRUCTION USE-VALUE WASM-PROTOCOL:RESTART-FRAME WASM-PROTOCOL:RETURN-FROM-FRAME)
+  backtrace (call-frames, innermost first): ("func 0 $avg, i32.div_s (body 2)" "func 1 $report, call (body 7)")
+  avg's locals by name: (("sum" . 50) ("n" . 0))
+  report's locals by name: (("total" . 5) ("count" . 0) ("scaled" . 50))
+  avg's operands: (50 0)
+  eval-in-frame (i32.mul (local.get $sum) (i32.const 2)): (100)
+    redefine-fields with the fixed $avg:
+    (func $avg (param $sum i32) (param $n i32) (result i32)
+      (if (result i32) (i32.eqz (local.get $n))
+        (then (i32.const 0))
+        (else (i32.div_s (local.get $sum) (local.get $n)))))
+    restart-frame on func 0 $avg, i32.div_s (body 2)
+  avg's frame still live after the redefinition: T
+  report(5, 0) finishes: 1000 + the fixed avg(50, 0): (1000)
+  the export avg is the same cell (EQ) before and after: T
+  avg(10, 0) and avg(10, 2) now: ((0) (5))
+
+  Retry an instruction after a fix: peek(70000) reads past the one page of memory.
+    out of bounds memory access: func 2 $peek, i32.load (body 1)
+    memory-grow by 1 page (old size 1), write 42 at 70000, retry-instruction
+  peek(70000): the load runs again in the grown memory: (42)
+  memory size, pages: 2
+
+  Stepping: main(3) = sq(3) + 1, invoke :step t; the handler picks each step.
+    func 4 $main, local.get (body 0)  -> step-over
+    func 4 $main, call (body 1)  -> step-into
+    func 3 $sq, local.get (body 0)  -> step-over
+    func 3 $sq, local.get (body 1)  -> step-out
+    func 4 $main, i32.const (body 2)  -> step-over
+    func 4 $main, i32.add (body 3)  -> continue
+  the stops and the step taken at each: (("func 4 $main, local.get (body 0)" WASM-PROTOCOL:STEP-OVER) ("func 4 $main, call (body 1)" WASM-PROTOCOL:STEP-INTO)
+                                         ("func 3 $sq, local.get (body 0)" WASM-PROTOCOL:STEP-OVER) ("func 3 $sq, local.get (body 1)" WASM-PROTOCOL:STEP-OUT)
+                                         ("func 4 $main, i32.const (body 2)" WASM-PROTOCOL:STEP-OVER) ("func 4 $main, i32.add (body 3)" CONTINUE))
+  main(3): (10)
+
+  Interrupt: spin() loops forever in another thread (:fuel 10^9 as a hang guard).
+  engine-calls finds the running call: T
+  interrupt-call: T
+  stopped: T
+    stop 1: func 5 $spin, i32.const (body 0 1), $i = 75366, restarts continue step-into step-over step-out restart-frame return-from-frame
+    stop 2: func 5 $spin, i32.add (body 0 2), $i = 76185, restarts continue step-into step-over step-out restart-frame return-from-frame
+  the loop ran on between the two stops ($i grew): T
+  the thread's result: unwound at the second stop: (:UNWOUND 2)
+  engine-calls after: NIL
+  interrupt-call of the finished call: NIL
+  a plain invoke afterwards: report(7, 2): (1035)
+
 0 mismatches
-node v20.18.0: add(2, 3) = 5, fac(20) = 2432902008176640000
+node v26.15.0: add(2, 3) = 5, fac(20) = 2432902008176640000
 custom sections: name (1), cl-stack.comments (1)
 greeting: héllo 😀
