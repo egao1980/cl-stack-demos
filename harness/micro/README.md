@@ -146,3 +146,18 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
 6. **Node runs it.** The same file in Node 26, imports stubbed: `mean(3) = 8, mean(0) = 0`.
 
 With a live model: [`wat-live.sh`](wat-live.sh) runs `bin/micro --wat -p "…"` against an OpenAI-compatible server (`MICRO_BASE_URL`, default the workspace's Unsloth endpoint) and writes `wat-live-output.txt`.
+
+### WAT replay after a crash (`wat-replay.sh`, cl-stack-micro 0.11.0)
+
+[`wat-replay.sh`](wat-replay.sh) shows `--wat --replay` ([#34](https://github.com/egao1980/cl-stack-micro/issues/34)). No model is called: every line is a `!` line, so the run is the same each time. Output: [`wat-replay-output.txt`](wat-replay-output.txt).
+
+```bash
+MICRO_HOME=/path/to/cl-stack-micro ./wat-replay.sh > wat-replay-output.txt 2>&1
+```
+
+1. **A session.** A struct type `$point`, a global, `$origin`. A GC result prints as the WAT that builds it: `=> (struct.new $point (i32.const 0) (i32.const 0))`.
+2. **A trap fixed in place.** `(call $avg (i32.const 10) (i32.const 0))` stops in `DEBUGGER 1  WASM-INTEGER-DIVIDE-BY-ZERO`; `$avg` is redefined with a guard and `(restart-frame 0)` gives `=> (i32.const 0)`. Then `$orders` goes up by one and `read_line` takes the answer `Ada` (length 3).
+3. **`kill -9`.** No `--save`: only `session.wat` is left. The log shows the debugger replies as `;;@code :debugger 1` and the answer as `;;@input :answer t`.
+4. **`--wat --replay`** rebuilds it from a fresh start module: `; replayed 12 code records (full): 12 forms evaluated, 0 skipped, 0 aborted, 0 divergences`. `(struct.new $point (global.get $orders) (global.get $len))` gives `(i32.const 1) (i32.const 3)` again, the guarded `$avg` wins, and no question is asked.
+5. **`--wat --replay --definitions`** runs only fields and modules: 5 run, 9 skipped. The globals stay at 0, and `$avg` traps again: the fix was a debugger reply, so it was skipped.
+6. Each replay leaves a `;;@note` at the end of the log.

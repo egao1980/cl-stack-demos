@@ -6,7 +6,7 @@ SBCL is free software, provided as is, with absolutely no warranty.
 It is mostly in the public domain; some portions are provided under
 BSD-style licenses.  See the CREDITS and COPYING files in the
 distribution for more information.
-;;; Computing Hangul syllable namescl-stack-micro 0.10.0, repl-backend-wasm 0.2.0, wasm-protocol 0.7.0 on SBCL 2.6.11
+;;; Computing Hangul syllable namescl-stack-micro 0.11.0, repl-backend-wasm 0.3.0, wasm-protocol 0.17.0 on SBCL 2.6.11
 
 ==== The user's screen ====
 
