@@ -116,11 +116,4 @@ print(f\"wasmtime {importlib.metadata.version('wasmtime')}: size={e['size'](stor
                      (format nil "size=~d ld(70000)=~d ld-a(5)=~d via(1)=~d count(10^6)=~d"
                              (call "size") (call "ld" 70000) (call "ld-a" 5) (call "via" 1) (call "count" 1000000 0))
                      (wasm3-observation)))))
-        (demo-wasm3-runtimes (uiop:native-namestring (wasm3-file))))))
-  (format t "~&~%  The wg-3.0 spec files on the interpreter:~%")
-  (let ((files (wasm-protocol/conformance:spec-fixture-files :suite :wg-3.0))
-        (failures 0))
-    (dolist (file files)
-      (let ((report (wasm-protocol/conformance:run-wast file (make-instance 'wasm-backend-lisp:lisp-engine))))
-        (incf failures (length (wasm-protocol/conformance:wast-report-failures report)))))
-    (check "wg-3.0 files run, failures" (list (length files) failures) (list 68 0))))
+        (demo-wasm3-runtimes (uiop:native-namestring (wasm3-file)))))))
