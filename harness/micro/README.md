@@ -126,3 +126,23 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
 5. **Failure paths.** A misspelt name answers `; no function or macro named APPLY-DISCONT`; an xref type the protocol does not have answers `; xref type :WHO-CALLS is not one of :CALLS :REFERENCES …`. The turn goes on; nothing enters the debugger.
 
 Found while building this: Slynk sends a character position, not a line, so a location shows as `shop.lisp (char 87)` ([repl-protocol#47](https://github.com/egao1980/repl-protocol/issues/47)).
+
+## WAT mode (cl-stack-micro 0.10.0)
+
+The same harness with WebAssembly text instead of Lisp ([#33](https://github.com/egao1980/cl-stack-micro/issues/33)): every reply is annotated WAT, run in a live wasm session through [repl-backend-wasm](https://github.com/egao1980/repl-backend-wasm). A scripted model, so no key is needed and every run is the same. Code: [`src/wat.lisp`](src/wat.lisp). Output: [`wat-output.txt`](wat-output.txt): the user's screen, what the model got back, the log, the saved session.
+
+```bash
+cd harness/micro
+cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
+  --eval '(asdf:load-system "harness-demos-micro")' \
+  --eval '(harness-demos-micro:run-wat)' > wat-output.txt 2>&1
+```
+
+1. **Turn 1.** The model puts three scores in memory with a `data` field, defines `$sum` (a loop over `i32.load`) and `$mean`, and calls it: `=> added func 12 $sum`, `=> added func 13 $mean`, `=> (i32.const 8)`. Its thinking is a `;;@think 1` block above the code. It tells the user through the `micro` host imports: `$print` of a string in memory and `$print_i32`, shown with the `|` gutter.
+2. **Turn 2: a trap.** `(call $mean (i32.const 0))` stops in the debugger: `DEBUGGER 1  WASM-INTEGER-DIVIDE-BY-ZERO`, the restarts (`USE-VALUE` and `RETURN-FROM-FRAME` marked `[value]`) and the frames from the backtrace, with `$mean` still on the stack.
+3. **Fix in place.** `(frame-locals 0)` gives `$n = (i32.const 0)`; the model redefines `$mean` with a guard and exports it (`=> redefined func 13 $mean`), then `(restart-frame 0)` runs the stopped frame with the new body: `=> (i32.const 0)`.
+4. **Saved as `.wasm`.** `--save` writes `session.wasm` after the idle turn: a standard module (`00 61 73 6D 01 00 00 00`), globals and memory as they were.
+5. **Resumed.** A new session with `--resume` starts from it: `$mean` of 3 is 8 again (the scores came back as a data segment), `(documentation $mean)` gives the model's comment, the history is back.
+6. **Node runs it.** The same file in Node 26, imports stubbed: `mean(3) = 8, mean(0) = 0`.
+
+With a live model: [`wat-live.sh`](wat-live.sh) runs `bin/micro --wat -p "…"` against an OpenAI-compatible server (`MICRO_BASE_URL`, default the workspace's Unsloth endpoint) and writes `wat-live-output.txt`.
