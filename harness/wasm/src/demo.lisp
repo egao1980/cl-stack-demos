@@ -442,6 +442,7 @@ types as WAT names."
       (demo-snapshot)
       (demo-wasm3)
       (demo-wasm3b)
-      (demo-wasm3c))
+      (demo-wasm3c)
+      (demo-wasm3d))
     (format t "~&~%~d mismatch~a~%" *mismatches* (if (= *mismatches* 1) "" "es"))
     (zerop *mismatches*)))

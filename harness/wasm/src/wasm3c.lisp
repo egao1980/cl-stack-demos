@@ -1,7 +1,7 @@
 (in-package #:harness-demos-wasm)
 
 ;;; 14. WebAssembly 3.0 (wasm-protocol#4): SIMD and relaxed SIMD (#34,
-;;; wasm-backend-lisp#11), then the whole frozen wg-3.0 spec set.
+;;; wasm-backend-lisp#11). The wg-3.0 spec run is in wasm3d.lisp.
 
 (defparameter *wasm3c-wat*
   "(module $simd
@@ -102,22 +102,6 @@ print(f\"wasmtime {importlib.metadata.version('wasmtime')}: acc={f('acc')} dot={
                  (list 0 (concatenate 'string " " expected))))
         (format t "    uv not found: Wasmtime skipped~%"))))
 
-(defun demo-wasm3c-spec ()
-  (format t "~&~%  The frozen wg-3.0 spec files on the interpreter:~%")
-  (let ((files (wasm-protocol/conformance:spec-fixture-files :suite :wg-3.0))
-        (failures 0) (passed 0) (total 0))
-    (dolist (file files)
-      (let ((report (wasm-protocol/conformance:run-wast file (make-instance 'wasm-backend-lisp:lisp-engine))))
-        (incf failures (length (wasm-protocol/conformance:wast-report-failures report)))
-        (dolist (kind (wasm-protocol/conformance:wast-report-kinds report))
-          (incf passed (wasm-protocol/conformance:wast-report-passed report kind))
-          (incf total (wasm-protocol/conformance:wast-report-total report kind)))))
-    (format t "    ~d files, ~d of them simd/ or relaxed-simd/; commands passed ~d of ~d~%"
-            (length files)
-            (count-if (lambda (f) (search "simd" (namestring f))) files)
-            passed total)
-    (check "wg-3.0 files run, failures" (list (length files) failures) (list 153 0))))
-
 (defun demo-wasm3c ()
   (section "14. WebAssembly 3.0: SIMD and relaxed SIMD")
   (let ((module (stack-wasm:read-wat *wasm3c-wat*)))
@@ -151,5 +135,4 @@ print(f\"wasmtime {importlib.metadata.version('wasmtime')}: acc={f('acc')} dot={
           (let ((again (stack-wasm:instantiate (make-instance 'wasm-backend-lisp:lisp-engine)
                                                (stack-wasm:read-wasm (wasm3c-file)))))
             (check "loaded back in Lisp, $acc kept" (wasm3c-line again) (wasm3c-observation))))
-        (demo-wasm3c-runtimes (uiop:native-namestring (wasm3c-file))))))
-  (demo-wasm3c-spec))
+        (demo-wasm3c-runtimes (uiop:native-namestring (wasm3c-file)))))))
