@@ -56,6 +56,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`plan/`](plan/) | Plan mode headless, against a scripted model server. | [README](plan/README.md) |
 | [`image/`](image/) | lisp-mcp's tools inside an agent: spawned Lisp images, observe mode, background debuggers and a seeded bug fixed. | [README](image/README.md) |
 | [`code-index/`](code-index/) | The lisp-mcp code index over a generated tree of forty repositories. | [README](code-index/README.md) |
+| [`lisp-mcp-readtables/`](lisp-mcp-readtables/) | lisp-mcp on a file in other readtables' syntax (`in-readtable`, `#w`, `#?"…"`, `[a, b]`): outlined, checked and edited, its regions kept byte for byte. | [README](lisp-mcp-readtables/README.md) |
 | [`supervisor/`](supervisor/) | The process supervisor: units, restarts with backoff, logs, search, and an agent fixing a failure from logs. | [README](supervisor/README.md) |
 | [`isolation/`](isolation/) | Copy-on-write clones and sandboxed commands, shell tools and plan mode, with a live model meeting the sandbox. | [README](isolation/README.md) |
 | [`unkernel/`](unkernel/) | Commands confined in Linux compiled to wasm under Node. | [README](unkernel/README.md) |
