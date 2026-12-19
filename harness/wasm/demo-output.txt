@@ -1,5 +1,9 @@
 ; cl-repo: dependencies from cl-repo.lock (13 packages)
-wasm-protocol 0.6.0, wasm-backend-lisp 0.3.0
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/wasm3.lisp" (written 19 DEC 2026 10:36:11 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/wasm3-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.012
+wasm-protocol 0.9.0, wasm-backend-lisp 0.5.0
 
 == 1. A module read, looked at, printed and read back
   Source:
@@ -356,11 +360,11 @@ wasm-protocol 0.6.0, wasm-backend-lisp 0.3.0
   f64.wast: module 1/1, assert_return 2500/2500, assert_invalid 11/11, assert_malformed 2/2
   call_indirect.wast: module 3/3, assert_return 114/114, assert_trap 18/18, assert_exhaustion 2/2, assert_malformed 11/11, assert_invalid 24/24
   traps.wast: module 4/4, assert_trap 32/32
-  90 files in 1.0 s
+  90 files in 1.1 s
   failures over the whole wg-2.0 suite: 0
 
 == 9. Fix and continue: the debugger
-  wasm-protocol 0.6.0, wasm-backend-lisp 0.3.0
+  wasm-protocol 0.9.0, wasm-backend-lisp 0.5.0
   capabilities: (:FUEL :LIVE-FRAMES :STEP :INTERRUPT :REDEFINE :SNAPSHOT)
   Fix and continue: report(5, 0) calls avg(50, 0), which divides by zero.
     integer divide by zero: func 0 $avg, i32.div_s (body 2)
@@ -403,15 +407,15 @@ wasm-protocol 0.6.0, wasm-backend-lisp 0.3.0
   engine-calls finds the running call: T
   interrupt-call: T
   stopped: T
-    stop 1: func 5 $spin, br (body 0 4), $i = 94208, restarts continue step-into step-over step-out restart-frame return-from-frame
-    stop 2: func 5 $spin, local.get (body 0 0), $i = 95027, restarts continue step-into step-over step-out restart-frame return-from-frame
+    stop 1: func 5 $spin, local.set (body 0 3), $i = 68812, restarts continue step-into step-over step-out restart-frame return-from-frame
+    stop 2: func 5 $spin, br (body 0 4), $i = 69632, restarts continue step-into step-over step-out restart-frame return-from-frame
   the loop ran on between the two stops ($i grew): T
   the thread's result: unwound at the second stop: (:UNWOUND 2)
   engine-calls after: NIL
   interrupt-call of the finished call: NIL
   a plain invoke afterwards: report(7, 2): (1035)
 
-== 10. The REPL: repl-backend-wasm 0.1.0 through repl-protocol
+== 10. The REPL: repl-backend-wasm 0.2.0 through repl-protocol
   capabilities: (:EVAL :OUTPUT :INTERRUPT :COMPILE-STRING :COMPILER-NOTES :REDEFINE-FUNCTION :PATCH-LIVE-FRAME :BREAK-ON-ERROR :BACKTRACE :FRAME-LOCALS :EVAL-IN-FRAME :STEP :RESTART-ARGUMENTS
                  :RESTART-FRAME :RETURN-FROM-FRAME :DESCRIBE :DOCUMENTATION :ARGLIST :COMPLETIONS :APROPOS :MACROEXPAND)
 
@@ -540,6 +544,29 @@ wasm-protocol 0.6.0, wasm-backend-lisp 0.3.0
   node exits 0 and sees the session as Lisp does: (0 "count=2 total=2 mode=3 log=5,-3 text=\"saved from Lisp\" pages=2 at70000=42 note=null via(2)=77 visit(10)=3 average=4")
     wasmtime 51.0.0 (uv run --with wasmtime): count=2 total=2 mode=3 log=5,-3 text="saved from Lisp" pages=2 at70000=42 note=null via(2)=77 visit(10)=3 average=4
   wasmtime exits 0 and sees the session as Lisp does: (0 "count=2 total=2 mode=3 log=5,-3 text=\"saved from Lisp\" pages=2 at70000=42 note=null via(2)=77 visit(10)=3 average=4")
+
+== 12. WebAssembly 3.0: multiple memories, 64-bit memories and tables, tail calls
+    (memory $a 1)
+    (memory $b i64 1 4)
+  address types of $a, $b: (:I32 :I64)
+  validates: T
+  grow(1) on $b (old size), size(): ((1) (2))
+  ld(70000), past the first page: (42)
+  ld(2^32) on a 2-page i64 memory: no wrap, a trap: (WASM-PROTOCOL:WASM-MEMORY-OUT-OF-BOUNDS "out of bounds memory access: func 2, i32.load (body 1)")
+  memory.copy $a <- $b, then ld-a(5): (7)
+  via(1): call_indirect through the i64 table: (9)
+  count(10^6, 0) by return_call: a million steps, one frame: (500000500000)
+  deep(10^6) by plain call: frames pile up: :WASM-CALL-STACK-EXHAUSTED
+  saved with snapshot-instance: wasm3.wasm
+  loaded back in Lisp: "size=2 ld(70000)=42 ld-a(5)=7 via(1)=9 count(10^6)=500000500000"
+  wasm-tools validate exits 0: 0
+    node v26.15.0: size=2 ld(70000)=42 ld-a(5)=7 via(1)=9 count(10^6)=500000500000
+  node exits 0 and sees what Lisp sees: (0 " size=2 ld(70000)=42 ld-a(5)=7 via(1)=9 count(10^6)=500000500000")
+    wasmtime 51.0.0: size=2 ld(70000)=42 ld-a(5)=7 via(1)=9 count(10^6)=500000500000
+  wasmtime exits 0 and sees what Lisp sees: (0 " size=2 ld(70000)=42 ld-a(5)=7 via(1)=9 count(10^6)=500000500000")
+
+  The wg-3.0 spec files on the interpreter:
+  wg-3.0 files run, failures: (68 0)
 
 0 mismatches
 node v26.15.0: add(2, 3) = 5, fac(20) = 2432902008176640000

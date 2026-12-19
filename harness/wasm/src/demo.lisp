@@ -439,6 +439,7 @@ types as WAT names."
       (demo-engine)
       (demo-debug)
       (demo-repl)
-      (demo-snapshot))
+      (demo-snapshot)
+      (demo-wasm3))
     (format t "~&~%~d mismatch~a~%" *mismatches* (if (= *mismatches* 1) "" "es"))
     (zerop *mismatches*)))
