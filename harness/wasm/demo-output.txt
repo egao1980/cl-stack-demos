@@ -1,46 +1,5 @@
-; cl-repo: cl-repo.lock is not current (harness-demos-wasm.asd changed); resolving
-; cl-repo: wrote cl-repo.lock (13 packages)
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/package.lisp" (written 19 DEC 2026 09:53:18 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/package-tmpGHU3ALSV.fasl
-; compilation finished in 0:00:00.001
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/demo.lisp" (written 19 DEC 2026 02:52:00 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/demo-tmpAAURSO1.fasl
-; compilation finished in 0:00:00.032
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/engine.lisp" (written 19 DEC 2026 09:53:18 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/engine-tmp5GEXGEG5.fasl
-; compilation finished in 0:00:00.005
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/debug.lisp" (written 19 DEC 2026 09:53:18 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/debug-tmpAR3FSGEY.fasl
-; compilation finished in 0:00:00.008
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/repl.lisp" (written 19 DEC 2026 09:53:18 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/repl-tmpJAIDFZTC.fasl
-; compilation finished in 0:00:00.012
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/snapshot.lisp" (written 19 DEC 2026 09:53:18 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/snapshot-tmp8V3J6PE9.fasl
-; compilation finished in 0:00:00.026
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/wasm3.lisp" (written 19 DEC 2026 11:54:17 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/wasm3-tmp9V47YWQF.fasl
-; compilation finished in 0:00:00.004
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/wasm3b.lisp" (written 19 DEC 2026 01:16:55 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/wasm3b-tmp9BN22RMA.fasl
-; compilation finished in 0:00:00.004
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/wasm3c.lisp" (written 19 DEC 2026 02:51:04 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/wasm3c-tmp1CXFJSK9.fasl
-; compilation finished in 0:00:00.005
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/wasm3d.lisp" (written 19 DEC 2026 02:52:23 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/wasm3d-tmpX4BRKI0R.fasl
-; compilation finished in 0:00:00.015
-wasm-protocol 0.14.0, wasm-backend-lisp 0.9.0
+; cl-repo: dependencies from cl-repo.lock (13 packages)
+wasm-protocol 0.16.0, wasm-backend-lisp 0.9.0
 
 == 1. A module read, looked at, printed and read back
   Source:
@@ -401,7 +360,7 @@ wasm-protocol 0.14.0, wasm-backend-lisp 0.9.0
   failures over the whole wg-2.0 suite: 0
 
 == 9. Fix and continue: the debugger
-  wasm-protocol 0.14.0, wasm-backend-lisp 0.9.0
+  wasm-protocol 0.16.0, wasm-backend-lisp 0.9.0
   capabilities: (:FUEL :LIVE-FRAMES :STEP :INTERRUPT :REDEFINE :SNAPSHOT)
   Fix and continue: report(5, 0) calls avg(50, 0), which divides by zero.
     integer divide by zero: func 0 $avg, i32.div_s (body 2)
@@ -444,15 +403,15 @@ wasm-protocol 0.14.0, wasm-backend-lisp 0.9.0
   engine-calls finds the running call: T
   interrupt-call: T
   stopped: T
-    stop 1: func 5 $spin, local.set (body 0 3), $i = 97484, restarts continue step-into step-over step-out restart-frame return-from-frame
-    stop 2: func 5 $spin, br (body 0 4), $i = 98304, restarts continue step-into step-over step-out restart-frame return-from-frame
+    stop 1: func 5 $spin, local.get (body 0 0), $i = 95027, restarts continue step-into step-over step-out restart-frame return-from-frame
+    stop 2: func 5 $spin, i32.const (body 0 1), $i = 95846, restarts continue step-into step-over step-out restart-frame return-from-frame
   the loop ran on between the two stops ($i grew): T
   the thread's result: unwound at the second stop: (:UNWOUND 2)
   engine-calls after: NIL
   interrupt-call of the finished call: NIL
   a plain invoke afterwards: report(7, 2): (1035)
 
-== 10. The REPL: repl-backend-wasm 0.2.1 through repl-protocol
+== 10. The REPL: repl-backend-wasm 0.3.0 through repl-protocol
   capabilities: (:EVAL :OUTPUT :INTERRUPT :COMPILE-STRING :COMPILER-NOTES :REDEFINE-FUNCTION :PATCH-LIVE-FRAME :BREAK-ON-ERROR :BACKTRACE :FRAME-LOCALS :EVAL-IN-FRAME :STEP :RESTART-ARGUMENTS
                  :RESTART-FRAME :RETURN-FROM-FRAME :DESCRIBE :DOCUMENTATION :ARGLIST :COMPLETIONS :APROPOS :MACROEXPAND)
 
@@ -669,7 +628,7 @@ wasm-protocol 0.14.0, wasm-backend-lisp 0.9.0
   the same with an i16 tag: another type, the import does not link: (WASM-PROTOCOL:WASM-LINK-ERROR "incompatible import type: \"gc\" \"make\"")
 
   The tree in the mutable global $tree, saved with snapshot-instance:
-    (global $tree (mut (ref null $node)) (i32.const 253) (ref.i31 (i32.const 1)) (i32.const 254) (i32.const 10) (struct.new 1) (i32.const 253) (ref.i31 (i32.const 5)) (i32.const 254) (i32.const 20) (struct.new 1) (array.new_fixed 3 2) (struct.new 2) (array.new_fixed 3 3) (struct.new 2))
+    (global $tree (mut (ref null $node)) (i32.const 253) (ref.i31 (i32.const 1)) (i32.const 254) (i32.const 10) (struct.new $leaf) (i32.const 253) (ref.i31 (i32.const 5)) (i32.const 254) (i32.const 20) (struct.new $leaf) (array.new_fixed $kids 2) (struct.new $node) (array.new_fixed $kids 3) (struct.new $node))
   saved: wasm3d.wasm
   loaded back in Lisp, $tree kept: "total=36 kinds=123 bump=37 total=37"
   wasm-tools validate exits 0: 0
@@ -686,6 +645,67 @@ wasm-protocol 0.14.0, wasm-backend-lisp 0.9.0
   The frozen wg-3.0 spec files on the interpreter:
     175 files, 66 of them simd/ or relaxed-simd/, 17 gc/; commands passed 37638 of 37638
   wg-3.0 files run, failures: (175 0)
+
+== 16. REPL values for WebAssembly 3.0: repl-backend-wasm 0.3.0, wasm-protocol 0.16.0
+
+ Values wasm can build again print as the WAT that builds them:
+  wasm> (v128.const i16x8 1 2 3 4 5 6 7 8)
+    => (v128.const i32x4 0x20001 0x40003 0x60005 0x80007)
+  v128 (any shape prints as i32x4 lanes): ("(v128.const i32x4 0x20001 0x40003 0x60005 0x80007)")
+  wasm> (struct.new $line (struct.new $point (i32.const 1) (i32.const 2)) (struct.new $point (i32.const 4) (i32.const 6)))
+    => (struct.new $line (struct.new $point (i32.const 1) (i32.const 2)) (struct.new $point (i32.const 4) (i32.const 6)))
+  a tree of structs: ("(struct.new $line (struct.new $point (i32.const 1) (i32.const 2)) (struct.new $point (i32.const 4) (i32.const 6)))")
+  wasm> (call $len (struct.new $line (struct.new $point (i32.const 1) (i32.const 2)) (struct.new $point (i32.const 4) (i32.const 6))))
+    => (i32.const 3)
+  it reads back: pasted into a call: ("(i32.const 3)")
+  wasm> (array.new_fixed $bytes 3 (i32.const 104) (i32.const 105) (i32.const -1))
+    => (array.new_fixed $bytes 3 (i32.const 104) (i32.const 105) (i32.const 255))
+  a packed i8 array (stored bits): ("(array.new_fixed $bytes 3 (i32.const 104) (i32.const 105) (i32.const 255))")
+  wasm> (ref.i31 (i32.const -5)) (extern.convert_any (struct.new $point (i32.const 1) (i32.const 2)))
+    => (ref.i31 (i32.const -5)) (extern.convert_any (struct.new $point (i32.const 1) (i32.const 2)))
+  i31 and a struct as externref: ("(ref.i31 (i32.const -5))" "(extern.convert_any (struct.new $point (i32.const 1) (i32.const 2)))")
+  wasm> (ref.null $point) (ref.null exn)
+    => (ref.null $point) (ref.null exn)
+  typed nulls: ("(ref.null $point)" "(ref.null exn)")
+
+ Values it cannot build print as ;; comments:
+  wasm> (call $cycle)
+    => ;; (ref $node) struct (i32.const 1) <struct $node>
+  a cycle: ";; (ref $node) struct (i32.const 1) <struct $node>"
+  wasm> ;; (ref $node) struct (i32.const 1) <struct $node>
+    => 
+  pasted back, it runs nothing: NIL
+  wasm> (array.new $points (struct.new $point (i32.const 0) (i32.const 0)) (i32.const 2))
+    => ;; (ref $points) array 2 (struct.new $point (i32.const 0) (i32.const 0)) (struct.new $point (i32.const 0) (i32.const 0))
+  one struct shared by every element: (";; (ref $points) array 2 (struct.new $point (i32.const 0) (i32.const 0)) (struct.new $point (i32.const 0) (i32.const 0))")
+  wasm> (call $catch)
+    => ;; exn $oops (i32.const 7)
+  a caught exception: (";; exn $oops (i32.const 7)")
+  wasm> (call $host)
+    => ;; (ref extern) host (:LISP-OBJECT 42)
+  a Lisp object as externref: (";; (ref extern) host (:LISP-OBJECT 42)")
+
+ To keep such a value, store it in wasm and use it from there:
+  wasm> (global.set $keep (call $cycle))
+    => 
+  keep: NIL
+  wasm> (struct.get $node $v (struct.get $node $next (global.get $keep)))
+    => (i32.const 1)
+  use: ("(i32.const 1)")
+  arglist types print through write-wat: "(param $l (ref $line)) (result i32)"
+
+ Frame locals print the same way:
+  wasm> (call $boom (struct.new $point (i32.const 3) (i32.const 4)))
+    => STOP level 1: unreachable executed: func 4 $boom, unreachable (body 0)
+      restarts: RETRY-INSTRUCTION RESTART-FRAME RETURN-FROM-FRAME ABORT
+  local $p: (("$p" "(struct.new $point (i32.const 3) (i32.const 4))"))
+  abort: T
+
+ Failure path: the kept cycle has no constant form, so a save stops on it:
+  no constant form for a value: global 0
+    -> USE-NULL
+  wasm-snapshot-value-error: 0
+  saved with $keep as ref.null: T
 
 0 mismatches
 node v26.15.0: add(2, 3) = 5, fac(20) = 2432902008176640000
