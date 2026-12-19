@@ -183,7 +183,7 @@ established, not the ones around the call."
   (let* ((engine (make-instance 'wasm-backend-lisp:lisp-engine))
          (instance (stack-wasm:instantiate engine (stack-wasm:read-wat *debug-wat*)))
          (*outer-restarts* (compute-restarts)))
-    (check "capabilities" (stack-wasm:engine-capabilities engine) '(:fuel :live-frames :step :interrupt :redefine))
+    (check "capabilities" (stack-wasm:engine-capabilities engine) '(:fuel :live-frames :step :interrupt :redefine :snapshot))
     (demo-fix-and-continue instance)
     (demo-retry instance)
     (demo-step instance)

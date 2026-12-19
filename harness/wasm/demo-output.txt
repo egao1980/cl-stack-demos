@@ -1,6 +1,5 @@
-; cl-repo: dependencies from cl-repo.lock (11 packages)
-
-wasm-protocol 0.6.0, wasm-backend-lisp 0.2.0
+; cl-repo: dependencies from cl-repo.lock (13 packages)
+wasm-protocol 0.6.0, wasm-backend-lisp 0.3.0
 
 == 1. A module read, looked at, printed and read back
   Source:
@@ -327,7 +326,7 @@ wasm-protocol 0.6.0, wasm-backend-lisp 0.2.0
                                                       "func 2 $two (body 1): type mismatch: expected [i64], got [i32]" "export \"one\": duplicate export name")
 
 == 7. Running it: wasm-backend-lisp's interpreter behind the engine protocol
-  engine LISP-ENGINE, capabilities (:FUEL :LIVE-FRAMES :STEP :INTERRUPT :REDEFINE)
+  engine LISP-ENGINE, capabilities (:FUEL :LIVE-FRAMES :STEP :INTERRUPT :REDEFINE :SNAPSHOT)
   add(2, 3): wasm adds, the Lisp host doubles: (10)
   add(#xFFFFFFFF, 1): unsigned in, signed out: (0)
   fac(20), i64: (2432902008176640000)
@@ -361,8 +360,8 @@ wasm-protocol 0.6.0, wasm-backend-lisp 0.2.0
   failures over the whole wg-2.0 suite: 0
 
 == 9. Fix and continue: the debugger
-  wasm-protocol 0.6.0, wasm-backend-lisp 0.2.0
-  capabilities: (:FUEL :LIVE-FRAMES :STEP :INTERRUPT :REDEFINE)
+  wasm-protocol 0.6.0, wasm-backend-lisp 0.3.0
+  capabilities: (:FUEL :LIVE-FRAMES :STEP :INTERRUPT :REDEFINE :SNAPSHOT)
   Fix and continue: report(5, 0) calls avg(50, 0), which divides by zero.
     integer divide by zero: func 0 $avg, i32.div_s (body 2)
   restarts offered: (WASM-PROTOCOL:RETRY-INSTRUCTION USE-VALUE WASM-PROTOCOL:RESTART-FRAME WASM-PROTOCOL:RETURN-FROM-FRAME)
@@ -404,8 +403,8 @@ wasm-protocol 0.6.0, wasm-backend-lisp 0.2.0
   engine-calls finds the running call: T
   interrupt-call: T
   stopped: T
-    stop 1: func 5 $spin, i32.const (body 0 1), $i = 91750, restarts continue step-into step-over step-out restart-frame return-from-frame
-    stop 2: func 5 $spin, i32.add (body 0 2), $i = 92569, restarts continue step-into step-over step-out restart-frame return-from-frame
+    stop 1: func 5 $spin, br (body 0 4), $i = 94208, restarts continue step-into step-over step-out restart-frame return-from-frame
+    stop 2: func 5 $spin, local.get (body 0 0), $i = 95027, restarts continue step-into step-over step-out restart-frame return-from-frame
   the loop ran on between the two stops ($i grew): T
   the thread's result: unwound at the second stop: (:UNWOUND 2)
   engine-calls after: NIL
@@ -491,6 +490,56 @@ wasm-protocol 0.6.0, wasm-backend-lisp 0.2.0
   wasm> (call $avg (i32.const 8) (i32.const 0))
     => (i32.const 0)
   the session goes on: ("(i32.const 0)")
+
+== 11. Save a session as a standard .wasm
+  visit(5), visit(-3), set(2) (table element 2 := $seven), via(2): ((1) (2) NIL (7))
+  from Lisp: "saved from Lisp" at 1000, memory-grow 1, 42 at 70000
+  redefine-fields:
+    (func $seven (result i32) (i32.const 77))
+    (global $mode (export "mode") (mut i32) (i32.const 3))
+    (func $average (export "average") (result i32)
+      (i32.wrap_i64 (i64.div_s (global.get $total) (i64.extend_i32_u (global.get $count)))))
+  via(2) and average() after the redefinition: ((77) (1))
+  capabilities: (:FUEL :LIVE-FRAMES :STEP :INTERRUPT :REDEFINE :SNAPSHOT)
+
+  Save while a call is stopped: per(0) traps; the handler tries snapshot-instance.
+    cannot save an instance while a call runs
+  refused: wasm-call-running, the stopped call among its calls: (WASM-PROTOCOL:WASM-CALL-RUNNING T)
+  engine-calls once the trap unwound: NIL
+
+  A Lisp object in the mutable externref global $note:
+    no constant form for a value: global 2
+    value (:A-LISP-OBJECT), taken: use-null
+  wasm-snapshot-value-error for $note (extern the global, index NIL): ((T NIL))
+  the instance keeps its value: (:A-LISP-OBJECT)
+  the snapshot validates: T
+
+  write-wasm to session.wasm: 500 octets
+  The state in the snapshot (globals, memory, table, generated segments):
+    (global $count (mut i32) (i32.const 2))
+    (global $total (mut i64) (i64.const 2))
+    (global $note (mut externref) (ref.null extern))
+    (memory $mem 2 4)
+    (table $tab 4 funcref)
+    (global $mode (mut i32) (i32.const 3))
+    (data (memory 0) (offset (i32.const 20)) "\05\00\00\00\fd\ff\ff\ff")
+    (data (memory 0) (offset (i32.const 1000)) "saved from Lisp")
+    (data (memory 0) (offset (i32.const 70000)) "*")
+    (elem (table 0) (offset (i32.const 2)) funcref (item (ref.func $seven)))
+  generated segments, appended: ("data-segment" "data-segment" "data-segment" "element-segment")
+
+  Loaded back: read-wasm, instantiate on a fresh lisp-engine.
+  globals count, total, mode; note null: (2 2 3 T)
+  memory: pages, the log at 20, the text at 1000, octet 70000: (2 (5 0 0 0 253 255 255 255) "saved from Lisp" 42)
+  the loaded session; via(2) runs the redefined $seven, visit(10), the added average(): "count=2 total=2 mode=3 log=5,-3 text=\"saved from Lisp\" pages=2 at70000=42 note=null via(2)=77 visit(10)=3 average=4"
+
+  Other tools (process-protocol; a missing tool is skipped):
+    wasm-tools 1.264.0 validate session.wasm: exit 0
+  wasm-tools validate exits 0: 0
+    node v26.15.0 session-check.mjs: count=2 total=2 mode=3 log=5,-3 text="saved from Lisp" pages=2 at70000=42 note=null via(2)=77 visit(10)=3 average=4
+  node exits 0 and sees the session as Lisp does: (0 "count=2 total=2 mode=3 log=5,-3 text=\"saved from Lisp\" pages=2 at70000=42 note=null via(2)=77 visit(10)=3 average=4")
+    wasmtime 51.0.0 (uv run --with wasmtime): count=2 total=2 mode=3 log=5,-3 text="saved from Lisp" pages=2 at70000=42 note=null via(2)=77 visit(10)=3 average=4
+  wasmtime exits 0 and sees the session as Lisp does: (0 "count=2 total=2 mode=3 log=5,-3 text=\"saved from Lisp\" pages=2 at70000=42 note=null via(2)=77 visit(10)=3 average=4")
 
 0 mismatches
 node v26.15.0: add(2, 3) = 5, fac(20) = 2432902008176640000
