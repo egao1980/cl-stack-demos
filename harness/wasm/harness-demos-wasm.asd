@@ -1,15 +1,18 @@
 (defsystem "harness-demos-wasm"
-  :version "0.5.0"
-  :description "Demo of wasm-protocol 0.5.0 and wasm-backend-lisp 0.2.0: WAT read and printed with comments kept, names beside indices, exact float bits, REPL input, .wast scripts, WAT-SYNTAX-ERROR with SKIP-FIELD and USE-VALUE, a module saved as .wasm and loaded back (WASM-BINARY-ERROR, SKIP-SECTION), validation (WASM-VALIDATION-ERROR, SKIP-FIELD), running modules on the Lisp interpreter: host imports, state, traps as conditions, WASM-HOST-ERROR and WASM-LINK-ERROR with USE-VALUE, depth and fuel, the spec suite; and the debugger: fix and continue (backtrace, locals, EVAL-IN-FRAME, REDEFINE-FIELDS, RESTART-FRAME), RETRY-INSTRUCTION, stepping, INTERRUPT-CALL from another thread"
+  :version "0.6.0"
+  :description "Demo of wasm-protocol 0.5.0, wasm-backend-lisp 0.2.0 and repl-backend-wasm 0.1.0: WAT read and printed with comments kept, names beside indices, exact float bits, REPL input, .wast scripts, WAT-SYNTAX-ERROR with SKIP-FIELD and USE-VALUE, a module saved as .wasm and loaded back (WASM-BINARY-ERROR, SKIP-SECTION), validation (WASM-VALIDATION-ERROR, SKIP-FIELD), running modules on the Lisp interpreter: host imports, state, traps as conditions, WASM-HOST-ERROR and WASM-LINK-ERROR with USE-VALUE, depth and fuel, the spec suite; the debugger: fix and continue (backtrace, locals, EVAL-IN-FRAME, REDEFINE-FIELDS, RESTART-FRAME), RETRY-INSTRUCTION, stepping, INTERRUPT-CALL from another thread; and a repl-protocol session in annotated WAT"
   :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ((:version "wasm-protocol" "0.5.0")
                "wasm-protocol/conformance"
                (:version "wasm-backend-lisp" "0.2.0")
-               "concurrency-protocol")
+               "concurrency-protocol"
+               (:version "repl-protocol" "0.14.1")
+               (:version "repl-backend-wasm" "0.1.0"))
   :serial t
   :pathname "src"
   :components ((:file "package")
                (:file "demo")
                (:file "engine")
-               (:file "debug")))
+               (:file "debug")
+               (:file "repl")))

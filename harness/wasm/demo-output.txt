@@ -1,5 +1,6 @@
-; cl-repo: dependencies from cl-repo.lock (8 packages)
-wasm-protocol 0.5.0, wasm-backend-lisp 0.2.0
+; cl-repo: dependencies from cl-repo.lock (11 packages)
+
+wasm-protocol 0.6.0, wasm-backend-lisp 0.2.0
 
 == 1. A module read, looked at, printed and read back
   Source:
@@ -360,7 +361,7 @@ wasm-protocol 0.5.0, wasm-backend-lisp 0.2.0
   failures over the whole wg-2.0 suite: 0
 
 == 9. Fix and continue: the debugger
-  wasm-protocol 0.5.0, wasm-backend-lisp 0.2.0
+  wasm-protocol 0.6.0, wasm-backend-lisp 0.2.0
   capabilities: (:FUEL :LIVE-FRAMES :STEP :INTERRUPT :REDEFINE)
   Fix and continue: report(5, 0) calls avg(50, 0), which divides by zero.
     integer divide by zero: func 0 $avg, i32.div_s (body 2)
@@ -403,13 +404,93 @@ wasm-protocol 0.5.0, wasm-backend-lisp 0.2.0
   engine-calls finds the running call: T
   interrupt-call: T
   stopped: T
-    stop 1: func 5 $spin, i32.const (body 0 1), $i = 75366, restarts continue step-into step-over step-out restart-frame return-from-frame
-    stop 2: func 5 $spin, i32.add (body 0 2), $i = 76185, restarts continue step-into step-over step-out restart-frame return-from-frame
+    stop 1: func 5 $spin, i32.const (body 0 1), $i = 91750, restarts continue step-into step-over step-out restart-frame return-from-frame
+    stop 2: func 5 $spin, i32.add (body 0 2), $i = 92569, restarts continue step-into step-over step-out restart-frame return-from-frame
   the loop ran on between the two stops ($i grew): T
   the thread's result: unwound at the second stop: (:UNWOUND 2)
   engine-calls after: NIL
   interrupt-call of the finished call: NIL
   a plain invoke afterwards: report(7, 2): (1035)
+
+== 10. The REPL: repl-backend-wasm 0.1.0 through repl-protocol
+  capabilities: (:EVAL :OUTPUT :INTERRUPT :COMPILE-STRING :COMPILER-NOTES :REDEFINE-FUNCTION :PATCH-LIVE-FRAME :BREAK-ON-ERROR :BACKTRACE :FRAME-LOCALS :EVAL-IN-FRAME :STEP :RESTART-ARGUMENTS
+                 :RESTART-FRAME :RETURN-FROM-FRAME :DESCRIBE :DOCUMENTATION :ARGLIST :COMPLETIONS :APROPOS :MACROEXPAND)
+
+ Define in annotated WAT; comments stay with the field:
+  wasm> ;;@think 1: mean of two numbers
+        (func $avg (export "avg") (param $sum i32) (param $n i32) (result i32)
+          (i32.div_s (local.get $sum) (local.get $n)))
+    => added func 1 $avg added export "avg"
+  define: ("added func 1 $avg" "added export \"avg\"")
+  documentation: "@think 1: mean of two numbers"
+  arglist: "(param $sum i32) (param $n i32) (result i32)"
+
+ Bare instructions run as $repl:<results>; values print as WAT:
+  wasm> (call $avg (i32.const 10) (i32.const 4))
+    => (i32.const 2)
+  run: ("(i32.const 2)")
+  wasm> i32.const 6 i32.const 7 i32.mul (i64.const -1)
+    => (i32.const 42) (i64.const -1)
+  flat, two results: ("(i32.const 42)" "(i64.const -1)")
+  wasm> (call $print (i32.const 2026))
+    =>   output "2026"
+  output of a host import: "2026"
+  wasm> i32.add
+    => aborted: instructions take operands: [i32 i32]
+  refused: needs operands: "instructions take operands: [i32 i32]"
+
+ A trap stops with live frames:
+  wasm> (call $avg (i32.const 10) (i32.const 0))
+    => STOP level 1: integer divide by zero: func 1 $avg, i32.div_s (body 2)
+      restarts: RETRY-INSTRUCTION USE-VALUE RESTART-FRAME RETURN-FROM-FRAME ABORT
+  stopped: T
+  backtrace: ("func 1 $avg, i32.div_s (body 2)" "func 2 $repl:i32, call (body 2)")
+  locals of frame 0: (("$sum" "(i32.const 10)") ("$n" "(i32.const 0)"))
+  eval in frame 0: "(i32.const 30)"
+
+ Fix and continue: redefine while stopped, restart the frame:
+  wasm> (func $avg (param $sum i32) (param $n i32) (result i32)
+          (if (result i32) (i32.eqz (local.get $n)) (then (i32.const 0))
+            (else (i32.div_s (local.get $sum) (local.get $n)))))
+    => redefined func 1 $avg
+  redefine: ("redefined func 1 $avg")
+  restart frame 0: ("(i32.const 0)")
+
+ A failure path with a restart: USE-VALUE at a memory trap:
+  wasm> (memory 0) (func $peek (param $a i32) (result i32) (i32.load (local.get $a)))
+    => added memory 0 added func 5 $peek
+  wasm> (call $peek (i32.const 8))
+    => STOP level 1: out of bounds memory access: func 5 $peek, i32.load (body 1)
+      restarts: RETRY-INSTRUCTION USE-VALUE RESTART-FRAME RETURN-FROM-FRAME ABORT
+  use-value 7: ("(i32.const 7)")
+  wasm> (call $peek (i32.const 8))
+    => STOP level 1: out of bounds memory access: func 5 $peek, i32.load (body 1)
+      restarts: RETRY-INSTRUCTION USE-VALUE RESTART-FRAME RETURN-FROM-FRAME ABORT
+  wasm> (memory.grow (i32.const 1))
+    => (i32.const 0)
+  grow, then retry: ("(i32.const 0)")
+  retry-instruction: ("(i32.const 0)")
+
+ Step with ;;@step:
+  wasm> ;;@step
+        (call $avg (i32.const 9) (i32.const 3))
+    => STOP level 1: stepped: func 2 $repl:i32, i32.const (body 0)
+      restarts: RESTART-FRAME RETURN-FROM-FRAME CONTINUE STEP-INTO STEP-OVER STEP-OUT ABORT
+    step 1: func 2 $repl:i32, i32.const (body 0)
+    step 2: func 2 $repl:i32, i32.const (body 1)
+    step 3: func 2 $repl:i32, call (body 2)
+    step 4: func 1 $avg, local.get (body 0)
+  stepped to the end: ("(i32.const 3)")
+
+ Interrupt an endless loop (repl-timeout, INTERRUPT restart):
+  wasm> (loop $forever (br $forever))
+    => STOP level 1: interrupted: func 4 $repl, br (body 0 0)
+      restarts: RESTART-FRAME RETURN-FROM-FRAME CONTINUE STEP-INTO STEP-OVER STEP-OUT ABORT
+  interrupted: 0
+  abort: T
+  wasm> (call $avg (i32.const 8) (i32.const 0))
+    => (i32.const 0)
+  the session goes on: ("(i32.const 0)")
 
 0 mismatches
 node v26.15.0: add(2, 3) = 5, fac(20) = 2432902008176640000
