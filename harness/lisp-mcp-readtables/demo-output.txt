@@ -1,0 +1,127 @@
+======== 1. The file, as written
+(in-package #:wat-demo)
+
+(named-readtables:in-readtable :interpol-syntax)
+
+(defun greet (name)
+  #?"Hello ${name}, \"quoted\" (")
+
+(defun pairs ()
+  (list [1, 2] {:a 1, :b 2}))
+
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (setf *readtable* (wasm-protocol:wat-readtable)))
+
+(defparameter *add*
+  '#w(func $add (param $a i32) (param $b i32) (result i32)
+       ;; a comment with a stray ) in it
+       (i32.add (local.get $a) (local.get $b))))
+
+(defun add-module ()
+  (wat #w(module (func (export "add") (result i32) (i32.const 0x2a)))))
+
+5 opaque regions:
+  "#?\"Hello ${name}, \\\"quoted\\\" (\""
+  "[1, 2]"
+  "{:a 1, :b 2}"
+  "#w(func $add (param $a i32) (param $b i32) (result i32)
+       ;; a comment with a stray ) in it
+       (i32.add (local.get $a) (local.get $b)))"
+  "#w(module (func (export \"add\") (result i32) (i32.const 0x2a)))"
+
+======== 2. source-outline, source-check, source-read, source-find-definitions
+source-outline:
+src/wat-demo.lisp (hash 310b2ebddb8ba027, 7 forms)
+     L1  in-package wat-demo  [path:0]
+     L5  defun greet (name)  [path:2]
+     L8  defun pairs ()  [path:3]
+    L14  defparameter *add*  [path:5]
+    L19  defun add-module ()  [path:6]
+source-check (rules none):
+src/wat-demo.lisp:6:2: note opaque-syntax: #?"Hello ${name}, \"quot...: syntax the standard readtable does not have, read opaquely
+src/wat-demo.lisp:9:8: note opaque-syntax: [1, 2]: syntax the standard readtable does not have, read opaquely
+src/wat-demo.lisp:9:15: note opaque-syntax: {:a 1, :b 2}: syntax the standard readtable does not have, read opaquely
+src/wat-demo.lisp:15:3: note opaque-syntax: #w(func $add (param $a i...: syntax the standard readtable does not have, read opaquely
+src/wat-demo.lisp:20:7: note opaque-syntax: #w(module (func (export ...: syntax the standard readtable does not have, read opaquely
+source-read (wat (:target _)):
+src/wat-demo.lisp path:6.3.1 lines 20-20 (file hash 310b2ebddb8ba027)
+#w(module (func (export "add") (result i32) (i32.const 0x2a)))
+source-find-definitions add-module:
+src/wat-demo.lisp:19:0 defun ADD-MODULE [path:6]
+
+======== 3. One batched edit around and on the regions (dry run diff, then written)
+dry run:
+0 insert "(defparameter *add* _)" src/wat-demo.lisp = (defparameter *add* ___)
+1 wrap "(wat _)" src/wat-demo.lisp = (wat ___)
+2 move "defun pairs" src/wat-demo.lisp → "defun add-module" src/wat-demo.lisp
+3 insert "(defun pairs ___)" src/wat-demo.lisp
+4 rename-symbol wat-demo::greet → hello: 1 file
+Dry run, nothing written to src/wat-demo.lisp; new file hash f11e627f51ac1d39
+--- a/wat-demo.lisp
++++ b/wat-demo.lisp
+@@ -3,10 +3,7 @@
+ (named-readtables:in-readtable :interpol-syntax)
+ 
+-(defun greet (name)
++(defun hello (name)
+   #?"Hello ${name}, \"quoted\" (")
+-
+-(defun pairs ()
+-  (list [1, 2] {:a 1, :b 2}))
+ 
+ (eval-when (:compile-toplevel :load-toplevel :execute)
+   (setf *readtable* (wasm-protocol:wat-readtable)))
+@@ -16,5 +13,12 @@
+        ;; a comment with a stray ) in it
+        (i32.add (local.get $a) (local.get $b))))
+ 
++(defparameter *sub* '#w(func $sub (result i32) (i32.const 1)))
++
+ (defun add-module ()
+-  (wat #w(module (func (export "add") (result i32) (i32.const 0x2a)))))
++  (progn (wat #w(module (func (export "add") (result i32) (i32.const 0x2a))))))
++
++(defun pairs ()
++  (list [1, 2] {:a 1, :b 2}))
++
++(defun more-pairs () [3, 4])
+written (error: NIL):
+0 insert "(defparameter *add* _)" src/wat-demo.lisp = (defparameter *add* ___)
+1 wrap "(wat _)" src/wat-demo.lisp = (wat ___)
+2 move "defun pairs" src/wat-demo.lisp → "defun add-module" src/wat-demo.lisp
+3 insert "(defun pairs ___)" src/wat-demo.lisp
+4 rename-symbol wat-demo::greet → hello: 1 file
+Wrote src/wat-demo.lisp; new file hash f11e627f51ac1d39 (+9 -5 lines)
+
+5 of 5 original regions found byte for byte in the new file
+regions now: 7
+source-check after:
+src/wat-demo.lisp:6:2: note opaque-syntax: #?"Hello ${name}, \"quot...: syntax the standard readtable does not have, read opaquely
+src/wat-demo.lisp:12:3: note opaque-syntax: #w(func $add (param $a i...: syntax the standard readtable does not have, read opaquely
+src/wat-demo.lisp:16:21: note opaque-syntax: #w(func $sub (result i32...: syntax the standard readtable does not have, read opaquely
+src/wat-demo.lisp:19:14: note opaque-syntax: #w(module (func (export ...: syntax the standard readtable does not have, read opaquely
+src/wat-demo.lisp:22:8: note opaque-syntax: [1, 2]: syntax the standard readtable does not have, read opaquely
+src/wat-demo.lisp:22:15: note opaque-syntax: {:a 1, :b 2}: syntax the standard readtable does not have, read opaquely
+src/wat-demo.lisp:24:21: note opaque-syntax: [3, 4]: syntax the standard readtable does not have, read opaquely
+
+======== 4. Failure path: a region the rule cannot close
+edit refused (error: T):
+edits[0] replace "(wat (:target _))": Edit input does not read as balanced Lisp: #w( starts a region in a syntax the standard readtable does not have, and the opaque rule finds no end for it: ( [ { and " close as in Lisp
+Nothing was written.
+file unchanged: T
+
+In process, the same edit through lisp-source-protocol:
+  LISP-SOURCE-PROTOCOL:EDIT-INPUT-UNREADABLE: opaque-region-unterminated #w( starts a region in a syntax the standard readtable does not have, and the opaque rule finds no end for it: ( [ { and " close as in Lisp; unterminated-list While reading list, expected the character ) when input ended.; unterminated-list While reading list, expected the character ) when input ended.
+
+A stale hash is a condition with a CONTINUE restart; the region edit then goes through:
+  LISP-SOURCE-PROTOCOL:STALE-SOURCE: expected 0000000000000000, file is f11e627f51ac1d39; restarts: CONTINUE, CONTINUE, ABORT, ABORT, EXIT
+  dry-run diff after CONTINUE:
+--- a/wat-demo.lisp
++++ b/wat-demo.lisp
+@@ -17,5 +17,5 @@
+ 
+ (defun add-module ()
+-  (progn (wat #w(module (func (export "add") (result i32) (i32.const 0x2a))))))
++  (progn (wat #w(module (func $b (result i32) (i32.const 7))))))
+ 
+ (defun pairs ()
