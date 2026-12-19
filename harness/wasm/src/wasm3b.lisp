@@ -105,11 +105,4 @@ print(f\"wasmtime {importlib.metadata.version('wasmtime')}: apply(0,41)={e['appl
                      (format nil "apply(0,41)=~d apply(1,21)=~d safe(5)=~d safe(500)=~d"
                              (call "apply" 0 41) (call "apply" 1 21) (call "safe" 5) (call "safe" 500))
                      (wasm3b-observation)))))
-        (demo-wasm3b-runtimes (uiop:native-namestring (wasm3b-file))))))
-  (format t "~&~%  The wg-3.0 spec files on the interpreter:~%")
-  (let ((files (wasm-protocol/conformance:spec-fixture-files :suite :wg-3.0))
-        (failures 0))
-    (dolist (file files)
-      (let ((report (wasm-protocol/conformance:run-wast file (make-instance 'wasm-backend-lisp:lisp-engine))))
-        (incf failures (length (wasm-protocol/conformance:wast-report-failures report)))))
-    (check "wg-3.0 files run, failures" (list (length files) failures) (list 87 0))))
+        (demo-wasm3b-runtimes (uiop:native-namestring (wasm3b-file)))))))

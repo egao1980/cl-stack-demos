@@ -1,113 +1,37 @@
 ; cl-repo: dependencies from cl-repo.lock (13 packages)
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/wasm-backend-lisp/0.7.0/src/package.lisp" (written 19 DEC 2026 12:10:34 PM):
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/demo.lisp" (written 19 DEC 2026 01:16:55 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/wasm-backend-lisp/0.7.0/src/package-tmpGHU3ALSV.fasl
-; compilation finished in 0:00:00.001
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/wasm-backend-lisp/0.7.0/src/engine.lisp" (written 19 DEC 2026 12:10:34 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/wasm-backend-lisp/0.7.0/src/engine-tmpAAURSO1.fasl
-; compilation finished in 0:00:00.001
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/wasm-backend-lisp/0.7.0/src/store.lisp" (written 19 DEC 2026 12:10:34 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/wasm-backend-lisp/0.7.0/src/store-tmp5GEXGEG5.fasl
-; compilation finished in 0:00:00.025
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/wasm-backend-lisp/0.7.0/src/run.lisp" (written 19 DEC 2026 12:10:34 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/wasm-backend-lisp/0.7.0/src/run-tmpAR3FSGEY.fasl
-; compilation finished in 0:00:00.051
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/wasm-backend-lisp/0.7.0/src/numbers.lisp" (written 19 DEC 2026 12:10:34 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/wasm-backend-lisp/0.7.0/src/numbers-tmpJAIDFZTC.fasl
-; compilation finished in 0:00:00.022
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/wasm-backend-lisp/0.7.0/src/ops.lisp" (written 19 DEC 2026 12:10:34 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/wasm-backend-lisp/0.7.0/src/ops-tmp8V3J6PE9.fasl
-; compilation finished in 0:00:00.068
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/wasm-backend-lisp/0.7.0/src/call.lisp" (written 19 DEC 2026 12:10:34 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/wasm-backend-lisp/0.7.0/src/call-tmp9V47YWQF.fasl
-; compilation finished in 0:00:00.018
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/wasm-backend-lisp/0.7.0/src/frames.lisp" (written 19 DEC 2026 12:10:34 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/wasm-backend-lisp/0.7.0/src/frames-tmp9BN22RMA.fasl
-; compilation finished in 0:00:00.009
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/wasm-backend-lisp/0.7.0/src/debug.lisp" (written 19 DEC 2026 12:10:34 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/wasm-backend-lisp/0.7.0/src/debug-tmp1CXFJSK9.fasl
-; compilation finished in 0:00:00.014
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/wasm-backend-lisp/0.7.0/src/redefine.lisp" (written 19 DEC 2026 12:10:34 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/wasm-backend-lisp/0.7.0/src/redefine-tmpX4BRKI0R.fasl
-; compilation finished in 0:00:00.007
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/wasm-backend-lisp/0.7.0/src/instantiate.lisp" (written 19 DEC 2026 12:10:34 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/wasm-backend-lisp/0.7.0/src/instantiate-tmpQ371UGST.fasl
-; compilation finished in 0:00:00.007
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/repl-backend-wasm/0.2.1/src/package.lisp" (written 19 DEC 2026 12:10:39 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/repl-backend-wasm/0.2.1/src/package-tmp2OWI3Q7U.fasl
-; compilation finished in 0:00:00.000
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/repl-backend-wasm/0.2.1/src/values.lisp" (written 19 DEC 2026 12:10:39 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/repl-backend-wasm/0.2.1/src/values-tmp9KKTJMYV.fasl
-; compilation finished in 0:00:00.005
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/repl-backend-wasm/0.2.1/src/backend.lisp" (written 19 DEC 2026 12:10:39 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/repl-backend-wasm/0.2.1/src/backend-tmpJU0JWO19.fasl
-; compilation finished in 0:00:00.013
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/repl-backend-wasm/0.2.1/src/requests.lisp" (written 19 DEC 2026 12:10:39 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/repl-backend-wasm/0.2.1/src/requests-tmpZX2WN8N4.fasl
-; compilation finished in 0:00:00.028
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/repl-backend-wasm/0.2.1/src/input.lisp" (written 19 DEC 2026 12:10:39 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/repl-backend-wasm/0.2.1/src/input-tmpOU81XRV0.fasl
-; compilation finished in 0:00:00.008
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/repl-backend-wasm/0.2.1/src/debugger.lisp" (written 19 DEC 2026 12:10:39 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/repl-backend-wasm/0.2.1/src/debugger-tmpY2ML9CFA.fasl
-; compilation finished in 0:00:00.020
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/repl-backend-wasm/0.2.1/src/lookup.lisp" (written 19 DEC 2026 12:10:39 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/repl-backend-wasm/0.2.1/src/lookup-tmpX2JYJDQE.fasl
-; compilation finished in 0:00:00.012
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/repl-backend-wasm/0.2.1/src/save.lisp" (written 19 DEC 2026 12:10:39 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/repl-backend-wasm/0.2.1/src/save-tmpOPCILR65.fasl
-; compilation finished in 0:00:00.001
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/package.lisp" (written 19 DEC 2026 09:53:18 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/package-tmpRV9F8A9A.fasl
-; compilation finished in 0:00:00.000
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/demo.lisp" (written 19 DEC 2026 11:54:17 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/demo-tmpK2ZAJT4I.fasl
-; compilation finished in 0:00:00.036
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/demo-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.057
 ; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/engine.lisp" (written 19 DEC 2026 09:53:18 AM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/engine-tmpUX5S4ADN.fasl
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/engine-tmpAAURSO1.fasl
 ; compilation finished in 0:00:00.005
 ; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/debug.lisp" (written 19 DEC 2026 09:53:18 AM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/debug-tmp10401X32.fasl
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/debug-tmp5GEXGEG5.fasl
 ; compilation finished in 0:00:00.008
 ; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/repl.lisp" (written 19 DEC 2026 09:53:18 AM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/repl-tmpZ7CBRM0G.fasl
-; compilation finished in 0:00:00.006
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/repl-tmpAR3FSGEY.fasl
+; compilation finished in 0:00:00.011
 ; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/snapshot.lisp" (written 19 DEC 2026 09:53:18 AM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/snapshot-tmp9OZEQ0G2.fasl
-; compilation finished in 0:00:00.014
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/snapshot-tmpJAIDFZTC.fasl
+; compilation finished in 0:00:00.016
 ; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/wasm3.lisp" (written 19 DEC 2026 11:54:17 AM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/wasm3-tmpB2JTL1W9.fasl
-; compilation finished in 0:00:00.017
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/wasm3b.lisp" (written 19 DEC 2026 11:54:17 AM):
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/wasm3-tmp8V3J6PE9.fasl
+; compilation finished in 0:00:00.019
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/wasm3b.lisp" (written 19 DEC 2026 01:16:55 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/wasm3b-tmpP3BI68WQ.fasl
-; compilation finished in 0:00:00.004
-wasm-protocol 0.11.0, wasm-backend-lisp 0.7.0
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/wasm3b-tmp9V47YWQF.fasl
+; compilation finished in 0:00:00.005
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/wasm3c.lisp" (written 19 DEC 2026 01:17:23 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-demos-wasm-3/harness/wasm/src/wasm3c-tmp9BN22RMA.fasl
+; compilation finished in 0:00:00.007
+wasm-protocol 0.12.0, wasm-backend-lisp 0.8.0
 
 == 1. A module read, looked at, printed and read back
   Source:
@@ -468,7 +392,7 @@ wasm-protocol 0.11.0, wasm-backend-lisp 0.7.0
   failures over the whole wg-2.0 suite: 0
 
 == 9. Fix and continue: the debugger
-  wasm-protocol 0.11.0, wasm-backend-lisp 0.7.0
+  wasm-protocol 0.12.0, wasm-backend-lisp 0.8.0
   capabilities: (:FUEL :LIVE-FRAMES :STEP :INTERRUPT :REDEFINE :SNAPSHOT)
   Fix and continue: report(5, 0) calls avg(50, 0), which divides by zero.
     integer divide by zero: func 0 $avg, i32.div_s (body 2)
@@ -511,8 +435,8 @@ wasm-protocol 0.11.0, wasm-backend-lisp 0.7.0
   engine-calls finds the running call: T
   interrupt-call: T
   stopped: T
-    stop 1: func 5 $spin, i32.const (body 0 1), $i = 91750, restarts continue step-into step-over step-out restart-frame return-from-frame
-    stop 2: func 5 $spin, i32.add (body 0 2), $i = 92569, restarts continue step-into step-over step-out restart-frame return-from-frame
+    stop 1: func 5 $spin, i32.const (body 0 1), $i = 95846, restarts continue step-into step-over step-out restart-frame return-from-frame
+    stop 2: func 5 $spin, i32.add (body 0 2), $i = 96665, restarts continue step-into step-over step-out restart-frame return-from-frame
   the loop ran on between the two stops ($i grew): T
   the thread's result: unwound at the second stop: (:UNWOUND 2)
   engine-calls after: NIL
@@ -685,8 +609,31 @@ wasm-protocol 0.11.0, wasm-backend-lisp 0.7.0
     wasmtime 51.0.0: apply(0,41)=42 apply(1,21)=42 safe(5)=5 safe(500)=1500
   wasmtime exits 0 and sees what Lisp sees: (0 " apply(0,41)=42 apply(1,21)=42 safe(5)=5 safe(500)=1500")
 
-  The wg-3.0 spec files on the interpreter:
-  wg-3.0 files run, failures: (87 0)
+== 14. WebAssembly 3.0: SIMD and relaxed SIMD
+    ;; a mutable v128 global: dot adds its products here (global $acc (mut v128) (v128.const i32x4 0x0 0x0 0x0 0x0))
+  validates: T
+  dot(): a . b by v128.load, i32x4.mul, extract_lane: (70)
+  dot() again: (70)
+  acc(): the v128 global's lanes added: (140)
+    $acc as Lisp sees it: #x000000400000002A000000180000000A
+  $acc lanes, i32x4: (10 24 42 64)
+  roots(): f32x4.sqrt of 1 4 9 16, lanes added: (10)
+  shuffle(): i8x16.shuffle reverses a's lanes: (4321)
+  pick(): i8x16.relaxed_swizzle, index 0x80 gives 0: (6587)
+  madd(): f32x4.relaxed_madd, deterministic profile: unfused (fused gives #x33800000): (0)
+  peek(65530): v128.load past the end of memory: (WASM-PROTOCOL:WASM-MEMORY-OUT-OF-BOUNDS "out of bounds memory access: func 8, v128.load (body 1)")
+    $acc in the snapshot: ;; a mutable v128 global: dot adds its products here (global $acc (mut v128) (v128.const i32x4 0xa 0x18 0x2a 0x40))
+  saved with snapshot-instance: wasm3c.wasm
+  loaded back in Lisp, $acc kept: "acc=140 dot=70 acc=210 roots=10 shuffle=4321 pick=6587"
+  wasm-tools validate exits 0: 0
+    node v26.15.0: acc=140 dot=70 acc=210 roots=10 shuffle=4321 pick=6587
+  node exits 0 and sees what Lisp sees: (0 " acc=140 dot=70 acc=210 roots=10 shuffle=4321 pick=6587")
+    wasmtime 51.0.0: acc=140 dot=70 acc=210 roots=10 shuffle=4321 pick=6587
+  wasmtime exits 0 and sees what Lisp sees: (0 " acc=140 dot=70 acc=210 roots=10 shuffle=4321 pick=6587")
+
+  The frozen wg-3.0 spec files on the interpreter:
+    153 files, 66 of them simd/ or relaxed-simd/; commands passed 36790 of 36790
+  wg-3.0 files run, failures: (153 0)
 
 0 mismatches
 node v26.15.0: add(2, 3) = 5, fac(20) = 2432902008176640000
