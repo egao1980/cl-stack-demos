@@ -1,54 +1,58 @@
 ; cl-repo: cl-repo.lock is not current (harness-demos-wasm.asd changed); resolving
 ; cl-repo: wrote cl-repo.lock (13 packages)
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-3rest/harness/wasm/src/package.lisp" (written 19 DEC 2026 05:13:04 PM):
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/package.lisp" (written 19 DEC 2026 05:56:56 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-3rest/harness/wasm/src/package-tmpGHU3ALSV.fasl
-; compilation finished in 0:00:00.001
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-3rest/harness/wasm/src/demo.lisp" (written 19 DEC 2026 05:55:31 PM):
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/package-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.006
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/demo.lisp" (written 19 DEC 2026 06:35:22 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-3rest/harness/wasm/src/demo-tmpAAURSO1.fasl
-; compilation finished in 0:00:00.030
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-3rest/harness/wasm/src/engine.lisp" (written 19 DEC 2026 05:13:04 PM):
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/demo-tmpAAURSO1.fasl
+; compilation finished in 0:00:00.047
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/engine.lisp" (written 19 DEC 2026 05:56:56 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-3rest/harness/wasm/src/engine-tmp5GEXGEG5.fasl
-; compilation finished in 0:00:00.005
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-3rest/harness/wasm/src/debug.lisp" (written 19 DEC 2026 05:13:04 PM):
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/engine-tmp5GEXGEG5.fasl
+; compilation finished in 0:00:00.006
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/debug.lisp" (written 19 DEC 2026 05:56:56 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-3rest/harness/wasm/src/debug-tmpAR3FSGEY.fasl
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/debug-tmpAR3FSGEY.fasl
+; compilation finished in 0:00:00.017
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/repl.lisp" (written 19 DEC 2026 05:56:56 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/repl-tmpJAIDFZTC.fasl
 ; compilation finished in 0:00:00.012
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-3rest/harness/wasm/src/repl.lisp" (written 19 DEC 2026 05:13:04 PM):
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/snapshot.lisp" (written 19 DEC 2026 05:56:56 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-3rest/harness/wasm/src/repl-tmpJAIDFZTC.fasl
-; compilation finished in 0:00:00.006
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-3rest/harness/wasm/src/snapshot.lisp" (written 19 DEC 2026 05:13:04 PM):
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/snapshot-tmp8V3J6PE9.fasl
+; compilation finished in 0:00:00.016
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/wasm3.lisp" (written 19 DEC 2026 05:56:56 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-3rest/harness/wasm/src/snapshot-tmp8V3J6PE9.fasl
-; compilation finished in 0:00:00.019
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-3rest/harness/wasm/src/wasm3.lisp" (written 19 DEC 2026 05:13:04 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-3rest/harness/wasm/src/wasm3-tmp9V47YWQF.fasl
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/wasm3-tmp9V47YWQF.fasl
 ; compilation finished in 0:00:00.005
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-3rest/harness/wasm/src/wasm3b.lisp" (written 19 DEC 2026 05:13:04 PM):
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/wasm3b.lisp" (written 19 DEC 2026 05:56:56 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-3rest/harness/wasm/src/wasm3b-tmp9BN22RMA.fasl
-; compilation finished in 0:00:00.004
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-3rest/harness/wasm/src/wasm3c.lisp" (written 19 DEC 2026 05:13:04 PM):
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/wasm3b-tmp9BN22RMA.fasl
+; compilation finished in 0:00:00.007
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/wasm3c.lisp" (written 19 DEC 2026 05:56:56 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-3rest/harness/wasm/src/wasm3c-tmp1CXFJSK9.fasl
-; compilation finished in 0:00:00.006
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-3rest/harness/wasm/src/wasm3d.lisp" (written 19 DEC 2026 05:55:20 PM):
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/wasm3c-tmp1CXFJSK9.fasl
+; compilation finished in 0:00:00.007
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/wasm3d.lisp" (written 19 DEC 2026 06:35:14 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-3rest/harness/wasm/src/wasm3d-tmpX4BRKI0R.fasl
-; compilation finished in 0:00:00.014
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-3rest/harness/wasm/src/repl3.lisp" (written 19 DEC 2026 05:55:20 PM):
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/wasm3d-tmpX4BRKI0R.fasl
+; compilation finished in 0:00:00.019
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/repl3.lisp" (written 19 DEC 2026 05:56:56 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-3rest/harness/wasm/src/repl3-tmpQ371UGST.fasl
-; compilation finished in 0:00:00.002
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-3rest/harness/wasm/src/wasm3e.lisp" (written 19 DEC 2026 05:55:31 PM):
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/repl3-tmpQ371UGST.fasl
+; compilation finished in 0:00:00.003
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/wasm3e.lisp" (written 19 DEC 2026 06:35:14 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-3rest/harness/wasm/src/wasm3e-tmp2OWI3Q7U.fasl
-; compilation finished in 0:00:00.021
-wasm-protocol 0.17.0, wasm-backend-lisp 0.10.0
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/wasm3e-tmp2OWI3Q7U.fasl
+; compilation finished in 0:00:00.011
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/forms.lisp" (written 19 DEC 2026 06:35:37 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/forms-tmp9KKTJMYV.fasl
+; compilation finished in 0:00:00.013
+wasm-protocol 0.18.0, wasm-backend-lisp 0.10.0
 
 == 1. A module read, looked at, printed and read back
   Source:
@@ -405,11 +409,11 @@ wasm-protocol 0.17.0, wasm-backend-lisp 0.10.0
   f64.wast: module 1/1, assert_return 2500/2500, assert_invalid 11/11, assert_malformed 2/2
   call_indirect.wast: module 3/3, assert_return 114/114, assert_trap 18/18, assert_exhaustion 2/2, assert_malformed 11/11, assert_invalid 24/24
   traps.wast: module 4/4, assert_trap 32/32
-  90 files in 1.1 s
+  90 files in 1.3 s
   failures over the whole wg-2.0 suite: 0
 
 == 9. Fix and continue: the debugger
-  wasm-protocol 0.17.0, wasm-backend-lisp 0.10.0
+  wasm-protocol 0.18.0, wasm-backend-lisp 0.10.0
   capabilities: (:FUEL :LIVE-FRAMES :STEP :INTERRUPT :REDEFINE :SNAPSHOT)
   Fix and continue: report(5, 0) calls avg(50, 0), which divides by zero.
     integer divide by zero: func 0 $avg, i32.div_s (body 2)
@@ -452,8 +456,8 @@ wasm-protocol 0.17.0, wasm-backend-lisp 0.10.0
   engine-calls finds the running call: T
   interrupt-call: T
   stopped: T
-    stop 1: func 5 $spin, i32.add (body 0 2), $i = 76185, restarts continue step-into step-over step-out restart-frame return-from-frame
-    stop 2: func 5 $spin, local.set (body 0 3), $i = 77004, restarts continue step-into step-over step-out restart-frame return-from-frame
+    stop 1: func 5 $spin, i32.const (body 0 1), $i = 144998, restarts continue step-into step-over step-out restart-frame return-from-frame
+    stop 2: func 5 $spin, i32.add (body 0 2), $i = 145817, restarts continue step-into step-over step-out restart-frame return-from-frame
   the loop ran on between the two stops ($i grew): T
   the thread's result: unwound at the second stop: (:UNWOUND 2)
   engine-calls after: NIL
@@ -691,7 +695,7 @@ wasm-protocol 0.17.0, wasm-backend-lisp 0.10.0
   wasm-snapshot-value-error for $alias: (T)
     (global $alias (mut (ref null $node)) (ref.null $node))
 
-== 16. REPL values for WebAssembly 3.0: repl-backend-wasm 0.3.0, wasm-protocol 0.17.0
+== 16. REPL values for WebAssembly 3.0: repl-backend-wasm 0.3.0, wasm-protocol 0.18.0
 
  Values wasm can build again print as the WAT that builds them:
   wasm> (v128.const i16x8 1 2 3 4 5 6 7 8)
@@ -792,6 +796,66 @@ wasm-protocol 0.17.0, wasm-backend-lisp 0.10.0
   wg-3.0 files, failures: (258 0)
     wg-2.0: 90 files, commands passed 27977 of 27977, 41 skipped as changed by 3.0
   wg-2.0 files, failures: (90 0)
+
+== 18. WAT as Lisp forms: wasm-protocol 0.18.0
+  The module the loop built, as WAT:
+    (module
+      ;;@think one function per square, made by a Lisp loop
+      (func $sq0 (result i32)
+        (i32.const 0)
+      )
+      (export "sq0" (func $sq0))
+      (func $sq1 (result i32)
+        (i32.const 1)
+      )
+      (export "sq1" (func $sq1))
+      (func $sq2 (result i32)
+        (i32.const 4)
+      )
+      (export "sq2" (func $sq2))
+      (func $sq3 (result i32)
+        (i32.const 9)
+      )
+      (export "sq3" (func $sq3))
+      (func $sum (result i32)
+        (i32.add
+          (i32.add
+            (i32.add
+              (call $sq0)
+              (call $sq1)
+            )
+            (call $sq2)
+          )
+          (call $sq3)
+        )
+      )
+      (export "sum" (func $sum))
+    )
+  function names: ("sq0" "sq1" "sq2" "sq3" "sum")
+  sq3() on the interpreter: (9)
+  sum() = 0 + 1 + 4 + 9: (14)
+  after redefining $sq3 with forms: sq3(): (27)
+  and sum() calls the new body: (32)
+  #w reads the literal WAT as a form:
+    (module (:comment "@think one function per square, made by a Lisp loop")
+     (func $sq0 (export "sq0") (result i32) (i32.const 0))
+     (func $sq1 (export "sq1") (result i32) (i32.const |0X1|))
+     (func $sq2 (export "sq2") (result i32) (i32.const 4))
+     (func $sum (export "sum") (result i32) (i32.add (i32.add (call $sq0) (call $sq1)) (call $sq2))))
+  #w module = the module the loop built: T
+  #w module = read-wat of the same text: T
+  wat-forms of a module read from text:
+    ((module
+      (func (:id "Mix") (param $x f32) (result f32) (:comment " one and a half more")
+       (f32.add (local.get $x) (f32.const 1.5)))
+      (memory 1) (data (memory 0) (offset (i32.const 0)) #(104 105 0))))
+  they read back to an equal module: T
+  and survive the Lisp printer and reader: T
+  Failure paths:
+    a field with an unknown operator: WAT syntax error: unknown operator i32.bogus
+  taken with skip-field: the other fields stay: ("ok" "also-ok")
+    #w on unclosed WAT: WAT syntax error in #w at line 1, column 10: unterminated block comment
+  a wat-reader-error, also a reader-error, at read time: T
 
 0 mismatches
 node v26.15.0: add(2, 3) = 5, fac(20) = 2432902008176640000
