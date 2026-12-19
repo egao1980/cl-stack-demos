@@ -209,7 +209,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`tui-controls/`](tui-controls/) | Control characters kept off the terminal. | [README](tui-controls/README.md) |
 | [`tui-progress/`](tui-progress/) | Progress bars and tables with no terminal. | [README](tui-progress/README.md) |
 | [`ui-headless/`](ui-headless/) | The UI library's headless backend. | [README](ui-headless/README.md) |
-| [`wasm/`](wasm/) | WebAssembly text read into Lisp objects and printed back, comments kept, with recovery from errors; saved as `.wasm` (runs in Node) and loaded back with names and comments; validated, with bare expressions typed and functions redefined REPL-style; run on the Lisp interpreter (host imports, traps as conditions, use-value, fuel, the spec suite). | [README](wasm/README.md) |
+| [`wasm/`](wasm/) | WebAssembly text read into Lisp objects and printed back, comments kept, with recovery from errors; saved as `.wasm` (runs in Node) and loaded back with names and comments; validated, with bare expressions typed and functions redefined REPL-style; run on the Lisp interpreter (host imports, traps as conditions, use-value, fuel, the spec suite); debugged live: fix and continue (backtrace, locals, eval in frame, redefine, restart frame), retry an instruction, stepping, interrupt from another thread. | [README](wasm/README.md) |
 
 ### Other
 
