@@ -60,7 +60,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`isolation/`](isolation/) | Copy-on-write clones and sandboxed commands, shell tools and plan mode, with a live model meeting the sandbox. | [README](isolation/README.md) |
 | [`unkernel/`](unkernel/) | Commands confined in Linux compiled to wasm under Node. | [README](unkernel/README.md) |
 | [`eval/`](eval/) | Terminal-Bench style tasks run with three agents and scored. | [README](eval/README.md) |
-| [`micro/`](micro/) | cl-stack-micro: a model whose replies are Lisp run in a live image fixes a batch in place. WAT mode (0.10.0): replies in annotated WebAssembly text, a divide-by-zero trap fixed by redefinition and `(restart-frame 0)`, the session saved as `session.wasm`, resumed, and run by Node. | [README](micro/README.md) |
+| [`micro/`](micro/) | cl-stack-micro: a model whose replies are Lisp run in a live image fixes a batch in place. WAT mode (0.10.0): replies in annotated WebAssembly text, a divide-by-zero trap fixed by redefinition and `(restart-frame 0)`, the session saved as `session.wasm`, resumed, and run by Node. 0.11.0: `--wat --replay` of `session.wat` after a `kill -9`, GC results printed as `struct.new`. | [README](micro/README.md) |
 | [`acp/`](acp/) | A Lisp agent driving the Zed editor over ACP. | [README](acp/README.md) |
 | [`sample/`](sample/) | cl-stack-code, from the workspace launcher, fixing a bug in a fresh clone of cl-stack-sample. | [README](sample/README.md) |
 | [`zed-sample/`](zed-sample/) | The Zed demo rehearsed headless: cl-stack-code over ACP fixes a bug in cl-stack-sample. | [README](zed-sample/README.md) |

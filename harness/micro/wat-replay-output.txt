@@ -1,0 +1,202 @@
+### 1. A WAT session: a struct type, a global, a trap fixed in place, a read_line answer
+; cl-repo: dependencies from cl-repo.lock (97 packages)
+cl-stack-micro 0.11.0 · unused · session /var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/micro-wat-replay.RoueyY/session/
+; a line is a prompt, !code goes to the image, Ctrl-D quits
+> 
+── you, code ───────────────────────────────────────────────────────────────────
+> !(type $point (struct (field $x i32) (field $y i32)))
+=> added type 0 $point
+meter: 0s
+> 
+── you, code ───────────────────────────────────────────────────────────────────
+> !(global $orders (mut i32) (i32.const 0))
+=> added global 3 $orders
+meter: 0s
+> 
+── you, code ───────────────────────────────────────────────────────────────────
+> !(func $origin (result (ref $point)) (struct.new $point (i32.const 0) (i32.const 0)))
+=> added func 12 $origin
+meter: 0s
+> 
+── you, code ───────────────────────────────────────────────────────────────────
+> !(call $origin)
+=> (struct.new $point (i32.const 0) (i32.const 0))
+meter: 0s
+> 
+── you, code ───────────────────────────────────────────────────────────────────
+> !(func $avg (param $sum i32) (param $n i32) (result i32) (i32.div_s (local.get $sum) (local.get $n)))
+=> added func 14 $avg
+meter: 0s
+> 
+── you, code ───────────────────────────────────────────────────────────────────
+> !(call $avg (i32.const 10) (i32.const 0))
+DEBUGGER 1  WASM-INTEGER-DIVIDE-BY-ZERO: integer divide by zero: func 14 $avg, i32.div_s (body 2)
+restarts: 0 RETRY-INSTRUCTION (Run the instruction again.) 1 USE-VALUE (Skip the instruction, VALUES its results.) [value] 2 RESTART-FRAME (Run a frame again from its entry.) 3 RETURN-FROM-FRAME (Return values from a frame.) [value] 4 ABORT (Leave this request.)
+frames:   0 func 14 $avg, i32.div_s (body 2) 1 func 15 $repl:i32, call (body 2)
+meter: 0s · debugger 1
+> 
+── you, code ───────────────────────────────────────────────────────────────────
+> !(func $avg (param $sum i32) (param $n i32) (result i32) (if (result i32) (i32.eqz (local.get $n)) (then (i32.const 0)) (else (i32.div_s (local.get $sum) (local.get $n)))))
+=> redefined func 14 $avg
+meter: 0s · debugger 1
+> 
+── you, code ───────────────────────────────────────────────────────────────────
+> !(restart-frame 0)
+=> (i32.const 0)
+meter: 0s
+> 
+── you, code ───────────────────────────────────────────────────────────────────
+> !(global.set $orders (i32.add (global.get $orders) (i32.const 1)))
+meter: 0s
+> 
+── you, code ───────────────────────────────────────────────────────────────────
+> !(global $len (mut i32) (i32.const 0))
+=> added global 4 $len
+meter: 0s
+> 
+── you, code ───────────────────────────────────────────────────────────────────
+> !(global.set $len (call $read_line (i32.const 100) (i32.const 50)))
+? 
+meter: 0s
+> 
+── you, code ───────────────────────────────────────────────────────────────────
+> !(struct.new $point (global.get $orders) (global.get $len))
+=> (struct.new $point (i32.const 1) (i32.const 3))
+meter: 0s
+> 
+### 2. kill -9 the harness (no --save)
+session.wat
+
+### 3. The log it left (session.wat)
+;;;; cl-stack-micro session log, format 1, wat
+
+;;@code
+(type $point (struct (field $x i32) (field $y i32)))
+
+;;@output
+;; => added type 0 $point
+;; meter: 0s
+
+;;@code
+(global $orders (mut i32) (i32.const 0))
+
+;;@output
+;; => added global 3 $orders
+;; meter: 0s
+
+;;@code
+(func $origin (result (ref $point)) (struct.new $point (i32.const 0) (i32.const 0)))
+
+;;@output
+;; => added func 12 $origin
+;; meter: 0s
+
+;;@code
+(call $origin)
+
+;;@output
+;; => (struct.new $point (i32.const 0) (i32.const 0))
+;; meter: 0s
+
+;;@code
+(func $avg (param $sum i32) (param $n i32) (result i32) (i32.div_s (local.get $sum) (local.get $n)))
+
+;;@output
+;; => added func 14 $avg
+;; meter: 0s
+
+;;@code
+(call $avg (i32.const 10) (i32.const 0))
+
+;;@output :debugger 1
+;; DEBUGGER 1  WASM-INTEGER-DIVIDE-BY-ZERO: integer divide by zero: func 14 $avg, i32.div_s (body 2)
+;; restarts: 0 RETRY-INSTRUCTION (Run the instruction again.) 1 USE-VALUE (Skip the instruction, VALUES its results.) [value] 2 RESTART-FRAME (Run a frame again from its entry.) 3 RETURN-FROM-FRAME (Return values from a frame.) [value] 4 ABORT (Leave this request.)
+;; frames:   0 func 14 $avg, i32.div_s (body 2) 1 func 15 $repl:i32, call (body 2)
+;; meter: 0s · debugger 1
+
+;;@code :debugger 1
+(func $avg (param $sum i32) (param $n i32) (result i32) (if (result i32) (i32.eqz (local.get $n)) (then (i32.const 0)) (else (i32.div_s (local.get $sum) (local.get $n)))))
+
+;;@output :debugger 1
+;; => redefined func 14 $avg
+;; meter: 0s · debugger 1
+
+;;@code :debugger 1
+(restart-frame 0)
+
+;;@output
+;; => (i32.const 0)
+;; meter: 0s
+
+;;@code
+(global.set $orders (i32.add (global.get $orders) (i32.const 1)))
+
+;;@output
+;; meter: 0s
+
+;;@code
+(global $len (mut i32) (i32.const 0))
+
+;;@output
+;; => added global 4 $len
+;; meter: 0s
+
+;;@code
+(global.set $len (call $read_line (i32.const 100) (i32.const 50)))
+
+;;@input :answer t
+;; > Ada
+
+;;@output
+;; meter: 0s
+
+;;@code
+(struct.new $point (global.get $orders) (global.get $len))
+
+;;@output
+;; => (struct.new $point (i32.const 1) (i32.const 3))
+;; meter: 0s
+
+
+### 4. --wat --replay: the session rebuilt from a fresh start module
+; cl-repo: dependencies from cl-repo.lock (97 packages)
+; replayed 12 code records (full): 12 forms evaluated, 0 skipped, 0 aborted, 0 divergences
+cl-stack-micro 0.11.0 · unused · session /var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/micro-wat-replay.RoueyY/session/
+; a line is a prompt, !code goes to the image, Ctrl-D quits
+> 
+── you, code ───────────────────────────────────────────────────────────────────
+> !(struct.new $point (global.get $orders) (global.get $len))
+=> (struct.new $point (i32.const 1) (i32.const 3))
+meter: 0s
+> 
+── you, code ───────────────────────────────────────────────────────────────────
+> !(call $avg (i32.const 10) (i32.const 0))
+=> (i32.const 0)
+meter: 0s
+> 
+
+### 5. --wat --replay --definitions: fields and modules only, instructions not run again
+; cl-repo: dependencies from cl-repo.lock (97 packages)
+; replayed 14 code records (definitions): 5 forms evaluated, 9 skipped, 0 aborted, 0 divergences
+cl-stack-micro 0.11.0 · unused · session /var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/micro-wat-replay.RoueyY/session/
+; a line is a prompt, !code goes to the image, Ctrl-D quits
+> 
+── you, code ───────────────────────────────────────────────────────────────────
+> !(struct.new $point (global.get $orders) (global.get $len))
+=> (struct.new $point (i32.const 0) (i32.const 0))
+meter: 0s
+> 
+── you, code ───────────────────────────────────────────────────────────────────
+> !(call $avg (i32.const 10) (i32.const 0))
+DEBUGGER 1  WASM-INTEGER-DIVIDE-BY-ZERO: integer divide by zero: func 13 $avg, i32.div_s (body 2)
+restarts: 0 RETRY-INSTRUCTION (Run the instruction again.) 1 USE-VALUE (Skip the instruction, VALUES its results.) [value] 2 RESTART-FRAME (Run a frame again from its entry.) 3 RETURN-FROM-FRAME (Return values from a frame.) [value] 4 ABORT (Leave this request.)
+frames:   0 func 13 $avg, i32.div_s (body 2) 1 func 15 $repl:i32, call (body 2)
+meter: 0s · debugger 1
+> 
+
+### 6. The notes the two replays left at the end of the log
+;;@note
+;; ; replayed 12 code records (full): 12 forms evaluated, 0 skipped, 0 aborted, 0 divergences
+--
+;;@note
+;; ; replayed 14 code records (definitions): 5 forms evaluated, 9 skipped, 0 aborted, 0 divergences
