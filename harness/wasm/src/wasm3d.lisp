@@ -1,7 +1,7 @@
 (in-package #:harness-demos-wasm)
 
 ;;; 15. WebAssembly 3.0 (wasm-protocol#4): GC (#35, wasm-backend-lisp#12) and
-;;; canonical type identity (#45); then the whole frozen wg-3.0 spec set.
+;;; canonical type identity (#45). The spec suites run in section 16.
 
 (defparameter *wasm3d-rec-group*
   "(rec
@@ -228,23 +228,6 @@ it makes; one that differs in a field does not link."
     (format t "    ~a~%" (one-line (stack-wasm:write-wat (second (remove-if-not (lambda (f) (typep f 'stack-wasm:global))
                                                                                 (stack-wasm:module-fields snapshot))))))))
 
-(defun demo-wasm3-spec ()
-  (format t "~&~%  The frozen wg-3.0 spec files on the interpreter:~%")
-  (let ((files (wasm-protocol/conformance:spec-fixture-files :suite :wg-3.0))
-        (failures 0) (passed 0) (total 0))
-    (dolist (file files)
-      (let ((report (wasm-protocol/conformance:run-wast file (make-instance 'wasm-backend-lisp:lisp-engine))))
-        (incf failures (length (wasm-protocol/conformance:wast-report-failures report)))
-        (dolist (kind (wasm-protocol/conformance:wast-report-kinds report))
-          (incf passed (wasm-protocol/conformance:wast-report-passed report kind))
-          (incf total (wasm-protocol/conformance:wast-report-total report kind)))))
-    (format t "    ~d files, ~d of them simd/ or relaxed-simd/, ~d gc/; commands passed ~d of ~d~%"
-            (length files)
-            (count-if (lambda (f) (search "simd" (namestring f))) files)
-            (count-if (lambda (f) (search "/gc/" (namestring f))) files)
-            passed total)
-    (check "wg-3.0 files run, failures" (list (length files) failures) (list 175 0))))
-
 (defun demo-wasm3d ()
   (section "15. WebAssembly 3.0: GC")
   (let ((module (stack-wasm:read-wat *wasm3d-wat*)))
@@ -267,5 +250,4 @@ it makes; one that differs in a field does not link."
       (format t "~&~%  The values as Lisp sees them:~%")
       (demo-wasm3d-lisp-view i)
       (demo-wasm3d-identity i)
-      (demo-wasm3d-snapshot i)))
-  (demo-wasm3-spec))
+      (demo-wasm3d-snapshot i))))
