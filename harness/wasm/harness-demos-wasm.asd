@@ -1,14 +1,14 @@
 (defsystem "harness-demos-wasm"
-  :version "0.8.0"
+  :version "0.9.0"
   :description "Demo of wasm-protocol 0.6.0, wasm-backend-lisp 0.3.0 and repl-backend-wasm 0.1.0: WAT read and printed with comments kept, names beside indices, exact float bits, REPL input, .wast scripts, WAT-SYNTAX-ERROR with SKIP-FIELD and USE-VALUE, a module saved as .wasm and loaded back (WASM-BINARY-ERROR, SKIP-SECTION), validation (WASM-VALIDATION-ERROR, SKIP-FIELD), running modules on the Lisp interpreter: host imports, state, traps as conditions, WASM-HOST-ERROR and WASM-LINK-ERROR with USE-VALUE, depth and fuel, the spec suite; the debugger: fix and continue (backtrace, locals, EVAL-IN-FRAME, REDEFINE-FIELDS, RESTART-FRAME), RETRY-INSTRUCTION, stepping, INTERRUPT-CALL from another thread; a repl-protocol session in annotated WAT; and a live session saved as a standard .wasm (SNAPSHOT-INSTANCE, WASM-CALL-RUNNING, WASM-SNAPSHOT-VALUE-ERROR with USE-NULL) that runs under Node and Wasmtime"
   :author "Nikolai Matiushev"
   :license "MIT"
-  :depends-on ((:version "wasm-protocol" "0.9.0")
+  :depends-on ((:version "wasm-protocol" "0.11.0")
                "wasm-protocol/conformance"
-               (:version "wasm-backend-lisp" "0.5.0")
+               (:version "wasm-backend-lisp" "0.7.0")
                "concurrency-protocol"
                (:version "repl-protocol" "0.14.1")
-               (:version "repl-backend-wasm" "0.1.0")
+               (:version "repl-backend-wasm" "0.2.1")
                "process-protocol"
                "process-backend-uiop")
   :serial t
@@ -19,4 +19,5 @@
                (:file "debug")
                (:file "repl")
                (:file "snapshot")
-               (:file "wasm3")))
+               (:file "wasm3")
+               (:file "wasm3b")))
