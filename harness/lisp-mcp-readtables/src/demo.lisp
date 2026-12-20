@@ -120,12 +120,48 @@
                                            :dry-run t :expected-hash "0000000000000000")))
               (format t "  dry-run diff after CONTINUE:~%~A~&" (src:edit-result-diff result)))))))))
 
+(defparameter *issue-137-file*
+  "(in-package :cl-user)
+
+(defun plain (x) (1+ x))
+
+(defvar *m* #w(module (func $f (result i32) (i32.const 0x1))))
+
+(defun after (y) (* 2 y))
+")
+
+(defun scene-137 (root)
+  "lisp-mcp#137: the file whose source-check killed the shared 0.24.0 server.
+It sat in no repository, so the check read every Lisp file under the root
+(a home directory: 159 MB of source). Here: the file plus 300 others, no
+.git; lisp-mcp 0.24.1 bounds such a scan (48 MB of source, heap under 60%)."
+  (banner "5. lisp-mcp#137: the crash file, in no repository, beside 300 other files")
+  (write-file root "probe.lisp" *issue-137-file*)
+  (dotimes (i 300)
+    (write-file root (format nil "other/f~3,'0D.lisp" i)
+                (format nil "(defun f~D (x) (list x ~D))~%(defmacro m~D (&body b) `(progn ,@b))~%" i i i)))
+  (write-string *issue-137-file*)
+  (let ((start (get-internal-real-time)))
+    (show "source-check (all rules, reads the 300 others):" (call "source-check" "path" "probe.lisp"))
+    (multiple-value-bind (text error)
+        (edit-call "probe.lisp" '(("op" "replace" "locator" "(defun after ___)" "code" "(defun after (y) (* 3 y))")))
+      (show (format nil "edit next to the region (error: ~A):" error) text))
+    (format t "region kept byte for byte: ~A~%"
+            (and (search "#w(module (func $f (result i32) (i32.const 0x1)))" (read-file root "probe.lisp")) t))
+    (format t "server still answering: ~A~%"
+            (and (search "defun after" (call "source-outline" "path" "probe.lisp")) t))
+    (format t "both calls took under 60 s: ~A~%"
+            (< (- (get-internal-real-time) start) (* 60 internal-time-units-per-second)))))
+
 (defun run-demos ()
-  (let ((root (uiop:ensure-directory-pathname
-               (merge-pathnames (format nil "lisp-mcp-readtables-~D/" (random 1000000 (make-random-state t)))
-                                (uiop:temporary-directory)))))
-    (ensure-directories-exist root)
-    (let ((*server* (lisp-mcp:make-lisp-mcp-server :root root :tools "code")))
-      (unwind-protect (scenes root)
-        (uiop:delete-directory-tree root :validate t :if-does-not-exist :ignore)))
+  (flet ((in-fresh-root (function)
+           (let ((root (uiop:ensure-directory-pathname
+                        (merge-pathnames (format nil "lisp-mcp-readtables-~D/" (random 1000000 (make-random-state t)))
+                                         (uiop:temporary-directory)))))
+             (ensure-directories-exist root)
+             (let ((*server* (lisp-mcp:make-lisp-mcp-server :root root :tools "code")))
+               (unwind-protect (funcall function root)
+                 (uiop:delete-directory-tree root :validate t :if-does-not-exist :ignore))))))
+    (in-fresh-root #'scenes)
+    (in-fresh-root #'scene-137)
     (values)))
