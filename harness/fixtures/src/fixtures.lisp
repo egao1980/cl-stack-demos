@@ -45,6 +45,15 @@
     (yield n)
     (say "teardown counter   #~d" n)))
 
+(deffixture two-level ()
+  "Teardown in two levels: the inner one fails, the outer one still runs."
+  (let ((n (incf *serial*)))
+    (say "setup    two-level #~d" n)
+    (yield n)
+    (say "teardown two-level #~d, inner level: fails" n)
+    (error "the inner teardown level failed"))
+  (say "teardown two-level outer level"))
+
 (defun store-put (file key value)
   (let ((data (with-open-file (s file) (read s))))
     (with-open-file (s file :direction :output :if-exists :supersede)

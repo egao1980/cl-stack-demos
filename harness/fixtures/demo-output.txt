@@ -1,37 +1,37 @@
-rove 0.14.0, rove-fixtures 0.1.0, SBCL 2.6.11
+rove 0.14.0, rove-fixtures 0.1.1, SBCL 2.6.11
 
 ==============================================================================
 == 1. DEFFIXTURE + WITH-FIXTURE: a scratch directory, set up and deleted
 ==============================================================================
-  | setup    tmp-dir   rove-fixtures-demo-4006725316-1
-  body sees rove-fixtures-demo-4006725316-1, exists: T
-  | teardown tmp-dir   rove-fixtures-demo-4006725316-1 (exists: NIL)
+  | setup    tmp-dir   rove-fixtures-demo-4006757779-1
+  body sees rove-fixtures-demo-4006757779-1, exists: T
+  | teardown tmp-dir   rove-fixtures-demo-4006757779-1 (exists: NIL)
   ok   the directory is gone after WITH-FIXTURE
 
 ==============================================================================
 == 2. Dependencies: STORE needs TMP-DIR; an active TMP-DIR is reused
 ==============================================================================
-  | setup    tmp-dir   rove-fixtures-demo-4006725316-2
+  | setup    tmp-dir   rove-fixtures-demo-4006757779-2
   | setup    store     store.sexp
   ok   store-get after store-put
   ok   TMP-DIR is active inside STORE, and holds the store file
   | teardown store     1 keys
-  | teardown tmp-dir   rove-fixtures-demo-4006725316-2 (exists: NIL)
+  | teardown tmp-dir   rove-fixtures-demo-4006757779-2 (exists: NIL)
   ok   setup in dependency order, teardown in reverse
   -- with an outer TMP-DIR:
-  | setup    tmp-dir   rove-fixtures-demo-4006725316-3
+  | setup    tmp-dir   rove-fixtures-demo-4006757779-3
   | setup    store     store.sexp
   ok   STORE reused the outer TMP-DIR
   | teardown store     0 keys
-  | teardown tmp-dir   rove-fixtures-demo-4006725316-3 (exists: NIL)
+  | teardown tmp-dir   rove-fixtures-demo-4006757779-3 (exists: NIL)
   ok   one TMP-DIR setup and one teardown
 
 ==============================================================================
 == 3. Teardown on every exit: error, throw
 ==============================================================================
   | setup    counter   #4
-  | setup    tmp-dir   rove-fixtures-demo-4006725316-5
-  | teardown tmp-dir   rove-fixtures-demo-4006725316-5 (exists: NIL)
+  | setup    tmp-dir   rove-fixtures-demo-4006757779-5
+  | teardown tmp-dir   rove-fixtures-demo-4006757779-5 (exists: NIL)
   | teardown counter   #4
   caught: the test body failed
   ok   both fixtures torn down after the error, newest first
@@ -44,36 +44,36 @@ rove 0.14.0, rove-fixtures 0.1.0, SBCL 2.6.11
 ==============================================================================
 
 ;; testing 'harness-demos-fixtures/suite'
-  | setup    tmp-dir   rove-fixtures-demo-4006725316-7
+  | setup    tmp-dir   rove-fixtures-demo-4006757780-7
   | setup    store     store.sexp
   | setup    counter   #8
-put-then-get
-  ✓ Expect (EQL 1 (STORE-GET FILE :A)) to be true.
+[37mput-then-get[0m
+  [32m✓ [0m[90mExpect (EQL 1 (STORE-GET FILE :A)) to be true.[0m
   | teardown counter   #8
   | setup    counter   #9
-put-then-get-wrong
-  × 0) wrong on purpose
+[37mput-then-get-wrong[0m
+  [31m× [0m[31m0) wrong on purpose[0m
   | teardown counter   #9
   | setup    counter   #10
-same-store-new-counter
-  ✓ the :suite store is shared
-  ✓ a fresh :each counter
+[37msame-store-new-counter[0m
+  [32m✓ [0m[90mthe :suite store is shared[0m
+  [32m✓ [0m[90ma fresh :each counter[0m
   | teardown counter   #10
   | teardown store     2 keys
-  | teardown tmp-dir   rove-fixtures-demo-4006725316-7 (exists: NIL)
+  | teardown tmp-dir   rove-fixtures-demo-4006757780-7 (exists: NIL)
 
-× 1 of 3 tests failed
+[31m× 1 of 3 tests failed[0m
 
-0) PUT-THEN-GET-WRONG
-
-   wrong on purpose
+[37m0) PUT-THEN-GET-WRONG
+[0m
+   [37mwrong on purpose[0m
        at ./src/suite.lisp:18:4
-     
+     [33m
          left:  3
-         right: 2
-     (EQL 3 #1=(STORE-GET FILE :B))
-         FILE = #P"/var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/rove-fixtures-demo-4006725316-7/store.sexp"
-         #1# = 2
+         right: 2[0m
+     [90m(EQL 3 #1=(STORE-GET FILE :B))
+         FILE = #P"/var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/rove-fixtures-demo-4006757780-7/store.sexp"
+         #1# = 2[0m
 
 Summary:
   1 test failed.
@@ -88,8 +88,8 @@ Summary:
 == 5. A hand-written hook combined with fixtures: CALL-WITH-FIXTURES
 ==============================================================================
   | setup    counter   #11
-  | setup    tmp-dir   rove-fixtures-demo-4006725316-12
-  | teardown tmp-dir   rove-fixtures-demo-4006725316-12 (exists: NIL)
+  | setup    tmp-dir   rove-fixtures-demo-4006757780-12
+  | teardown tmp-dir   rove-fixtures-demo-4006757780-12 (exists: NIL)
   | teardown counter   #11
   ok   own binding and fixtures both visible
   In a test file: (rove:each-around (run) (let ((*mode* :strict)) (call-with-fixtures '(counter) run)))
@@ -108,6 +108,15 @@ Summary:
   ok   a FIXTURE-DEFINITION-ERROR
 
 ==============================================================================
+== 7. Teardown levels: an inner level fails, the outer one still runs
+==============================================================================
+  | setup    two-level #14
+  | teardown two-level #14, inner level: fails
+  | teardown two-level outer level
+  caught: the inner teardown level failed
+  ok   setup, the failing inner level and the outer level all ran
+
+==============================================================================
 == Summary
 ==============================================================================
-  18 checks, 0 mismatches, 0 sections stopped
+  19 checks, 0 mismatches, 0 sections stopped
