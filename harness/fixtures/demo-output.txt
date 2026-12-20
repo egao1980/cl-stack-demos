@@ -1,0 +1,113 @@
+rove 0.14.0, rove-fixtures 0.1.0, SBCL 2.6.11
+
+==============================================================================
+== 1. DEFFIXTURE + WITH-FIXTURE: a scratch directory, set up and deleted
+==============================================================================
+  | setup    tmp-dir   rove-fixtures-demo-4006725316-1
+  body sees rove-fixtures-demo-4006725316-1, exists: T
+  | teardown tmp-dir   rove-fixtures-demo-4006725316-1 (exists: NIL)
+  ok   the directory is gone after WITH-FIXTURE
+
+==============================================================================
+== 2. Dependencies: STORE needs TMP-DIR; an active TMP-DIR is reused
+==============================================================================
+  | setup    tmp-dir   rove-fixtures-demo-4006725316-2
+  | setup    store     store.sexp
+  ok   store-get after store-put
+  ok   TMP-DIR is active inside STORE, and holds the store file
+  | teardown store     1 keys
+  | teardown tmp-dir   rove-fixtures-demo-4006725316-2 (exists: NIL)
+  ok   setup in dependency order, teardown in reverse
+  -- with an outer TMP-DIR:
+  | setup    tmp-dir   rove-fixtures-demo-4006725316-3
+  | setup    store     store.sexp
+  ok   STORE reused the outer TMP-DIR
+  | teardown store     0 keys
+  | teardown tmp-dir   rove-fixtures-demo-4006725316-3 (exists: NIL)
+  ok   one TMP-DIR setup and one teardown
+
+==============================================================================
+== 3. Teardown on every exit: error, throw
+==============================================================================
+  | setup    counter   #4
+  | setup    tmp-dir   rove-fixtures-demo-4006725316-5
+  | teardown tmp-dir   rove-fixtures-demo-4006725316-5 (exists: NIL)
+  | teardown counter   #4
+  caught: the test body failed
+  ok   both fixtures torn down after the error, newest first
+  | setup    counter   #6
+  | teardown counter   #6
+  ok   torn down on THROW
+
+==============================================================================
+== 4. USE-FIXTURES :each / :suite on a Rove suite with a failing test
+==============================================================================
+
+;; testing 'harness-demos-fixtures/suite'
+  | setup    tmp-dir   rove-fixtures-demo-4006725316-7
+  | setup    store     store.sexp
+  | setup    counter   #8
+put-then-get
+  ✓ Expect (EQL 1 (STORE-GET FILE :A)) to be true.
+  | teardown counter   #8
+  | setup    counter   #9
+put-then-get-wrong
+  × 0) wrong on purpose
+  | teardown counter   #9
+  | setup    counter   #10
+same-store-new-counter
+  ✓ the :suite store is shared
+  ✓ a fresh :each counter
+  | teardown counter   #10
+  | teardown store     2 keys
+  | teardown tmp-dir   rove-fixtures-demo-4006725316-7 (exists: NIL)
+
+× 1 of 3 tests failed
+
+0) PUT-THEN-GET-WRONG
+
+   wrong on purpose
+       at ./src/suite.lisp:18:4
+     
+         left:  3
+         right: 2
+     (EQL 3 #1=(STORE-GET FILE :B))
+         FILE = #P"/var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/rove-fixtures-demo-4006725316-7/store.sexp"
+         #1# = 2
+
+Summary:
+  1 test failed.
+    - harness-demos-fixtures/suite::put-then-get-wrong
+  ok   the suite fails (PUT-THEN-GET-WRONG is wrong on purpose)
+  ok   three :each COUNTER instances
+  ok   all three torn down, the failing test's included
+  ok   one :suite STORE
+  ok   the suite's TMP-DIR goes last
+
+==============================================================================
+== 5. A hand-written hook combined with fixtures: CALL-WITH-FIXTURES
+==============================================================================
+  | setup    counter   #11
+  | setup    tmp-dir   rove-fixtures-demo-4006725316-12
+  | teardown tmp-dir   rove-fixtures-demo-4006725316-12 (exists: NIL)
+  | teardown counter   #11
+  ok   own binding and fixtures both visible
+  In a test file: (rove:each-around (run) (let ((*mode* :strict)) (call-with-fixtures '(counter) run)))
+
+==============================================================================
+== 6. Conditions and restarts
+==============================================================================
+  fixture-not-active: Fixture HARNESS-DEMOS-FIXTURES:STORE is not active here.
+  ok   FIXTURE-ERROR-NAME
+  ok   USE-VALUE restart of FIXTURE-NOT-ACTIVE
+  undefined-fixture: No fixture named HARNESS-DEMOS-FIXTURES::NO-SUCH-FIXTURE.
+  | setup    counter   #13
+  | teardown counter   #13
+  ok   USE-VALUE restart of UNDEFINED-FIXTURE sets up COUNTER instead
+  fixture-did-not-yield (at macroexpansion): The body of fixture HARNESS-DEMOS-FIXTURES::FORGETFUL never calls YIELD.
+  ok   a FIXTURE-DEFINITION-ERROR
+
+==============================================================================
+== Summary
+==============================================================================
+  18 checks, 0 mismatches, 0 sections stopped
