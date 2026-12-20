@@ -125,3 +125,20 @@ A stale hash is a condition with a CONTINUE restart; the region edit then goes t
 +  (progn (wat #w(module (func $b (result i32) (i32.const 7))))))
  
  (defun pairs ()
+
+======== 5. lisp-mcp#137: the crash file, in no repository, beside 300 other files
+(in-package :cl-user)
+
+(defun plain (x) (1+ x))
+
+(defvar *m* #w(module (func $f (result i32) (i32.const 0x1))))
+
+(defun after (y) (* 2 y))
+source-check (all rules, reads the 300 others):
+probe.lisp:5:12: note opaque-syntax: #w(module (func $f (resu...: syntax the standard readtable does not have, read opaquely
+edit next to the region (error: NIL):
+0 replace "(defun after ___)" probe.lisp
+Wrote probe.lisp; new file hash b587451b69393259 (+1 -1 lines)
+region kept byte for byte: T
+server still answering: T
+both calls took under 60 s: T
