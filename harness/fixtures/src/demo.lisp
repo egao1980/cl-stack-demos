@@ -1,4 +1,4 @@
-;;;; A tour of rove-fixtures 0.1.0. Every result with a known answer is
+;;;; A tour of rove-fixtures 0.1.1. Every result with a known answer is
 ;;;; checked; the summary counts mismatches.
 
 (in-package #:harness-demos-fixtures)
@@ -120,6 +120,13 @@
         (format t "  fixture-did-not-yield (at macroexpansion): ~a~%" c)
         (check (typep c 'fixture-definition-error) t "a FIXTURE-DEFINITION-ERROR")))))
 
+(defun section-7 ()
+  (section "7. Teardown levels: an inner level fails, the outer one still runs"
+    (let ((*log* '()))
+      (handler-case (with-fixture (n two-level) (declare (ignore n)))
+        (error (c) (format t "  caught: ~a~%" c)))
+      (check (length *log*) 3 "setup, the failing inner level and the outer level all ran"))))
+
 (defun run-demos ()
   (setf *checks* 0 *mismatches* 0 *failed-sections* '())
   (format t "rove ~a, rove-fixtures ~a, ~a ~a~%"
@@ -127,6 +134,7 @@
           (asdf:component-version (asdf:find-system "rove-fixtures"))
           (lisp-implementation-type) (lisp-implementation-version))
   (section-1) (section-2) (section-3) (section-4) (section-5) (section-6)
+  (section-7)
   (banner "Summary")
   (format t "  ~d checks, ~d mismatches, ~d sections stopped~%"
           *checks* *mismatches* (length *failed-sections*))
