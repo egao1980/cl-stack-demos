@@ -42,10 +42,10 @@
                             local.get $x i32.const 1 i32.add))"))
        (bytes (stack-wasm:write-wasm source))
        (compact (wasm-backend-lisp:compact-module source))
-       (packed (wasm-backend-lisp:compact-module (stack-wasm:read-wasm bytes))))
+       (packed (wasm-backend-lisp:compact-module (stack-wasm:read-wasm bytes :compact t))))
   (assert (equalp bytes (stack-wasm:write-wasm compact)))
   (assert (equalp bytes (stack-wasm:write-wasm packed)))
-  (format t "wasm-backend-lisp ~A. Both WAT and binary round trips matched.~%"
+  (format t "wasm-backend-lisp ~A. Both WAT and direct binary round trips matched.~%"
           (asdf:component-version (asdf:find-system "wasm-backend-lisp")))
   (exercise compact)
   (exercise packed)
