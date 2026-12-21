@@ -51,22 +51,40 @@ budget, including partial iterations and failed memory accesses."
       (assert (plusp (getf (wasm-backend-lisp:execution-statistics e) :loop-iterations)))
       (format t "~D nested-branch comparisons passed for outcomes, trap paths and memory.~%" count))))
 
-(defun run ()
+(defun run (&optional nested)
   (let* ((engine (make-instance 'wasm-backend-lisp:lisp-engine :execution-tier :compiled))
          (app (stack-wasm:instantiate engine
-                (stack-wasm:read-wat
-                 "(module
+                                      (stack-wasm:read-wat
+                                       (if nested
+                                           "(module
+                        (memory (export \"mem\") 1)
+                        (func $work (export \"work\") (param $n i32) (result i32)
+                              (local $i i32) (local $j i32)
+                          block
+                            loop
+                              i32.const 8 local.set $j
+                              loop
+                                local.get $n i32.eqz br_if 2
+                                local.get $i i32.const 1 i32.add local.set $i
+                                i32.const 0 local.get $i i32.store
+                                local.get $n i32.const 1 i32.sub local.set $n
+                                local.get $j i32.const 1 i32.sub local.tee $j br_if 0
+                              end
+                              local.get $n br_if 0
+                            end
+                          end local.get $i))"
+                                           "(module
                     (memory (export \"mem\") 1)
                     (func $work (export \"work\") (param $n i32) (result i32) (local $i i32)
                       loop
                         local.get $i i32.const 1 i32.add local.set $i
                         i32.const 0 local.get $i i32.store
                         local.get $n i32.const 1 i32.sub local.tee $n br_if 0
-                      end local.get $i))")))
+                      end local.get $i))"))))
          (saved (stack-wasm:instance-export app "work"))
          (mem (stack-wasm:instance-export app "mem")))
     (flet ((iterations ()
-             (getf (wasm-backend-lisp:execution-statistics engine) :loop-iterations 0)))
+             (getf (wasm-backend-lisp:execution-statistics engine) (if nested :nested-region-runs :loop-iterations) 0)))
       (dotimes (k 32)
         (assert (equal '(512) (stack-wasm:invoke app saved '(512)))))
       (let* ((before (iterations))
@@ -85,7 +103,7 @@ budget, including partial iterations and failed memory accesses."
                              (assert (or (= stored n) (= stored (1- n))))
                              (assert (equal (list n) (stack-wasm:eval-in-frame frame "(local.get $i)")))
                              (stack-wasm:redefine-fields app
-                               "(func $work (param $n i32) (result i32)
+                                                         "(func $work (param $n i32) (result i32)
                                   local.get $n i32.const 7 i32.add)")
                              (assert (stack-wasm:frame-live-p frame))
                              (stack-wasm:restart-frame frame stop)))))
@@ -104,9 +122,13 @@ budget, including partial iterations and failed memory accesses."
           (assert (eq saved (stack-wasm:instance-export app "work")))
           (assert (equal '(10) (stack-wasm:invoke app saved '(3))))
           (assert (null (stack-wasm:engine-calls engine)))
-          (format t "Interrupted generated memory loop. Frame and memory agreed.~%")
+          (format t "Interrupted generated ~:[memory loop~;nested region~]. Frame and memory agreed.~%" nested)
           (format t "Restarted with original argument. Saved export now returns 10 for 3.~%"))))))
 
 (run)
+
+(when (getf (wasm-backend-lisp:execution-statistics (make-instance 'wasm-backend-lisp:lisp-engine))
+            :nested-region-runs)
+  (run t))
 
 (compare-nested-exits)
