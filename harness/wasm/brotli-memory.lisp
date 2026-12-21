@@ -12,10 +12,22 @@
        (tier (or (find name '(:interpreter :compiled :compact) :test #'string-equal)
                  (error "Unknown tier ~S" name)))
        (engine (make-instance 'wasm-backend-lisp:lisp-engine :execution-tier tier))
-       (app (stack-wasm:instantiate engine (load-decoder file tier) :imports (imports))))
+       (module (load-decoder file tier))
+       (imports (imports))
+       (points (when (uiop:getenv "WASM_ALLOCATION_PHASES") (make-array 11)))
+       (app (progn
+              (when points (setf (svref points 0) (sb-ext:get-bytes-consed)))
+              (stack-wasm:instantiate engine module :imports imports))))
+  (when points (setf (svref points 1) (sb-ext:get-bytes-consed)))
   (multiple-value-bind (source expected) (prefix-input file input)
+    (when points (setf (svref points 2) (sb-ext:get-bytes-consed)))
     (dotimes (k 8)
-      (assert (equalp expected (decompress-once app source)))))
+      (assert (equalp expected (decompress-once app source)))
+      (when points (setf (svref points (+ 3 k)) (sb-ext:get-bytes-consed)))))
+  (when points
+    (format t "BR-BYTES ~D ~{~D~^ ~}~%"
+            (- (svref points 1) (svref points 0))
+            (loop for k from 2 below 10 collect (- (svref points (1+ k)) (svref points k)))))
   (format t "Brotli ~A on wasm-backend-lisp ~A matched 8 mixed decodes.~%"
           tier (asdf:component-version (asdf:find-system "wasm-backend-lisp")))
   (sb-ext:gc :full t)

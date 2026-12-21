@@ -1,5 +1,84 @@
 # WebAssembly: read, print, recover, run, save
 
+## Allocation by phase
+
+On the compact tier, CPython 3.15.3 allocated **70% fewer bytes** from setup through shutdown, and eight mixed Brotli decodes allocated **85% fewer bytes**. The live heap stayed almost unchanged. The shorter startup helped a six-route Python job finish sooner, but each warm route took **8% longer** in alternating tests. Brotli improved both at setup and during decoding.
+
+SBCL allocation sampling pointed to two different costs. During instantiation, collecting instruction operands and visiting compact code accounted for about 59% of samples. During execution, the dispatch and call paths dominated. After frame reuse, integer operations accounted for most of the remaining Brotli samples. These samples guided the changes. The byte counts below come from independent runs without the profiler.
+
+[wasm-protocol 0.21.0](https://github.com/egao1980/wasm-protocol/pull/65) reads block and indirect-call signatures from compact code when assigning types. It skips the temporary scalar argument lists that showed up in the instantiation profile. Validation still runs on every instantiation.
+
+[wasm-backend-lisp 0.22.0](https://github.com/egao1980/wasm-backend-lisp/pull/52) reuses unobserved frames within an outer call. Each of the 64 small local counts has room for two retired frames. Larger frames share two slots. A local vector must match the new length and all parameters and locals are initialized on entry. Frames exposed to the debugger and frames borrowing another frame's locals stay out of the cache. Integer handlers specialize on the width. A logical right shift by a multiple of 64 keeps the original signed value.
+
+### Where the allocations changed
+
+| Compact workload | 0.21.0 MiB | 0.22.0 MiB | Allocation change |
+|---|---:|---:|---:|
+| CPython instantiation | 654.41 | 246.88 | 62.3% lower |
+| Startup to READY | 211.99 | 25.25 | 88.1% lower |
+| Six routes through shutdown | 51.66 | 0.62 | 98.8% lower |
+| First route | 3.75 | 0.06 | 98.3% lower |
+| Warm route | 3.75 | 0.00 | Below resolution |
+| CPython total including setup | 919.75 | 274.43 | 70.2% lower |
+| Brotli instantiation | 74.46 | 33.11 | 55.5% lower |
+| First decode | 30.19 | 13.09 | 56.6% lower |
+| Warm decode | 19.59 | 1.62 | 91.7% lower |
+| Eight decodes | 167.42 | 24.54 | 85.3% lower |
+
+Numbers in MiB are cumulative SBCL allocations, including reclaimable temporaries. The CPython and Brotli counters start after reading and preparing the module. Instantiation includes validation and excludes constructing the import list. CPython startup runs through the first flushed `READY`. Each route is bracketed by its two WASI monotonic clock reads. The script uses the first six pairs after `READY`, excluding shutdown clock reads. The after-ready total includes the six routes, reporting and shutdown. Brotli measures eight checked decodes of the mixed input, including copying and comparing the output, with fixture preparation excluded.
+
+The counter advances in allocation regions. A reported zero means the counter did not advance during that interval. Use the longer intervals to assess small allocations. The first and warm rows are subsets of the full workload.
+
+### Timing and live memory
+
+| Alternating releases | 0.21.0 ms | 0.22.0 ms | Time change |
+|---|---:|---:|---:|
+| Warm Python route | 441.54 | 478.14 | 8.3% higher |
+| Mixed Brotli setup | 76.91 | 33.37 | 56.6% lower |
+| Warm mixed decode | 201.95 | 192.15 | 4.9% lower |
+| Eight mixed decodes | 1,622.51 | 1,542.03 | 5.0% lower |
+
+We alternated the two published versions for four pairs of fresh processes per workload, reversing the order on every pair. The table compares medians across those processes. This reduces the effect of changes in host speed between runs. The following independent three-run comparison includes launch and shutdown for Python and separates setup from execution for Brotli.
+
+| Compact workload | Release | Ready or setup ms | First ms | Warm ms | Total or eight calls ms |
+|---|---|---:|---:|---:|---:|
+| CPython | 0.21.0 | 5,090.40 | 499.26 | 491.29 | 8,459.06 |
+| CPython | 0.22.0 | 4,320.00 | 470.42 | 474.44 | 7,574.82 |
+| Mixed Brotli | 0.21.0 | 77.52 | 200.56 | 202.83 | 1,621.53 |
+| Mixed Brotli | 0.22.0 | 33.26 | 191.66 | 189.91 | 1,521.11 |
+
+| Workload | Release | Live heap MiB | Peak RSS MiB |
+|---|---|---:|---:|
+| CPython | 0.21.0 | 177.71 | 690.6 |
+| CPython | 0.22.0 | 177.75 | 619.9 |
+| Mixed Brotli | 0.21.0 | 59.27 | 440.3 |
+| Mixed Brotli | 0.22.0 | 59.28 | 419.1 |
+
+Peak RSS fell 10.2% for CPython and 4.8% for Brotli. Most of the avoided allocations were temporary. Warm Python timing moved in opposite directions in the two comparisons. For steady-state performance we give more weight to the alternating tests. All four pairs favored 0.21.0 on warm routes, as did six earlier pairs against a source checkout of the candidate (445.2 vs 475.7 ms). We have not isolated the cause of that slowdown. The paired command including cl-repo took 12.58 vs 12.23 seconds for the six-route job. The three-run application benchmark below the paired results excludes the outer cl-repo launcher.
+
+Both releases ran on an Apple M4, macOS 27.2.1, SBCL 2.6.11. Except for the alternating pairs, each benchmark column reports the median of three fresh processes. The timed runs omit phase instrumentation and heap collections. [CPython routing](#python-routing-benchmark) measures elapsed time across six routes. [Brotli](#profile-guided-regions) measures CPU time and excludes binary loading. Warm is the median after the first call in each process. The diagnostic runs measure live dynamic space after two full collections with the instance still reachable and peak RSS over the whole process, including the launcher.
+
+### Determinism and live editing
+
+Both releases produced cost 105 and distance sum 15,148 on every route. Python reads the WASI clock, so guest dispatch counts can vary. On the fixed mixed Brotli input both releases made exactly 75,111,245 direct dispatches over eight calls. At six mixed and twelve repeated-input fuel limits the compact and compiled tiers matched interpreter traps, locations and memory.
+
+With 0.22.0 the compact suite passed 93,176 commands across 348 spec files. The readers agreed on 9,328 valid modules and errors. The [interrupt demo](interrupt-loop.lisp) checked 4,008 nested-branch cases per optimized tier, stopped execution, inspected memory and restarted an edited function. In [the live-edit demo](compact.lisp) the stopped call finished its original definition with the edited argument. A saved export and a restored snapshot both used the replacement.
+
+### Reproduce the phase counters
+
+Set the absolute paths described under [Python](#python-routing-benchmark) and [Brotli](#profile-guided-regions). From this directory run the following commands with cl-repo and SBCL.
+
+```sh
+WASM_ALLOCATION_PHASES=1 WASM_LIVE_HEAP=1 sh cpython.sh compact
+WASM_ALLOCATION_PHASES=1 BROTLI_TIER=compact cl-repo run -- sbcl \
+    --noinform --dynamic-space-size 4608 --control-stack-size 64 \
+    --no-userinit --no-sysinit --script brotli-memory.lisp
+```
+
+`PY-BYTES` lists instantiation, startup, all activity after `READY` and six individual routes. `BR-BYTES` lists instantiation followed by eight decodes. The Python `STATS` byte counter also includes setup around instantiation and heap reporting. For the recorded RSS results the Python files were unpacked ahead of time as in [cpython.sh](cpython.sh). We set `CPYTHON_WASI_DIR` to that directory and `CPYTHON_BENCH_TIER=compact`, then ran `cpython.lisp` with the same flags as Brotli. Prefix each direct cl-repo command with `/usr/bin/time -l` on macOS.
+
+For the old measurements run the same diagnostic scripts by absolute path from [the 0.21.0 demo checkout](https://github.com/egao1980/cl-stack-demos/tree/84c661f/harness/wasm) with wasm-protocol 0.20.0 and wasm-backend-lisp 0.21.0. Unset the diagnostic variables and follow [the application benchmarks](#reproduce-the-measurements) for timing. See [captured runs](demo-output.txt) for individual results. For alternating timings run `cpython.lisp` and `regions.lisp` separately in both locked checkouts with the same SBCL flags as above and no diagnostic variables. Use `/usr/bin/time -p` for whole-command time. Run old then new, new then old, and repeat once. The sections below describe earlier releases.
+
 ## Shared compact code
 
 With [wasm-protocol 0.20.0](https://github.com/egao1980/wasm-protocol/pull/63) and [wasm-backend-lisp 0.21.0](https://github.com/egao1980/wasm-backend-lisp/pull/50), a function uses one set of tag and operand arrays from validation through execution. The default reader and interpreter are unchanged. In a Lisp image with both systems loaded, try this on a module with defined functions.
