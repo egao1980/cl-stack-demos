@@ -1,5 +1,81 @@
 # WebAssembly: read, print, recover, run, save
 
+## Constant-time cache replacement and immutable plans
+
+In 0.18.0 the engine samples five plans or seven generated units when a cache fills. Restored plans reuse the immutable decoded positions and operations. Active limits stay at 128 plans, 64 generated units and 1,024 indexed entries.
+
+Run [the CPython benchmark](#python-routing-benchmark) and [the two Brotli scripts](#persistent-regions). For 0.17.0 use the same demo sources with the minimum backend version in the ASDF file changed to 0.17.0 in a separate checkout. Check the actual version printed by each run. Repeat both Brotli scripts three times per version with a fresh core path each time. The CPython driver runs three rounds by itself.
+
+### Release comparison on Apple M4, macOS 27.2.1
+
+Each cell is the median over three fresh processes on SBCL 2.6.11. CPython 3.15.3 uses elapsed time. Startup includes the time to reach the first flushed Python output. Warm is the median of five subsequent routes. Brotli uses CPU time and the median of seven subsequent decodes. Unqualified compiled Brotli rows use no shared cache. Speedup divides old time by new time. See [all measurements](demo-output.txt).
+
+| Workload | 0.17.0 (ms) | 0.18.0 (ms) | Speedup | Time change |
+|---|---:|---:|---:|---:|
+| CPython compiled startup | 15,437.276 | 11,475.953 | 1.35× | -25.7% |
+| CPython compiled warm route | 4,508.513 | 2,290.477 | 1.97× | -49.2% |
+| CPython compiled full run | 43,449.038 | 26,072.961 | 1.67× | -40.0% |
+| CPython interpreter warm route | 671.530 | 658.831 | 1.02× | -1.9% |
+| Repeated Brotli compiled warm | 4.616 | 4.918 | 0.94× | 6.5% |
+| Tiled Brotli compiled warm | 7.153 | 6.819 | 1.05× | -4.7% |
+| Mixed Brotli compiled warm | 481.817 | 448.044 | 1.08× | -7.0% |
+| Mixed Brotli compiled first | 611.220 | 661.014 | 0.92× | 8.1% |
+| Mixed Brotli compiled eight decodes | 3,995.609 | 3,835.323 | 1.04× | -4.0% |
+| Mixed Brotli interpreter warm | 271.017 | 268.969 | 1.01× | -0.8% |
+| Mixed Brotli shared cache warm | 462.201 | 442.990 | 1.04× | -4.2% |
+| Mixed Brotli predecoded warm | 446.869 | 444.147 | 1.01× | -0.6% |
+| Mixed Brotli restored image warm | 455.098 | 428.963 | 1.06× | -5.7% |
+
+The updated compiled tier still takes 3.48× the interpreter time per warm Python route. Compare that with 6.71× before. The interpreter also wins on mixed Brotli. Tiled Brotli recovered from the initial slowdown. The repetitive case took 0.302 ms longer per warm decode. The first mixed decode took 49.794 ms longer, though the full eight-decode run was 160.286 ms faster. Small differences in elapsed time can reflect normal run-to-run variation.
+
+| Compiled CPython, full run | 0.17.0 | 0.18.0 |
+|---|---:|---:|
+| Generated code runs | 1,570,101 | 1,043,693 |
+| Compilations | 254 | 201 |
+| Compiled unit evictions | 226 | 189 |
+| Plan evictions | 5,733,299 | 171,736 |
+| Plan restores | 5,613,105 | 44,757 |
+| Slot selections | unavailable | 172,065 |
+| Candidate inspections | unavailable | 859,063 |
+| Peak inspections per selection | unavailable | 7 |
+| Immutable restores | unavailable | 44,757 |
+| Allocated bytes | 14,661,483,664 | 1,697,113,824 |
+
+The extended STATS rows add total selections, total probes, maximum probes, immutable restorations and allocated bytes. Earlier engines print zero for unavailable cache fields. These are medians of the three process counters. The Python program reads the live clock and prints timings, so the executed paths can differ between runs. The fixed-input Brotli counters were identical across the three runs within each configuration. The restored 0.18.0 mixed run recorded 27 shared region hits and 0 region compilations.
+
+### What each optimization changed
+
+These are single-process diagnostics, separate from the three-process release results. CPython uses the median of five warm routes and Brotli the median of seven warm decodes. The times illustrate the tradeoff that led to the final policy.
+
+| Configuration | CPython route (ms) | Tiled Brotli (ms) | Mixed Brotli (ms) |
+|---|---:|---:|---:|
+| 0.17.0 | 4,287.334 | 7.099 | 483.108 |
+| Initial bounded replacement only | 3,339.188 | 29.121 | 517.438 |
+| Immutable plans only | 3,896.646 | 7.273 | 497.937 |
+| Both before tuning | 2,670.033 | 26.469 | 524.001 |
+| Both with pressure and lookup fixes | 2,167.220 | 6.850 | 450.122 |
+
+The initial replacement policy evicted useful plans on tiled data. The final policy samples nonadjacent slots, ages only the first candidate, and waits longer before reactivating retired entries after sustained turnover. A synchronous lock callback now uses dynamically scoped lookup inputs, so SBCL can avoid allocating a closure for every lookup. Compilation dependencies and mutable execution state stay local to each activation.
+
+To reproduce individual variants, use separate checkouts of [wasm-backend-lisp](https://github.com/egao1980/wasm-backend-lisp/pull/44). The original release is `e7c3b78`. The replacement-only build is `21687f4`. For sharing alone apply `9ff0e53` to `0315b01`. Both before tuning is `9ff0e53`, and the final change is `05ea5c4`. Run `cl-repo run -- sbcl` from each backend checkout with the absolute paths of this demo's scripts. Use the same Brotli input variables as below. For CPython use `CPYTHON_BENCH_TIER=compiled` and set `CPYTHON_WASI_DIR` to the directory containing `python.wasm` and `python315.zip` prepared by [the launcher](cpython.sh). Use the same SBCL heap and stack arguments as the launcher.
+
+### Memory use
+
+The allocation counter sums bytes allocated by SBCL during `run-python`, including instantiation, guest startup and six routes. It excludes reading the Wasm module and ZIP. Garbage collection can reclaim and reuse this space. Peak resident memory measures a different quantity.
+
+One separate macOS `/usr/bin/time -l` run per configuration measured these maximum resident set sizes for the local checkout command, including the cl-repo launcher.
+
+| Tier | 0.17.0 (bytes) | 0.18.0 (bytes) |
+|---|---:|---:|
+| Interpreter | 1,176,174,592 | 1,201,946,624 |
+| Compiled | 1,203,552,256 | 1,205,551,104 |
+
+The compiled runs both peaked near 1.12 GiB. The 4,608 MiB SBCL dynamic space argument sets a heap limit. It does not describe the resident set.
+
+The 32,520,953-byte CPython binary has 10,668 defined functions. Walking the parsed function bodies and recursively counting instructions in block bodies and alternate branches yielded 1,870,035 instructions with 1,484,347 operands. CPython's custom section payloads add 24,385,107 bytes to the binary. The workload uses this exact unstripped file in every Wasm runtime.
+
+In a separate SBCL image, full collection followed by `(room t)` showed 482,465,072 dynamic bytes with the module and 57,914,656 after dropping the module and collecting again. The 404.9 MiB difference included about 221.6 MiB of simple vectors, 102.1 MiB of instances and 53.8 MiB of cons cells. These are approximate heap differences by object type, not a breakdown of peak RSS. A compact representation for decoded instructions could help here.
+
 ## CPython on the Lisp Wasm engine
 
 Run [squares.py](squares.py) in CPython 3.15.3 compiled for WASI. SBCL runs the interpreter through `wasm-backend-lisp`. There is no native Python, Node.js or external Wasm runtime in the execution path.
@@ -55,7 +131,7 @@ The native build comes from Homebrew. The Wasm build is the pinned WASI distribu
 
 Across the 72 calls, all four runtimes returned the expected results. Wasmtime took 1.67× as long as native CPython per warm route. The Lisp interpreter took about 5,174× as long as Wasmtime. The compiled Lisp tier took 6.74× as long as the interpreter per warm route and 4.01× as long from launch to exit. For this program, use the interpreter when running inside Lisp.
 
-The five STATS columns count executions of compiled code, compilations, compilation evictions, plan evictions and plan restores over the whole process. The compiled tier did execute generated code (1.37–1.66 million runs). It evicted 221–236 compilations and about 5.73 million plans per process, with about 5.61 million restores. These counts varied between timed runs. Measuring the time spent managing plans separately from the time spent executing them would help identify the cause of the slowdown.
+The first five STATS columns count executions of compiled code, compilations, compilation evictions, plan evictions and plan restores over the whole process. The compiled tier did execute generated code (1.37–1.66 million runs). It evicted 221–236 compilations and about 5.73 million plans per process, with about 5.61 million restores. These counts varied between timed runs. The [0.18.0 comparison](#constant-time-cache-replacement-and-immutable-plans) measures what changed after bounding slot selection and sharing immutable plans.
 
 ## Indexed execution plans
 

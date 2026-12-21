@@ -82,7 +82,7 @@
       (multiple-value-bind (code version) (stack-process:run cmd :output :string)
         (assert (zerop code))
         (write-string version)))
-    (format t "Runtime ready-ms first-ms warm-ms total-ms  OK cost sum six-ns  STATS runs builds code-evictions plan-evictions restores~%")
+    (format t "Runtime ready-ms first-ms warm-ms total-ms  OK cost sum six-ns  STATS runs builds code-evictions plan-evictions restores decisions probes peak reuses bytes~%")
     (dotimes (round 3)
       (format t "Round ~D~%" (1+ round))
       (dolist (key (if (oddp round) (reverse order) order))
