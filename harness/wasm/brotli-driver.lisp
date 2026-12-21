@@ -49,3 +49,15 @@
 (defun check-output (data)
   (assert (loop for b across data for i from 0
                 always (= b (char-code (char "0123456789abcdef" (mod i 16)))))))
+
+(defun prefix-input (file compressed-file)
+  ;; More varied data than the two run-heavy payloads. The host only
+  ;; reads files and checks bytes. The guest performs decompression.
+  (let ((expected (make-array 65536 :element-type '(unsigned-byte 8)))
+        (source (with-open-file (in compressed-file :element-type '(unsigned-byte 8))
+                  (let ((bytes (make-array (file-length in) :element-type '(unsigned-byte 8))))
+                    (assert (= (length bytes) (read-sequence bytes in)))
+                    bytes))))
+    (with-open-file (stream file :element-type '(unsigned-byte 8))
+      (assert (= 65536 (read-sequence expected stream))))
+    (values source expected)))

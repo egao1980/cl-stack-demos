@@ -6,7 +6,11 @@
 (defpackage #:harness-demos-wasm/interrupt-loop (:use #:cl))
 (in-package #:harness-demos-wasm/interrupt-loop)
 
-(defun compare-nested-exits ()
+(defun prepare-loop (wat tier)
+  (let ((module (stack-wasm:read-wat wat)))
+    (if (eq tier :compact) (wasm-backend-lisp:compact-module module) module)))
+
+(defun compare-nested-exits (tier)
   "Keep operands live across two IF labels. Compare at every instruction
 budget, including partial iterations and failed memory accesses."
   (let* ((wat "(module
@@ -31,9 +35,9 @@ budget, including partial iterations and failed memory accesses."
                 local.get $p i32.const 1 i32.add local.set $p
                 local.get $n i32.const 1 i32.sub local.tee $n br_if 0
               end local.get $a))")
-         (e (make-instance 'wasm-backend-lisp:lisp-engine :execution-tier :compiled))
+         (e (make-instance 'wasm-backend-lisp:lisp-engine :execution-tier tier))
          (a (stack-wasm:instantiate (make-instance 'wasm-backend-lisp:lisp-engine) (stack-wasm:read-wat wat)))
-         (b (stack-wasm:instantiate e (stack-wasm:read-wat wat)))
+         (b (stack-wasm:instantiate e (prepare-loop wat tier)))
          (init (make-array 64 :element-type '(unsigned-byte 8) :initial-element 137))
          (count 0))
     (flet ((observe (i p fuel)
@@ -48,13 +52,13 @@ budget, including partial iterations and failed memory accesses."
             do (loop for fuel from 0 to 500
                      do (assert (equalp (observe a p fuel) (observe b p fuel)))
                         (incf count)))
-      (assert (plusp (getf (wasm-backend-lisp:execution-statistics e) :loop-iterations)))
-      (format t "~D nested-branch comparisons passed for outcomes, trap paths and memory.~%" count))))
+      (assert (plusp (getf (wasm-backend-lisp:execution-statistics e) (if (eq tier :compact) :compact-dispatches :loop-iterations))))
+      (format t "~A ~D nested-branch comparisons passed for outcomes, trap paths and memory.~%" tier count))))
 
-(defun run (&optional nested)
-  (let* ((engine (make-instance 'wasm-backend-lisp:lisp-engine :execution-tier :compiled))
+(defun run (tier &optional nested)
+  (let* ((engine (make-instance 'wasm-backend-lisp:lisp-engine :execution-tier tier))
          (app (stack-wasm:instantiate engine
-                                      (stack-wasm:read-wat
+                                      (prepare-loop
                                        (if nested
                                            "(module
                         (memory (export \"mem\") 1)
@@ -80,13 +84,18 @@ budget, including partial iterations and failed memory accesses."
                         local.get $i i32.const 1 i32.add local.set $i
                         i32.const 0 local.get $i i32.store
                         local.get $n i32.const 1 i32.sub local.tee $n br_if 0
-                      end local.get $i))"))))
+                      end local.get $i))") tier)))
          (saved (stack-wasm:instance-export app "work"))
          (mem (stack-wasm:instance-export app "mem")))
     (flet ((iterations ()
-             (getf (wasm-backend-lisp:execution-statistics engine) (if nested :nested-region-runs :loop-iterations) 0)))
+             (if (eq tier :compact)
+                 ;; Direct dispatch counts are committed at call exit. Wait for
+                 ;; a store to the second word byte before interrupting instead.
+                 (aref (stack-wasm:memory-read mem 1 1) 0)
+                 (getf (wasm-backend-lisp:execution-statistics engine) (if nested :nested-region-runs :loop-iterations) 0))))
       (dotimes (k 32)
         (assert (equal '(512) (stack-wasm:invoke app saved '(512)))))
+      (stack-wasm:memory-write mem 0 (make-array 4 :element-type '(unsigned-byte 8) :initial-element 0))
       (let* ((before (iterations))
              (worker
                (concurrency-protocol:make-thread
@@ -117,18 +126,22 @@ budget, including partial iterations and failed memory accesses."
         (let ((target (or call (first (stack-wasm:engine-calls engine)))))
           (when target (stack-wasm:interrupt-call target)))
         (let ((answer (concurrency-protocol:join-thread worker :timeout 30)))
-          (assert (> (iterations) before))
+          (assert call)
+          (when (eq tier :compiled) (assert (> (iterations) before)))
           (assert (equal answer '(500000007)))
           (assert (eq saved (stack-wasm:instance-export app "work")))
           (assert (equal '(10) (stack-wasm:invoke app saved '(3))))
           (assert (null (stack-wasm:engine-calls engine)))
-          (format t "Interrupted generated ~:[memory loop~;nested region~]. Frame and memory agreed.~%" nested)
+          (format t "Interrupted ~A ~:[memory loop~;nested region~]. Frame and memory agreed.~%" tier nested)
           (format t "Restarted with original argument. Saved export now returns 10 for 3.~%"))))))
 
-(run)
+(run :compiled)
 
 (when (getf (wasm-backend-lisp:execution-statistics (make-instance 'wasm-backend-lisp:lisp-engine))
             :nested-region-runs)
-  (run t))
+  (run :compiled t))
 
-(compare-nested-exits)
+(compare-nested-exits :compiled)
+
+(run :compact t)
+(compare-nested-exits :compact)

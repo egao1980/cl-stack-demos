@@ -1,10 +1,87 @@
 # WebAssembly: read, print, recover, run, save
 
+## Compact instructions and direct dispatch
+
+[wasm-backend-lisp 0.19.0](https://github.com/egao1980/wasm-backend-lisp/pull/46) can pack each instruction sequence into 16-bit tags and an operand vector. The compact engine dispatches by position and checks fuel before every operation. Use [compact.lisp](compact.lisp) to try an instruction breakpoint, change a local in a live frame, replace the function while stopped and resume. After the edit the paused call adds 1 to 12 and returns 13. The saved export and a restored snapshot both return 17 for input 7.
+
+### Execution time
+
+On Apple M4, macOS 27.2.1 and SBCL 2.6.11 the compact tier ran the warm CPython route **1.41×** as fast as the same-version interpreter and **4.76×** as fast as the compiled tier. Mixed Brotli saw **1.42×** and **2.44×** respectively. Compiled loops still win on repeated and tiled input. See [raw runs](demo-output.txt).
+
+| Runtime | Ready (ms) | First (ms) | Warm (ms) | Total (ms) |
+|---|---:|---:|---:|---:|
+| Native CPython | 73.441 | 0.093250 | 0.077792 | 75.923 |
+| Wasmtime 52.0.0 | 555.543 | 0.140792 | 0.125584 | 560.732 |
+| Lisp interpreter | 6,206.291 | 703.317 | 700.299 | 11,000.460 |
+| Lisp compiled tier | 11,718.286 | 2,325.154 | 2,358.767 | 26,801.301 |
+| Lisp compact tier | 5,096.994 | 492.976 | 495.859 | 8,497.003 |
+
+Each time is the median of three fresh processes. [Python routing](#python-routing-benchmark) uses elapsed time, including parsing, packing, validation and guest startup in Ready. Each process ran six routes with identical cost 105 and distance sum 15,148. The last STATS column counts directly dispatched compact instructions. The preceding column counts bytes allocated during instantiation and execution. The compact median was 273,140,602 instructions. The benchmark reads a live clock, so those counts can vary.
+
+| Brotli or control | Interpreter (ms) | Compiled (ms) | Compact (ms) | Interpreter time / compact | Direct instructions |
+|---|---:|---:|---:|---:|---:|
+| Repeated | 74.359 | 5.227 | 58.488 | 1.27× | 29,514,837 |
+| Tiled | 72.110 | 7.238 | 57.330 | 1.26× | 28,899,309 |
+| Mixed | 284.286 | 487.589 | 199.903 | 1.42× | 75,111,245 |
+| Nested loop control | 43.251 | 1.383 | 34.022 | 1.27× | 19,922,968 |
+
+[regions.lisp](regions.lisp) uses CPU time. Warm is the median of seven decodes after the first, then the median of three runs. The decoder setup column excludes reading and packing. The nested control case uses ordinary WAT input, so setup includes the compact engine's preparation. Direct instructions cover all eight calls. Mixed expands 19,949 bytes to the first 64 KiB of the decoder. Compact mixed setup took 66.836 ms, the first decode took 205.692 ms and all eight took 1603.785 ms. All fixed-input counters repeated exactly.
+
+For context, 0.18.0 took 658.831 ms in the interpreter and 2290.477 ms compiled per warm Python route. The corresponding mixed Brotli times were 268.969 and 448.044 ms. Those are historical runs on the same machine. Use the same-version rows above to compare tiers.
+
+### Memory in MiB
+
+| Retained module | Decoded | Compact | Reduction |
+|---|---:|---:|---:|
+| CPython | 404.9 | 113.4 | 72.0% |
+| Brotli | 36.9 | 9.2 | 75.0% |
+
+| Tier | Python live heap | Python peak RSS | Brotli live heap | Brotli peak RSS | Python allocated |
+|---|---:|---:|---:|---:|---:|
+| Interpreter | 498.9 | 1146.5 | 89.1 | 471.2 | 593.8 |
+| Compiled | 499.4 | 1149.5 | 89.9 | 473.9 | 1636.3 |
+| Compact | 208.2 | 1167.3 | 61.5 | 443.1 | 3094.9 |
+
+Live heap and peak RSS come from one separate diagnostic run per tier per binary. The final column is the median cumulative allocation across the three timed Python processes. These bytes can be reclaimed during execution. The loader first builds the original instruction tree, then allocates the packed representation. Validation creates temporary views. The CPython live heap fell 58.3%, while peak RSS grew 1.8%. Brotli's live heap fell 31.0% and its peak fell 5.9%. The RSS measurement includes the cl-repo launcher.
+
+In a separate validation pass on CPython, SBCL allocated 1,352.1 MiB for compact code and 285.0 MiB for decoded code. The corresponding Brotli figures were 124.2 and 24.0 MiB. These isolated measurements explain part of the extra allocation. The next step is to validate packed instructions directly and avoid constructing the initial tree during binary loading.
+
+### Checks
+
+- [compact-spec.lisp](compact-spec.lisp) runs the protocol fixtures through the compact engine. All 90 WebAssembly 2.0 and 258 WebAssembly 3.0 files passed.
+- [interrupt-loop.lisp](interrupt-loop.lisp) interrupted a compact nested loop from another thread, checked locals against memory and restarted the edited function with the original argument. The compact tier matched the interpreter on 4,008 nested branch, fuel and out-of-bounds cases.
+- [regions.lisp](regions.lisp) compared trap function, path, opcode and every memory byte at 12 repeated-input and six mixed-input fuel limits. It also checked 12 alternating repeated and tiled decodes in one instance.
+- The normalized binaries written from the original and compact modules matched byte for byte for both libraries. This checks the writer's output, which can differ from the input file.
+
+### Reproduce the measurements
+
+Run from this directory. Use SBCL and a configured cl-repo. See [the Python setup](#python-routing-benchmark) for native CPython and Wasmtime and [the Brotli setup](#profile-guided-regions) for `BROTLI_WASM` and `BROTLI_PREFIX`. Set both Brotli variables to absolute paths. You can set `CPYTHON_WASI_ZIP` to reuse the verified download.
+
+```sh
+cl-repo run -- sbcl --script compact.lisp
+cl-repo run -- sbcl --script compact-spec.lisp
+cl-repo run -- sbcl --script interrupt-loop.lisp
+sh cpython.sh benchmark
+for i in 1 2 3; do
+    cl-repo run -- sbcl --noinform --no-userinit --no-sysinit --script regions.lisp
+done
+sh cpython.sh memory
+for tier in interpreter compiled compact; do
+    WASM_LIVE_HEAP=1 sh cpython.sh "$tier"
+    BROTLI_TIER="$tier" cl-repo run -- sbcl --dynamic-space-size 4608 --control-stack-size 64 \
+        --noinform --no-userinit --no-sysinit --script brotli-memory.lisp
+done
+```
+
+For the macOS peak RSS measurement, run `/usr/bin/time -l` immediately before `cl-repo run`. For CPython this is the final command in [cpython.sh](cpython.sh) with the single-tier argument. This keeps archive extraction outside the measurement. The 4,608 MiB argument limits SBCL's dynamic heap. The peak column measures resident pages.
+
+[compact-memory.lisp](compact-memory.lisp) loads a decoded module, compacts it, then drops it. At each step it performs two full collections and prints SBCL's dynamic space in use. The loader thread exits before the first measurement so its stack cannot keep the input buffer alive. Subtract the released reading from each of the first two to estimate retained module bytes. [brotli-memory.lisp](brotli-memory.lisp) and the single-tier CPython commands measure the whole live Lisp heap after two full collections while keeping the instance reachable. These diagnostic runs are separate from the timed comparisons.
+
 ## Constant-time cache replacement and immutable plans
 
 In 0.18.0 the engine samples five plans or seven generated units when a cache fills. Restored plans reuse the immutable decoded positions and operations. Active limits stay at 128 plans, 64 generated units and 1,024 indexed entries.
 
-Run [the CPython benchmark](#python-routing-benchmark) and [the two Brotli scripts](#persistent-regions). For 0.17.0 use the same demo sources with the minimum backend version in the ASDF file changed to 0.17.0 in a separate checkout. Check the actual version printed by each run. Repeat both Brotli scripts three times per version with a fresh core path each time. The CPython driver runs three rounds by itself.
+For this historical comparison, check out demo revision `eb2f0f4`. Run [the CPython benchmark](#python-routing-benchmark) and [the two Brotli scripts](#persistent-regions). For 0.17.0 use the same demo sources with the minimum backend version in the ASDF file changed to 0.17.0 in a separate checkout. Check the actual version printed by each run. Repeat both Brotli scripts three times per version with a fresh core path each time. The CPython driver runs three rounds by itself.
 
 ### Release comparison on Apple M4, macOS 27.2.1
 
@@ -74,7 +151,7 @@ The compiled runs both peaked near 1.12 GiB. The 4,608 MiB SBCL dynamic space ar
 
 The 32,520,953-byte CPython binary has 10,668 defined functions. Walking the parsed function bodies and recursively counting instructions in block bodies and alternate branches yielded 1,870,035 instructions with 1,484,347 operands. CPython's custom section payloads add 24,385,107 bytes to the binary. The workload uses this exact unstripped file in every Wasm runtime.
 
-In a separate SBCL image, full collection followed by `(room t)` showed 482,465,072 dynamic bytes with the module and 57,914,656 after dropping the module and collecting again. The 404.9 MiB difference included about 221.6 MiB of simple vectors, 102.1 MiB of instances and 53.8 MiB of cons cells. These are approximate heap differences by object type, not a breakdown of peak RSS. A compact representation for decoded instructions could help here.
+In a separate SBCL image, full collection followed by `(room t)` showed 482,465,072 dynamic bytes with the module and 57,914,656 after dropping the module and collecting again. The 404.9 MiB difference included about 221.6 MiB of simple vectors, 102.1 MiB of instances and 53.8 MiB of cons cells. These are approximate heap differences by object type, not a breakdown of peak RSS.
 
 ## CPython on the Lisp Wasm engine
 
@@ -110,9 +187,9 @@ export WASMTIME="$(command -v wasmtime)"
 sh cpython.sh benchmark
 ```
 
-[The Lisp driver](compare-python.lisp) launches one fresh child at a time in three rounds, reversing the order for the second round. The three Wasm cases share the same unmodified CPython binary and byte-identical startup ZIP. Wasmtime mounts a temporary directory and disables its compilation cache. Both Lisp modes use the in-memory WASI host. Python receives the same source via `-B -S -c` and the same hash seed in all four cases.
+[The Lisp driver](compare-python.lisp) launches one fresh child at a time in three rounds, reversing the order for the second round. The four Wasm cases share the same unmodified CPython binary and byte-identical startup ZIP. Wasmtime mounts a temporary directory and disables its compilation cache. All three Lisp modes use the in-memory WASI host. Python receives the same source via `-B -S -c` and the same hash seed in all five cases.
 
-### Timing on Apple M4, macOS 27.2.1
+### Historical 0.17.0 timing on Apple M4, macOS 27.2.1
 
 Times are elapsed milliseconds. Each column reports the median across three processes per runtime. See [all samples and counters](demo-output.txt).
 
