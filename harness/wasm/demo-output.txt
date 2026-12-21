@@ -861,3 +861,49 @@ wasm-protocol 0.18.0, wasm-backend-lisp 0.10.0
 node v26.15.0: add(2, 3) = 5, fac(20) = 2432902008176640000
 custom sections: name (1), cl-stack.comments (1)
 greeting: héllo 😀
+
+Execution tiers on SBCL, prior release and published 0.11.0
+SBCL 2.6.11 / wasm-backend-lisp 0.10.1
+BASELINE   warm 4   edited frame 13   next call 4   redefined 23
+BASELINE   42 fuel boundaries and live loop edit passed
+CPU milliseconds. Counters span the five warmed batches. Units include warmup.
+tier         kernel           setup     first    warmup    median        bytes    decoded   compiled   units
+BASELINE     id               0.100     0.002    54.375    49.205    141523072          0          0       0
+BASELINE     call             0.229    88.867    89.957    89.998            0          0          0       0
+BASELINE     block            0.152   149.894   151.036   151.114            0          0          0       0
+BASELINE     f32              0.171    35.782    36.059    35.861     12779504          0          0       0
+BASELINE     f64              0.161    47.633    46.733    46.843     57536320          0          0       0
+BASELINE     mix              0.169    61.805    62.511    62.249            0          0          0       0
+BASELINE     memory-loop      0.150    72.989    73.798    73.940            0          0          0       0
+SBCL 2.6.11 / wasm-backend-lisp 0.11.0
+INTERPRETER   warm 4   edited frame 13   next call 4   redefined 23
+PREDECODED   warm 4   edited frame 13   next call 4   redefined 23
+COMPILED   warm 4   edited frame 13   next call 4   redefined 23
+INTERPRETER   42 fuel boundaries and live loop edit passed
+PREDECODED   42 fuel boundaries and live loop edit passed
+COMPILED   42 fuel boundaries and live loop edit passed
+f32   31200 identical results across tiers, 31179 compiled executions
+f64   31200 identical results across tiers, 31179 compiled executions
+CPU milliseconds. Counters span the five warmed batches. Units include warmup.
+tier         kernel           setup     first    warmup    median        bytes    decoded   compiled   units
+INTERPRETER  id               0.158     0.002    51.677    53.051    141523024          0          0       0
+PREDECODED   id               0.177     0.002    51.714    54.023    141392048          0          0       0
+COMPILED     id               0.206     0.004    61.587    53.575    141523200          0          0       0
+INTERPRETER  call             0.178    94.361    93.362    92.835            0          0          0       0
+PREDECODED   call             0.179    94.476    94.350    94.578            0          0          0       0
+COMPILED     call             0.176    95.551    94.640    94.608            0          0          0       0
+INTERPRETER  block            0.177   161.127   159.992   157.620            0          0          0       0
+PREDECODED   block            0.204   171.669   172.560   171.602            0    5000000          0       0
+COMPILED     block            0.182   144.578   144.242   144.309        65536          0    5000000       1
+INTERPRETER  f32              0.203    38.556    40.230    38.221     12779504          0          0       0
+PREDECODED   f32              0.182    34.786    34.353    34.384     12845040     498905          0       0
+COMPILED     f32              0.196    30.807    27.639    27.490     12779504          0     498905       1
+INTERPRETER  f64              0.181    50.076    49.855    49.803     57536288          0          0       0
+PREDECODED   f64              0.189    45.098    44.803    44.881     57536304     498905          0       0
+COMPILED     f64              0.183    39.247    37.779    38.717     57536320          0     498905       1
+INTERPRETER  mix              0.263    65.599    65.558    65.561            0          0          0       0
+PREDECODED   mix              0.176    52.217    52.461    52.042            0    1495975          0       0
+COMPILED     mix              0.177    23.812    22.146    22.192            0          0    1495975       1
+INTERPRETER  memory-loop      0.183    78.556    76.716    76.547            0          0          0       0
+PREDECODED   memory-loop      0.172    77.942    77.907    77.986            0          0          0       0
+COMPILED     memory-loop      0.176    77.866    77.771    77.744            0          0          0       0
