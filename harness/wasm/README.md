@@ -1,5 +1,53 @@
 # WebAssembly: read, print, recover, run, save
 
+## Persistent regions
+
+[persistent.lisp](persistent.lisp) uses a separate 128-entry cache for each of two Brotli inputs. The first pass starts with an empty cache. The second reparses the decoder into a fresh engine with the same cache. An optional third pass starts a separate SBCL process from a saved image and creates fresh engines again. Each row measures eight decodes. The demo verifies every byte and requires real cache hits on both reuse passes.
+
+Run from this directory with sibling checkouts as described in [Profile-guided regions](#profile-guided-regions). The Brotli command creates the mixed input. The interpreter and compiled comparisons in `regions.lisp` use no persistent cache.
+
+```bash
+work="$(mktemp -d)"
+export BROTLI_WASM="$PWD/../../../wasm-executable-memory/studies/fixtures/heldout/original.wasm"
+export BROTLI_PREFIX="$work/decoder.br"
+head -c 65536 "$BROTLI_WASM" | brotli -q 9 -c > "$BROTLI_PREFIX"
+cl-repo run -- sbcl --noinform --no-userinit --no-sysinit --script regions.lisp
+PERSIST_CORE="$work/trained.core" cl-repo run -- sbcl --noinform --no-userinit --no-sysinit --script persistent.lisp
+sbcl --core "$work/trained.core" --noinform --no-userinit --no-sysinit --disable-debugger
+```
+
+Omit `PERSIST_CORE` and the last command to stay in one process. A core saves the whole Lisp image, including other live objects. Create it in a dedicated process, keep it private and only restore your own trusted image with the matching SBCL build. The image is outside the measured decode times. Setup includes engine creation and instantiation, with the decoder already parsed.
+
+### Cache results on macOS arm64, SBCL 2.6.11
+
+The [raw measurements](demo-output.txt) cover three fresh processes per version and three separate image saves and restores. Times are CPU milliseconds. Each cell reports the median of that statistic across processes. First is one decode, warm is the median of seven subsequent decodes, and eight is their combined time. These numbers exclude startup, image I/O, parsing, setup and output checks. Repeat both commands three times with a fresh temporary directory each time. To reproduce the baseline, run `regions.lisp` from a backend worktree at `203aefd` as described below.
+
+First compare compiled tiers with no persistent cache. Version 0.16.0 delays promotion by two eligible visits for each instruction beyond 24. This is a deterministic estimate of compilation cost. It applies to the candidate and its fragments.
+
+| Input | First 0.15.1 | First 0.16.0 | Warm 0.15.1 | Warm 0.16.0 | Eight 0.15.1 | Eight 0.16.0 |
+|---|---:|---:|---:|---:|---:|---:|
+| REPEAT | 217.442 | 167.837 | 4.970 | 5.079 | 260.410 | 213.012 |
+| TILES | 261.436 | 191.065 | 9.063 | 9.126 | 328.694 | 255.089 |
+| WASM | 948.655 | 865.025 | 685.705 | 720.414 | 5838.726 | 5939.333 |
+| NESTED | 17.224 | 13.767 | 1.325 | 1.312 | 26.492 | 22.963 |
+
+Next compare fresh engines on 0.16.0. EMPTY can benefit from reuse within the same eight calls. REUSE uses the warmed cache, RESTORED uses the saved image and PREDECODED runs without compilation. Hits count installed cached functions. Regions counts newly compiled regions, a subset of all compilations. The last two counters measure bypasses and evictions in the engine's local plan cache. All reported counters repeated across the three runs of each case.
+
+| Input | Phase | First | Warm | Eight | Hits | Regions | All compilations | Bypasses | Plan evictions |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| REPEAT | EMPTY | 191.141 | 5.212 | 237.311 | 0 | 11 | 63 | 28148 | 281 |
+| REPEAT | REUSE | 50.035 | 5.114 | 95.380 | 11 | 0 | 52 | 28148 | 281 |
+| REPEAT | RESTORED | 41.816 | 5.066 | 86.426 | 11 | 0 | 52 | 28148 | 281 |
+| REPEAT | PREDECODED | 93.385 | 92.437 | 742.516 | 0 | 0 | 0 | 28056 | 271 |
+| WASM | EMPTY | 889.007 | 699.457 | 5853.620 | 20 | 16 | 197 | 6339206 | 2374 |
+| WASM | REUSE | 750.216 | 704.613 | 5743.065 | 36 | 0 | 181 | 6339206 | 2374 |
+| WASM | RESTORED | 773.444 | 686.721 | 5631.346 | 36 | 0 | 181 | 6339206 | 2374 |
+| WASM | PREDECODED | 514.129 | 511.296 | 4127.441 | 0 | 0 | 0 | 6338643 | 2332 |
+
+The strongest result is REPEAT's first decode. A restored engine reused 11 compiled regions. Its first call took 41.816 ms versus 191.141 ms with an empty cache. That difference does not include the work of training or restoring the image.
+
+The mixed WASM case populated 16 distinct entries and reused them 36 times in each subsequent engine. No regions needed recompilation. The other 181 compilations and over six million plan bypasses remained. With no persistent cache the new cost estimate reduced total compilations from 246 to 217 but the mixed warm median rose about 5%. This workload also went from 38 nested batches to zero. The synthetic NESTED test still ran 4,864 nested batches. The 0.16.0 interpreter's mixed warm median was 273.779 ms, faster than all the other modes. Cache hits alone are a poor guide to overall speed.
+
 ## Profile-guided regions
 
 [regions.lisp](regions.lisp) measures the 944-function Rust Brotli decoder and a generated nested loop. Use the original [decoder binary](https://github.com/egao1980/wasm-executable-memory/blob/8b361af4edda762741272795338c40a13a82b717/studies/fixtures/heldout/original.wasm) described below. The commands assume sibling checkouts of the demo and research repositories. Run them from this directory.

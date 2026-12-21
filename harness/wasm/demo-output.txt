@@ -1591,3 +1591,158 @@ The running loop exited within two increments. The saved caller now returns 1.
 A second edit returned 512 and the new definition ran inline.
 80 edits reached the saved caller with 68 total compilations.
 12 running callers saw cross-thread edits without a debugger stop.
+
+Persistent region cache on macOS arm64. CPU milliseconds, SBCL 2.6.11.
+
+old1-regions
+SBCL 2.6.11 / wasm-backend-lisp 0.15.1
+Input      tier             setup      cold    median     total regions entries backedges nested compiles resident
+REPEAT     INTERPRETER     48.594    79.498    72.163   588.048 0 0 0 0 0 0
+TILES      INTERPRETER     57.764    71.273    70.970   569.434 0 0 0 0 0 0
+NESTED     INTERPRETER      3.730    41.988    40.990   329.192 0 0 0 0 0 0
+REPEAT     COMPILED        41.242   205.064     4.886   247.255 13 7816 1035989 0 62 58
+TILES      COMPILED        41.096   281.887     8.957   349.648 14 7827 1019888 0 75 60
+NESTED     COMPILED         0.142    17.058     1.349    26.492 2 8967 1039601 4864 4 4
+WASM       INTERPRETER     43.218   284.264   283.040  2259.880 0 0 0 0 0 0
+WASM       COMPILED        42.116   961.728   685.705  5838.726 39 5317 597403 38 246 64
+Brotli WASM matched the interpreter at 6 fuel limits, including trap sites and full memory.
+All bytes matched on 12 alternating decodes in one instance.
+Brotli REPEAT matched the interpreter at 12 fuel limits, including trap sites and full memory.
+
+old2-regions
+SBCL 2.6.11 / wasm-backend-lisp 0.15.1
+Input      tier             setup      cold    median     total regions entries backedges nested compiles resident
+REPEAT     INTERPRETER     49.031    79.135    74.820   604.803 0 0 0 0 0 0
+TILES      INTERPRETER     61.141    73.877    72.417   579.563 0 0 0 0 0 0
+NESTED     INTERPRETER      3.966    42.176    42.105   336.860 0 0 0 0 0 0
+REPEAT     COMPILED        43.877   221.756     4.976   265.315 13 7816 1035989 0 62 58
+TILES      COMPILED        40.248   261.436     9.084   328.694 14 7827 1019888 0 75 60
+NESTED     COMPILED         0.145    17.472     1.325    26.763 2 8967 1039601 4864 4 4
+WASM       INTERPRETER     41.660   279.970   277.128  2217.135 0 0 0 0 0 0
+WASM       COMPILED        41.789   948.655   685.360  5809.371 39 5317 597403 38 246 64
+Brotli WASM matched the interpreter at 6 fuel limits, including trap sites and full memory.
+All bytes matched on 12 alternating decodes in one instance.
+Brotli REPEAT matched the interpreter at 12 fuel limits, including trap sites and full memory.
+
+old3-regions
+SBCL 2.6.11 / wasm-backend-lisp 0.15.1
+Input      tier             setup      cold    median     total regions entries backedges nested compiles resident
+REPEAT     INTERPRETER     50.370    83.969    76.733   623.333 0 0 0 0 0 0
+TILES      INTERPRETER     60.172    72.829    71.899   578.930 0 0 0 0 0 0
+NESTED     INTERPRETER      3.711    41.532    41.410   332.150 0 0 0 0 0 0
+REPEAT     COMPILED        43.463   217.442     4.970   260.410 13 7816 1035989 0 62 58
+TILES      COMPILED        40.361   255.015     9.063   322.542 14 7827 1019888 0 75 60
+NESTED     COMPILED         0.135    17.224     1.322    26.441 2 8967 1039601 4864 4 4
+WASM       INTERPRETER     41.422   283.551   272.779  2199.044 0 0 0 0 0 0
+WASM       COMPILED        41.384   931.023   704.922  5843.107 39 5317 597403 38 246 64
+Brotli WASM matched the interpreter at 6 fuel limits, including trap sites and full memory.
+All bytes matched on 12 alternating decodes in one instance.
+Brotli REPEAT matched the interpreter at 12 fuel limits, including trap sites and full memory.
+
+new1-regions
+SBCL 2.6.11 / wasm-backend-lisp 0.16.0
+Input      tier             setup      cold    median     total regions entries backedges nested compiles resident
+REPEAT     INTERPRETER     46.355    95.948    75.805   623.861 0 0 0 0 0 0
+TILES      INTERPRETER     47.365    75.385    75.203   602.249 0 0 0 0 0 0
+NESTED     INTERPRETER      3.115    41.533    41.865   335.785 0 0 0 0 0 0
+REPEAT     COMPILED        42.517   182.592     5.269   228.825 11 7808 1035823 0 63 61
+TILES      COMPILED        41.749   190.304     8.953   255.089 13 7844 1020607 0 63 53
+NESTED     COMPILED         0.116    13.346     1.312    22.573 2 8971 1039597 4864 4 4
+WASM       INTERPRETER     40.819   266.773   269.680  2155.186 0 0 0 0 0 0
+WASM       COMPILED        40.552   861.638   720.414  5939.333 36 5307 603533 0 217 64
+Brotli WASM matched the interpreter at 6 fuel limits, including trap sites and full memory.
+All bytes matched on 12 alternating decodes in one instance.
+Brotli REPEAT matched the interpreter at 12 fuel limits, including trap sites and full memory.
+
+new2-regions
+SBCL 2.6.11 / wasm-backend-lisp 0.16.0
+Input      tier             setup      cold    median     total regions entries backedges nested compiles resident
+REPEAT     INTERPRETER     50.601    79.528    72.796   590.009 0 0 0 0 0 0
+TILES      INTERPRETER     59.459    71.516    72.400   575.814 0 0 0 0 0 0
+NESTED     INTERPRETER      3.586    42.803    43.106   346.003 0 0 0 0 0 0
+REPEAT     COMPILED        42.318   165.152     5.039   209.828 11 7808 1035823 0 63 61
+TILES      COMPILED        41.467   191.065     9.126   254.926 13 7844 1020607 0 63 53
+NESTED     COMPILED         0.118    13.767     1.312    22.963 2 8971 1039597 4864 4 4
+WASM       INTERPRETER     57.171   275.486   273.779  2192.498 0 0 0 0 0 0
+WASM       COMPILED        40.165   865.025   712.820  5919.846 36 5307 603533 0 217 64
+Brotli WASM matched the interpreter at 6 fuel limits, including trap sites and full memory.
+All bytes matched on 12 alternating decodes in one instance.
+Brotli REPEAT matched the interpreter at 12 fuel limits, including trap sites and full memory.
+
+new3-regions
+SBCL 2.6.11 / wasm-backend-lisp 0.16.0
+Input      tier             setup      cold    median     total regions entries backedges nested compiles resident
+REPEAT     INTERPRETER     51.780    80.483    72.871   593.038 0 0 0 0 0 0
+TILES      INTERPRETER     61.900    72.713    72.162   577.076 0 0 0 0 0 0
+NESTED     INTERPRETER      3.631    42.914    43.143   346.527 0 0 0 0 0 0
+REPEAT     COMPILED        44.204   167.837     5.079   213.012 11 7808 1035823 0 63 61
+TILES      COMPILED        42.021   195.651     9.446   261.958 13 7844 1020607 0 63 53
+NESTED     COMPILED         0.130    15.195     1.357    24.748 2 8971 1039597 4864 4 4
+WASM       INTERPRETER     58.908   288.213   276.584  2244.259 0 0 0 0 0 0
+WASM       COMPILED        41.038   872.872   721.521  6009.880 36 5307 603533 0 217 64
+Brotli WASM matched the interpreter at 6 fuel limits, including trap sites and full memory.
+All bytes matched on 12 alternating decodes in one instance.
+Brotli REPEAT matched the interpreter at 12 fuel limits, including trap sites and full memory.
+
+new1-persistent
+SBCL 2.6.11 / wasm-backend-lisp 0.16.0
+Input phase setup cold median total hits misses entries evictions deferrals compilations regions backedges nested bypasses plan-evictions
+REPEAT EMPTY 50.835 188.376 5.164 233.276 0 11 11 0 107 63 11 1035823 0 28148 281
+WASM EMPTY 63.688 889.007 692.368 5787.509 20 16 16 0 712 197 16 603533 0 6339206 2374
+SBCL 2.6.11 / wasm-backend-lisp 0.16.0
+Input phase setup cold median total hits misses entries evictions deferrals compilations regions backedges nested bypasses plan-evictions
+REPEAT REUSE 54.019 48.484 5.055 93.306 11 0 11 0 107 52 0 1035823 0 28148 281
+WASM REUSE 71.317 743.943 692.403 5652.206 36 0 16 0 712 181 0 603533 0 6339206 2374
+REPEAT PREDECODED 69.502 92.698 91.672 734.747 0 0 0 0 0 0 0 0 0 28056 271
+WASM PREDECODED 41.575 514.129 507.369 4099.825 0 0 0 0 0 0 0 0 0 6338643 2332
+SBCL 2.6.11 / wasm-backend-lisp 0.16.0
+Input phase setup cold median total hits misses entries evictions deferrals compilations regions backedges nested bypasses plan-evictions
+REPEAT RESTORED 42.035 41.816 5.066 86.426 11 0 11 0 107 52 0 1035823 0 28148 281
+WASM RESTORED 58.530 755.831 686.721 5631.063 36 0 16 0 712 181 0 603533 0 6339206 2374
+
+new2-persistent
+SBCL 2.6.11 / wasm-backend-lisp 0.16.0
+Input phase setup cold median total hits misses entries evictions deferrals compilations regions backedges nested bypasses plan-evictions
+REPEAT EMPTY 50.268 191.141 5.215 237.311 0 11 11 0 107 63 11 1035823 0 28148 281
+WASM EMPTY 65.227 888.231 699.457 5853.620 20 16 16 0 712 197 16 603533 0 6339206 2374
+SBCL 2.6.11 / wasm-backend-lisp 0.16.0
+Input phase setup cold median total hits misses entries evictions deferrals compilations regions backedges nested bypasses plan-evictions
+REPEAT REUSE 54.747 51.381 5.135 98.109 11 0 11 0 107 52 0 1035823 0 28148 281
+WASM REUSE 71.218 750.216 704.613 5743.065 36 0 16 0 712 181 0 603533 0 6339206 2374
+REPEAT PREDECODED 71.176 93.385 92.437 742.516 0 0 0 0 0 0 0 0 0 28056 271
+WASM PREDECODED 42.631 510.639 513.275 4127.441 0 0 0 0 0 0 0 0 0 6338643 2332
+SBCL 2.6.11 / wasm-backend-lisp 0.16.0
+Input phase setup cold median total hits misses entries evictions deferrals compilations regions backedges nested bypasses plan-evictions
+REPEAT RESTORED 41.559 40.929 5.026 85.905 11 0 11 0 107 52 0 1035823 0 28148 281
+WASM RESTORED 58.424 778.770 684.223 5631.346 36 0 16 0 712 181 0 603533 0 6339206 2374
+
+new3-persistent
+SBCL 2.6.11 / wasm-backend-lisp 0.16.0
+Input phase setup cold median total hits misses entries evictions deferrals compilations regions backedges nested bypasses plan-evictions
+REPEAT EMPTY 50.403 193.363 5.212 239.576 0 11 11 0 107 63 11 1035823 0 28148 281
+WASM EMPTY 65.312 901.328 705.973 5877.555 20 16 16 0 712 197 16 603533 0 6339206 2374
+SBCL 2.6.11 / wasm-backend-lisp 0.16.0
+Input phase setup cold median total hits misses entries evictions deferrals compilations regions backedges nested bypasses plan-evictions
+REPEAT REUSE 54.697 50.035 5.114 95.380 11 0 11 0 107 52 0 1035823 0 28148 281
+WASM REUSE 72.822 772.857 715.442 5823.338 36 0 16 0 712 181 0 603533 0 6339206 2374
+REPEAT PREDECODED 75.915 96.151 92.457 745.348 0 0 0 0 0 0 0 0 0 28056 271
+WASM PREDECODED 43.702 515.103 511.296 4132.272 0 0 0 0 0 0 0 0 0 6338643 2332
+SBCL 2.6.11 / wasm-backend-lisp 0.16.0
+Input phase setup cold median total hits misses entries evictions deferrals compilations regions backedges nested bypasses plan-evictions
+REPEAT RESTORED 42.030 42.229 5.076 87.385 11 0 11 0 107 52 0 1035823 0 28148 281
+WASM RESTORED 59.619 773.444 703.420 5746.737 36 0 16 0 712 181 0 603533 0 6339206 2374
+
+new1-interrupt-loop
+Interrupted generated memory loop. Frame and memory agreed.
+Restarted with original argument. Saved export now returns 10 for 3.
+Interrupted generated nested region. Frame and memory agreed.
+Restarted with original argument. Saved export now returns 10 for 3.
+4008 nested-branch comparisons passed for outcomes, trap paths and memory.
+
+new1-redefine-call
+Evicted plans on the same engine with the original caller stopped.
+Interrupted a caller with two inlined levels and edited only its leaf.
+The running loop exited within two increments. The saved caller now returns 1.
+A second edit returned 512 and the new definition ran inline.
+80 edits reached the saved caller with 68 total compilations.
+12 running callers saw cross-thread edits without a debugger stop.
