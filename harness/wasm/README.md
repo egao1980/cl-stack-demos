@@ -1,5 +1,112 @@
 # WebAssembly: read, print, recover, run, save
 
+## Direct binary loading and validation
+
+[wasm-protocol 0.19.0](https://github.com/egao1980/wasm-protocol/pull/61) can read function bodies directly into compact sequences. [wasm-backend-lisp 0.20.0](https://github.com/egao1980/wasm-backend-lisp/pull/48) prepares those sequences for dispatch and validates them by position. To opt in at the REPL, load both systems and supply a binary with no required imports.
+
+```lisp
+(let* ((code (stack-wasm:read-wasm #p"app.wasm" :compact t))
+       (module (wasm-backend-lisp:compact-module code))
+       (engine (make-instance 'wasm-backend-lisp:lisp-engine :execution-tier :compact)))
+  (stack-wasm:instantiate engine module))
+```
+
+The default reader still produces a tree, and the default engine uses the interpreter. The direct path still buffers the input and copies portable compact sequences into engine-specific arrays. The portable sequences can then be collected. Initializers and segment expressions keep ordinary instructions. Explicit inspection, writing a module or reporting a validation error can materialize instructions on demand.
+
+### Where time and memory went
+
+Against the previous release, CPython loaded and validated in **20.2% less time** with **63.3% fewer bytes allocated**. The peak fell by 443 MiB. Brotli allocated **60.1% fewer bytes**, but took **5.3% longer** and its peak barely changed. On the same 0.20.0 release, direct loading reduced the three-phase time by 22.8% for CPython and 4.2% for Brotli relative to the tree path.
+
+Validation accounts for most of the allocation savings. Both inputs allocated about 73% fewer bytes during validation. Brotli validation still took 9.2 ms longer than before and consumed over half of loading time. Preparing the second compact representation also allocated more than packing from a tree, though the reader saved more than that increase.
+
+| Input | Backend and loader | Read ms | Prepare ms | Validate ms | Total ms |
+|---|---|---:|---:|---:|---:|
+| CPython | 0.19.0 tree | 429.9 | 94.6 | 626.9 | 1152.3 |
+| CPython | 0.20.0 tree | 420.2 | 104.8 | 662.4 | 1190.2 |
+| CPython | 0.20.0 direct | 256.7 | 77.3 | 585.1 | 919.2 |
+| Brotli | 0.19.0 tree | 40.2 | 9.8 | 45.8 | 95.2 |
+| Brotli | 0.20.0 tree | 36.3 | 13.1 | 55.3 | 104.7 |
+| Brotli | 0.20.0 direct | 34.5 | 10.7 | 55.0 | 100.3 |
+
+All rows use the compact execution format. The 0.19.0 backend used wasm-protocol 0.18.0. The two 0.20.0 rows use the same validator, so compare those rows to isolate the reader and preparation changes. Each column is a median of three fresh processes on an Apple M4 with macOS 27.2.1 and SBCL 2.6.11. Total is the median of the three phase sums, so rounded columns may differ. Elapsed times exclude Lisp startup and the heap census.
+
+| Input | Backend and loader | Read MiB | Prepare MiB | Validate MiB | Total MiB | Retained MiB | Peak RSS MiB |
+|---|---|---:|---:|---:|---:|---:|---:|
+| CPython | 0.19.0 tree | 562.7 | 38.7 | 1353.8 | 1955.2 | 113.4 | 1232.0 |
+| CPython | 0.20.0 tree | 561.5 | 40.6 | 359.5 | 961.6 | 113.4 | 1232.1 |
+| CPython | 0.20.0 direct | 279.2 | 78.3 | 359.7 | 717.2 | 96.2 | 789.2 |
+| Brotli | 0.19.0 tree | 68.3 | 4.5 | 127.2 | 200.0 | 9.2 | 485.0 |
+| Brotli | 0.20.0 tree | 67.1 | 6.5 | 34.0 | 107.6 | 9.2 | 485.4 |
+| Brotli | 0.20.0 direct | 35.4 | 10.3 | 34.0 | 79.7 | 8.1 | 485.4 |
+
+Allocation counts cumulative bytes, including temporary data that GC can reclaim. Retained size estimates just the prepared module by subtracting the released heap from the loaded heap after two full collections each. Peak RSS includes cl-repo and the SBCL process, measured with `/usr/bin/time -l` over the entire diagnostic run. See [raw readings](demo-output.txt).
+
+### Application results
+
+[The Python driver](#python-routing-benchmark) measured elapsed time in three fresh processes per runtime. Each process printed `READY` before calculating six routes, each with cost 105 and distance sum 15,148. Warm is the median of the last five routes, then the median across processes.
+
+| Runtime | Ready (ms) | First (ms) | Warm (ms) | Total (ms) |
+|---|---:|---:|---:|---:|
+| Native CPython | 86.291 | 0.089333 | 0.076500 | 89.144 |
+| Wasmtime 52.0.0 | 524.729 | 0.144917 | 0.126625 | 529.550 |
+| Lisp interpreter | 6,293.876 | 701.734 | 695.164 | 11,049.730 |
+| Lisp compiled tier | 11,695.510 | 2,365.793 | 2,350.319 | 26,712.775 |
+| Lisp compact tier | 5,093.766 | 450.265 | 449.645 | 8,204.262 |
+
+Compared with the previous compact tier, time to `READY` was nearly unchanged (5,097 vs 5,094 ms). Warm route time fell **9.3%** from 495.859 ms, and elapsed time through all six routes fell **3.4%** from 8,497.003 ms. The compact process allocated **75.1% less** between instantiation and completion (3,094.9 to 771.4 MiB). That counter excludes reading and preparation. The backend also changed how small operands are shared. Warm timings measure the combined release and cannot isolate the cause of that difference.
+
+[Brotli](#profile-guided-regions) uses CPU time for eight decodes per process. Warm is the median of the last seven, then the median across three processes. The mixed input expands 19,949 bytes to the first 64 KiB of the Wasm binary.
+
+| Warm CPU time, ms | Compact 0.19.0 | Compact 0.20.0 | Interpreter 0.20.0 | Compiled 0.20.0 |
+|---|---:|---:|---:|---:|
+| Repeated | 58.488 | 58.496 | 75.586 | 5.219 |
+| Tiled | 57.330 | 57.200 | 74.720 | 7.407 |
+| Mixed | 199.903 | 199.283 | 306.034 | 494.099 |
+
+Warm compact decoding was effectively unchanged. For mixed data the first decode went from 205.692 to 201.909 ms and all eight decodes from 1,603.785 to 1,598.888 ms. Creating the engine and instantiating the prepared module took **95.938 ms**, up from **66.836 ms**. That setup includes validation and excludes reading and preparation. Adding it to the loader table would count validation twice. All fixed-input counters repeated exactly, including 75,111,245 direct dispatches per mixed run.
+
+| Application | Live heap MiB 0.19.0 | Live heap MiB 0.20.0 | Peak RSS MiB 0.19.0 | Peak RSS MiB 0.20.0 |
+|---|---:|---:|---:|---:|
+| CPython | 208.2 | 191.2 | 1,167.3 | 756.8 |
+| Mixed Brotli | 61.5 | 60.6 | 443.1 | 442.1 |
+
+These are single diagnostic runs with the full instance live after two collections. The CPython process peaked **35.2% lower**. Brotli's peak changed by less than 1%. For a workload that creates short-lived Brotli instances, the next measurement to make is a CPU profile of validation and instantiation.
+
+### What the checks cover
+
+- [check-decode.lisp](check-decode.lisp) counted 1,870,035 CPython and 172,588 Brotli function instructions in the reference trees. The direct path skipped them all. It kept 6,016 and 5,092 other nodes respectively. Validation of both compact forms created zero instruction objects and expanded zero nonempty function bodies. Normalized encodings matched the tree writer byte for byte over 32,147,172 and 1,056,860 bytes.
+- [decode-spec.lisp](decode-spec.lisp) compared both readers across 9,328 binary commands in the WebAssembly 2.0 and 3.0 fixtures. They agreed on 3,739 valid, 4,180 invalid and 1,409 malformed cases. Valid modules also matched after re-encoding. [compact-spec.lisp](compact-spec.lisp) checked execution across 348 fixture files.
+- [compact.lisp](compact.lisp) stopped at a breakpoint, changed a local and redefined the function. The suspended call returned 13 using its original body. The saved export and a restored snapshot both returned 17 for input 7. [interrupt-loop.lisp](interrupt-loop.lisp) checked interruption from another thread, live frame state, restart and 4,008 nested control-flow cases per optimized tier.
+- [regions.lisp](regions.lisp) checked 12 alternating Brotli decodes and 18 fuel limits covering repeated and mixed data. The trap function, path, opcode and full linear memory matched the interpreter.
+
+### Run the comparison
+
+Use a clean SBCL image for each run. The commands assume cl-repo, the [CPython WASI archive](#cpython-on-the-lisp-wasm-engine) and the [Brotli input files](#profile-guided-regions). Set `CPYTHON_WASI_ZIP`, `BROTLI_WASM` and `BROTLI_PREFIX` to absolute paths. The first two scripts accept either binary.
+
+```sh
+work=$(mktemp -d)
+unzip -p "$CPYTHON_WASI_ZIP" python.wasm > "$work/python.wasm"
+for binary in "$work/python.wasm" "$BROTLI_WASM"; do
+    export DECODE_WASM="$binary"
+    for mode in tree direct; do
+        for run in 1 2 3; do
+            DECODE_MODE="$mode" /usr/bin/time -l cl-repo run -- sbcl --noinform \
+                --dynamic-space-size 4608 --control-stack-size 64 \
+                --no-userinit --no-sysinit --script decode.lisp
+        done
+    done
+    cl-repo run -- sbcl --dynamic-space-size 4608 --control-stack-size 64 --script check-decode.lisp
+done
+cl-repo run -- sbcl --script decode-spec.lisp
+cl-repo run -- sbcl --script compact-spec.lisp
+cl-repo run -- sbcl --script compact.lisp
+cl-repo run -- sbcl --script interrupt-loop.lisp
+```
+
+The `-l` flag is specific to macOS. For the historical baseline run the same [decode.lisp](decode.lisp) by absolute path from the [0.19.0 backend checkout](https://github.com/egao1980/wasm-backend-lisp/tree/31d3dba), with wasm-protocol 0.18.0 and `DECODE_MODE=tree`. Check the versions printed by each process. On 0.20.0 the tree mode still uses the new validator, which isolates the reader change. For application times use [the five-way Python driver](#python-routing-benchmark) and [the Brotli benchmark](#profile-guided-regions). The compact configurations now load the binary directly.
+
+For the previous application runs use [the 0.19.0 demo revision](https://github.com/egao1980/cl-stack-demos/tree/30d43b5/harness/wasm) with the matching dependency versions. The following section records those historical results.
+
 ## Compact instructions and direct dispatch
 
 [wasm-backend-lisp 0.19.0](https://github.com/egao1980/wasm-backend-lisp/pull/46) can pack each instruction sequence into 16-bit tags and an operand vector. The compact engine dispatches by position and checks fuel before every operation. Use [compact.lisp](compact.lisp) to try an instruction breakpoint, change a local in a live frame, replace the function while stopped and resume. After the edit the paused call adds 1 to 12 and returns 13. The saved export and a restored snapshot both return 17 for input 7.
@@ -44,7 +151,7 @@ For context, 0.18.0 took 658.831 ms in the interpreter and 2290.477 ms compiled 
 
 Live heap and peak RSS come from one separate diagnostic run per tier per binary. The final column is the median cumulative allocation across the three timed Python processes. These bytes can be reclaimed during execution. The loader first builds the original instruction tree, then allocates the packed representation. Validation creates temporary views. The CPython live heap fell 58.3%, while peak RSS grew 1.8%. Brotli's live heap fell 31.0% and its peak fell 5.9%. The RSS measurement includes the cl-repo launcher.
 
-In a separate validation pass on CPython, SBCL allocated 1,352.1 MiB for compact code and 285.0 MiB for decoded code. The corresponding Brotli figures were 124.2 and 24.0 MiB. These isolated measurements explain part of the extra allocation. The next step is to validate packed instructions directly and avoid constructing the initial tree during binary loading.
+In a separate validation pass on CPython, SBCL allocated 1,352.1 MiB for compact code and 285.0 MiB for decoded code. The corresponding Brotli figures were 124.2 and 24.0 MiB. These isolated measurements explain part of the extra allocation. [Version 0.20.0](#direct-binary-loading-and-validation) addresses those temporary allocations.
 
 ### Checks
 

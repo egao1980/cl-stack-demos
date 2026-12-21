@@ -57,7 +57,7 @@
   ;; Compare the writer's normalized binary outputs outside the heap measurements.
   (dolist (file (remove nil (list python decoder)))
     (let* ((raw (stack-wasm:read-wasm (pathname file)))
-           (packed (wasm-backend-lisp:compact-module raw))
+           (packed (wasm-backend-lisp:compact-module (stack-wasm:read-wasm (pathname file) :compact t)))
            (expected (stack-wasm:write-wasm raw)))
       (dolist (module (list raw packed))
         (let ((before (sb-ext:get-bytes-consed)))

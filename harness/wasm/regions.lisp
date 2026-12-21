@@ -140,7 +140,7 @@
 (format t "Input      tier             setup      cold    median     total regions entries backedges nested compiles resident direct~%")
 (let* ((file (pathname (or (uiop:getenv "BROTLI_WASM") (error "Set BROTLI_WASM"))))
        (module (stack-wasm:read-wasm file))
-       (compact (wasm-backend-lisp:compact-module module))
+       (compact (wasm-backend-lisp:compact-module (stack-wasm:read-wasm file :compact t)))
        (prefix (uiop:getenv "BROTLI_PREFIX")))
   (dolist (tier '(:interpreter :compiled :compact))
     (let ((input (if (eq tier :compact) compact module)))

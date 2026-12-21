@@ -3,7 +3,7 @@
 (in-package #:harness-demos-wasm/adaptive)
 
 (defun load-decoder (file tier)
-  (let ((module (stack-wasm:read-wasm file)))
+  (let ((module (stack-wasm:read-wasm file :compact (eq tier :compact))))
     (if (eq tier :compact) (wasm-backend-lisp:compact-module module) module)))
 
 (let* ((file (pathname (or (uiop:getenv "BROTLI_WASM") (error "Set BROTLI_WASM"))))

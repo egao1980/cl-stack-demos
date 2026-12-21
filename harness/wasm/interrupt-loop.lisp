@@ -8,7 +8,10 @@
 
 (defun prepare-loop (wat tier)
   (let ((module (stack-wasm:read-wat wat)))
-    (if (eq tier :compact) (wasm-backend-lisp:compact-module module) module)))
+    (if (eq tier :compact)
+        (wasm-backend-lisp:compact-module
+         (stack-wasm:read-wasm (stack-wasm:write-wasm module) :compact t))
+        module)))
 
 (defun compare-nested-exits (tier)
   "Keep operands live across two IF labels. Compare at every instruction
