@@ -31,6 +31,44 @@
    i32.const 0 local.get 0 i32.store
    i32.const 0 i32.load i32.const 1 i32.sub local.tee 0 br_if 0
  end i32.const 0 i32.load)
+(func (export \"branch\") (param i32) (result i32) (local i32)
+ loop
+   local.get 0 i32.const 1 i32.and
+   if
+     local.get 1 i32.const 7 i32.add local.set 1
+   else
+     local.get 1 i32.const 3 i32.sub local.set 1
+   end
+   local.get 0 i32.const 1 i32.sub local.tee 0 br_if 0
+ end local.get 1)
+(func (export \"scan\") (param i32) (result i32) (local i32 i32)
+ block
+   loop
+     local.get 0 i32.eqz br_if 1
+     local.get 1 local.get 2 i32.load8_u i32.add local.set 1
+     local.get 2 i32.const 1 i32.add local.set 2
+     local.get 0 i32.const 1 i32.sub local.set 0 br 0
+   end
+ end local.get 1)
+(func (export \"transform\") (param i32) (result i32) (local i32)
+ loop
+   local.get 1 local.get 1 i32.load8_u i32.const 17 i32.add i32.store8
+   local.get 1 i32.const 1 i32.add local.set 1
+   local.get 0 i32.const 1 i32.sub local.tee 0 br_if 0
+ end local.get 1)
+(func (export \"overlap\") (param i32) (result i32)
+ loop
+   i32.const 0 i32.const 0 i32.load offset=1 align=1
+   i32.const 1 i32.add i32.store offset=1 align=1
+   local.get 0 i32.const 1 i32.sub local.tee 0 br_if 0
+ end i32.const 0 i32.load offset=1 align=1)
+(func (export \"fault\") (param i32 i32) (result i32) (local i32)
+ loop
+   local.get 0 local.get 1 i32.store8
+   local.get 0 i32.load8_u offset=1 local.set 2
+   local.get 0 i32.const 1 i32.add local.set 0
+   local.get 1 i32.const 1 i32.sub local.tee 1 br_if 0
+ end local.get 2)
 (func $bias (export \"bias\") (param $x i32) (result i32)
   local.get $x i32.const 1 i32.add)
 (func (export \"via\") (param i32) (result i32)
@@ -77,32 +115,36 @@
         do (setf state (ldb (byte 32 0) (logxor i (+ 1013904223 (* 1664525 state)))))
         finally (return (if (logbitp 31 state) (- state #x100000000) state))))
 
-(defun sample (instance f args count expected)
+(defun sample (instance f args count expected memory input output)
+  (when input (stack-wasm:memory-write memory 0 input))
   (let ((bytes (sb-ext:get-bytes-consed)) (start (get-internal-run-time)) (result nil))
     (dotimes (i count) (setf result (first (stack-wasm:invoke instance f args))))
     (let ((elapsed (- (get-internal-run-time) start))
           (allocated (- (sb-ext:get-bytes-consed) bytes)))
       (assert (= result expected))
+      (when output (assert (equalp output (stack-wasm:memory-read memory 0 (length output)))))
       (list (* 1000d0 (/ elapsed internal-time-units-per-second)) allocated))))
 
 (defun benchmark (tier test)
-  (destructuring-bind (name n calls expected) test
+  (destructuring-bind (name n calls expected &optional input output) test
     (let* ((start (get-internal-run-time))
            (engine (new-engine tier))
            (i (stack-wasm:instantiate engine (stack-wasm:read-wat *wat*)))
            (f (stack-wasm:instance-export i name))
            (args (list n))
+           (memory (stack-wasm:instance-export i "memory"))
            (setup (* 1000d0 (/ (- (get-internal-run-time) start) internal-time-units-per-second)))
-           (cold (sample i f args 1 expected))
-           (warmup (sample i f args calls expected))
+           (cold (sample i f args 1 expected memory input output))
+           (warmup (sample i f args calls expected memory input output))
            (before (counters engine tier))
-           (samples (loop repeat 5 collect (sample i f args calls expected)))
+           (samples (loop repeat 5 collect (sample i f args calls expected memory input output)))
            (median (third (sort samples #'< :key #'first)))
            (after (counters engine tier)))
       (flet ((delta (key) (- (getf after key 0) (getf before key 0))))
-        (format t "~&~12A ~12A ~9,3F ~9,3F ~9,3F ~9,3F ~12D ~10D ~10D ~7D~%"
+        (format t "~&~12A ~12A ~9,3F ~9,3F ~9,3F ~9,3F ~12D ~10D ~10D ~7D ~9D ~12D~%"
                 tier name setup (first cold) (first warmup) (first median) (second median)
-                (delta :predecoded-runs) (delta :compiled-runs) (getf after :compilations 0)))
+                (delta :predecoded-runs) (delta :compiled-runs) (getf after :compilations 0)
+                (delta :loop-runs) (delta :loop-iterations)))
       (finish-output))))
 
 (defun exercise-hot-loop (tier)
@@ -167,21 +209,56 @@
         (format t "~&f~D   ~D identical results across tiers, ~D compiled executions~%"
                 width checked (getf stats :compiled-runs))))))
 
+(defun exercise-fault (tier)
+  "The final load crosses a page. Retrying it must not repeat the store."
+  (let* ((engine (new-engine tier))
+         (i (stack-wasm:instantiate engine (stack-wasm:read-wat *wat*)))
+         (memory (stack-wasm:instance-export i "memory"))
+         (stops 0))
+    (dotimes (k 32) (stack-wasm:invoke i "fault" '(0 100)))
+    (handler-bind
+        ((stack-wasm:wasm-memory-out-of-bounds
+           (lambda (stop)
+             (incf stops)
+             (assert (= 1 stops))
+             (assert (equal '(:body 0 4) (stack-wasm:wasm-trap-path stop)))
+             (assert (= 1 (aref (stack-wasm:memory-read memory 65535 1) 0)))
+             (stack-wasm:memory-grow memory 1)
+             (stack-wasm:memory-write memory 65535
+                                      (make-array 2 :element-type '(unsigned-byte 8) :initial-contents '(77 42)))
+             (stack-wasm:retry-instruction stop))))
+      (assert (equal '(42) (stack-wasm:invoke i "fault" '(65436 100)))))
+    (assert (= 1 stops))
+    (assert (equalp #(2 77 42) (stack-wasm:memory-read memory 65534 3)))
+    (format t "~&~A   grew memory and retried the load, preceding store ran once~%" tier)))
+
 (defun run (tiers)
   (format t "~&~A ~A / wasm-backend-lisp ~A~%"
           (lisp-implementation-type) (lisp-implementation-version)
           (asdf:component-version (asdf:find-system "wasm-backend-lisp")))
   (mapc #'exercise-repl tiers)
   (mapc #'exercise-hot-loop tiers)
+  (mapc #'exercise-fault tiers)
   (when (member :compiled tiers)
     (mapc #'check-generated-floats '(32 64)))
   (format t "~&CPU milliseconds. Counters span the five warmed batches. Units include warmup.~%")
-  (format t "~&tier         kernel           setup     first    warmup    median        bytes    decoded   compiled   units~%")
-  (dolist (test (list '("id" 10 150000 10) '("call" 500000 1 0) '("block" 1000000 1 0)
-                      '("f32" 100000 1 1106247743) '("f64" 100000 1 4629137466983448389)
-                      (list "mix" 300000 1 (expected-mix 300000))
-                      '("memory-loop" 300000 1 1)))
-    (dolist (tier tiers) (benchmark tier test))))
+  (format t "~&tier         kernel           setup     first    warmup    median        bytes    decoded   compiled   units   entries   iterations~%")
+  (let ((data (make-array 60000 :element-type '(unsigned-byte 8)))
+        (changed (make-array 60000 :element-type '(unsigned-byte 8))))
+    (dotimes (i 60000)
+      (setf (aref data i) (mod (+ 1 (* 31 i)) 256)
+            (aref changed i) (mod (+ 17 (aref data i)) 256)))
+    (dolist (test (list '("id" 10 150000 10) '("call" 500000 1 0) '("block" 1000000 1 0)
+                        '("f32" 100000 1 1106247743) '("f64" 100000 1 4629137466983448389)
+                        (list "mix" 300000 1 (expected-mix 300000))
+                        '("memory-loop" 300000 1 1)
+                        '("branch" 300000 1 600000)
+                        (list "scan" 60000 4 (reduce #'+ data) data data)
+                        (list "transform" 60000 1 60000 data changed)
+                        (list "overlap" 300000 1 300000
+                              (make-array 6 :element-type '(unsigned-byte 8) :initial-element 0)
+                              #(0 224 147 4 0 0))))
+      (dolist (tier tiers) (benchmark tier test)))))
 
 (run (if (member "--baseline" (uiop:command-line-arguments) :test #'equal)
          '(:baseline)
