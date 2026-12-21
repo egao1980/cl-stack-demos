@@ -1,5 +1,23 @@
 # WebAssembly: read, print, recover, run, save
 
+## Compare execution tiers at the REPL
+
+With wasm-backend-lisp 0.11.0 or later and SBCL, run [tiers.lisp](tiers.lisp) from this directory. The script uses Common Lisp throughout.
+
+```bash
+cl-repo run -- sbcl --noinform --no-userinit --no-sysinit --script tiers.lisp
+```
+
+The same module runs on the interpreter, the predecoded tier and the compiled tier. After warming the caller, the demo stops at a breakpoint, edits a local with `eval-in-frame`, resumes and then redefines the callee. It checks that the edit affects one call and the new definition reaches both the saved export and its caller. A second check steps inside a hot integer loop and verifies the exact trap path at every fuel boundary.
+
+The table reports CPU milliseconds. Setup includes parsing and instantiation. First measures one invocation. Warmup and median measure batches, with five samples for the median. The identity benchmark uses 150,000 invocations per batch and each other benchmark uses one invocation with an internal loop. The bytes column measures allocation for the median sample. Decoded and compiled count runs of prepared and compiled code across the five measured batches. Units counts successful compilations since engine creation. A zero count helps identify fallback to another tier.
+
+To compare with the previous release, run the same script by absolute path from a project locked to wasm-backend-lisp 0.10.1 and append `--baseline`. The [captured output](demo-output.txt) includes both runs.
+
+On SBCL 2.6.11 the 0.11.0 compiled tier took 22.2 ms for the integer loop, versus 52.0 ms predecoded and 65.6 ms interpreted. Compiled f32 and f64 loops were about 1.39× and 1.29× faster than the same release's interpreter. The predecoded conditional benchmark took 9% longer. Identity calls, the internal call loop and the memory loop recorded no compiled groups and ran close to interpreter speed. The script also compares 62,400 float results bit for bit across the tiers.
+
+## Other Wasm demos
+
 `harness-demos-wasm` shows **wasm-protocol 0.18** (WAT as Lisp forms: [#56](https://github.com/egao1980/wasm-protocol/issues/56)), **wasm-protocol 0.17** and **wasm-backend-lisp 0.10.0** (the rest of WebAssembly 3.0: [#44](https://github.com/egao1980/wasm-protocol/issues/44), [wasm-backend-lisp#19](https://github.com/egao1980/wasm-backend-lisp/issues/19), [#20](https://github.com/egao1980/wasm-backend-lisp/issues/20)), **repl-backend-wasm 0.3.0** and **wasm-protocol 0.16** (printed REPL values for 3.0 results, [repl-backend-wasm#6](https://github.com/egao1980/repl-backend-wasm/issues/6)), **wasm-protocol 0.14** (WebAssembly 3.0 slices 1–6: [#30](https://github.com/egao1980/wasm-protocol/issues/30)–[#35](https://github.com/egao1980/wasm-protocol/issues/35), plus canonical type identity, [#45](https://github.com/egao1980/wasm-protocol/issues/45)), **wasm-backend-lisp 0.9.0** ([#7](https://github.com/egao1980/wasm-backend-lisp/issues/7)–[#12](https://github.com/egao1980/wasm-backend-lisp/issues/12)), and before them **wasm-protocol 0.6** ([#1](https://github.com/egao1980/wasm-protocol/issues/1), [#2](https://github.com/egao1980/wasm-protocol/issues/2), [#3](https://github.com/egao1980/wasm-protocol/issues/3), [#13](https://github.com/egao1980/wasm-protocol/issues/13), [#19](https://github.com/egao1980/wasm-protocol/issues/19), [#22](https://github.com/egao1980/wasm-protocol/issues/22)) **wasm-backend-lisp 0.3.0** ([#1](https://github.com/egao1980/wasm-backend-lisp/issues/1), [#2](https://github.com/egao1980/wasm-backend-lisp/issues/2), [#3](https://github.com/egao1980/wasm-backend-lisp/issues/3)) and **repl-backend-wasm 0.1.0** ([cl-stack#981](https://github.com/egao1980/cl-stack/issues/981)): WebAssembly 2.0 text (WAT) read into Lisp objects and printed back, comments kept, and the same module saved as a standard `.wasm` that Node runs and that loads back with its `$names` and comments, the 2.0 validator, modules run on the Lisp interpreter behind the engine protocol, the live debugger: fix and continue, restarts, stepping, interrupt; and a live session saved as a standard `.wasm` that wasm-tools, Node and Wasmtime accept.
 
 Code: [`src/demo.lisp`](src/demo.lisp), [`src/engine.lisp`](src/engine.lisp), [`src/debug.lisp`](src/debug.lisp), [`src/repl.lisp`](src/repl.lisp), [`src/snapshot.lisp`](src/snapshot.lisp), [`src/wasm3.lisp`](src/wasm3.lisp), [`src/wasm3b.lisp`](src/wasm3b.lisp), [`src/wasm3c.lisp`](src/wasm3c.lisp), [`src/wasm3d.lisp`](src/wasm3d.lisp), [`src/repl3.lisp`](src/repl3.lisp), [`src/wasm3e.lisp`](src/wasm3e.lisp), [`src/forms.lisp`](src/forms.lisp). [`demo-output.txt`](demo-output.txt) is the output of the last run, on the published package.
