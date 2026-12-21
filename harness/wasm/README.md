@@ -1,5 +1,90 @@
 # WebAssembly: read, print, recover, run, save
 
+## Shared compact code
+
+With [wasm-protocol 0.20.0](https://github.com/egao1980/wasm-protocol/pull/63) and [wasm-backend-lisp 0.21.0](https://github.com/egao1980/wasm-backend-lisp/pull/50), a function uses one set of tag and operand arrays from validation through execution. The default reader and interpreter are unchanged. In a Lisp image with both systems loaded, try this on a module with defined functions.
+
+```lisp
+(let* ((source (stack-wasm:read-wasm #p"app.wasm" :compact t))
+       (prepared (wasm-backend-lisp:compact-module source)))
+  (assert (every (lambda (a b)
+                   (eq (stack-wasm:func-code a) (stack-wasm:func-code b)))
+                 (stack-wasm:module-funcs source)
+                 (stack-wasm:module-funcs prepared)))
+  (stack-wasm:validate-module prepared))
+```
+
+[check-decode.lisp](check-decode.lisp) compared the reader and backend by object identity, including both arms of nested conditionals. CPython shared 105,934 nonempty sequences covering 1,870,035 positions. Brotli shared 8,560 covering 172,588. Neither validation pass created an instruction object or expanded a nonempty function body. Both normalized binaries matched the reference writer byte for byte.
+
+The reader still buffers the file and finalizes private growable buffers after resolving names and comments. Preparation still allocates lightweight wrappers for debugger locations. The shared arrays are read-only. Instantiation and validation remain separate operations and each instance has its own mutable state.
+
+### Loading and validation
+
+The combined time fell **23.7% for CPython** and **33.1% for Brotli** relative to 0.20.0. Validation itself took 38.2% less time for CPython and 39.4% less for Brotli. The CPython reader took 30.6% longer because it now finalizes the executable arrays. Preparation alone fell from 75.876 to 1.940 ms, so looking only at that step would overstate the improvement.
+
+Across the three phases, total allocation decreased 17.1% for CPython and 13.2% for Brotli. The retained modules were 14.0% and 15.6% smaller respectively.
+
+| Input | Release | Read ms | Prepare ms | Validate ms | Combined ms | Peak RSS MiB |
+|---|---|---:|---:|---:|---:|---:|
+| CPython | 0.20.0 | 259.171 | 75.876 | 579.526 | 914.926 | 789.2 |
+| CPython | 0.21.0 | 338.594 | 1.940 | 358.435 | 697.771 | 692.0 |
+| Brotli | 0.20.0 | 34.623 | 10.369 | 55.641 | 100.531 | 485.6 |
+| Brotli | 0.21.0 | 32.328 | 1.219 | 33.712 | 67.259 | 421.1 |
+
+| Input | Release | Read MiB | Prepare MiB | Validate MiB | Combined MiB | Retained MiB |
+|---|---|---:|---:|---:|---:|---:|
+| CPython | 0.20.0 | 279.2 | 78.3 | 359.7 | 717.2 | 96.2 |
+| CPython | 0.21.0 | 325.9 | 2.6 | 265.9 | 594.5 | 82.7 |
+| Brotli | 0.20.0 | 35.4 | 10.3 | 34.0 | 79.7 | 8.1 |
+| Brotli | 0.21.0 | 41.4 | 1.6 | 26.2 | 69.2 | 6.9 |
+
+The validator reads tags and operands directly. Common operations check types on the operand stack without copying the values into temporary lists. Short stacks, polymorphic control flow and errors retain the general validation path. Only non-defaultable locals outside the parameters need initialization tracking. The reader shares small memory operands within the module.
+
+The two releases were measured again on the same Apple M4 with macOS 27.2.1 and SBCL 2.6.11. Each column reports the median of three fresh processes. Combined time is the median of each run's phase sum. These elapsed times exclude Lisp startup. Allocation counts cumulative bytes, including temporary data. Retained size estimates the prepared module by subtracting released heap from loaded heap after two full collections each. Peak RSS includes the launcher.
+
+### Application measurements
+
+| Python | Ready ms | First ms | Warm ms | Total ms | Allocated MiB |
+|---|---:|---:|---:|---:|---:|
+| Compact 0.20.0 | 5,143.297 | 462.017 | 466.219 | 8,423.850 | 771.4 |
+| Native CPython | 100.988 | 0.092541 | 0.078875 | 103.440 | — |
+| Wasmtime 52.0.0 | 688.541 | 0.143542 | 0.129625 | 697.688 | — |
+| Lisp interpreter | 8,191.148 | 831.566 | 825.669 | 13,767.194 | 468.9 |
+| Lisp compiled tier | 13,018.265 | 2,491.501 | 2,453.078 | 29,583.769 | 1,508.3 |
+| Compact 0.21.0 | 4,885.714 | 475.242 | 471.534 | 8,167.123 | 919.7 |
+
+[The routing program](route.py) printed `READY` before six routes. Each returned cost 105 and distance sum 15,148. Warm time is the median of the last five. Total includes launch and shutdown. Allocation covers instantiation through execution, excluding binary reading and preparation.
+
+| Input | Setup ms | First ms | Warm ms | Eight calls ms | Direct instructions |
+|---|---:|---:|---:|---:|---:|
+| Mixed 0.20.0 | 94.806 | 200.037 | 197.879 | 1,585.743 | 75,111,245 |
+| Mixed 0.21.0 | 76.981 | 199.740 | 202.144 | 1,615.139 | 75,111,245 |
+| Repeated 0.20.0 | 95.255 | 59.623 | 58.433 | 475.730 | 29,514,837 |
+| Repeated 0.21.0 | 80.123 | 60.346 | 59.046 | 473.154 | 29,514,837 |
+| Tiled 0.20.0 | 96.089 | 57.472 | 57.236 | 458.333 | 28,899,309 |
+| Tiled 0.21.0 | 77.131 | 58.730 | 58.188 | 466.281 | 28,899,309 |
+
+[Brotli](regions.lisp) uses CPU time. Setup includes instantiation and validation of an already prepared module. Warm is the median of the last seven decodes. The mixed input expands 19,949 bytes to the first 64 KiB of the Wasm file. The direct dispatch counts cover all eight calls.
+
+| Input | Release | Live heap MiB | Peak RSS MiB |
+|---|---|---:|---:|
+| CPython | 0.20.0 | 191.2 | 756.5 |
+| CPython | 0.21.0 | 177.7 | 691.5 |
+| Brotli | 0.20.0 | 60.6 | 442.3 |
+| Brotli | 0.21.0 | 59.3 | 440.4 |
+
+The application memory measurements use three additional processes per input and release. The live Lisp heap includes the instance after two full collections. Peak RSS covers the process lifetime.
+
+CPython reached `READY` 5.0% sooner and completed six routes 3.0% sooner. Its peak RSS fell 8.6% and its live heap fell 7.0%. **Cumulative allocation from instantiation through execution rose 19.2%**, despite the smaller loaded module. The next diagnostic is to measure instantiation, guest startup and each route separately. The current counter combines them.
+
+Mixed Brotli setup fell 18.8%. Its application peak RSS changed by only 0.4%. Warm times rose 1.1% for CPython and 2.2% for mixed Brotli. These three-run samples show no steady-state speedup. Both releases ran the same number of direct instructions on all fixed Brotli inputs.
+
+### Checks and reproduction
+
+[Reader comparisons](decode-spec.lisp) agreed on 3,739 valid, 4,180 invalid and 1,409 malformed binary commands. [Execution checks](compact-spec.lisp) passed 348 specification files. The [REPL demo](compact.lisp) paused at a breakpoint, edited a local and redefined the function. The suspended call returned 13 on its old body. Both the saved export and a restored snapshot mapped 7 to 17. [Loop checks](interrupt-loop.lisp) covered cross-thread interruption, frame restart and 4,008 nested branch comparisons per optimized tier. Brotli matched the interpreter at 18 fuel limits including trap function, path, opcode and full memory.
+
+Follow [the loader commands](#run-the-comparison) with `DECODE_MODE=direct` and [the application commands](#reproduce-the-measurements) using the compact tier for the memory runs. Repeat each memory command three times under `/usr/bin/time -l` on macOS. The baseline used [demo revision a3498ba](https://github.com/egao1980/cl-stack-demos/tree/a3498ba/harness/wasm) with wasm-protocol 0.19.0 and wasm-backend-lisp 0.20.0. Check the version printed in each run. [Raw readings](demo-output.txt) include both sets of samples. The sections below describe earlier releases.
+
 ## Direct binary loading and validation
 
 [wasm-protocol 0.19.0](https://github.com/egao1980/wasm-protocol/pull/61) can read function bodies directly into compact sequences. [wasm-backend-lisp 0.20.0](https://github.com/egao1980/wasm-backend-lisp/pull/48) prepares those sequences for dispatch and validates them by position. To opt in at the REPL, load both systems and supply a binary with no required imports.

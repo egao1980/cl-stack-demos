@@ -2930,3 +2930,399 @@ Brotli COMPACT on wasm-backend-lisp 0.20.0 matched 8 mixed decodes.
 Dynamic space usage is:   63,503,040 bytes.
 Live Wasm memory 31 pages.
            463585280  maximum resident set size
+
+=== Shared compact code, Apple M4 macOS 27.2.1 SBCL 2.6.11 ===
+
+Phase elapsed-ms and allocated-bytes, loaded then released dynamic space and peak RSS in bytes
+
+python.wasm DIRECT on wasm-protocol 0.19.0 and wasm-backend-lisp 0.20.0
+Read 256.531 292799824
+Prepare 74.393 82061344
+Validate 566.906 377128800
+Functions 10668
+Dynamic space usage is:   153,247,824 bytes.
+Dynamic space usage is:   52,385,152 bytes.
+           827506688  maximum resident set size
+python.wasm DIRECT on wasm-protocol 0.19.0 and wasm-backend-lisp 0.20.0
+Read 262.994 292800064
+Prepare 77.101 82061056
+Validate 579.526 377128768
+Functions 10668
+Dynamic space usage is:   153,247,824 bytes.
+Dynamic space usage is:   52,385,152 bytes.
+           827490304  maximum resident set size
+python.wasm DIRECT on wasm-protocol 0.19.0 and wasm-backend-lisp 0.20.0
+Read 259.171 292799824
+Prepare 75.876 82061344
+Validate 579.879 377128800
+Functions 10668
+Dynamic space usage is:   153,247,824 bytes.
+Dynamic space usage is:   52,385,152 bytes.
+           827506688  maximum resident set size
+original.wasm DIRECT on wasm-protocol 0.19.0 and wasm-backend-lisp 0.20.0
+Read 34.623 37114096
+Prepare 10.267 10787680
+Validate 55.641 35691520
+Functions 944
+Dynamic space usage is:   60,918,080 bytes.
+Dynamic space usage is:   52,372,384 bytes.
+           509247488  maximum resident set size
+original.wasm DIRECT on wasm-protocol 0.19.0 and wasm-backend-lisp 0.20.0
+Read 34.487 37114096
+Prepare 10.539 10787680
+Validate 53.800 35691520
+Functions 944
+Dynamic space usage is:   60,918,080 bytes.
+Dynamic space usage is:   52,372,384 bytes.
+           509231104  maximum resident set size
+original.wasm DIRECT on wasm-protocol 0.19.0 and wasm-backend-lisp 0.20.0
+Read 35.080 37114096
+Prepare 10.369 10787680
+Validate 56.251 35691520
+Functions 944
+Dynamic space usage is:   60,918,080 bytes.
+Dynamic space usage is:   52,372,384 bytes.
+           509198336  maximum resident set size
+
+python.wasm DIRECT on wasm-protocol 0.20.0 and wasm-backend-lisp 0.21.0
+Read 332.147 341693696
+Prepare 2.034 2773920
+Validate 359.019 278863216
+Functions 10668
+Dynamic space usage is:   139,116,784 bytes.
+Dynamic space usage is:   52,363,840 bytes.
+           725581824  maximum resident set size
+python.wasm DIRECT on wasm-protocol 0.20.0 and wasm-backend-lisp 0.21.0
+Read 338.594 341693696
+Prepare 1.940 2773920
+Validate 357.237 278863216
+Functions 10668
+Dynamic space usage is:   139,116,784 bytes.
+Dynamic space usage is:   52,363,840 bytes.
+           725581824  maximum resident set size
+python.wasm DIRECT on wasm-protocol 0.20.0 and wasm-backend-lisp 0.21.0
+Read 340.089 341693696
+Prepare 1.854 2773920
+Validate 358.435 278863216
+Functions 10668
+Dynamic space usage is:   139,116,784 bytes.
+Dynamic space usage is:   52,363,840 bytes.
+           725549056  maximum resident set size
+original.wasm DIRECT on wasm-protocol 0.20.0 and wasm-backend-lisp 0.21.0
+Read 31.813 43417856
+Prepare 1.185 1661744
+Validate 33.375 27517424
+Functions 944
+Dynamic space usage is:   59,563,344 bytes.
+Dynamic space usage is:   52,349,168 bytes.
+           441565184  maximum resident set size
+original.wasm DIRECT on wasm-protocol 0.20.0 and wasm-backend-lisp 0.21.0
+Read 33.573 43417760
+Prepare 1.335 1661744
+Validate 34.113 27517680
+Functions 944
+Dynamic space usage is:   59,563,344 bytes.
+Dynamic space usage is:   52,349,168 bytes.
+           441565184  maximum resident set size
+original.wasm DIRECT on wasm-protocol 0.20.0 and wasm-backend-lisp 0.21.0
+Read 32.328 43417760
+Prepare 1.219 1661744
+Validate 33.712 27517680
+Functions 944
+Dynamic space usage is:   59,563,344 bytes.
+Dynamic space usage is:   52,349,168 bytes.
+           441548800  maximum resident set size
+
+Python routing
+
+SBCL 2.6.11 / wasm-backend-lisp 0.20.0
+Python 3.15.3
+wasmtime 52.0.0 (78604e5c0 2026-12-21)
+Runtime ready-ms first-ms warm-ms total-ms  OK cost sum six-ns  STATS runs builds code-evictions plan-evictions restores decisions probes peak reuses bytes direct
+Round 1
+NATIVE 91.308 0.082166 0.071250 93.645  OK 105 15148 82166 72834 71250 73209 69750 70166
+WASMTIME 549.545 0.129916 0.123125 554.369  OK 105 15148 129916 116666 114667 123125 125959 125833
+INTERPRETER 6352.834 708.444000 703.799000 11155.419  OK 105 15148 708444000 709814000 703799000 700513000 700682000 704106000  STATS 0 0 0 0 0 0 0 0 0 626562016 0
+COMPILED 11789.346 2444.508000 2330.099000 26855.024  OK 105 15148 2444508000 2311590000 2330099000 2364850000 2336989000 2304524000  STATS 1070887 213 196 171744 44773 172085 859115 7 44773 1709932432 0
+COMPACT 5235.610 476.802000 457.998000 8463.306  OK 105 15148 476802000 477422000 457998000 464025000 456963000 448745000  STATS 0 0 0 0 0 0 0 0 0 808854864 273139076
+Round 2
+COMPACT 5143.297 462.017000 469.623000 8423.850  OK 105 15148 462017000 538991000 471712000 455033000 457758000 469623000  STATS 0 0 0 0 0 0 0 0 0 808853952 273138374
+COMPILED 12153.296 2387.907000 2375.100000 27336.090  OK 105 15148 2387907000 2387014000 2375100000 2378602000 2335912000 2346064000  STATS 1046542 219 201 171762 44767 172109 859211 7 44767 1717171520 0
+INTERPRETER 6410.357 719.249000 713.544000 11286.937  OK 105 15148 719249000 716045000 713544000 708927000 718551000 712841000  STATS 0 0 0 0 0 0 0 0 0 626561952 0
+WASMTIME 601.991 0.143208 0.127000 606.920  OK 105 15148 143208 129958 127000 125458 129334 126500
+NATIVE 104.145 0.094916 0.076625 105.673  OK 105 15148 94916 81750 79333 70292 72250 76625
+Round 3
+NATIVE 88.468 0.091041 0.077000 90.031  OK 105 15148 91041 79834 77791 77000 76125 74958
+WASMTIME 593.807 0.144250 0.126584 598.880  OK 105 15148 144250 130417 127291 126584 123500 123875
+INTERPRETER 6345.033 711.204000 713.406000 11298.783  OK 105 15148 711204000 710780000 738415000 778847000 713406000 712622000  STATS 0 0 0 0 0 0 0 0 0 626562016 0
+COMPILED 11761.146 2318.398000 2390.613000 27017.963  OK 105 15148 2318398000 2390613000 2369569000 2419685000 2395902000 2375249000  STATS 1023831 210 198 171893 44773 172231 859857 7 44773 1709220720 0
+COMPACT 5096.070 450.551000 466.219000 8306.974  OK 105 15148 450551000 453827000 478289000 469017000 466219000 462029000  STATS 0 0 0 0 0 0 0 0 0 808854288 273142365
+Median ready-ms first-ms warm-ms total-ms
+NATIVE 91.308000 0.091041 0.076625 93.645000
+WASMTIME 593.807000 0.143208 0.126584 598.880000
+INTERPRETER 6352.834000 711.204000 713.406000 11286.937000
+COMPILED 11789.346000 2387.907000 2375.100000 27017.963000
+COMPACT 5143.297000 462.017000 466.219000 8423.850000
+
+SBCL 2.6.11 / wasm-backend-lisp 0.21.0
+Python 3.15.3
+wasmtime 52.0.0 (78604e5c0 2026-12-21)
+Runtime ready-ms first-ms warm-ms total-ms  OK cost sum six-ns  STATS runs builds code-evictions plan-evictions restores decisions probes peak reuses bytes direct
+Round 1
+NATIVE 100.988 0.080917 0.070292 103.440  OK 105 15148 80917 71959 70625 70000 69000 70292
+WASMTIME 589.780 0.138375 0.125250 594.882  OK 105 15148 138375 129666 125250 125208 127209 124750
+INTERPRETER 8191.148 831.566000 807.357000 13767.194  OK 105 15148 831566000 818770000 800829000 807357000 812402000 800509000  STATS 0 0 0 0 0 0 0 0 0 491709568 0
+COMPILED 12363.164 2377.289000 2391.951000 27798.919  OK 105 15148 2377289000 2389770000 2391282000 2393793000 2457767000 2391951000  STATS 1038018 216 201 171931 44779 172275 860059 7 44779 1574015840 0
+COMPACT 4885.714 475.242000 478.596000 8167.123  OK 105 15148 475242000 471334000 473212000 478596000 480721000 480922000  STATS 0 0 0 0 0 0 0 0 0 964362816 273142465
+Round 2
+COMPACT 4867.037 469.828000 471.069000 8107.005  OK 105 15148 469828000 472471000 471069000 473162000 469674000 464297000  STATS 0 0 0 0 0 0 0 0 0 964362816 273142309
+COMPILED 13018.265 2572.045000 2573.370000 29583.769  OK 105 15148 2572045000 2539520000 2604547000 2573370000 2522911000 2609099000  STATS 1008804 213 204 172024 44764 172365 860521 7 44764 1591650064 0
+INTERPRETER 8019.882 828.778000 825.669000 13705.396  OK 105 15148 828778000 817130000 816783000 827909000 827534000 825669000  STATS 0 0 0 0 0 0 0 0 0 491662800 0
+WASMTIME 723.123 0.143542 0.129625 729.069  OK 105 15148 143542 133208 129334 132125 129625 127625
+NATIVE 125.368 0.096375 0.080041 127.123  OK 105 15148 96375 82291 80041 79042 80084 78083
+Round 3
+NATIVE 99.879 0.092541 0.078875 101.940  OK 105 15148 92541 81125 79459 78875 78000 78875
+WASMTIME 688.541 0.145209 0.135042 697.688  OK 105 15148 145209 170125 172375 133542 134083 135042
+INTERPRETER 8441.771 854.292000 849.553000 14322.670  OK 105 15148 854292000 838576000 854896000 849553000 875939000 829647000  STATS 0 0 0 0 0 0 0 0 0 491662656 0
+COMPILED 13987.453 2491.501000 2453.078000 29860.410  OK 105 15148 2491501000 2476195000 2431338000 2456943000 2453078000 2441257000  STATS 1039596 208 197 172034 44791 172370 860566 7 44791 1581616656 0
+COMPACT 4914.011 478.369000 471.534000 8187.138  OK 105 15148 478369000 471255000 493061000 471534000 476860000 464686000  STATS 0 0 0 0 0 0 0 0 0 964362688 273141841
+Median ready-ms first-ms warm-ms total-ms
+NATIVE 100.988000 0.092541 0.078875 103.440000
+WASMTIME 688.541000 0.143542 0.129625 697.688000
+INTERPRETER 8191.148000 831.566000 825.669000 13767.194000
+COMPILED 13018.265000 2491.501000 2453.078000 29583.769000
+COMPACT 4885.714000 475.242000 471.534000 8167.123000
+
+refb1-regions.txt
+SBCL 2.6.11 / wasm-backend-lisp 0.20.0
+Input      tier             setup      cold    median     total regions entries backedges nested compiles resident direct
+REPEAT     INTERPRETER     55.191    95.707    78.472   655.365 0 0 0 0 0 0 0
+TILES      INTERPRETER     46.836    77.544    77.281   619.383 0 0 0 0 0 0 0
+NESTED     INTERPRETER      5.375    45.895    53.845   405.882 0 0 0 0 0 0 0
+REPEAT     COMPILED        44.374   216.451     5.304   255.663 11 7750 1034219 0 63 50 0
+TILES      COMPILED        51.670   241.559     7.453   293.862 13 7797 1018626 0 69 38 0
+NESTED     COMPILED         0.126    14.457     1.399    24.290 2 8971 1039597 4864 4 4 0
+REPEAT     COMPACT         95.925    59.623    58.308   500.471 0 0 0 0 0 0 29514837
+TILES      COMPACT        109.514    57.472    57.236   458.333 0 0 0 0 0 0 28899309
+NESTED     COMPACT          0.145    34.146    34.156   283.747 0 0 0 0 0 0 19922968
+WASM       INTERPRETER     53.328   336.957   332.927  2764.805 0 0 0 0 0 0 0
+WASM       COMPILED        46.275   693.890   523.742  4394.819 27 4255 647175 0 214 53 0
+WASM       COMPACT         94.806   199.557   198.100  1636.990 0 0 0 0 0 0 75111245
+Brotli WASM COMPILED matched the interpreter at 6 fuel limits, including trap sites and full memory.
+Brotli WASM COMPACT matched the interpreter at 6 fuel limits, including trap sites and full memory.
+COMPILED matched all bytes on 12 alternating decodes in one instance.
+COMPACT matched all bytes on 12 alternating decodes in one instance.
+Brotli REPEAT COMPILED matched the interpreter at 12 fuel limits, including trap sites and full memory.
+Brotli REPEAT COMPACT matched the interpreter at 12 fuel limits, including trap sites and full memory.
+
+refb2-regions.txt
+SBCL 2.6.11 / wasm-backend-lisp 0.20.0
+Input      tier             setup      cold    median     total regions entries backedges nested compiles resident direct
+REPEAT     INTERPRETER     54.274    94.800    75.549   624.480 0 0 0 0 0 0 0
+TILES      INTERPRETER     45.434    75.037    74.493   624.760 0 0 0 0 0 0 0
+NESTED     INTERPRETER     11.730    47.234    44.684   360.923 0 0 0 0 0 0 0
+REPEAT     COMPILED        42.987   205.499     5.129   241.354 11 7750 1034219 0 63 50 0
+TILES      COMPILED        44.262   227.801     7.330   279.711 13 7797 1018626 0 69 38 0
+NESTED     COMPILED         0.120    14.053     1.403    23.960 2 8971 1039597 4864 4 4 0
+REPEAT     COMPACT         95.166    59.529    58.433   475.730 0 0 0 0 0 0 29514837
+TILES      COMPACT         94.137    57.343    57.133   457.202 0 0 0 0 0 0 28899309
+NESTED     COMPACT          0.142    34.094    34.077   272.737 0 0 0 0 0 0 19922968
+WASM       INTERPRETER     45.833   311.374   309.263  2490.653 0 0 0 0 0 0 0
+WASM       COMPILED        46.187   692.727   501.496  4270.148 27 4255 647175 0 214 53 0
+WASM       COMPACT         94.538   200.037   197.879  1585.236 0 0 0 0 0 0 75111245
+Brotli WASM COMPILED matched the interpreter at 6 fuel limits, including trap sites and full memory.
+Brotli WASM COMPACT matched the interpreter at 6 fuel limits, including trap sites and full memory.
+COMPILED matched all bytes on 12 alternating decodes in one instance.
+COMPACT matched all bytes on 12 alternating decodes in one instance.
+Brotli REPEAT COMPILED matched the interpreter at 12 fuel limits, including trap sites and full memory.
+Brotli REPEAT COMPACT matched the interpreter at 12 fuel limits, including trap sites and full memory.
+
+refb3-regions.txt
+SBCL 2.6.11 / wasm-backend-lisp 0.20.0
+Input      tier             setup      cold    median     total regions entries backedges nested compiles resident direct
+REPEAT     INTERPRETER     54.013    92.991    75.932   628.746 0 0 0 0 0 0 0
+TILES      INTERPRETER     48.551    77.243    76.949   616.625 0 0 0 0 0 0 0
+NESTED     INTERPRETER      5.768    45.968    44.856   361.536 0 0 0 0 0 0 0
+REPEAT     COMPILED        44.013   213.027     5.221   249.664 11 7750 1034219 0 63 50 0
+TILES      COMPILED        45.192   232.808     7.397   285.043 13 7797 1018626 0 69 38 0
+NESTED     COMPILED         0.131    13.886     1.406    23.734 2 8971 1039597 4864 4 4 0
+REPEAT     COMPACT         95.255    59.934    58.624   470.263 0 0 0 0 0 0 29514837
+TILES      COMPACT         96.089    57.544    57.326   459.750 0 0 0 0 0 0 28899309
+NESTED     COMPACT          0.152    34.159    34.182   273.848 0 0 0 0 0 0 19922968
+WASM       INTERPRETER     46.067   313.630   312.677  2503.771 0 0 0 0 0 0 0
+WASM       COMPILED        46.229   697.791   505.096  4277.416 27 4255 647175 0 214 53 0
+WASM       COMPACT         94.917   202.002   197.576  1585.743 0 0 0 0 0 0 75111245
+Brotli WASM COMPILED matched the interpreter at 6 fuel limits, including trap sites and full memory.
+Brotli WASM COMPACT matched the interpreter at 6 fuel limits, including trap sites and full memory.
+COMPILED matched all bytes on 12 alternating decodes in one instance.
+COMPACT matched all bytes on 12 alternating decodes in one instance.
+Brotli REPEAT COMPILED matched the interpreter at 12 fuel limits, including trap sites and full memory.
+Brotli REPEAT COMPACT matched the interpreter at 12 fuel limits, including trap sites and full memory.
+
+postb1-regions.txt
+SBCL 2.6.11 / wasm-backend-lisp 0.21.0
+Input      tier             setup      cold    median     total regions entries backedges nested compiles resident direct
+REPEAT     INTERPRETER     50.453    96.812    91.332   736.031 0 0 0 0 0 0 0
+TILES      INTERPRETER     57.549    90.910    90.119   726.460 0 0 0 0 0 0 0
+NESTED     INTERPRETER      3.632    55.132    54.928   439.590 0 0 0 0 0 0 0
+REPEAT     COMPILED        47.349   209.079     5.820   250.190 11 7750 1034219 0 63 50 0
+TILES      COMPILED        48.001   208.158     7.814   263.124 13 7797 1018626 0 69 38 0
+NESTED     COMPILED         0.112    13.630     1.475    24.005 2 8971 1039597 4864 4 4 0
+REPEAT     COMPACT         78.192    60.346    58.044   467.687 0 0 0 0 0 0 29514837
+TILES      COMPACT         76.599    57.130    56.830   458.507 0 0 0 0 0 0 28899309
+NESTED     COMPACT          0.146    33.918    33.975   271.992 0 0 0 0 0 0 19922968
+WASM       INTERPRETER     43.963   353.032   351.741  2835.448 0 0 0 0 0 0 0
+WASM       COMPILED        45.971   736.734   527.088  4484.473 27 4255 647175 0 214 53 0
+WASM       COMPACT         76.981   195.702   196.830  1574.274 0 0 0 0 0 0 75111245
+Brotli WASM COMPILED matched the interpreter at 6 fuel limits, including trap sites and full memory.
+Brotli WASM COMPACT matched the interpreter at 6 fuel limits, including trap sites and full memory.
+COMPILED matched all bytes on 12 alternating decodes in one instance.
+COMPACT matched all bytes on 12 alternating decodes in one instance.
+Brotli REPEAT COMPILED matched the interpreter at 12 fuel limits, including trap sites and full memory.
+Brotli REPEAT COMPACT matched the interpreter at 12 fuel limits, including trap sites and full memory.
+
+postb2-regions.txt
+SBCL 2.6.11 / wasm-backend-lisp 0.21.0
+Input      tier             setup      cold    median     total regions entries backedges nested compiles resident direct
+REPEAT     INTERPRETER     55.336   102.179    95.049   767.445 0 0 0 0 0 0 0
+TILES      INTERPRETER     58.532    92.651    92.703   741.579 0 0 0 0 0 0 0
+NESTED     INTERPRETER      3.654    54.575    54.527   436.664 0 0 0 0 0 0 0
+REPEAT     COMPILED        46.168   198.491     5.652   237.996 11 7750 1034219 0 63 50 0
+TILES      COMPILED        46.171   219.294     8.109   276.414 13 7797 1018626 0 69 38 0
+NESTED     COMPILED         0.155    14.606     1.503    25.189 2 8971 1039597 4864 4 4 0
+REPEAT     COMPACT         80.123    59.718    59.046   473.154 0 0 0 0 0 0 29514837
+TILES      COMPACT         77.131    58.730    58.422   480.303 0 0 0 0 0 0 28899309
+NESTED     COMPACT          0.150    34.473    34.596   276.589 0 0 0 0 0 0 19922968
+WASM       INTERPRETER     44.890   356.199   357.170  2862.641 0 0 0 0 0 0 0
+WASM       COMPILED        49.231   738.354   530.261  4507.478 27 4255 647175 0 214 53 0
+WASM       COMPACT         75.886   199.740   202.454  1615.139 0 0 0 0 0 0 75111245
+Brotli WASM COMPILED matched the interpreter at 6 fuel limits, including trap sites and full memory.
+Brotli WASM COMPACT matched the interpreter at 6 fuel limits, including trap sites and full memory.
+COMPILED matched all bytes on 12 alternating decodes in one instance.
+COMPACT matched all bytes on 12 alternating decodes in one instance.
+Brotli REPEAT COMPILED matched the interpreter at 12 fuel limits, including trap sites and full memory.
+Brotli REPEAT COMPACT matched the interpreter at 12 fuel limits, including trap sites and full memory.
+
+postb3-regions.txt
+SBCL 2.6.11 / wasm-backend-lisp 0.21.0
+Input      tier             setup      cold    median     total regions entries backedges nested compiles resident direct
+REPEAT     INTERPRETER     52.176    98.816    92.433   746.834 0 0 0 0 0 0 0
+TILES      INTERPRETER     56.794    91.715    90.573   726.556 0 0 0 0 0 0 0
+NESTED     INTERPRETER      3.733    53.984    54.150   431.879 0 0 0 0 0 0 0
+REPEAT     COMPILED        44.766   194.958     5.634   234.499 11 7750 1034219 0 63 50 0
+TILES      COMPILED        46.481   215.060     8.050   271.813 13 7797 1018626 0 69 38 0
+NESTED     COMPILED         0.124    14.834     1.490    25.276 2 8971 1039597 4864 4 4 0
+REPEAT     COMPACT         80.845    60.865    59.430   477.072 0 0 0 0 0 0 29514837
+TILES      COMPACT         78.296    58.948    58.188   466.281 0 0 0 0 0 0 28899309
+NESTED     COMPACT          0.151    34.484    34.306   274.518 0 0 0 0 0 0 19922968
+WASM       INTERPRETER     43.572   349.007   355.719  2845.408 0 0 0 0 0 0 0
+WASM       COMPILED        46.127   722.563   528.874  4477.472 27 4255 647175 0 214 53 0
+WASM       COMPACT         78.770   200.309   202.144  1626.278 0 0 0 0 0 0 75111245
+Brotli WASM COMPILED matched the interpreter at 6 fuel limits, including trap sites and full memory.
+Brotli WASM COMPACT matched the interpreter at 6 fuel limits, including trap sites and full memory.
+COMPILED matched all bytes on 12 alternating decodes in one instance.
+COMPACT matched all bytes on 12 alternating decodes in one instance.
+Brotli REPEAT COMPILED matched the interpreter at 12 fuel limits, including trap sites and full memory.
+Brotli REPEAT COMPACT matched the interpreter at 12 fuel limits, including trap sites and full memory.
+
+released21-check.txt
+Shared 105934 nonempty arms covering 1870035 positions in 10668 functions.
+python.wasm skipped 1870035 function instructions, kept 6016 other nodes. No body expansions or new validation nodes.
+Both representations matched all 32147172 normalized bytes.
+Shared 8560 nonempty arms covering 172588 positions in 944 functions.
+original.wasm skipped 172588 function instructions, kept 5092 other nodes. No body expansions or new validation nodes.
+Both representations matched all 1056860 normalized bytes.
+
+released21-compact.txt
+wasm-backend-lisp 0.21.0. Both WAT and direct binary round trips matched.
+Stopped at (:LOCAL.GET (:BODY 0)). Edited argument to 12. Old body returned 13, saved export and restored snapshot map 7 to 17.
+Stopped at (:LOCAL.GET (:BODY 0)). Edited argument to 12. Old body returned 13, saved export and restored snapshot map 7 to 17.
+
+released21-decode-spec.txt
+WG-2.0 90 files. Matched 1263 valid modules, 1477 validation errors and 698 binary errors.
+WG-3.0 258 files. Matched 2476 valid modules, 2703 validation errors and 711 binary errors.
+
+released21-compact-spec.txt
+Compact tier on wasm-backend-lisp 0.21.0, wasm-protocol 0.20.0
+WG-2.0 passed 90 files, 27977 commands, 16295176 direct dispatches.
+WG-3.0 passed 258 files, 65199 commands, 107107511 direct dispatches.
+
+released21-interrupt-loop.txt
+Interrupted COMPILED memory loop. Frame and memory agreed.
+Restarted with original argument. Saved export now returns 10 for 3.
+Interrupted COMPILED nested region. Frame and memory agreed.
+Restarted with original argument. Saved export now returns 10 for 3.
+COMPILED 4008 nested-branch comparisons passed for outcomes, trap paths and memory.
+Interrupted COMPACT nested region. Frame and memory agreed.
+Restarted with original argument. Saved export now returns 10 for 3.
+COMPACT 4008 nested-branch comparisons passed for outcomes, trap paths and memory.
+
+Application live heap and peak RSS
+
+ref1py.rss
+READY cpython wasi
+OK 105 15148 520184000 510035000 511269000 503405000 489447000 485477000
+Dynamic space usage is:   200,438,272 bytes.
+STATS 0 0 0 0 0 0 0 0 0 808813440 273140836
+           793247744  maximum resident set size
+ref1br.rss
+Brotli COMPACT on wasm-backend-lisp 0.20.0 matched 8 mixed decodes.
+Dynamic space usage is:   63,503,728 bytes.
+Live Wasm memory 31 pages.
+           463749120  maximum resident set size
+ref2py.rss
+READY cpython wasi
+OK 105 15148 489980000 485786000 490808000 485242000 492254000 491524000
+Dynamic space usage is:   200,438,272 bytes.
+STATS 0 0 0 0 0 0 0 0 0 808812416 273141706
+           793247744  maximum resident set size
+ref2br.rss
+Brotli COMPACT on wasm-backend-lisp 0.20.0 matched 8 mixed decodes.
+Dynamic space usage is:   63,503,728 bytes.
+Live Wasm memory 31 pages.
+           463765504  maximum resident set size
+ref3py.rss
+READY cpython wasi
+OK 105 15148 502888000 481887000 486766000 492424000 486813000 501989000
+Dynamic space usage is:   201,161,328 bytes.
+STATS 0 0 0 0 0 0 0 0 0 808716560 273138277
+           642662400  maximum resident set size
+ref3br.rss
+Brotli COMPACT on wasm-backend-lisp 0.20.0 matched 8 mixed decodes.
+Dynamic space usage is:   63,503,696 bytes.
+Live Wasm memory 31 pages.
+           463765504  maximum resident set size
+
+after1py.rss
+READY cpython wasi
+OK 105 15148 470782000 478826000 481665000 481173000 468194000 473241000
+Dynamic space usage is:   186,366,016 bytes.
+STATS 0 0 0 0 0 0 0 0 0 964314464 273138511
+           725499904  maximum resident set size
+after1br.rss
+Brotli COMPACT on wasm-backend-lisp 0.21.0 matched 8 mixed decodes.
+Dynamic space usage is:   62,202,832 bytes.
+Live Wasm memory 31 pages.
+           461864960  maximum resident set size
+after2py.rss
+READY cpython wasi
+OK 105 15148 477914000 467704000 464648000 471762000 473336000 468617000
+Dynamic space usage is:   186,367,136 bytes.
+STATS 0 0 0 0 0 0 0 0 0 964360736 273141226
+           725106688  maximum resident set size
+after2br.rss
+Brotli COMPACT on wasm-backend-lisp 0.21.0 matched 8 mixed decodes.
+Dynamic space usage is:   62,211,520 bytes.
+Live Wasm memory 31 pages.
+           461733888  maximum resident set size
+after3py.rss
+READY cpython wasi
+OK 105 15148 478256000 477543000 469985000 471223000 469487000 467221000
+Dynamic space usage is:   186,367,136 bytes.
+STATS 0 0 0 0 0 0 0 0 0 964360736 273140836
+           725090304  maximum resident set size
+after3br.rss
+Brotli COMPACT on wasm-backend-lisp 0.21.0 matched 8 mixed decodes.
+Dynamic space usage is:   62,211,520 bytes.
+Live Wasm memory 31 pages.
+           461832192  maximum resident set size
