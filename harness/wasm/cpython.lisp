@@ -187,10 +187,16 @@
              (module (stack-wasm:read-wasm (merge-pathnames "python.wasm" root)))
              (stdlib (read-archive (merge-pathnames "python315.zip" root)))
              (source (uiop:read-file-string (merge-pathnames "route.py" *load-truename*)))
+             (before (sb-ext:get-bytes-consed))
              (stats (nth-value 1 (run-python module stdlib source :tier tier :stream *standard-output*))))
         (assert (eq (eq tier :compiled) (plusp (getf stats :compiled-runs))))
-        (format t "STATS ~D ~D ~D ~D ~D~%"
+        (format t "STATS ~D ~D ~D ~D ~D ~D ~D ~D ~D ~D~%"
                 (getf stats :compiled-runs) (getf stats :compilations)
                 (getf stats :compilation-evictions) (getf stats :plan-evictions)
-                (getf stats :plan-restores)))
+                (getf stats :plan-restores)
+                (getf stats :replacement-decisions 0)
+                (getf stats :replacement-probes 0)
+                (getf stats :max-replacement-probes 0)
+                (getf stats :immutable-plan-reuses 0)
+                (- (sb-ext:get-bytes-consed) before)))
       (demo root)))
