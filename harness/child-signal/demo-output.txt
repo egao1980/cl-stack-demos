@@ -1,0 +1,48 @@
+SBCL 2.6.11 on Darwin ARM64, process-protocol 0.13.0, process-backend-uiop 0.5.0
+
+== explicit :signal :int to a child, with :force t present
+  [ok] the child printed ready before any signal
+  handle #<PROCESS-BACKEND-UIOP:UIOP-PROCESS-HANDLE {8006C8F7B3}>, pid 49416
+  (kill h :signal :int :force t) => T
+  [ok] kill returned T
+  stdout ("child caught INT"), exit code 40
+  [ok] the executed child caught SIGINT and exited 40 (not killed by :force t)
+
+== numeric signal number
+  [ok] the child printed ready before any signal
+  signal-number :int => 2
+  [ok] kill returned T for a number
+  stdout ("child caught INT"), exit code 40
+  [ok] the child caught SIGINT and exited 40
+
+== explicit :signal :term with :tree t to the child's process group
+  [ok] the child printed ready before any signal
+  supports-p :process-group => T, pid 49424
+  [ok] kill :signal :term :tree t returned T
+  stdout ("parent caught TERM" "grandchild caught TERM"), exit code 42
+  [ok] parent and grandchild both caught SIGTERM
+  [ok] parent exited 42 from its trap
+
+== a failure path: :tree t on a handle launched without :process-group, fixed with continue
+  [ok] the child printed ready before any signal
+  signalled PROCESS-PROTOCOL:PROCESS-GROUP-ERROR
+  report: process group error: signal :tree t needs a handle launched with :process-group t (/bin/sh)
+  restarts: (CONTINUE)
+  continue → send the same signal to the direct child only
+  [ok] kill returned T after continue
+  [ok] the condition was PROCESS-GROUP-ERROR
+  stdout ("child caught TERM"), exit code 41
+  [ok] the direct child caught SIGTERM and exited 41
+
+== a failure path: an unknown signal name, fixed with use-value
+  [ok] the child printed ready before any signal
+  signalled PROCESS-PROTOCOL:PROCESS-SIGNAL-ERROR
+  report: process signal error: unknown signal :SIGBOGUS
+  restarts: (USE-VALUE)
+  use-value :term
+  [ok] kill returned T after use-value
+  [ok] the condition was PROCESS-SIGNAL-ERROR
+  stdout ("child caught TERM"), exit code 41
+  [ok] use-value :term sent SIGTERM; the child exited 41
+
+18 checks, 0 failed
