@@ -52,7 +52,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 |---------|---------------|--------|
 | [`code/`](code/) | The `cl-stack-code` agent end to end: headless runs, interactive mode, plan mode, checkpoints, the Lisp image, the SDK. | [README](code/README.md) |
 | [`agent/`](agent/) | Agent building blocks: saved approvals, the file and shell tools, terminal widgets and prompt caching. | [README](agent/README.md) |
-| [`agent-root/`](agent-root/) | File tools that stay beneath their root: a symlink swapped in after the path check is refused. | [README](agent-root/README.md) |
+| [`agent-root/`](agent-root/) | File tools that stay beneath their root: a symlink swapped in after the path check is refused; a write's `:check` sees the resolved path; an in-root link retargeted after the permission check fails with `path-changed-error`. | [README](agent-root/README.md) |
 | [`plan/`](plan/) | Plan mode headless, against a scripted model server. | [README](plan/README.md) |
 | [`image/`](image/) | lisp-mcp's tools inside an agent: spawned Lisp images, observe mode, background debuggers and a seeded bug fixed. | [README](image/README.md) |
 | [`code-index/`](code-index/) | The lisp-mcp code index over a generated tree of forty repositories. | [README](code-index/README.md) |

@@ -108,13 +108,18 @@
     (outcome (lambda () (p:read-text (p:join outside "secret.txt"))))))
 
 (defun run-demos ()
-  (multiple-value-bind (root outside tmp) (make-trees)
-    (unwind-protect
-         (progn
-           (say "cl-stack-pathlib ~a, agent-tools ~a, ~a ~a on ~a"
-                (asdf:component-version (asdf:find-system "cl-stack-pathlib"))
-                (asdf:component-version (asdf:find-system "agent-tools"))
-                (lisp-implementation-type) (lisp-implementation-version) (software-type))
-           (demo-pathlib root outside)
-           (demo-file-tools root outside))
-      (uiop:delete-directory-tree tmp :validate t :if-does-not-exist :ignore))))
+  (say "cl-stack-pathlib ~a, agent-tools ~a, ai-agent-protocol ~a, ~a ~a on ~a"
+       (asdf:component-version (asdf:find-system "cl-stack-pathlib"))
+       (asdf:component-version (asdf:find-system "agent-tools"))
+       (asdf:component-version (asdf:find-system "ai-agent-protocol"))
+       (lisp-implementation-type) (lisp-implementation-version) (software-type))
+  (if (uiop:os-windows-p)
+      (say "~%Demos 1 and 2 use local symlinks and the race-free walk (SBCL on macOS or Linux): skipped on Windows.")
+      (multiple-value-bind (root outside tmp) (make-trees)
+        (unwind-protect
+             (progn
+               (demo-pathlib root outside)
+               (demo-file-tools root outside))
+          (uiop:delete-directory-tree tmp :validate t :if-does-not-exist :ignore))))
+  (demo-write-check)
+  (demo-agent-relink))
