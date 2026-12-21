@@ -1,5 +1,30 @@
 # WebAssembly: read, print, recover, run, save
 
+## Indexed execution plans
+
+Run the [persistent regions commands](#persistent-regions) below with the same two 64 KiB outputs. [regions.lisp](regions.lisp) compares fresh engines without shared code. [persistent.lisp](persistent.lisp) also tests reuse across engines, restoration of a saved Lisp image and predecoded execution without compilation. Every row reparses the decoder. Only the explicit region cache transfers between engines. The plan index is local to one engine.
+
+For the 0.16.0 baseline use the same scripts from a separate backend worktree at `ca4f26d`. Pass absolute paths to the demo scripts and input files. The worktree procedure is described in [Profile-guided regions](#profile-guided-regions). Run three times per version, choosing a new core path each time. Confirm the backend version in each run.
+
+The last five counters in [the captured output](demo-output.txt) first appeared in 0.17.0. Earlier versions print zeros for missing fields. Direct hits reuse prepared plans. Skips record recognized bodies without a useful plan. Restores bring back previously decoded plans after eviction. Preparations count analysis attempts, including rejected ones. Indexed counts entries still present at the end. The bypass count includes lookups that avoid admission, so it can stay high even when the lookup itself becomes cheaper.
+
+### Index results on macOS arm64, SBCL 2.6.11
+
+The mixed input is 19,949 bytes of Brotli data. It expands to the first 65,536 bytes of the decoder module. Times are CPU milliseconds. Each cell is the median of three fresh runs. First measures one decode. Warm is the median of the next seven. Eight includes all eight decodes. Startup, parsing, setup, core I/O and byte checks are outside the timers. Each restored run uses its own saved core.
+
+| Mixed data | First 0.16.0 | First 0.17.0 | Warm 0.16.0 | Warm 0.17.0 | Eight 0.16.0 | Eight 0.17.0 | Warm speedup |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Interpreter | 271.682 | 271.412 | 270.321 | 273.082 | 2167.344 | 2184.325 | 0.99× |
+| Predecoded | 532.075 | 468.816 | 511.621 | 445.681 | 4135.593 | 3593.900 | 1.15× |
+| Compiled | 859.089 | 612.311 | 711.800 | 483.031 | 5895.718 | 4001.211 | 1.47× |
+| Empty cache | 897.898 | 632.305 | 705.916 | 457.238 | 5868.462 | 3859.431 | 1.54× |
+| Reused cache | 757.872 | 514.947 | 712.537 | 456.027 | 5745.103 | 3710.017 | 1.56× |
+| Restored image | 772.797 | 521.170 | 686.457 | 450.965 | 5653.673 | 3693.439 | 1.52× |
+
+The compiled tier without a shared cache took 32.1% less warm CPU time. The interpreter still finished fastest on this input. On the repetitive input, warm compiled times went from 5.058 to 4.632 ms. On tiled data they went from 9.042 to 7.260 ms.
+
+After image restoration the mixed run reported 43 shared region hits and 0 region compilations. In the fresh engine, eight decodes produced 3,364,396 direct hits, 6,461,325 skips and 3,559 reactivations. The engine made 831 preparation attempts and retained 906 index entries. Counters matched across the three runs of each configuration. Active plan evictions rose from 2,374 to 3,837 on this workload. Retaining a decoded plan lets the engine reactivate it without repeating the analysis.
+
 ## Persistent regions
 
 [persistent.lisp](persistent.lisp) uses a separate 128-entry cache for each of two Brotli inputs. The first pass starts with an empty cache. The second reparses the decoder into a fresh engine with the same cache. An optional third pass starts a separate SBCL process from a saved image and creates fresh engines again. Each row measures eight decodes. The demo verifies every byte and requires real cache hits on both reuse passes.

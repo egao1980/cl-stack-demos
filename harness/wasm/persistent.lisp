@@ -34,7 +34,9 @@
              (keys '(:region-cache-hits :region-cache-misses :region-cache-entries
                      :region-cache-evictions :compilation-deferrals :compilations
                      :region-compilations :region-backedges :nested-region-runs
-                     :plan-bypasses :plan-evictions)))
+                     :plan-bypasses :plan-evictions
+                     :plan-index-hits :plan-index-skips :plan-restores
+                     :plan-preparations :plan-index-entries)))
         (when (member phase '(:reuse :restored))
           (assert (plusp (getf stats :region-cache-hits))))
         (if (eq phase :predecoded)
@@ -44,14 +46,14 @@
         (format t "~&~A ~A ~,3F ~,3F ~,3F ~,3F~{ ~D~}~%"
                 case phase setup cold (fourth (sort (copy-list times) #'<))
                 (reduce #'+ times :initial-value cold)
-                (loop for key in keys collect (getf stats key)))
+                (loop for key in keys collect (getf stats key 0)))
         (finish-output)))))
 
 (defun run-cache-phase (phase)
   (format t "~&~A ~A / wasm-backend-lisp ~A~%"
           (lisp-implementation-type) (lisp-implementation-version)
           (asdf:component-version (asdf:find-system "wasm-backend-lisp")))
-  (format t "Input phase setup cold median total hits misses entries evictions deferrals compilations regions backedges nested bypasses plan-evictions~%")
+  (format t "Input phase setup cold median total hits misses entries evictions deferrals compilations regions backedges nested bypasses plan-evictions direct skips restores preparations indexed~%")
   (dolist (pair *trained-caches*)
     (measure-engine (car pair) phase (cdr pair))))
 
