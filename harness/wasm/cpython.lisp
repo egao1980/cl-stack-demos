@@ -18,6 +18,9 @@
 
 (defparameter *benchmark* (uiop:getenv "CPYTHON_BENCH_TIER"))
 
+(defvar *phase-points* nil
+  "Allocation counters before and after instantiation, at READY and at each clock read.")
+
 (defun put-n (at value &optional (n 4))
   (let ((b (make-array n :element-type '(unsigned-byte 8))))
     (dotimes (i n) (setf (aref b i) (ldb (byte 8 (* 8 i)) value)))
@@ -69,6 +72,9 @@
                                     (if (= fd 1) *stdout* *stderr*))
                    sum len))
   (finish-output (if (= fd 1) *stdout* *stderr*))
+  ;; The benchmark flushes READY before its first route.
+  (when (and *phase-points* (= fd 1) (= (length *phase-points*) 2))
+    (vector-push (sb-ext:get-bytes-consed) *phase-points*))
   0)
 
 (defun guest-stat (fd p file)
@@ -120,9 +126,14 @@
       ((equal name "fd_fdstat_get") (guest-stat a b nil))
       ((equal name "fd_filestat_get") (guest-stat a b t))
 
-      ((equal name "clock_time_get") (put-n c (if (and *benchmark* (= a 1))
-                                                  (floor (* (get-internal-real-time) 1000000000) internal-time-units-per-second)
-                                                  1700000000000000000) 8)
+      ((equal name "clock_time_get")
+       ;; The first twelve monotonic reads after READY are the six
+       ;; start/end pairs in route.py. Ignore CPython shutdown clocks.
+       (when (and *phase-points* (= a 1) (<= 3 (length *phase-points*) 14))
+         (vector-push (sb-ext:get-bytes-consed) *phase-points*))
+       (put-n c (if (and *benchmark* (= a 1))
+                    (floor (* (get-internal-real-time) 1000000000) internal-time-units-per-second)
+                    1700000000000000000) 8)
        0)
       ((equal name "clock_res_get") (put-n b (if (and *benchmark* (= a 1)) (ceiling 1000000000 internal-time-units-per-second) 1000000) 8) 0)
       ((equal name "proc_exit") (throw 'exit-code a))
@@ -146,7 +157,13 @@
          (*stderr* (make-string-output-stream))
          (*calls* (make-hash-table :test 'equal))
          (engine (make-instance 'wasm-backend-lisp:lisp-engine :execution-tier tier))
-         (app (stack-wasm:instantiate engine module :imports (imports-for module)))
+         (imports (imports-for module))
+         (*phase-points* (when (and *benchmark* (uiop:getenv "WASM_ALLOCATION_PHASES"))
+                           (make-array 16 :fill-pointer 0)))
+         (app (progn
+                (when *phase-points* (vector-push (sb-ext:get-bytes-consed) *phase-points*))
+                (prog1 (stack-wasm:instantiate engine module :imports imports)
+                  (when *phase-points* (vector-push (sb-ext:get-bytes-consed) *phase-points*)))))
          (*mem* (stack-wasm:instance-export app "memory"))
          (status (catch 'exit-code
                    (stack-wasm:invoke app "_start" nil :max-depth 4096)
@@ -156,6 +173,13 @@
       (error "CPython exited with status ~D. Standard error was ~S" status err))
     (assert (plusp (gethash "fd_read" *calls* 0)))
     (assert (plusp (gethash "fd_write" *calls* 0)))
+    (when *phase-points*
+      (let ((p *phase-points*) (end (sb-ext:get-bytes-consed)))
+        (assert (= 15 (length p)))
+        (format t "PY-BYTES ~D ~D ~D ~{~D~^ ~}~%"
+                (- (aref p 1) (aref p 0)) (- (aref p 2) (aref p 1))
+                (- end (aref p 2))
+                (loop for i from 3 below 15 by 2 collect (- (aref p (1+ i)) (aref p i))))))
     (when (uiop:getenv "WASM_LIVE_HEAP")
       (sb-ext:gc :full t)
       (sb-ext:gc :full t)
