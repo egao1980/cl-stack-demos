@@ -28,12 +28,18 @@ export CPYTHON_WASI_DIR="$work"
 unset CPYTHON_BENCH_TIER
 case "${1:-squares}" in
     squares) script=cpython.lisp ;;
+    memory) script=compact-memory.lisp ;;
+    interpreter|compiled|compact)
+        script=cpython.lisp
+        export CPYTHON_BENCH_TIER="$1"
+        ;;
     benchmark)
+        unset WASM_LIVE_HEAP
         script=compare-python.lisp
         mkdir -p "$work/guest/lib/python3.15/lib-dynload"
         cp "$work/python315.zip" "$work/guest/lib/"
         ;;
-    *) echo "Usage: sh cpython.sh [squares|benchmark]" >&2; exit 2 ;;
+    *) echo "Usage: sh cpython.sh [squares|benchmark|memory|interpreter|compiled|compact]" >&2; exit 2 ;;
 esac
 cl-repo run -- sbcl --dynamic-space-size 4608 --control-stack-size 64 \
     --noinform --no-userinit --no-sysinit --script "$script"
