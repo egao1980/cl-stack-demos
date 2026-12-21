@@ -6,6 +6,29 @@
 (defpackage #:harness-demos-wasm/redefine-call (:use #:cl))
 (in-package #:harness-demos-wasm/redefine-call)
 
+(defun change-working-set (engine)
+  "Exercise new plans on the same engine while the original caller is stopped."
+  (let* ((stats (wasm-backend-lisp:execution-statistics engine))
+         (before (getf stats :plan-evictions)))
+    (when before
+      (let ((other
+              (stack-wasm:instantiate
+               engine
+               (stack-wasm:read-wat
+                (with-output-to-string (s)
+                  (write-string "(module " s)
+                  (dotimes (i 192)
+                    (format s "(func (export \"f~D\") (param i32) (result i32)
+                                local.get 0 i32.const ~D i32.add)" i i))
+                  (write-string ")" s))))))
+        (dotimes (i 192)
+          (let ((f (stack-wasm:instance-export other (format nil "f~D" i))))
+            (dotimes (n 12)
+              (assert (equal (list (+ n i)) (stack-wasm:invoke other f (list n)))))))
+        (assert (> (getf (wasm-backend-lisp:execution-statistics engine) :plan-evictions)
+                   before))
+        (format t "Evicted plans on the same engine with the original caller stopped.~%")))))
+
 (defun run ()
   (let* ((engine (make-instance 'wasm-backend-lisp:lisp-engine :execution-tier :compiled))
          (app (stack-wasm:instantiate
@@ -36,6 +59,7 @@
                            (let* ((frames (stack-wasm:call-frames (stack-wasm:wasm-stop-call stop)))
                                   (outer (car (last frames))))
                              (setf stopped (stack-wasm:frame-local outer "i"))
+                             (change-working-set engine)
                              (assert (equal (list stopped)
                                             (stack-wasm:eval-in-frame outer "(local.get $i)")))
                              (stack-wasm:redefine-fields
@@ -69,7 +93,7 @@
         (format t "A second edit returned 512 and the new definition ran inline.~%")))))
 
 (defun check-many-edits ()
-  "After the compilation budget runs out, edits must still take effect."
+  "A saved caller must see edits even after more than 64 changes."
   (let* ((engine (make-instance 'wasm-backend-lisp:lisp-engine :execution-tier :compiled))
          (app (stack-wasm:instantiate
                engine (stack-wasm:read-wat
@@ -90,7 +114,14 @@
         (assert (equal (list (+ 2080 (* 64 revision)))
                        (stack-wasm:invoke app saved '(64) :fuel 2000)))))
     (let ((stats (wasm-backend-lisp:execution-statistics engine)))
-      (assert (<= 1 (getf stats :compilations) 64))
+      (if (getf stats :cached-compilations)
+          (progn
+            (assert (<= 0 (getf stats :cached-compilations) 64))
+            (let ((before (getf stats :inlined-calls)))
+              (assert (equal '(50805000) (stack-wasm:invoke app saved '(10000))))
+              (assert (> (getf (wasm-backend-lisp:execution-statistics engine) :inlined-calls)
+                         before))))
+          (assert (<= 1 (getf stats :compilations) 64)))
       (assert (plusp (getf stats :inlined-calls)))
       (format t "80 edits reached the saved caller with ~D total compilations.~%"
               (getf stats :compilations)))))
