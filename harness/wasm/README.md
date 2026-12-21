@@ -1,5 +1,27 @@
 # WebAssembly: read, print, recover, run, save
 
+## CPython on the Lisp Wasm engine
+
+Run [squares.py](squares.py) in CPython 3.15.3 compiled for WASI. SBCL runs the interpreter through `wasm-backend-lisp`. There is no native Python, Node.js or external Wasm runtime in the execution path.
+
+From this directory, with a configured cl-repo, 64-bit SBCL, curl, shasum, unzip and zip on your path, run
+
+```sh
+sh cpython.sh
+```
+
+```text
+cpython wasi
+[1, 4, 9, 16, 25]
+sum = 55
+```
+
+The first line comes from Python's own `sys.implementation.name` and `sys.platform`. The demo checks the exact output, empty standard error and successful exit. See [captured output](demo-output.txt).
+
+[The launcher](cpython.sh) downloads a [third-party CPython WASI build](https://github.com/brettcannon/cpython-wasi-build/releases/tag/v3.15.3) into a temporary directory and checks its SHA-256 before extraction. To reuse a download, set `CPYTHON_WASI_ZIP` to the absolute path of `python-3.15.3-wasi_sdk-33.zip`. It packages only the startup codecs and encodings in an uncompressed ZIP.
+
+[The Lisp host](cpython.lisp) reads the unmodified `python.wasm`, validates it during instantiation, and calls `_start` with `-B -S -c` and the Python source. It links all 42 imports using their declared types. The guest sees a virtual root and one read-only archive in memory. The clock, environment and hash seed are fixed. Unexpected calls fail the demo. This small WASI Preview 1 host supports this trusted example only. It provides neither general filesystem access nor the full Python standard library.
+
 ## Indexed execution plans
 
 Run the [persistent regions commands](#persistent-regions) below with the same two 64 KiB outputs. [regions.lisp](regions.lisp) compares fresh engines without shared code. [persistent.lisp](persistent.lisp) also tests reuse across engines, restoration of a saved Lisp image and predecoded execution without compilation. Every row reparses the decoder. Only the explicit region cache transfers between engines. The plan index is local to one engine.

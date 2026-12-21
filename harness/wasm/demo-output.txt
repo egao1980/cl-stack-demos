@@ -1949,3 +1949,10 @@ The running loop exited within two increments. The saved caller now returns 1.
 A second edit returned 512 and the new definition ran inline.
 80 edits reached the saved caller with 68 total compilations.
 12 running callers saw cross-thread edits without a debugger stop.
+
+sh cpython.sh
+CPython 3.15.3 on wasm-backend-lisp 0.17.0, 10668 functions, 42 imports
+cpython wasi
+[1, 4, 9, 16, 25]
+sum = 55
+Exit 0. Output matched and stderr was empty.
