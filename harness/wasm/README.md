@@ -1,5 +1,57 @@
 # WebAssembly: read, print, recover, run, save
 
+## Adaptive compilation
+
+Run from this directory with SBCL and wasm-backend-lisp 0.14.0. The first two scripts also run on 0.13.0 in a project pinned to that version. The Brotli script takes the [original 944-function Rust Wasm module](https://github.com/egao1980/wasm-executable-memory/blob/8b361af4edda762741272795338c40a13a82b717/studies/fixtures/heldout/original.wasm) from the research fixtures. Its SHA-256 is `9ef0a025046bf7d87b7cdb8eac3f73a5c8fea2f1adb848cc9768345573fcd8a9`.
+
+```bash
+cl-repo run -- sbcl --noinform --no-userinit --no-sysinit --script adaptive.lisp
+export BROTLI_WASM=../../../wasm-executable-memory/studies/fixtures/heldout/original.wasm
+cl-repo run -- sbcl --noinform --no-userinit --no-sysinit --script adaptive-brotli.lisp
+cl-repo run -- sbcl --noinform --no-userinit --no-sysinit --script redefine-call.lisp
+```
+
+[adaptive.lisp](adaptive.lisp) builds one 520-function Wasm module per tier and scenario. Eight filters each adjust 65,536 bytes in place. Every output byte must match the independently computed result. Only the work preceding those filters changes.
+
+| Scenario | Work before the first filter batch |
+|---|---|
+| Control | None |
+| Scan | Visit each of 512 distinct functions once |
+| Capacity | Execute each of 74 distinct functions 512 times to stress compiled code residency |
+| Phases | Pass through three disjoint sets of 160, 160 and 192 functions, 16 calls each |
+
+[adaptive-brotli.lisp](adaptive-brotli.lisp) decompresses a fixed 25-byte input to 65,536 bytes and checks every byte. Only successful decompression is supported by this host. Unexpected JavaScript imports signal an error. The second measurement keeps the warmed decoder and adds a module on the same engine. Each timed call includes decoding, copying the output to the second memory and summing the bytes in Wasm. The setup column measures just the newly instantiated module in each row.
+
+[redefine-call.lisp](redefine-call.lisp) forces plan eviction through another module on the same engine while a caller is stopped. It then inspects the active frame, replaces the leaf and resumes. It also checks that newly edited code can still execute inline after 80 replacements.
+
+The [raw measurements](demo-output.txt) show CPU milliseconds. First includes compilation and median covers the next five batches. Validation of the output buffer is outside the timer. Counters are cumulative per engine except for current resident plans and generated units. A dash means the release lacks that counter.
+
+### Measured results on SBCL 2.6.11, macOS arm64
+
+The 520-function workload used the compiled tier on both registry releases. Startup is the sum of measured module setup, preparatory work and the first filter batch. Warm time is for the filter batch alone. Each scenario ran in one fresh engine per version.
+
+| Scenario | 0.13 startup | 0.14 startup | Startup speedup | 0.13 warm | 0.14 warm | Warm speedup |
+|---|---:|---:|---:|---:|---:|---:|
+| CONTROL | 49.55 | 48.89 | 1.01× | 2.307 | 2.371 | 0.97× |
+| SCAN | 159.94 | 46.76 | 3.42× | 156.034 | 2.304 | 67.72× |
+| CAPACITY | 257.81 | 113.83 | 2.26× | 201.989 | 2.367 | 85.34× |
+| PHASES | 207.97 | 85.31 | 2.44× | 158.292 | 2.306 | 68.64× |
+
+After the scan, 0.13.0 generated zero loop iterations. Version 0.14.0 generated 3,134,912 across the six batches. In the capacity case, 93 compilations left 64 units resident after 29 evictions. In the phase case 392 plans were evicted and 128 remained. The new release also pays for tracking reuse. Small hot kernels in the separate tier and direct-call controls ranged from about 4% faster to 10% slower on this run.
+
+The real decoder comparison used three fresh processes per version. Each value below is the median of three process results. Each process measured the first call and the median of five subsequent calls separately. The second stage uses the same engine with the already warmed decoder.
+
+| Workload | Tier | 0.13 first | 0.14 first | 0.13 warm | 0.14 warm | Warm speedup |
+|---|---|---:|---:|---:|---:|---:|
+| brotli | INTERPRETER | 101.838 | 81.387 | 93.337 | 72.763 | 1.28× |
+| decode+sum | INTERPRETER | 106.858 | 85.135 | 106.828 | 85.535 | 1.25× |
+| brotli | PREDECODED | 96.831 | 91.531 | 95.023 | 90.225 | 1.05× |
+| decode+sum | PREDECODED | 109.498 | 105.516 | 110.216 | 105.816 | 1.04× |
+| brotli | COMPILED | 131.176 | 145.631 | 95.059 | 87.175 | 1.09× |
+| decode+sum | COMPILED | 107.811 | 91.438 | 108.971 | 87.768 | 1.24× |
+
+All three 0.14.0 runs produced identical counters for each tier and workload. Brotli used generated instruction groups but no whole compiled loops. The second module added 391,865 generated loop iterations. The interpreter was fastest for this input. Version 0.14.0 also specializes ordinary memory loads by width, so the version comparison includes that improvement. A single repetitive payload cannot predict throughput for other compressed data.
+
 ## Guarded direct calls
 
 Run the [call benchmarks](calls.lisp) and [live changes](redefine-call.lisp) with SBCL and wasm-backend-lisp 0.13.0 from this directory.

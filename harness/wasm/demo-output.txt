@@ -1160,3 +1160,264 @@ registry-interrupt-loop
 Interrupted generated memory loop. Frame and memory agreed.
 Restarted with original argument. Saved export now returns 10 for 3.
 4008 nested-branch comparisons passed for outcomes, trap paths and memory.
+
+Adaptive cache comparison on macOS arm64, SBCL, registry packages.
+
+before-adaptive
+SBCL 2.6.11 / wasm-backend-lisp 0.13.0
+Phase         tier            prepare      first     median plans code plan-evict code-evict bypass compiles runs iterations
+CONTROL / INTERPRETER setup 20.881 ms
+CONTROL       INTERPRETER       0.002    158.006    154.549 - - - - - 0 0 0
+CONTROL / PREDECODED setup 9.095 ms
+CONTROL       PREDECODED        0.000    178.845    177.641 - - - - - 0 0 0
+CONTROL / COMPILED setup 4.463 ms
+CONTROL       COMPILED          0.001     45.090      2.307 - - - - - 16 16896 3134920
+SCAN / INTERPRETER setup 4.482 ms
+SCAN          INTERPRETER       0.700    153.508    153.751 - - - - - 0 0 0
+SCAN / PREDECODED setup 4.744 ms
+SCAN          PREDECODED        0.819    156.550    156.230 - - - - - 0 0 0
+SCAN / COMPILED setup 4.386 ms
+SCAN          COMPILED          0.811    154.745    156.034 - - - - - 0 0 0
+CAPACITY / INTERPRETER setup 4.440 ms
+CAPACITY      INTERPRETER      14.535    152.641    152.619 - - - - - 0 0 0
+CAPACITY / PREDECODED setup 4.553 ms
+CAPACITY      PREDECODED       17.575    179.403    178.459 - - - - - 0 0 0
+CAPACITY / COMPILED setup 4.467 ms
+CAPACITY      COMPILED         49.842    203.506    201.989 - - - - - 64 32320 0
+PHASES / INTERPRETER setup 4.609 ms
+PHASES        INTERPRETER       3.497    157.821    155.495 - - - - - 0 0 0
+PHASES / PREDECODED setup 4.398 ms
+PHASES        PREDECODED        3.974    156.849    157.188 - - - - - 0 0 0
+PHASES / COMPILED setup 9.397 ms
+PHASES        COMPILED         38.973    159.596    158.292 - - - - - 64 576 0
+
+registry-adaptive
+SBCL 2.6.11 / wasm-backend-lisp 0.14.0
+Phase         tier            prepare      first     median plans code plan-evict code-evict bypass compiles runs iterations
+CONTROL / INTERPRETER setup 15.548 ms
+CONTROL       INTERPRETER       0.000    152.712    148.312 0 0 0 0 0 0 0 0
+CONTROL / PREDECODED setup 9.390 ms
+CONTROL       PREDECODED        0.002    174.598    175.878 8 0 0 0 8 0 0 0
+CONTROL / COMPILED setup 4.653 ms
+CONTROL       COMPILED          0.004     44.230      2.371 8 16 0 0 8 16 16896 3134912
+SCAN / INTERPRETER setup 4.505 ms
+SCAN          INTERPRETER       0.761    148.257    147.597 0 0 0 0 0 0 0 0
+SCAN / PREDECODED setup 4.416 ms
+SCAN          PREDECODED        0.940    173.105    173.842 8 0 0 0 520 0 0 0
+SCAN / COMPILED setup 4.469 ms
+SCAN          COMPILED          0.870     41.423      2.304 8 16 0 0 520 16 16896 3134912
+CAPACITY / INTERPRETER setup 4.706 ms
+CAPACITY      INTERPRETER      15.215    148.016    147.913 0 0 0 0 0 0 0 0
+CAPACITY / PREDECODED setup 4.530 ms
+CAPACITY      PREDECODED       16.398    173.076    173.238 82 0 0 0 82 0 0 0
+CAPACITY / COMPILED setup 4.338 ms
+CAPACITY      COMPILED         56.002     53.486      2.367 82 64 0 29 82 93 51567 3130758
+PHASES / INTERPRETER setup 4.582 ms
+PHASES        INTERPRETER       3.508    150.010    149.139 0 0 0 0 0 0 0 0
+PHASES / PREDECODED setup 4.503 ms
+PHASES        PREDECODED        5.444    173.173    173.485 128 0 392 0 3656 0 0 0
+PHASES / COMPILED setup 4.424 ms
+PHASES        COMPILED         39.344     41.537      2.306 128 16 392 64 3656 80 17400 3131840
+
+before-adaptive-brotli
+SBCL 2.6.11 / wasm-backend-lisp 0.13.0
+brotli        INTERPRETER     102.833     98.845     91.177 - - - - - 0 0 0
+decode+sum    INTERPRETER       3.124    103.973    104.200 - - - - - 0 0 0
+brotli        PREDECODED       81.114     93.931     93.423 - - - - - 0 0 0
+decode+sum    PREDECODED        0.114    107.722    107.895 - - - - - 0 0 0
+brotli        COMPILED        103.326    131.228     94.061 - - - - - 48 378814 0
+decode+sum    COMPILED          0.092    107.836    106.825 - - - - - 64 758028 0
+
+registry-adaptive-brotli
+SBCL 2.6.11 / wasm-backend-lisp 0.14.0
+brotli        INTERPRETER     111.907     81.525     72.763 0 0 0 0 0 0 0 0
+decode+sum    INTERPRETER       3.193     84.933     84.598 0 0 0 0 0 0 0 0
+brotli        PREDECODED       81.146     91.531     89.348 128 0 217 0 21176 0 0 0
+decode+sum    PREDECODED        0.110    105.154    105.816 128 0 380 0 41841 0 0 0
+brotli        COMPILED         97.515    143.534     88.311 128 55 217 0 21176 55 1588352 0
+decode+sum    COMPILED          0.083     91.438     87.076 128 61 380 0 41841 61 3180023 391865
+
+old2-adaptive-brotli
+SBCL 2.6.11 / wasm-backend-lisp 0.13.0
+brotli        INTERPRETER     107.264    101.838     94.209 - - - - - 0 0 0
+decode+sum    INTERPRETER       4.052    111.629    107.797 - - - - - 0 0 0
+brotli        PREDECODED       82.215     99.096     95.970 - - - - - 0 0 0
+decode+sum    PREDECODED        0.099    110.056    110.216 - - - - - 0 0 0
+brotli        COMPILED         97.971    129.470     95.851 - - - - - 48 378814 0
+decode+sum    COMPILED          0.087    107.811    109.503 - - - - - 64 758028 0
+
+new2-adaptive-brotli
+SBCL 2.6.11 / wasm-backend-lisp 0.14.0
+brotli        INTERPRETER     105.355     80.963     72.388 0 0 0 0 0 0 0 0
+decode+sum    INTERPRETER       3.555     85.467     85.535 0 0 0 0 0 0 0 0
+brotli        PREDECODED       81.951     91.221     90.225 128 0 217 0 21176 0 0 0
+decode+sum    PREDECODED        0.113    106.966    106.883 128 0 380 0 41841 0 0 0
+brotli        COMPILED        103.922    149.103     87.175 128 55 217 0 21176 55 1588352 0
+decode+sum    COMPILED          0.100     92.111     87.768 128 61 380 0 41841 61 3180023 391865
+
+old3-adaptive-brotli
+SBCL 2.6.11 / wasm-backend-lisp 0.13.0
+brotli        INTERPRETER     110.235    102.733     93.337 - - - - - 0 0 0
+decode+sum    INTERPRETER       3.109    106.858    106.828 - - - - - 0 0 0
+brotli        PREDECODED       80.865     96.831     95.023 - - - - - 0 0 0
+decode+sum    PREDECODED        0.110    109.498    110.292 - - - - - 0 0 0
+brotli        COMPILED         99.543    131.176     95.059 - - - - - 48 378814 0
+decode+sum    COMPILED          0.085    107.453    108.971 - - - - - 64 758028 0
+
+new3-adaptive-brotli
+SBCL 2.6.11 / wasm-backend-lisp 0.14.0
+brotli        INTERPRETER     107.460     81.387     73.609 0 0 0 0 0 0 0 0
+decode+sum    INTERPRETER       3.162     85.135     85.980 0 0 0 0 0 0 0 0
+brotli        PREDECODED       82.314     92.323     90.517 128 0 217 0 21176 0 0 0
+decode+sum    PREDECODED        0.115    105.516    105.483 128 0 380 0 41841 0 0 0
+brotli        COMPILED         98.898    145.631     86.897 128 55 217 0 21176 55 1588352 0
+decode+sum    COMPILED          0.083     90.787     88.276 128 61 380 0 41841 61 3180023 391865
+
+registry-redefine-call
+Evicted plans on the same engine with the original caller stopped.
+Interrupted a caller with two inlined levels and edited only its leaf.
+The running loop exited within two increments. The saved caller now returns 1.
+A second edit returned 512 and the new definition ran inline.
+80 edits reached the saved caller with 68 total compilations.
+12 running callers saw cross-thread edits without a debugger stop.
+
+registry-interrupt-loop
+Interrupted generated memory loop. Frame and memory agreed.
+Restarted with original argument. Saved export now returns 10 for 3.
+4008 nested-branch comparisons passed for outcomes, trap paths and memory.
+
+before-calls
+SBCL 2.6.11 / wasm-backend-lisp 0.13.0
+CPU milliseconds. Cold batch and median of seven warm batches.
+Tier         kernel           cold     median      inlined       answer
+INTERPRETER  identity       96.808     90.935            0            0
+COMPILED     identity        3.153      1.211      3494876            0
+INTERPRETER  direct         77.614     73.667            0           32
+COMPILED     direct         64.709     61.456      1400000           32
+INTERPRETER  plain          40.458     40.214            0   -129642144
+COMPILED     plain           4.083      0.881            0   -129642144
+INTERPRETER  single         67.543     67.344            0   -129642144
+COMPILED     single          6.357      1.155      1394533   -129642144
+INTERPRETER  chain         100.973    101.519            0   -129642144
+COMPILED     chain           8.682      1.756      2790438   -129642144
+INTERPRETER  store         117.721    117.639            0   -129642144
+COMPILED     store          12.319      1.990      2789395   -129642144
+INTERPRETER  twice         175.117    176.459            0   -259284288
+COMPILED     twice          14.464      3.474      5571986   -259284288
+
+registry-calls
+SBCL 2.6.11 / wasm-backend-lisp 0.14.0
+CPU milliseconds. Cold batch and median of seven warm batches.
+Tier         kernel           cold     median      inlined       answer
+INTERPRETER  identity       96.981     91.885            0            0
+COMPILED     identity        2.911      1.272      3494876            0
+INTERPRETER  direct         78.510     76.123            0           32
+COMPILED     direct         67.480     65.418      1400000           32
+INTERPRETER  plain          40.912     40.944            0   -129642144
+COMPILED     plain           4.069      0.845            0   -129642144
+INTERPRETER  single         68.206     68.265            0   -129642144
+COMPILED     single          6.561      1.222      1394533   -129642144
+INTERPRETER  chain         101.458    100.862            0   -129642144
+COMPILED     chain           8.805      1.819      2790438   -129642144
+INTERPRETER  store         118.540    117.646            0   -129642144
+COMPILED     store          12.299      2.164      2789395   -129642144
+INTERPRETER  twice         176.343    182.766            0   -259284288
+COMPILED     twice          13.371      3.705      5571986   -259284288
+
+before-tiers
+SBCL 2.6.11 / wasm-backend-lisp 0.13.0
+INTERPRETER   warm 4   edited frame 13   next call 4   redefined 23
+PREDECODED   warm 4   edited frame 13   next call 4   redefined 23
+COMPILED   warm 4   edited frame 13   next call 4   redefined 23
+INTERPRETER   42 fuel boundaries and live loop edit passed
+PREDECODED   42 fuel boundaries and live loop edit passed
+COMPILED   42 fuel boundaries and live loop edit passed
+INTERPRETER   grew memory and retried the load, preceding store ran once
+PREDECODED   grew memory and retried the load, preceding store ran once
+COMPILED   grew memory and retried the load, preceding store ran once
+f32   31200 identical results across tiers, 31179 compiled executions
+f64   31200 identical results across tiers, 31179 compiled executions
+CPU milliseconds. Counters span the five warmed batches. Units include warmup.
+tier         kernel           setup     first    warmup    median        bytes    decoded   compiled   units   entries   iterations
+INTERPRETER  id               0.221     0.001    50.872    50.233    141522992          0          0       0         0            0
+PREDECODED   id               0.215     0.002    49.793    50.317    141588736          0          0       0         0            0
+COMPILED     id               0.264     0.002    49.316    50.359    141588592          0          0       0         0            0
+INTERPRETER  call             0.256    91.320    92.039    92.099            0          0          0       0         0            0
+PREDECODED   call             0.229    93.802    94.877    93.664            0          0          0       0         0            0
+COMPILED     call             0.216     2.932     1.227     1.256       131056          0       4275       1      4275      2496340
+INTERPRETER  block            0.210   150.929   152.079   151.617            0          0          0       0         0            0
+PREDECODED   block            0.267   165.835   165.928   165.604            0    5000000          0       0         0            0
+COMPILED     block            0.215     7.184     4.851     4.775        65536          0      19535       2      9770      4990235
+INTERPRETER  f32              0.179    37.742    37.494    36.268     12845040          0          0       0         0            0
+PREDECODED   f32              0.226    33.300    34.912    33.411     12844976     498905          0       0         0            0
+COMPILED     f32              0.223    20.859    18.414    18.488      6422512          0       1465       2      1345       498785
+INTERPRETER  f64              0.213    47.491    47.770    47.850     57536272          0          0       0         0            0
+PREDECODED   f64              0.224    44.324    43.214    44.155     57536272     498905          0       0         0            0
+COMPILED     f64              0.218    31.357    28.128    28.192     51183296          0       1465       2      1345       498785
+INTERPRETER  mix              0.230    63.227    63.991    64.169            0          0          0       0         0            0
+PREDECODED   mix              0.229    52.471    51.240    51.653            0    1495975          0       0         0            0
+COMPILED     mix              0.213     6.539     3.396     3.215        65536          0       5130       2      4765      1495610
+INTERPRETER  memory-loop      0.172    75.478    75.561    75.510            0          0          0       0         0            0
+PREDECODED   memory-loop      0.245    75.433    76.880    75.623            0          0          0       0         0            0
+COMPILED     memory-loop      0.241     4.985     1.221     1.260            0          0       3300       1      3300      1497075
+INTERPRETER  branch           0.179    74.186    72.976    73.844            0          0          0       0         0            0
+PREDECODED   branch           0.215   102.947   102.982   103.483      9568256    2997810          0       0         0            0
+COMPILED     branch           0.218     4.885     0.862     0.861        65536          0      11355       4      4765      1495610
+INTERPRETER  scan             0.197    17.556    71.354    71.120            0          0          0       0         0            0
+PREDECODED   scan             0.226    20.263    80.909    80.500            0    1197320          0       0         0            0
+COMPILED     scan             0.223     5.094     1.229     1.223        65536          0       7020       2      5000      1195300
+INTERPRETER  transform        0.178    17.813    17.912    17.884            0          0          0       0         0            0
+PREDECODED   transform        0.210    21.167    20.433    20.711            0     299500          0       0         0            0
+COMPILED     transform        0.183     5.335     0.268     0.266        65536          0       1620       2      1100       298980
+INTERPRETER  overlap          0.166    83.841    84.539    84.117            0          0          0       0         0            0
+PREDECODED   overlap          0.220   102.132   103.531   102.620            0    1498900          0       0         0            0
+COMPILED     overlap          0.236     6.063     1.481     1.424        65536          0       6590       2      4030      1496340
+
+registry-tiers
+SBCL 2.6.11 / wasm-backend-lisp 0.14.0
+INTERPRETER   warm 4   edited frame 13   next call 4   redefined 23
+PREDECODED   warm 4   edited frame 13   next call 4   redefined 23
+COMPILED   warm 4   edited frame 13   next call 4   redefined 23
+INTERPRETER   42 fuel boundaries and live loop edit passed
+PREDECODED   42 fuel boundaries and live loop edit passed
+COMPILED   42 fuel boundaries and live loop edit passed
+INTERPRETER   grew memory and retried the load, preceding store ran once
+PREDECODED   grew memory and retried the load, preceding store ran once
+COMPILED   grew memory and retried the load, preceding store ran once
+f32   31200 identical results across tiers, 31176 compiled executions
+f64   31200 identical results across tiers, 31176 compiled executions
+CPU milliseconds. Counters span the five warmed batches. Units include warmup.
+tier         kernel           setup     first    warmup    median        bytes    decoded   compiled   units   entries   iterations
+INTERPRETER  id               0.239     0.003    50.702    50.396    141522960          0          0       0         0            0
+PREDECODED   id               0.278     0.002    50.163    50.828    141392176          0          0       0         0            0
+COMPILED     id               0.233     0.002    50.469    51.584    141588624          0          0       0         0            0
+INTERPRETER  call             0.241    93.307    93.001    93.163            0          0          0       0         0            0
+PREDECODED   call             0.234    94.983    95.474    94.450            0          0          0       0         0            0
+COMPILED     call             0.216     2.953     1.260     1.258       196560          0       4275       1      4275      2496340
+INTERPRETER  block            0.180   155.193   154.590   155.631            0          0          0       0         0            0
+PREDECODED   block            0.243   237.266   237.327   238.192     47960656    5000000          0       0         0            0
+COMPILED     block            0.226     7.522     5.064     5.011       196592          0      19535       2      9770      4990235
+INTERPRETER  f32              0.191    36.845    37.529    37.092     12845040          0          0       0         0            0
+PREDECODED   f32              0.220    35.139    34.456    34.415     12779504     498905          0       0         0            0
+COMPILED     f32              0.222    21.413    18.768    18.741      6487264          0       1465       2      1345       498785
+INTERPRETER  f64              0.212    48.383    48.613    49.837     57536352          0          0       0         0            0
+PREDECODED   f64              0.249    44.913    44.488    44.554     57536304     498905          0       0         0            0
+COMPILED     f64              0.238    30.830    28.304    28.211     51182784          0       1465       2      1345       498785
+INTERPRETER  mix              0.222    61.023    61.102    61.399            0          0          0       0         0            0
+PREDECODED   mix              0.231    53.939    53.926    54.087            0    1495975          0       0         0            0
+COMPILED     mix              0.237     6.866     3.577     3.540        65536          0       5130       2      4765      1495610
+INTERPRETER  memory-loop      0.203    60.805    60.260    60.551            0          0          0       0         0            0
+PREDECODED   memory-loop      0.200    60.930    61.219    60.947            0          0          0       0         0            0
+COMPILED     memory-loop      0.235     5.046     1.223     1.263            0          0       3300       1      3300      1497075
+INTERPRETER  branch           0.195    75.529    77.821    73.960            0          0          0       0         0            0
+PREDECODED   branch           0.279   108.506   107.677   108.514     14414416    2997810          0       0         0            0
+COMPILED     branch           0.234     4.943     0.933     0.928       131072          0      11355       4      4765      1495610
+INTERPRETER  scan             0.217    17.397    69.735    68.540            0          0          0       0         0            0
+PREDECODED   scan             0.281    19.291    76.405    76.434            0    1197320          0       0         0            0
+COMPILED     scan             0.251     5.502     1.250     1.267        65536          0       7020       2      5000      1195300
+INTERPRETER  transform        0.193    17.314    17.121    17.239            0          0          0       0         0            0
+PREDECODED   transform        0.225    20.311    20.106    20.331            0     299500          0       0         0            0
+COMPILED     transform        0.224     5.590     0.269     0.267        65536          0       1620       2      1100       298980
+INTERPRETER  overlap          0.179    70.158    69.954    70.002            0          0          0       0         0            0
+PREDECODED   overlap          0.222    90.279    90.520    90.380            0    1498900          0       0         0            0
+COMPILED     overlap          0.204     5.970     1.441     1.448            0          0       6590       2      4030      1496340
