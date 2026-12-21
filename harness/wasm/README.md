@@ -22,6 +22,41 @@ The first line comes from Python's own `sys.implementation.name` and `sys.platfo
 
 [The Lisp host](cpython.lisp) reads the unmodified `python.wasm`, validates it during instantiation, and calls `_start` with `-B -S -c` and the Python source. It links all 42 imports using their declared types. The guest sees a virtual root and one read-only archive in memory. The clock, environment and hash seed are fixed. Unexpected calls fail the demo. This small WASI Preview 1 host supports this trusted example only. It provides neither general filesystem access nor the full Python standard library.
 
+## Python routing benchmark
+
+[route.py](route.py) computes shortest paths from one corner of a 16 × 16 grid to all 256 cells. It builds a weighted map, then runs Dijkstra's algorithm using ten rotating queues for weights from 1 through 9. Each call checks the opposite corner's distance (105) and the sum of all distances (15,148) after timing. The two reference values were independently checked by repeated edge relaxation.
+
+Run from this directory with the same prerequisites as [the squares example](#cpython-on-the-lisp-wasm-engine), native CPython **3.15.3** and a Wasmtime CLI. Set the two executable paths if they are not already available as `python3.15` and `wasmtime`.
+
+```sh
+export NATIVE_PYTHON="$(brew --prefix python@3.15)/bin/python3.15"
+export WASMTIME="$(command -v wasmtime)"
+sh cpython.sh benchmark
+```
+
+[The Lisp driver](compare-python.lisp) launches one fresh child at a time in three rounds, reversing the order for the second round. The three Wasm cases share the same unmodified CPython binary and byte-identical startup ZIP. Wasmtime mounts a temporary directory and disables its compilation cache. Both Lisp modes use the in-memory WASI host. Python receives the same source via `-B -S -c` and the same hash seed in all four cases.
+
+### Timing on Apple M4, macOS 27.2.1
+
+Times are elapsed milliseconds. Each column reports the median across three processes per runtime. See [all samples and counters](demo-output.txt).
+
+- **Ready** measures launch through the first flushed line from Python, including interpreter setup, loading the program and any Wasm engine startup. Download, archive preparation and the parent driver are outside the timer.
+- **First** times one call to the routing function. **Warm** is the median of the five following calls in that process. Python uses `monotonic_ns()`. Only the benchmark enables a live monotonic clock in the Lisp host. Its resolution here is one microsecond.
+- **Total** measures from launch to exit, including all six routes, correctness checks and output. The raw rows also give all six route times in nanoseconds.
+
+The native build comes from Homebrew. The Wasm build is the pinned WASI distribution above. Both are CPython 3.15.3. The hosts and build configurations differ, so the comparison measures the whole execution environment. The two Lisp tiers use the same host and SBCL 2.6.11 with wasm-backend-lisp 0.17.0.
+
+| Runtime | Ready (ms) | First (ms) | Warm (ms) | Total (ms) |
+|---|---:|---:|---:|---:|
+| Native CPython | 70.289 | 0.081875 | 0.075542 | 72.853 |
+| Wasmtime 52.0.0 | 514.397 | 0.143709 | 0.125875 | 520.883 |
+| Lisp interpreter | 5,999.118 | 651.906 | 651.300 | 10,481.331 |
+| Lisp compiled tier | 14,812.951 | 4,322.921 | 4,389.771 | 42,004.764 |
+
+Across the 72 calls, all four runtimes returned the expected results. Wasmtime took 1.67× as long as native CPython per warm route. The Lisp interpreter took about 5,174× as long as Wasmtime. The compiled Lisp tier took 6.74× as long as the interpreter per warm route and 4.01× as long from launch to exit. For this program, use the interpreter when running inside Lisp.
+
+The five STATS columns count executions of compiled code, compilations, compilation evictions, plan evictions and plan restores over the whole process. The compiled tier did execute generated code (1.37–1.66 million runs). It evicted 221–236 compilations and about 5.73 million plans per process, with about 5.61 million restores. These counts varied between timed runs. Measuring the time spent managing plans separately from the time spent executing them would help identify the cause of the slowdown.
+
 ## Indexed execution plans
 
 Run the [persistent regions commands](#persistent-regions) below with the same two 64 KiB outputs. [regions.lisp](regions.lisp) compares fresh engines without shared code. [persistent.lisp](persistent.lisp) also tests reuse across engines, restoration of a saved Lisp image and predecoded execution without compilation. Every row reparses the decoder. Only the explicit region cache transfers between engines. The plan index is local to one engine.

@@ -2,7 +2,7 @@
 ;;;; This host serves one read-only ZIP to the trusted demo. No guest paths
 ;;;; are translated into host paths. Only the exercised WASI subset is modeled.
 (require :asdf)
-(asdf:load-system "wasm-backend-lisp")
+(let ((*standard-output* *error-output*)) (asdf:load-system "wasm-backend-lisp"))
 (defpackage #:harness-demos-wasm/cpython
   (:use #:cl))
 (in-package #:harness-demos-wasm/cpython)
@@ -15,6 +15,8 @@
 (defvar *argv*)
 (defvar *env*)
 (defvar *calls*)
+
+(defparameter *benchmark* (uiop:getenv "CPYTHON_BENCH_TIER"))
 
 (defun put-n (at value &optional (n 4))
   (let ((b (make-array n :element-type '(unsigned-byte 8))))
@@ -63,9 +65,10 @@
   (unless (member fd '(1 2)) (return-from guest-write 8))
   (put-n ret (loop repeat cnt for p from ptr by 8 for len = (get-n (+ p 4))
                    do (write-string (sb-ext:octets-to-string
-                       (stack-wasm:memory-read *mem* (get-n p) len) :external-format :utf-8)
+                                     (stack-wasm:memory-read *mem* (get-n p) len) :external-format :utf-8)
                                     (if (= fd 1) *stdout* *stderr*))
                    sum len))
+  (finish-output (if (= fd 1) *stdout* *stderr*))
   0)
 
 (defun guest-stat (fd p file)
@@ -117,8 +120,11 @@
       ((equal name "fd_fdstat_get") (guest-stat a b nil))
       ((equal name "fd_filestat_get") (guest-stat a b t))
 
-      ((equal name "clock_time_get") (put-n c 1700000000000000000 8) 0)
-      ((equal name "clock_res_get") (put-n b 1000000 8) 0)
+      ((equal name "clock_time_get") (put-n c (if (and *benchmark* (= a 1))
+                                                  (floor (* (get-internal-real-time) 1000000000) internal-time-units-per-second)
+                                                  1700000000000000000) 8)
+       0)
+      ((equal name "clock_res_get") (put-n b (if (and *benchmark* (= a 1)) (ceiling 1000000000 internal-time-units-per-second) 1000000) 8) 0)
       ((equal name "proc_exit") (throw 'exit-code a))
       (t (error "Unexpected WASI call ~A" name)))))
 
@@ -131,15 +137,15 @@
                     (cons name (stack-wasm:make-host-function ty
                                  (lambda (&rest args) (apply #'wasi-call name args)))))))))
 
-(defun run-python (module stdlib source)
+(defun run-python (module stdlib source &key (tier :interpreter) stream)
   (let* ((*argv* (list "/python" "-B" "-S" "-c" source))
          (*env* '("PYTHONHOME=/" "PYTHONHASHSEED=1" "LANG=C.UTF-8"))
          (*stdlib* stdlib)
          (*files* (make-hash-table))
-         (*stdout* (make-string-output-stream))
+         (*stdout* (or stream (make-string-output-stream)))
          (*stderr* (make-string-output-stream))
          (*calls* (make-hash-table :test 'equal))
-         (engine (make-instance 'wasm-backend-lisp:lisp-engine))
+         (engine (make-instance 'wasm-backend-lisp:lisp-engine :execution-tier tier))
          (app (stack-wasm:instantiate engine module :imports (imports-for module)))
          (*mem* (stack-wasm:instance-export app "memory"))
          (status (catch 'exit-code
@@ -150,7 +156,8 @@
       (error "CPython exited with status ~D. Standard error was ~S" status err))
     (assert (plusp (gethash "fd_read" *calls* 0)))
     (assert (plusp (gethash "fd_write" *calls* 0)))
-    (get-output-stream-string *stdout*)))
+    (values (unless stream (get-output-stream-string *stdout*))
+            (wasm-backend-lisp:execution-statistics engine))))
 
 (defun read-archive (path)
   (with-open-file (in path :element-type '(unsigned-byte 8))
@@ -171,5 +178,19 @@
       (assert (string= result expected)))
     (format t "Exit 0. Output matched and stderr was empty.~%")))
 
-(demo (uiop:ensure-directory-pathname (or (uiop:getenv "CPYTHON_WASI_DIR")
-                                          (error "Run sh cpython.sh"))))
+(let ((root (uiop:ensure-directory-pathname (or (uiop:getenv "CPYTHON_WASI_DIR")
+                                                (error "Run sh cpython.sh")))))
+  (if *benchmark*
+      (let* ((tier (cond ((equal *benchmark* "compiled") :compiled)
+                         ((equal *benchmark* "interpreter") :interpreter)
+                         (t (error "Invalid tier ~S" *benchmark*))))
+             (module (stack-wasm:read-wasm (merge-pathnames "python.wasm" root)))
+             (stdlib (read-archive (merge-pathnames "python315.zip" root)))
+             (source (uiop:read-file-string (merge-pathnames "route.py" *load-truename*)))
+             (stats (nth-value 1 (run-python module stdlib source :tier tier :stream *standard-output*))))
+        (assert (eq (eq tier :compiled) (plusp (getf stats :compiled-runs))))
+        (format t "STATS ~D ~D ~D ~D ~D~%"
+                (getf stats :compiled-runs) (getf stats :compilations)
+                (getf stats :compilation-evictions) (getf stats :plan-evictions)
+                (getf stats :plan-restores)))
+      (demo root)))
