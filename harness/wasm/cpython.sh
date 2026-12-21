@@ -25,5 +25,15 @@ unzip -q "$archive" 'lib/python3.15/encodings/*.py' lib/python3.15/codecs.py -d 
     zip -q -0 -r ../../python315.zip encodings codecs.py
 )
 export CPYTHON_WASI_DIR="$work"
+unset CPYTHON_BENCH_TIER
+case "${1:-squares}" in
+    squares) script=cpython.lisp ;;
+    benchmark)
+        script=compare-python.lisp
+        mkdir -p "$work/guest/lib/python3.15/lib-dynload"
+        cp "$work/python315.zip" "$work/guest/lib/"
+        ;;
+    *) echo "Usage: sh cpython.sh [squares|benchmark]" >&2; exit 2 ;;
+esac
 cl-repo run -- sbcl --dynamic-space-size 4608 --control-stack-size 64 \
-    --noinform --no-userinit --no-sysinit --script cpython.lisp
+    --noinform --no-userinit --no-sysinit --script "$script"
