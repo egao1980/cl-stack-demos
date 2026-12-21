@@ -1,5 +1,36 @@
 # WebAssembly: read, print, recover, run, save
 
+## Guarded direct calls
+
+Run the [call benchmarks](calls.lisp) and [live changes](redefine-call.lisp) with SBCL and wasm-backend-lisp 0.13.0 from this directory.
+
+```bash
+cl-repo run -- sbcl --noinform --no-userinit --no-sysinit --script calls.lisp
+cl-repo run -- sbcl --noinform --no-userinit --no-sysinit --script redefine-call.lisp
+```
+
+The benchmark compares the same sum written three ways. `plain` computes 3n − 2 directly, `single` calls a helper for the subtraction and `chain` calls a helper that calls another helper. Each sums 200,000 terms. `store` adds a memory write per iteration. `twice` runs the chain twice per term. Results are checked against a closed-form sum wrapped to i32 and the store is checked byte by byte. The two other workloads measure a loop with 500,000 identity calls and a straight-line caller invoked 100,000 times through a saved export.
+
+The live demo interrupts a running caller, reads its counter with `eval-in-frame` and changes its innermost callee to return zero. The handler resumes the existing frame. The next call must see the replacement, so the loop exits. Another definition can run inline again. A separate check edits a helper 80 times while keeping the caller export, exercising the engine's compilation limit.
+
+The [raw output](demo-output.txt) shows both registry versions. Run the same `calls.lisp` in a separate project resolved to 0.12.0 for the baseline. The live demo requires the new counters. Cold is the first batch, including any compilation. Warm times are medians of seven batches after one additional warmup batch. Setup and validation are outside the timer. Inlined counts are totals over the seven measured batches and include nested calls.
+
+These measurements used fresh SBCL 2.6.11 processes on macOS arm64. Times are CPU milliseconds. Speedup compares the two warmed compiled tiers.
+
+| Workload | 0.12.0 compiled | 0.13.0 interpreter | 0.13.0 compiled cold | 0.13.0 compiled warm | Speedup |
+|---|---:|---:|---:|---:|---:|
+| `identity` | 92.245 | 96.716 | 3.208 | 1.281 | 72.01× |
+| `direct` | 88.510 | 78.372 | 68.237 | 64.999 | 1.36× |
+| `plain` | 0.841 | 43.538 | 4.491 | 0.853 | 0.99× |
+| `single` | 53.103 | 69.651 | 6.297 | 1.153 | 46.06× |
+| `chain` | 86.387 | 102.354 | 9.128 | 1.751 | 49.34× |
+| `store` | 106.119 | 119.812 | 12.432 | 2.029 | 52.30× |
+| `twice` | 152.504 | 177.347 | 12.941 | 3.449 | 44.22× |
+
+On this machine the single helper cost 0.30 ms more than the directly written loop over 200,000 terms. Each standalone call through the saved export still crosses the Lisp to Wasm boundary. For short workloads, compare the cold batch as well. Each workload starts with a fresh engine, so these measurements do not cover saturation of the engine's plan cache.
+
+The last part of `redefine-call.lisp` changes a leaf from a second thread without a debugger stop. The worker can leave its loop only after the new definition takes effect. The check runs 12 times. Timing determines how many iterations finish before a cross-thread edit takes effect.
+
 ## Compare execution tiers at the REPL
 
 With wasm-backend-lisp 0.12.0 or later and SBCL, run [tiers.lisp](tiers.lisp) from this directory. The script uses Common Lisp throughout.
