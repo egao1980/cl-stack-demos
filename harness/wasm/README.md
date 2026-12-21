@@ -2,17 +2,44 @@
 
 ## Compare execution tiers at the REPL
 
-With wasm-backend-lisp 0.11.0 or later and SBCL, run [tiers.lisp](tiers.lisp) from this directory. The script uses Common Lisp throughout.
+With wasm-backend-lisp 0.12.0 or later and SBCL, run [tiers.lisp](tiers.lisp) from this directory. The script uses Common Lisp throughout.
 
 ```bash
 cl-repo run -- sbcl --noinform --no-userinit --no-sysinit --script tiers.lisp
+cl-repo run -- sbcl --noinform --no-userinit --no-sysinit --script interrupt-loop.lisp
 ```
 
 The same module runs on the interpreter, the predecoded tier and the compiled tier. After warming the caller, the demo stops at a breakpoint, edits a local with `eval-in-frame`, resumes and then redefines the callee. It checks that the edit affects one call and the new definition reaches both the saved export and its caller. A second check steps inside a hot integer loop and verifies the exact trap path at every fuel boundary.
 
-The table reports CPU milliseconds. Setup includes parsing and instantiation. First measures one invocation. Warmup and median measure batches, with five samples for the median. The identity benchmark uses 150,000 invocations per batch and each other benchmark uses one invocation with an internal loop. The bytes column measures allocation for the median sample. Decoded and compiled count runs of prepared and compiled code across the five measured batches. Units counts successful compilations since engine creation. A zero count helps identify fallback to another tier.
+[interrupt-loop.lisp](interrupt-loop.lisp) waits for a worker to complete generated iterations, interrupts it from another thread and checks the live counter against the last store. The handler evaluates a local, redefines the function and restarts the frame with its original argument. The script then runs a nested conditional with operands live across both arms. For eight starting addresses near a page boundary and every fuel budget from 0 through 500, it compares the compiled result or trap path and the final 64 bytes against the interpreter.
 
-To compare with the previous release, run the same script by absolute path from a project locked to wasm-backend-lisp 0.10.1 and append `--baseline`. The [captured output](demo-output.txt) includes both runs.
+The table reports CPU milliseconds. Setup includes parsing and instantiation. First measures one invocation, including any compilation it triggers. Warmup and median measure batches, with five samples for the median. The identity benchmark uses 150,000 invocations per batch, the scan uses four and the other benchmarks use one each. The bytes column measures allocation for the median sample. Decoded and compiled count runs of prepared and compiled code across the five measured batches. Units counts successful compilations since engine creation. A zero count helps identify fallback to another tier.
+
+The last two columns count entries into generated loops and iterations completed by those loops. Both are totals across five timed samples. Compare the same script in a project pinned to 0.11.0 to isolate the change from compiled instruction groups to whole loops. That release has no loop counters, so those columns read zero. Use `--baseline` only for versions older than 0.11.0.
+
+The extra workloads cover both arms of a branch, an early-exit byte scan, a byte transform and unaligned reads and writes to the same word. The scan processes 60,000 bytes four times per batch. The transform processes 60,000 bytes once. The branch and word loops each execute 300,000 iterations. Input initialization and output checks are outside the timer. A separate test stops on an out-of-bounds load, grows memory, edits a byte and retries. Replaying the preceding store would overwrite the edit and fail the check.
+
+### Whole-loop measurements
+
+The [captured output](demo-output.txt) includes runs of the same script on the two registry releases in separate SBCL 2.6.11 processes on macOS arm64. Times are CPU milliseconds. Speedup divides the old compiled median by the new compiled median. The first call uses a single invocation even for `scan` and `id`. The setup column in the raw output covers parsing and instantiation separately.
+
+| Kernel | 0.11.0 compiled median | 0.12.0 interpreter median | 0.12.0 compiled first | 0.12.0 compiled median | Speedup |
+|---|---:|---:|---:|---:|---:|
+| `id` | 51.372 | 49.393 | 0.002 | 49.725 | 1.03× |
+| `call` | 99.980 | 92.628 | 97.069 | 97.210 | 1.03× |
+| `block` | 147.254 | 154.418 | 7.367 | 4.815 | 30.58× |
+| `f32` | 27.876 | 36.808 | 21.331 | 18.734 | 1.49× |
+| `f64` | 37.520 | 48.273 | 31.258 | 28.658 | 1.31× |
+| `mix` | 22.433 | 64.020 | 6.233 | 3.241 | 6.92× |
+| `memory-loop` | 80.424 | 75.428 | 4.868 | 1.239 | 64.91× |
+| `branch` | 84.129 | 73.469 | 4.872 | 0.814 | 103.35× |
+| `scan` | 60.761 | 70.770 | 5.354 | 1.222 | 49.72× |
+| `transform` | 16.553 | 17.857 | 5.732 | 0.262 | 63.18× |
+| `overlap` | 95.528 | 84.693 | 7.590 | 1.430 | 66.80× |
+
+Nine kernels ran generated loops. The `call` and `id` controls recorded zero loop iterations and changed little between releases. On this run `call` was about 5% slower than the 0.12.0 interpreter. The cost of compilation is visible on the byte transform, which took 5.73 ms on first use and 0.26 ms warmed. These are measurements of individual kernels on one machine. Test a representative workload before choosing a tier.
+
+### Earlier comparison of instruction groups
 
 On SBCL 2.6.11 the 0.11.0 compiled tier took 22.2 ms for the integer loop, versus 52.0 ms predecoded and 65.6 ms interpreted. Compiled f32 and f64 loops were about 1.39× and 1.29× faster than the same release's interpreter. The predecoded conditional benchmark took 9% longer. Identity calls, the internal call loop and the memory loop recorded no compiled groups and ran close to interpreter speed. The script also compares 62,400 float results bit for bit across the tiers.
 
