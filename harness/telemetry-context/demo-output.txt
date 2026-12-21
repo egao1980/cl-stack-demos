@@ -1,0 +1,3 @@
+Recorded span summarize ("tenant.id" "sales" "session.id" "s1")
+# TYPE requests_total counter
+requests_total{region="west",tenant_id="sales"} 1.0
