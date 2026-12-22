@@ -1,0 +1,26 @@
+Curve Lab • SBCL 2.6.11, wasm-protocol 0.21.0, headless Chrome
+http://127.0.0.1:18468/
+Observed in one tab using browser-protocol/launch and a running Lisp image.
+Revision numbers reflect earlier edits in this image.
+
+Action                             Revision  Gain  Sample at x = 0.5
+Initial curve                             7  1.00           -0.5625
+Move slider to maximum                    7  1.50           -0.84375
+Publish gain × x²                         8  1.50            0.375
+Publish gain × x³                         9  1.50            0.1875
+Publish 0 / 0 (revision 10)               9  1.50            0.1875
+  Couldn’t load the new curve. Publish another function to retry.
+Publish gain × x²                        11  1.50            0.375
+Publish gain × x + i/16, i = 1…10        21  1.50            1.375
+Publish (i32.const 4)                    21  rejected by validation
+Stop, publish initial curve, restart     22  1.50           -0.84375
+
+Resource count before and after the slider move    7 → 7
+Focused element across replacements                gain
+performance.timeOrigin across replacements         1.7978990453866d12
+Connection during stop and after restart           Reconnecting → Live
+SVG curve points after restart                     513
+
+Fresh cl-repo test
+TOTAL 2 tests: 2 passed, 0 failed, 0 skipped
+PASS harness-demos-canvas-wasm

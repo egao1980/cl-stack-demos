@@ -6,7 +6,9 @@
                (:version "rpc-backend-htmx/canvas" "0.7.0")
                "http-server-protocol" "http-server-backend-hunchentoot"
                "sse-protocol" "crypto-backend-ironclad"
-               (:version "wasm-protocol" "0.18.0"))
+               (:version "wasm-protocol" "0.18.0")
+               "concurrency-protocol"
+               "sse-backend-clack")
   :serial t
   :components ((:file "src/chart"))
   :in-order-to ((test-op (test-op "harness-demos-canvas-wasm/tests"))))
