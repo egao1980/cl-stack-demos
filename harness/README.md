@@ -103,6 +103,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`middleware-ops/`](middleware-ops/) | Metrics, health checks and rate limits as middleware. | [README](middleware-ops/README.md) |
 | [`canvas/`](canvas/) | Live htmx views served straight from the running image. | [README](canvas/README.md) |
 | [`canvas-csp/`](canvas-csp/) | Canvas pages and the security policy for styles, checked in headless Chrome. | [README](canvas-csp/README.md) |
+| [`canvas-wasm/`](canvas-wasm/) | Move a slider to redraw a chart in the browser, then replace its Wasm transform from a running Lisp REPL. | [README](canvas-wasm/README.md) |
 | [`css/`](css/) | A classless page styled by a stylesheet built in Lisp, with themes, scoping and unused-rule checks. | [README](css/README.md) |
 | [`browser/`](browser/) | Playwright-style jobs on a real headless Chrome. | [README](browser/README.md) |
 | [`io-socket-server/`](io-socket-server/) | Socket listeners, TLS accept and read deadlines and UDP. | [README](io-socket-server/README.md) |
