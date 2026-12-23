@@ -4,6 +4,19 @@
 
 The results of 0.27.35 are checked. The 0.27.34 runs are printed only, as the "before" picture. [`demo-output.txt`](demo-output.txt) is the output of the last run, on macOS arm64 (Roswell SBCL 2.4.11 for the clients, SBCL 2.6.9 for the demo image). Home and temp paths are replaced by `~` and `<tmp>`, and the client trees by `<clients>`. Compiler and download lines are left out of the listings. Everything is in [`src/demo.lisp`](src/demo.lisp).
 
+## Load a private dependency tree in a fresh image
+
+[The fresh image example](fresh-image/demo.lisp) starts with bordeaux-threads already loaded from the client tree. It installs the package and its dependencies in a separate store and requests them again. A new SBCL process uses the returned registry to load both bordeaux-threads and alexandria. It checks that both system definitions come from the new store.
+
+Use an unpacked client with its dependencies in `CL_REPOSITORY_DEST`. Set `CL_REPOSITORY_CLIENT_DIR` to the directory containing `cl-repository-client.asd`. The demo fetches public packages and reads registry metadata even when the store is warm.
+
+```sh
+cd harness/cl-repo/fresh-image
+XDG_DATA_HOME="$(mktemp -d)" ros +Q run -- --noinform --non-interactive --load demo.lisp
+```
+
+See [the recorded checks](fresh-image/demo-output.txt) and [cl-repository #339](https://github.com/egao1980/cl-repository/issues/339).
+
 ## Project test heap
 
 [The heap demo](test-heap/harness-test-heap.asd) requests a 768 MB SBCL heap in its ASDF properties. Use a different launcher setting to check that the project controls the child image.
