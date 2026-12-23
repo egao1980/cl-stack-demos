@@ -118,9 +118,9 @@
       ((and (equal name "fd_filestat_get") (>= a 3)) (if (or (= a 3) (gethash a *files*)) (vstat b (= a 3)) 8))
       ((equal name "fd_read") (vread a b c d))
       ((equal name "fd_seek")
-       (let* ((offset (if (logbitp 63 b) (- b (ash 1 64)) b))
-              (pos (gethash a *files*))
-              (new (and pos (+ offset (ecase c (0 0) (1 pos) (2 (length *stdlib*)))))))
+       ;; The host receives the signed i64 offset directly.
+       (let* ((pos (gethash a *files*))
+              (new (and pos (+ b (ecase c (0 0) (1 pos) (2 (length *stdlib*)))))))
          (cond ((null pos) 8) ((minusp new) 28) (t (put-n d new 8) (setf (gethash a *files*) new) 0))))
       ((equal name "fd_tell") (if (gethash a *files*) (progn (put-n b (gethash a *files*) 8) 0) 8))
       ((equal name "fd_fdstat_get") (guest-stat a b nil))
@@ -194,7 +194,34 @@
       (assert (= (length b) (read-sequence b in)))
       b)))
 
+(defun check-archive-seek ()
+  "Exercise signed i64 offsets across the guest/host boundary on a tiny archive."
+  (let* ((module (stack-wasm:read-wat
+                  "(module
+                     (type (func (param i32 i64 i32 i32) (result i32)))
+                     (import \"wasi_snapshot_preview1\" \"fd_seek\"
+                       (func $seek (type 0)))
+                     (memory (export \"memory\") 1)
+                     (func (export \"back\") (param i32) (result i32)
+                       (call $seek (i32.const 4) (i64.const -1) (local.get 0) (i32.const 0))))"))
+         (app (stack-wasm:instantiate (make-instance 'wasm-backend-lisp:lisp-engine)
+                                      module :imports (imports-for module)))
+         (*mem* (stack-wasm:instance-export app "memory"))
+         (*calls* (make-hash-table :test 'equal))
+         (*files* (make-hash-table))
+         (*stdlib* #(10 20 30)))
+    (setf (gethash 4 *files*) 0)
+    (flet ((back (whence errno position)
+             (assert (equal (list errno) (stack-wasm:invoke app "back" (list whence))))
+             (when (zerop errno) (assert (= position (get-n 0 8))))
+             (assert (zerop (wasi-call "fd_tell" 4 8)))
+             (assert (= position (get-n 8 8)))))
+      (back 2 0 2)                       ; from end
+      (back 1 0 1)                       ; from current position
+      (back 0 28 1))))                   ; before start leaves position unchanged
+
 (defun demo (root)
+  (check-archive-seek)
   (let* ((module (stack-wasm:read-wasm (merge-pathnames "python.wasm" root)))
          (stdlib (read-archive (merge-pathnames "python315.zip" root)))
          (source (uiop:read-file-string (merge-pathnames "squares.py" *load-truename*)))
