@@ -327,6 +327,12 @@ TRUST-CA-FILE, which retries trusting only a CA file. → the reply."
     (note "cl-stack-ssl ~a (OpenSSL ~a), crypto-protocol ~a, io-socket ~a"
           (version-of "cl-stack-ssl") ssl:+openssl-version+ (version-of "crypto-protocol")
           (version-of "io-socket"))
+    (dolist (which '(:ssl :crypto))
+      (let ((library (ssl:openssl-library which))
+            (path (ssl:openssl-library-pathname which)))
+        (note "~a loaded from ~a" library (file-namestring path))
+        (check (format nil "~a has a loaded library pathname" which)
+               (and library (pathnamep path) (plusp (length (file-namestring path)))))))
     (section "PKI (crypto-protocol, P-256)")
     (make-pki)
     (setf *good* (start-python-peer "good" "server.pem" "server-key.pem" "h2,http/1.1")

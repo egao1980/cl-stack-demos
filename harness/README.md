@@ -156,7 +156,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`x509/`](x509/) | Keys, a certificate authority, certificates, key files, a TLS listener and post-quantum keys. | [README](x509/README.md) |
 | [`rsa-oaep/`](rsa-oaep/) | RSA-OAEP encryption checked against PyCA and OpenSSL. | [README](rsa-oaep/README.md) |
 | [`jwk/`](jwk/) | JSON Web Keys from a JWKS imported, bad ones skipped through a restart, the RFC JWS examples verified; cl-stack-oauth2 ID tokens checked against a JWKS from a loopback endpoint (keys by kid and alg, rate-limited refetch, `use-cached-keys` restart). | [README](jwk/README.md) |
-| [`tls-handshake/`](tls-handshake/) | The TLS client handshake, the verified client stream (and its chain-only mode) and their errors. | [README](tls-handshake/README.md) |
+| [`tls-handshake/`](tls-handshake/) | Loaded OpenSSL libraries, TLS client handshake, verified client streams and chain-only mode. | [README](tls-handshake/README.md) |
 | [`policy/`](policy/) | Layered agent permissions written as Datalog rules. | [README](policy/README.md) |
 | [`sexp-safe-read/`](sexp-safe-read/) | Read untrusted settings and successive stream messages with `safe-read-sexp`. | [README](sexp-safe-read/README.md) |
 | [`atomic/`](atomic/) | Publish a value with a ready flag and memory barriers. | [README](atomic/README.md) |
