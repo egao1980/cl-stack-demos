@@ -1,0 +1,6 @@
+[ok] generated bash completion
+[ok] generated zsh completion
+[ok] generated fish completion
+[ok] generated powershell completion
+[ok] version --bump rev -> revision
+[ok] prune --lock demo. -> demo.lock

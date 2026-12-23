@@ -4,6 +4,12 @@
 
 The results of 0.27.35 are checked. The 0.27.34 runs are printed only, as the "before" picture. [`demo-output.txt`](demo-output.txt) is the output of the last run, on macOS arm64 (Roswell SBCL 2.4.11 for the clients, SBCL 2.6.9 for the demo image). Home and temp paths are replaced by `~` and `<tmp>`, and the client trees by `<clients>`. Compiler and download lines are left out of the listings. Everything is in [`src/demo.lisp`](src/demo.lisp).
 
+## Try shell completion
+
+Run `python3 harness/cl-repo/completion/demo.py` from the repository root with Bash and `cl-repo` on PATH. The [demo](completion/demo.py) generates all four scripts in a temporary directory. In a fresh Bash process it completes a version component and a lock filename. Your shell profile stays unchanged.
+
+See [captured output](completion/demo-output.txt) and [cl-repository #383](https://github.com/egao1980/cl-repository/issues/383).
+
 ## Check a launcher before publishing
 
 Run `python3 harness/cl-repo/launchers/demo.py` from the repository root on a POSIX host with `cl-repo` on PATH. The [demo](launchers/demo.py) creates an executable in a temporary directory. It checks the warning from `cl-repo lint`, the failure from `cl-repo lint --strict`, and the successful retry after adding a Windows launcher. It never publishes anything.
