@@ -4,6 +4,12 @@
 
 The results of 0.27.35 are checked. The 0.27.34 runs are printed only, as the "before" picture. [`demo-output.txt`](demo-output.txt) is the output of the last run, on macOS arm64 (Roswell SBCL 2.4.11 for the clients, SBCL 2.6.9 for the demo image). Home and temp paths are replaced by `~` and `<tmp>`, and the client trees by `<clients>`. Compiler and download lines are left out of the listings. Everything is in [`src/demo.lisp`](src/demo.lisp).
 
+## Check a launcher before publishing
+
+Run `python3 harness/cl-repo/launchers/demo.py` from the repository root on a POSIX host with `cl-repo` on PATH. The [demo](launchers/demo.py) creates an executable in a temporary directory. It checks the warning from `cl-repo lint`, the failure from `cl-repo lint --strict`, and the successful retry after adding a Windows launcher. It never publishes anything.
+
+See [captured output](launchers/demo-output.txt) and [cl-repository #479](https://github.com/egao1980/cl-repository/issues/479).
+
 ## Load a private dependency tree in a fresh image
 
 [The fresh image example](fresh-image/demo.lisp) starts with bordeaux-threads already loaded from the client tree. It installs the package and its dependencies in a separate store and requests them again. A new SBCL process uses the returned registry to load both bordeaux-threads and alexandria. It checks that both system definitions come from the new store.
