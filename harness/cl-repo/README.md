@@ -4,6 +4,17 @@
 
 The results of 0.27.35 are checked. The 0.27.34 runs are printed only, as the "before" picture. [`demo-output.txt`](demo-output.txt) is the output of the last run, on macOS arm64 (Roswell SBCL 2.4.11 for the clients, SBCL 2.6.9 for the demo image). Home and temp paths are replaced by `~` and `<tmp>`, and the client trees by `<clients>`. Compiler and download lines are left out of the listings. Everything is in [`src/demo.lisp`](src/demo.lisp).
 
+## Project test heap
+
+[The heap demo](test-heap/harness-test-heap.asd) requests a 768 MB SBCL heap in its ASDF properties. Use a different launcher setting to check that the project controls the child image.
+
+```sh
+cd harness/cl-repo/test-heap
+CL_REPO_DYNAMIC_SPACE_MB=1024 cl-repo test --system harness-test-heap
+```
+
+The test checks the runtime size against 805306368 bytes. See [captured output](test-heap/demo-output.txt) and [cl-repository #202](https://github.com/egao1980/cl-repository/issues/202).
+
 ## Run
 
 ```bash
