@@ -192,7 +192,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 
 | Project | What it shows | README |
 |---------|---------------|--------|
-| [`cl-repo/`](cl-repo/) | Compare client releases and check the heap a project requests for its SBCL test image. | [README](cl-repo/README.md) |
+| [`cl-repo/`](cl-repo/) | Compare client releases, check a requested SBCL heap and load a private set of packages in a fresh Lisp. | [README](cl-repo/README.md) |
 | [`cl-repo-init-bundle/`](cl-repo-init-bundle/) | `cl-repo init` and `cl-repo bundle`. | [README](cl-repo-init-bundle/README.md) |
 | [`imports/`](imports/) | Libraries ported from Python, installed from GHCR. | [README](imports/README.md) |
 | [`coverage/`](coverage/) | Test coverage reports from `cl-repo test --coverage`. | [README](coverage/README.md) |

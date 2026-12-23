@@ -1,0 +1,3 @@
+[ok] The parent already has bordeaux-threads outside the store
+[ok] The second request returned the same registry
+[ok] The child loaded bordeaux-threads and alexandria from the private store
