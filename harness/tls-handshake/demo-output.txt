@@ -1,7 +1,11 @@
 ==============================================================================
 == TLS client handshake with cl-stack-ssl
 ==============================================================================
-  cl-stack-ssl 3.5.9.20 (OpenSSL 3.5.9), crypto-protocol 0.11.0, io-socket 0.11.0
+  cl-stack-ssl 3.5.9.22 (OpenSSL 3.5.9), crypto-protocol 0.11.0, io-socket 0.12.0
+  LIBSSL loaded from libssl.3.dylib
+  [ok] SSL has a loaded library pathname
+  LIBCRYPTO loaded from libcrypto.3.dylib
+  [ok] CRYPTO has a loaded library pathname
 
 -- PKI (crypto-protocol, P-256)
   ca.pem      CN=tls-handshake demo CA,O=tls-handshake demo
@@ -34,10 +38,10 @@
 -- ssl-peer-certificate
   527 DER octets, verified-p T
   subject CN=api.demo.test,O=tls-handshake demo; DNS names api.demo.test
-  SHA-256 FE:1F:E9:A3:34:B4:A6:38:D0:A7:21:F9:6E:2A:4B:61:40:32:78:16:6C:20:AB:55:EB:B3:B4:8E:09:19:56:AF
+  SHA-256 85:5E:A5:0C:AE:5C:E1:F6:3A:34:B8:AC:03:52:75:FC:13:EC:91:3A:1A:45:7B:F5:EC:6D:F8:C1:BB:BB:F2:3D
   [ok] verified-p is T: the chain ends at the demo CA
   [ok] DER = server.pem's DER
-  openssl x509 -fingerprint -sha256: FE:1F:E9:A3:34:B4:A6:38:D0:A7:21:F9:6E:2A:4B:61:40:32:78:16:6C:20:AB:55:EB:B3:B4:8E:09:19:56:AF
+  openssl x509 -fingerprint -sha256: 85:5E:A5:0C:AE:5C:E1:F6:3A:34:B8:AC:03:52:75:FC:13:EC:91:3A:1A:45:7B:F5:EC:6D:F8:C1:BB:BB:F2:3D
   [ok] fingerprint = openssl CLI's
 
 -- ssl-verify-peer
@@ -58,7 +62,7 @@
   [ok] ssl-verify-error with an X509 code, its reason = verify-error-string
 
 -- rogue.pem: same names, another CA, under *ctx*
-  pinned SHA-256 (from rogue.pem): BF:9F:07:6C:D0:87:97:E9:07:1B:E0:83:95:B9:4A:78:92:3C:12:72:53:8B:73:7D:C2:56:38:5A:57:38:D1:31
+  pinned SHA-256 (from rogue.pem): CC:DB:48:D4:43:00:DE:B2:C0:4F:F4:4A:23:DF:1D:F3:81:CB:2A:AD:78:1E:F1:D9:96:FE:88:DB:A2:09:97:6A
   handler: CL-STACK-SSL:SSL-VERIFY-ERROR: TLS peer verification failed for api.demo.test: unable to get local issuer certificate (X509 error 20)
   handler: restarts accept-pinned, continue, abort, abort, exit
   handler: fingerprint matches the pin → accept-pinned
@@ -144,5 +148,5 @@
 ==============================================================================
 == Summary
 ==============================================================================
-  40 checks, 0 failed
+  42 checks, 0 failed
   known bugs: none

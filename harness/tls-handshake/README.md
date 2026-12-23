@@ -17,6 +17,10 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
 
 ## What it shows
 
+At startup, `openssl-library` and `openssl-library-pathname` from
+`cl-stack-ssl` 3.5.9.22 report which libssl and libcrypto the process loaded.
+The demo prints each CFFI name and the filename from its current path.
+
 1. **Contexts.** A context that trusts only the demo CA, `cl+ssl:with-global-context` around it, `current-global-context` inside and outside, and a second thread that sees the default until it binds the context again.
 2. **Handshake on memory BIOs.** `ssl-new`, `make-memory-bio`, `ssl-set-bio`, SNI `api.demo.test`, ALPN `h2` / `http/1.1`, `ssl-connect` driven to 1. The Python server reports the same SNI, ALPN, version and cipher (TLS 1.3, X25519MLKEM768). An ALPN offer with no common protocol gives NIL. `ping` → `pong` through the BIOs.
 3. **Peer certificate.** `ssl-peer-certificate` → DER and verified-p, parsed with crypto-protocol, SHA-256 fingerprint equal to `openssl x509 -fingerprint -sha256`.
