@@ -1,0 +1,3 @@
+[ok] lint warned about bin/greet and exited successfully
+[ok] strict mode rejected the missing Windows launcher
+[ok] strict mode accepted bin/greet.cmd alongside bin/greet
