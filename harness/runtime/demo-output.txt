@@ -1,0 +1,2 @@
+[ok] SBCL 2.6.11 has a runtime home
+[ok] Clean child reported 2.6.11 without loading the demo
