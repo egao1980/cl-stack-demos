@@ -1,0 +1,1 @@
+[ok] SBCL test heap is 805306368 bytes (768 MB)
