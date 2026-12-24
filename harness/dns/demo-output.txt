@@ -1,4 +1,4 @@
-dns-protocol 0.8.1, dns-backend-stub 0.2.0, io-socket 0.13.0 on SBCL 2.6.11
+dns-protocol 0.10.0, dns-backend-stub 0.3.0, io-socket 0.13.0 on SBCL 2.6.11
 dnspython 2.9.2 through uv run --with dnspython
 
 ==============================================================================
@@ -307,9 +307,9 @@ dnspython 2.9.2 through uv run --with dnspython
   [ok] ICMP port unreachable moves on at once (well under the 2 s timeout)
 
 -- only closed ports, :attempts 1
-  → DNS-NO-NAMESERVERS: No name server could answer for host.demo.test A: Socket error 61: recvfrom failed: Connection refused
-    dns-no-nameservers-errors: 127.0.0.1:<port> → IO-SOCKET-ERROR
-    dns-no-nameservers-errors: 127.0.0.1:<port> → IO-SOCKET-ERROR
+  → DNS-NO-NAMESERVERS: No name server could answer for host.demo.test A: DNS transport error with (127.0.0.1 . 60286): Socket error 61: recvfrom failed: Connection refused (Socket error 61: recvfrom failed: Connection refused)
+    dns-no-nameservers-errors: 127.0.0.1:<port> → DNS-TRANSPORT-ERROR
+    dns-no-nameservers-errors: 127.0.0.1:<port> → DNS-TRANSPORT-ERROR
   [ok] DNS-NO-NAMESERVERS with each server's error
 
 ==============================================================================
@@ -431,13 +431,13 @@ dnspython 2.9.2 through uv run --with dnspython
   9 octets of garbage, then the real answer.
   (resolve "host.demo.test" :a) → 192.0.2.10  (0.00 s)
   queries the servers saw:
-    spoof UDP host.demo.test A  +edns  → sent: id 9066 (forged A 203.0.113.66), 9 octets of garbage, then id 31024 (NOERROR, 1 answer)
+    spoof UDP host.demo.test A  +edns  → sent: id 24215 (forged A 203.0.113.66), 9 octets of garbage, then id 1229 (NOERROR, 1 answer)
   [ok] the forged 203.0.113.66 and the garbage are dropped; the real answer is used
 
 -- with only the forged reply (no real one), the query times out
   → DNS-TIMEOUT: DNS query for host.demo.test A timed out after 0.3 s  (0.3 s)
   queries the servers saw:
-    spoof UDP host.demo.test A  +edns  → sent: id 20652 (forged A 203.0.113.66), 9 octets of garbage
+    spoof UDP host.demo.test A  +edns  → sent: id 47799 (forged A 203.0.113.66), 9 octets of garbage
   [ok] a wrong-id reply is never taken
 
 ==============================================================================
@@ -445,7 +445,7 @@ dnspython 2.9.2 through uv run --with dnspython
 ==============================================================================
   :rotate NIL, 20 queries → ns1 20, ns2 0
   [ok] no rotate: always the first server
-  :rotate T, 20 queries → ns1 9, ns2 11
+  :rotate T, 20 queries → ns1 10, ns2 10
   [ok] rotate: both servers get queries
 
 ==============================================================================
@@ -566,16 +566,16 @@ dnspython 2.9.2 through uv run --with dnspython
     refused by rule ("strict-privacy"); restarts (USE-VALUE DNS-PROTOCOL:RETRY) → (use-value <cached A>)
     | Decision: forbid.
     | Deciding layer: dns-privacy.
-    | Deciding rule: strict-privacy (forbid) on resource "#<ZONE-SERVER {800A9A0DB3}>".
+    | Deciding rule: strict-privacy (forbid) on resource "#<ZONE-SERVER {800B190DB3}>".
     | Condition: (privacy strict).
     | Feedback: Strict privacy (RFC 8310 §5): the server is authenticated or the query fails; nothing goes out in clear.
   [ok] the refusal names the strict-privacy rule, the cached record comes back
 
 -- :privacy :opportunistic: the same server again, unauthenticated, with a warning
-  warning: DNS privacy downgrade: encrypted without authenticating the server for #<ZONE-SERVER {800A9A0DB3}> after: DNS transport error with ns1: certificate is not for this name (simulated)
+  warning: DNS privacy downgrade: encrypted without authenticating the server for #<ZONE-SERVER {800B190DB3}> after: DNS transport error with ns1: certificate is not for this name (simulated)
     | Decision: permit.
     | Deciding layer: dns-privacy.
-    | Deciding rule: opportunistic-unauthenticated (permit) on resource "#<ZONE-SERVER {800A9A0DB3}>".
+    | Deciding rule: opportunistic-unauthenticated (permit) on resource "#<ZONE-SERVER {800B190DB3}>".
     | Condition: (privacy opportunistic).
   → ("192.0.2.10")
   queries the servers saw:
@@ -589,7 +589,7 @@ dnspython 2.9.2 through uv run --with dnspython
   [ok] cleartext through the fallback, by rule opportunistic-cleartext
 
 -- (setf (resolver-privacy r) :strict) on that resolver: the fallback is refused now
-  → DNS-NO-NAMESERVERS: No name server could answer for host.demo.test A: DNS transport error with 127.0.0.1:59080: IO-SOCKET-ERROR: Socket error 61: recvfrom failed: Connection refused
+  → DNS-NO-NAMESERVERS: No name server could answer for host.demo.test A: DNS transport error with 127.0.0.1:51527: IO-SOCKET-ERROR: Socket error 61: recvfrom failed: Connection refused
     refusals: ("strict-privacy")
   queries the servers saw:
     (none)
@@ -669,7 +669,7 @@ dnspython 2.9.2 through uv run --with dnspython
     ns1  UDP svc.demo.test HTTPS  +edns  → NOERROR, 2 answers
   record-text: svc.demo.test. 300 IN HTTPS 1 . alpn="h2,h3" port="8443" ipv4hint="192.0.2.10" ipv6hint="2001:db8::10"
   record-text: svc.demo.test. 300 IN HTTPS 2 backup-mail.demo.test. mandatory="alpn" alpn="h2"
-  svcb-params: ((:ALPN "h2" "h3") (:PORT . 8443) (:IPV4HINT #<IP-PROTOCOL:IPV4-ADDRESS {8007656603}>) (:IPV6HINT #<IP-PROTOCOL:IPV6-ADDRESS {8007656693}>))
+  svcb-params: ((:ALPN "h2" "h3") (:PORT . 8443) (:IPV4HINT #<IP-PROTOCOL:IPV4-ADDRESS {8008A03263}>) (:IPV6HINT #<IP-PROTOCOL:IPV6-ADDRESS {8008A032F3}>))
   (svcb-param r "ALPN") → ("h2" "h3"), (svcb-param r 3) → 8443, (svcb-param r :ech) → (NIL NIL)
   [ok] two HTTPS-RECORDs, a subclass of SVCB-RECORD
   [ok] params come back sorted by key code (alpn 1, port 3, ipv4hint 4, ipv6hint 6)
@@ -706,7 +706,48 @@ dnspython 2.9.2 through uv run --with dnspython
   [ok] ((:BOGUS . 1)): DNS-SYNTAX-ERROR
 
 ==============================================================================
-== 17. Live queries
+== 17. Serve-stale (dns-protocol 0.10.0, RFC 8767)
+==============================================================================
+  [ok] off by default: stale-window 0, stale-ttl 30
+  (make-dns-cache :stale-window 86400 :clock ...): keep expired entries one day.
+
+-- fill the cache through ns1 at t = 0
+  host.demo.test A (TTL 60), nope.demo.test NXDOMAIN (kept 300 s); size 2, hits 0, misses 2
+
+-- t = 100: host.demo.test expired 40 s ago; its only server drops every query
+  warning: Stale DNS answer for host.demo.test A, 100 s old, after: DNS query for host.demo.test A timed out after 0.3 s
+  queries the servers saw:
+    drop UDP host.demo.test A  +edns  → dropped
+  [ok] the resolver is asked first: one query to drop
+  answer: (192.0.2.10), TTL 30
+  [ok] the stale answer is served with TTL 30
+  [ok] dns-stale-answer: host.demo.test A, age 100, cause DNS-TIMEOUT
+
+-- SERVFAIL also qualifies
+  warning: Stale DNS answer for host.demo.test A, 100 s old, after: DNS server answered SERVFAIL for host.demo.test A
+  [ok] (192.0.2.10), cause DNS-SERVER-FAILURE
+  size 2, hits 0, misses 4, stale hits 2
+  [ok] two stale answers counted
+
+-- REFUSED does not qualify: the error reaches the caller
+  [ok] dns-refused, no stale answer: DNS-REFUSED: DNS server answered REFUSED for host.demo.test A
+
+-- t = 400: a stale NXDOMAIN still signals dns-name-error; USE-VALUE answers it
+  warning: Stale DNS answer for nope.demo.test A, 400 s old, after: DNS query for nope.demo.test A timed out after 0.3 s
+  handler: DNS-NAME-ERROR; restarts USE-VALUE RETRY CONTINUE ABORT ABORT EXIT
+  [ok] warning first, then dns-name-error, then (use-value '("fallback"))
+
+-- a fresh answer replaces the stale entry
+  queries the servers saw:
+    (none)
+  [ok] ns1 answers TTL 60; 1 s later drop's resolver gets TTL 59 from the cache, no warning
+
+-- past the window: the timeout reaches the caller
+  [ok] lifetime + window gone: DNS-TIMEOUT
+  size 1, hits 1, misses 8, stale hits 3
+
+==============================================================================
+== 18. Live queries
 ==============================================================================
   dns-backend-stub's live test (tests/live-test.lisp) resolves example.com,
   gmail.com MX, an XMPP SRV and 8.8.8.8's PTR through /etc/resolv.conf. It runs
@@ -714,5 +755,5 @@ dnspython 2.9.2 through uv run --with dnspython
   stays on 127.0.0.1 and does not run it.
 
 ==============================================================================
-97 checks, 0 failed
+107 checks, 0 failed
 known bugs shown: none
