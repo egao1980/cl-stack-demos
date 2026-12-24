@@ -1,0 +1,319 @@
+ui-protocol 0.5.0 (ui-protocol/headless), logic-protocol 0.8.1, logic-backend-datalog 0.8.1, policy-protocol 0.6.1
+(SBCL 2.6.11)
+
+== 1. The fact base: facts, a query, a commit ==
+A run keeps one logic-protocol program for its life. After the first mount:
+(ui-facts run :commit)
+  => ((:COMMIT 1))
+(ui-facts run :mounted)   ; one per mounted node, by handle
+  => ((:MOUNTED 1) (:MOUNTED 2) (:MOUNTED 3) (:MOUNTED 4))
+(ui-handle run '("main" "name"))
+  => 3
+(ui-facts run :principal)   ; the first mount is the program's
+  => ((:PRINCIPAL "program" :PROGRAM))
+(ui-facts run :changed)   ; a first mount is not a change
+  => NIL
+(length (ui-facts run))   ; every relation, in logic-protocol's order
+  => 22
+
+One query: which nodes handle a :change?
+(ui-query run '(:handler ?h :change))
+  => (((?H . 3)) ((?H . 4)))
+
+The program restocks (a message of the run's own). The base follows the commit's ops:
+(ui-facts run :commit)
+  => ((:COMMIT 2))
+(ui-facts run :changed)   ; (:changed handle prop commit author)
+  => ((:CHANGED 2 :STRING 2 "program"))
+
+:assume adds facts for one read. Would an event on a node that is not mounted be refused?
+(ui-query run '(:refused 1 ?rank ?reason) :assume '((:event 1 "nobody" 999 :click 2)))
+  => (((?RANK . 10) (?REASON . :GONE)))
+(ui-query run '(:refused ?e ?rank ?reason))   ; the base itself is as it was
+  => NIL
+
+== 2. Who changed what: principals and attribution ==
+A view says who it acts for. A view attached without a principal is a person of its own:
+(ui-view-principal run (headless-view-id ada))
+  => (:PERSON "Ada")
+(ui-view-principal run guest)
+  => (:PERSON "view-3")
+(ui-facts run :principal)
+  => ((:PRINCIPAL "Ada" :PERSON) (:PRINCIPAL "Bo" :PERSON)
+      (:PRINCIPAL "program" :PROGRAM) (:PRINCIPAL "view-3" :PERSON))
+
+Ada types a name. A value a view reports (an echo) makes no commit of its own: it is a
+change numbered as the commit being made, the current commit plus one:
+(headless-view-fire ada '("main" "name") :change "Shelf A")
+  => (:ID 1 :STATUS :APPLIED)
+(ui-facts run :changed)
+  => ((:CHANGED 3 :VALUE 2 "Ada"))
+(ui-run-commit run)   ; the model now agrees with the field: no op, no commit
+  => 1
+
+Bo takes 2. The ops of that commit belong to the principals of its batch:
+(ui-facts run :changed)
+  => ((:CHANGED 2 :STRING 2 "Bo") (:CHANGED 3 :VALUE 2 "Ada")
+      (:CHANGED 4 :VALUE 2 "Bo"))
+
+Then someone at the run's own display takes 1, the program restocks, and the agent
+"scribe" renames the shelf. Each fact is the last change of a prop:
+  log :INFO "ui-act" (:RUN "shelf" :KEY-PATH ("main" "name") :ACTION :CHANGE
+                      :CALLER "scribe" :PAYLOAD ("Shelf B"))
+(ui-facts run :changed)
+  => ((:CHANGED 2 :STRING 4 "program") (:CHANGED 3 :VALUE 5 "scribe")
+      (:CHANGED 4 :VALUE 3 "user"))
+(ui-query run '(:changed ?h ?prop ?n "user"))   ; what did the display's user change last?
+  => (((?H . 4) (?PROP . :VALUE) (?N . 3)))
+(ui-query run '(:principal ?name :agent))
+  => (((?NAME . "scribe")))
+
+The update saw each sender in *ui-event-principal*; the shelf keeps them in its model:
+(getf (ui-model run) :who)
+  => ((:PERSON "Ada") (:PERSON "Bo") (:PERSON "user") (:PROGRAM "program")
+      (:AGENT "scribe"))
+*ui-event-principal*   ; outside ui-update
+  => NIL
+
+== 3. A queued change that went stale, and why ==
+Bo's link drops, and so does Ada's phone. Each types a name; the events wait in the outboxes:
+bo:        (headless-view-fire bo '("main" "name") :change "Bo's shelf")
+  => (:ID 1 :STATUS :QUEUED)
+ada-phone: (headless-view-fire phone '("main" "name") :change "Ada's shelf (phone)")
+  => (:ID 1 :STATUS :QUEUED)
+(headless-view-outbox bo)   ; made against commit 1
+  => ((:ID 1 :COMMIT 1 :HANDLE 3 :EVENT :CHANGE :PAYLOAD ("Bo's shelf")))
+
+Meanwhile Ada, connected on her laptop, names the shelf:
+(headless-view-fire ada '("main" "name") :change "Ada's shelf")
+  => (:ID 1 :STATUS :APPLIED)
+(ui-facts run :changed)
+  => ((:CHANGED 3 :VALUE 2 "Ada"))
+
+Bo comes back. The outbox is sent as queued, and a queued event is :if-unchanged:
+(headless-view-return bo)
+  => ((:ID 1 :STATUS :REFUSED :REASON :STALE))
+(ui-explain run (headless-view-id bo) 1)
+  => (:ID 1 :STATUS :REFUSED :REASON :STALE)
+     :TEXT "stale: \"Ada\" changed :value of main/name since commit 1, which the event was made against"
+     :BECAUSE ((:AUTHOR 1 "Bo") (:CHANGED 3 :VALUE 2 "Ada")
+               (:EVENT 1 2 3 :CHANGE 1) (:QUEUED 1) (:TARGET 1 :VALUE))
+     :CURRENT "Ada's shelf"
+     second value: #<LOGIC-PROTOCOL:PROOF (:REFUSED 1 25 :STALE)>
+
+Ada's phone comes back with a change made against the same commit. The value changed
+since, but Ada changed it: a sender's own changes never make its events stale.
+(headless-view-return phone)
+  => ((:ID 1 :STATUS :APPLIED))
+(ui-explain run "ada-phone" 1)
+  => (:ID 1 :STATUS :APPLIED)
+     :TEXT "applied"
+     second value: NIL
+(getf (ui-model run) :name)
+  => "Ada's shelf (phone)"
+
+Bo is connected again, and a connected view is :last-wins:
+(headless-view-fire bo '("main" "name") :change "Bo's shelf")
+  => (:ID 2 :STATUS :APPLIED)
+(ui-facts run :changed)
+  => ((:CHANGED 3 :VALUE 2 "Bo"))
+
+== 4. :saw decides exactly ==
+The headless view sends no :saw, so these two views send their events with UI-DELIVER,
+as a real display will. Bo, connected, names the shelf (a change numbered 2):
+(ui-deliver run "bo-tab" '((:ID 1 :HANDLE 3 :EVENT :CHANGE :PAYLOAD ("Bo")
+                            :COMMIT 1)))
+  => ((:ID 1 :STATUS :APPLIED))
+
+Ada's queued event was made against commit 1. By commit numbers it is stale:
+(ui-deliver run "ada-tab" '((:ID 1 :HANDLE 3 :EVENT :CHANGE :PAYLOAD ("Ada")
+                             :COMMIT 1 :QUEUED T)))
+  => ((:ID 1 :STATUS :REFUSED :REASON :STALE))
+  stale: "Bo" changed :value of main/name since commit 1, which the event was made against
+
+The same change, saying which value she saw. She did see Bo's: :saw decides alone.
+(ui-deliver run "ada-tab" '((:ID 2 :HANDLE 3 :EVENT :CHANGE :PAYLOAD ("Ada")
+                             :COMMIT 1 :QUEUED T :SAW "Bo")))
+  => ((:ID 2 :STATUS :APPLIED))
+
+The program restocks: the run is at commit 2. An event of Bo's made against commit 2
+is not stale by commit numbers. Asked of the fact base, without sending anything:
+  assume ((:EVENT 9 "bo-tab" 3 :CHANGE 2) (:AUTHOR 9 "Bo") (:QUEUED 9)
+          (:TARGET 9 :VALUE))
+(ui-query run '(:refused 9 ?rank ?reason) :assume assume)
+  => NIL
+(ui-query run '(:refused 9 ?rank ?reason) :assume (append assume '((:saw 9) (:saw-differs 9))))
+  => (((?RANK . 25) (?REASON . :STALE)))
+
+Sent with the value Bo saw, which Ada has replaced since:
+(ui-deliver run "bo-tab" '((:ID 2 :HANDLE 3 :EVENT :CHANGE :PAYLOAD ("Bob")
+                            :COMMIT 2 :QUEUED T :SAW "Bo")))
+  => ((:ID 2 :STATUS :REFUSED :REASON :STALE))
+(ui-explain run "bo-tab" 2)
+  => (:ID 2 :STATUS :REFUSED :REASON :STALE)
+     :TEXT "stale: :value of main/name is no longer the value the sender saw"
+     :BECAUSE ((:EVENT 2 "bo-tab" 3 :CHANGE 2) (:QUEUED 2) (:SAW 2)
+               (:SAW-DIFFERS 2) (:TARGET 2 :VALUE))
+     :CURRENT "Ada"
+     second value: #<LOGIC-PROTOCOL:PROOF (:REFUSED 2 25 :STALE)>
+
+And with the value that is there now:
+(ui-deliver run "bo-tab" '((:ID 3 :HANDLE 3 :EVENT :CHANGE :PAYLOAD ("Bob")
+                            :COMMIT 2 :QUEUED T :SAW "Ada")))
+  => ((:ID 3 :STATUS :APPLIED))
+(getf (ui-model run) :name)
+  => "Bob"
+
+== 5. A :rebase stale rule: the update decides ==
+Stale rules are declared on the run, as data, and matched as offline rules are:
+(ui-run-stale-rules run)
+  => ((:REBASE :KEY-PATH ("main" "take")))
+
+The stock is 5. Bo goes away and queues two takes, 4 and then 2:
+(headless-view-fire bo '("main" "take") :change "4")
+  => (:ID 1 :STATUS :QUEUED)
+(headless-view-fire bo '("main" "take") :change "2")
+  => (:ID 2 :STATUS :QUEUED)
+
+Ada, connected, takes 3. :rebase asks the program about every event it governs: the
+update is tried on a scratch model with *ui-speculating* true, and its result is dropped:
+(headless-view-fire ada '("main" "take") :change "3")
+  => (:ID 1 :STATUS :APPLIED)
+trial calls of the update so far
+  => 1
+(getf (ui-model run) :stock)   ; before the batch
+  => 5
+(getf (ui-model run) :stock)   ; after the batch ran it for real
+  => 2
+
+Bo comes back. 4 is more than the 2 left, so the update calls (ui-refuse :invalid);
+the take of 2 is tried against the model the first one leaves, and applied:
+(headless-view-return bo)
+  => ((:ID 1 :STATUS :REFUSED :REASON :INVALID) (:ID 2 :STATUS :APPLIED))
+(ui-explain run (headless-view-id bo) 1)
+  => (:ID 1 :STATUS :REFUSED :REASON :INVALID)
+     :TEXT "invalid: the update refused the message"
+     :BECAUSE ((:REJECTED 1 :INVALID))
+     :CURRENT "3"
+     second value: #<LOGIC-PROTOCOL:PROOF (:REFUSED 1 50 :INVALID)>
+(ui-explain run (headless-view-id bo) 2)
+  => (:ID 2 :STATUS :APPLIED)
+     :TEXT "applied"
+     second value: NIL
+trial calls of the update so far
+  => 3
+(getf (ui-model run) :stock)
+  => 0
+(getf (ui-model run) :who)   ; the refused take never reached the model
+  => ((:PERSON "Ada") (:PERSON "Bo"))
+
+== 6. What changed since an agent read ==
+An agent reads the tree; the second value of UI-TREE is the commit it shows:
+(nth-value 1 (ui-tree :run run))
+  => 1
+(ui-changes-since 1 :run run)   ; -> changes, current, complete-p
+  NIL
+  current commit 1, complete-p T
+
+Ada types a name. A reported value shows at once, under the number of the commit being made:
+(ui-changes-since 1 :run run)
+  (:COMMIT 2 :CHANGE :ECHO :PATH ("main" "name") :PROP :VALUE :BY
+   ((:PERSON "Ada")) :VIEWS (1))
+  current commit 1, complete-p T
+
+Bo takes 3. What the agent missed, by whom and through which views; in a commit the
+reported values come first, then its ops:
+(ui-changes-since 1 :run run)
+  (:COMMIT 2 :CHANGE :ECHO :PATH ("main" "name") :PROP :VALUE :BY
+   ((:PERSON "Ada")) :VIEWS (1))
+  (:COMMIT 2 :CHANGE :ECHO :PATH ("main" "take") :PROP :VALUE :BY
+   ((:PERSON "Bo")) :VIEWS (2))
+  (:COMMIT 2 :CHANGE :SET :PATH ("main" "stock") :PROP :STRING :BY
+   ((:PERSON "Bo")) :VIEWS (2))
+  current commit 2, complete-p T
+(ui-changes-since 2 :run run)   ; an agent that is current
+  NIL
+  current commit 2, complete-p T
+
+== 7. A failure path: UI-STALE-CHANGE and its restarts ==
+The agent "scribe" read the form at commit 1. Since then Ada named the shelf and Bo
+took 3 (the run is at commit 2). The agent writes the name, saying which commit it read:
+  log :INFO "ui-act" (:RUN "shelf" :KEY-PATH ("main" "name") :ACTION :CHANGE
+                      :CALLER "scribe" :PAYLOAD ("Scribe's shelf"))
+(ui-act '("main" "name") :change :value "Scribe's shelf" :run run :commit 1)
+  UI-STALE-CHANGE: ui-protocol: :CHANGE at ("main" "name") is not actionable: stale: "Ada" changed :value of main/name since commit 1, which the event was made against
+(ui-stale-change-text c)
+  => "stale: \"Ada\" changed :value of main/name since commit 1, which the event was made against"
+(ui-stale-change-current c)
+  => "Ada's shelf"
+(ui-stale-change-commit c)
+  => 1
+(ui-error-reason c)   ; it is a UI-NOT-ACTIONABLE
+  => :STALE
+
+A handler sees the restarts and takes USE-CURRENT: nothing is done.
+  log :INFO "ui-act" (:RUN "shelf" :KEY-PATH ("main" "name") :ACTION :CHANGE
+                      :CALLER "scribe" :PAYLOAD ("Scribe's shelf"))
+  restarts: USE-CURRENT, REBASE, FORCE, SKIP-ACTION, USE-VALUE, CONTINUE
+USE-CURRENT => (values result commit)
+  => ((:OPS 0 :CHANGED NIL :CLOSED NIL) 2)
+(getf (ui-model run) :name)
+  => "Ada's shelf"
+
+REBASE: the update is asked. The shelf accepts any name, so the action is performed:
+  log :INFO "ui-act" (:RUN "shelf" :KEY-PATH ("main" "name") :ACTION :CHANGE
+                      :CALLER "scribe" :PAYLOAD ("Scribe's shelf"))
+REBASE on the name => (values result commit)
+  => ((:OPS 0 :CHANGED NIL :CLOSED NIL) 2)
+(getf (ui-model run) :name)
+  => "Scribe's shelf"
+(ui-facts run :changed)
+  => ((:CHANGED 2 :STRING 2 "Bo") (:CHANGED 3 :VALUE 3 "scribe")
+      (:CHANGED 4 :VALUE 2 "Bo"))
+
+REBASE on the take field, also changed since commit 1: taking 4 of the 2 left is
+refused by the update, and the caller gets the update's reason:
+  log :INFO "ui-act" (:RUN "shelf" :KEY-PATH ("main" "take") :ACTION :CHANGE
+                      :CALLER "scribe" :PAYLOAD ("4"))
+  UI-NOT-ACTIONABLE: ui-protocol: :CHANGE at ("main" "take") is not actionable: invalid
+(ui-error-reason c)
+  => :INVALID
+(getf (ui-model run) :stock)
+  => 2
+
+FORCE performs the action as :last-wins. This run's access level, :act, permits it:
+  log :INFO "ui-act" (:RUN "shelf" :KEY-PATH ("main" "take") :ACTION :CHANGE
+                      :CALLER "scribe" :PAYLOAD ("1"))
+FORCE, take 1 => (values result commit)
+  => ((:OPS 1 :CHANGED (("main" "stock")) :CLOSED NIL) 3)
+(getf (ui-model run) :stock)
+  => 1
+
+On a run whose policy permits "read" and "change" and says nothing of "force":
+  log :INFO "ui-act" (:RUN "shelf" :KEY-PATH ("main" "name") :ACTION :CHANGE
+                      :CALLER "scribe" :PAYLOAD ("Forced"))
+  UI-NOT-ACTIONABLE: ui-protocol: :CHANGE at ("main" "name") is not actionable: denied
+(getf (ui-model run) :name)
+  => "Ada's shelf"
+
+== 8. A given-up view id: UI-UNKNOWN-VIEW and USE-VALUE ==
+Bo's tab is attached as "tab-7" and then given up on:
+(ui-attach-view run :id "tab-7" :principal "Bo")
+  => "tab-7"
+(ui-view-link run "tab-7")   ; after ui-detach-view
+  => :DETACHED
+
+An id is never used again in a run: its remembered results would be lost. Attaching
+it again signals a condition; a handler supplies another id:
+  UI-UNKNOWN-VIEW: ui-protocol: the run "shelf" has no view "tab-7"
+  (ui-error-view c) => "tab-7"; restarts: USE-VALUE, CONTINUE
+(ui-attach-view run :id "tab-7" :principal "Bo") with USE-VALUE "tab-8"
+  => "tab-8"
+(ui-views run)
+  => ((:ID "tab-8" :CLASS :FULL :LINK :CONNECTED))
+(ui-view-principal run "tab-8")
+  => (:PERSON "Bo")
+Unhandled, it is an error the caller sees:
+  ui-protocol: the run "shelf" has no view "tab-7"
+
+97 self-checks, 0 mismatches, 0 sections stopped
