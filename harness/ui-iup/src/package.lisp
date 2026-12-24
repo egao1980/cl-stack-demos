@@ -1,0 +1,11 @@
+(defpackage #:harness-demos-ui-iup
+  (:use #:cl)
+  (:local-nicknames (#:ui #:stack-ui)
+                    (#:headless #:stack-ui-headless)
+                    (#:gallery #:stack-ui-gallery)
+                    (#:backend #:ui-backend-iup)
+                    (#:iup #:cl-stack-iup)
+                    (#:ffi #:cl-stack-iup.ffi)
+                    (#:log #:stack-log)
+                    (#:bt #:bordeaux-threads))
+  (:export #:run-demos #:main))

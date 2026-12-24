@@ -1,0 +1,219 @@
+; cl-repo: dependencies from cl-repo.lock (47 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+Captured from the installed packages, on Windows 11 (10.0.26300).
+ui-backend-iup 0.1.0, cl-stack-iup 4.0.0.2 (IUP 4.0.0, windows-amd64), ui-protocol 0.5.0 (ui-protocol/headless, ui-protocol/gallery)
+(SBCL 2.6.11)
+
+== 1. The ui-protocol gallery in native windows ==
+Each window is shown with :show :inactive: it does not take the focus.
+One line per step: the step, then what UI-ACT returned (or how it was delivered).
+
+-- counter --
+  native dialog [main] VISIBLE = "YES"
+  native dialog [main] CLIENTSIZE = "61x89"
+  (:ACT ("main" "dec") :CLICK)
+    => (:REFUSED :DISABLED)
+  (:ACT ("main" "inc") :CLICK)
+    => (:OPS 2 :CHANGED (("main" "count") ("main" "dec")) :CLOSED NIL)
+  (:ACT ("main" "inc") :CLICK)
+    => (:OPS 1 :CHANGED (("main" "count")) :CLOSED NIL)
+  (:ACT ("main" "inc") :CLICK)
+    => (:OPS 1 :CHANGED (("main" "count")) :CLOSED NIL)
+  (:ACT ("main" "dec") :CLICK)
+    => (:OPS 1 :CHANGED (("main" "count")) :CLOSED NIL)
+  native label [main count] TITLE = "Count: 2"
+  native button [main dec] ACTIVE = "YES"
+  counter: 6 of 6 steps equal to the headless twin, gallery-checks 4 of 4
+  after the script the run was live; now stopped, IUP closed
+
+-- form --
+  native dialog [main] VISIBLE = "YES"
+  native dialog [main] CLIENTSIZE = "116x292"
+window "Form" [main]
+  form [main profile]
+    textbox "Name" [main profile name] = ""
+    spinbutton "Age" [main profile age]
+    checkbox "Newsletter" [main profile news]
+    combobox "Colour" [main profile color] = "red"
+    button "Save" [main profile save]
+  text "Not saved" [main status]
+  (:ACT ("main" "profile" "name") :CHANGE "Ada")
+    => (:OPS 0 :CHANGED NIL :CLOSED NIL)
+  (:ACT ("main" "profile" "age") :CHANGE "36")
+    => (:OPS 0 :CHANGED NIL :CLOSED NIL)
+  (:ACT ("main" "profile" "news") :CHANGE T)
+    => (:OPS 0 :CHANGED NIL :CLOSED NIL)
+  (:ACT ("main" "profile" "color") :CHANGE "green")
+    => (:OPS 0 :CHANGED NIL :CLOSED NIL)
+  (:ACT ("main" "profile") :SUBMIT)
+    => (:OPS 1 :CHANGED (("main" "status")) :CLOSED NIL)
+window "Form" [main]
+  form [main profile]
+    textbox "Name" [main profile name] = "Ada"
+    spinbutton "Age" [main profile age] = "36"
+    checkbox "Newsletter" [main profile news] (checked)
+    combobox "Colour" [main profile color] = "green"
+    button "Save" [main profile save]
+  text "Saved Ada, 36, on, green" [main status]
+  native text [main profile name] VALUE = "Ada"
+  native label [main profile name] :label TITLE = "Name"
+  native toggle [main profile news] VALUE = "ON"
+  native list [main profile color] VALUE = "2"
+  native label [main status] TITLE = "Saved Ada, 36, on, green"
+  form: 6 of 6 steps equal to the headless twin, gallery-checks 4 of 4
+  after the script the run was live; now stopped, IUP closed
+
+-- todo --
+  native dialog [main] VISIBLE = "YES"
+  native dialog [main] CLIENTSIZE = "83x146"
+  (:ACT ("main" "new") :CHANGE "a")
+    => (:OPS 0 :CHANGED NIL :CLOSED NIL)
+  (:ACT ("main" "add") :CLICK)
+    => (:OPS 7 :CHANGED (("main" "new") ("main" "items" 1)) :CLOSED NIL)
+  (:ACT ("main" "new") :CHANGE "b")
+    => (:OPS 0 :CHANGED NIL :CLOSED NIL)
+  (:ACT ("main" "new") :SUBMIT)
+    => (:OPS 7 :CHANGED (("main" "new") ("main" "items" 2)) :CLOSED NIL)
+  (:ACT ("main" "new") :CHANGE "c")
+    => (:OPS 0 :CHANGED NIL :CLOSED NIL)
+  (:ACT ("main" "add") :CLICK)
+    => (:OPS 7 :CHANGED (("main" "new") ("main" "items" 3)) :CLOSED NIL)
+  (:ACT ("main" "items" 2 "remove") :CLICK)
+    => (:OPS 2 :CHANGED NIL :CLOSED (("main" "items" 2)))
+  (:ACT ("main" "reverse") :CLICK)
+    => (:OPS 2 :CHANGED (("main" "items" 3)) :CLOSED NIL)
+  native label [main items 3 title] TITLE = "c"
+  native text [main new] VALUE = ""
+  todo: 9 of 9 steps equal to the headless twin, gallery-checks 5 of 5
+  after the script the run was live; now stopped, IUP closed
+
+-- browser --
+  native dialog [main] VISIBLE = "YES"
+  native dialog [main] CLIENTSIZE = "262x270"
+  (:ACT ("main" "tabs" "people") :SORT "-age")
+    => (:OPS 2 :CHANGED (("main" "tabs" "people")) :CLOSED NIL)
+  (:ACT ("main" "tabs" "people") :PAGE 2)
+    => (:OPS 2 :CHANGED (("main" "tabs" "people")) :CLOSED NIL)
+  (:ACT ("main" "tabs" "people") :ACTIVATE 1)
+    => (:OPS 1 :CHANGED (("main" "picked")) :CLOSED NIL)
+  (:ACT ("main" "more") :TOGGLE T)
+    => (:OPS 0 :CHANGED NIL :CLOSED NIL)
+  (:ACT ("main" "tabs") :SELECT "about")
+    => (:OPS 4 :CHANGED (("main" "tabs" "about-text")) :CLOSED (("main" "tabs" "people")))
+  (:ACT ("main" "tabs") :SELECT "people")
+    => (:OPS 4 :CHANGED (("main" "tabs" "people")) :CLOSED (("main" "tabs" "about-text")))
+  native label [main picked] TITLE = "Picked: Bob"
+  native expander [main more] STATE = "OPEN"
+  native tabs [main tabs] VALUEPOS = "0"
+  native table [main tabs people] NUMLIN = "1"
+  browser: 7 of 7 steps equal to the headless twin, gallery-checks 8 of 8
+  after the script the run was live; now stopped, IUP closed
+
+-- windows --
+  native dialog [main] VISIBLE = "YES"
+  native dialog [main] CLIENTSIZE = "223x31"
+  (:FIRE ("main") :RESIZE 800 600)
+    => :NATIVE-CALLBACK
+  (:FIRE ("main") :FOCUS T)
+    => :NATIVE-CALLBACK
+  (:ACT ("main" "bar" "file" "about") :CLICK)
+    => (:OPS 6 :CHANGED (("main" "about-dialog")) :CLOSED NIL)
+  (:ACT ("main" "about-dialog" "close") :CLICK)
+    => (:OPS 2 :CHANGED NIL :CLOSED (("main" "about-dialog")))
+  (:FIRE ("main") :DROP ("/tmp/x.txt"))
+    => :NATIVE-CALLBACK
+  (:ACT ("main" "bar" "file" "open") :CLICK)
+    => (:OPS 2 :CHANGED (("main" "chooser")) :CLOSED NIL)
+  (:ACT ("main" "chooser") :CHOOSE ("/tmp/a.lisp" "/tmp/b.asd"))
+    => (:OPS 3 :CHANGED (("main" "status")) :CLOSED (("main" "chooser")))
+  (:ACT ("tray" "tray-menu" "quit") :CLICK)
+    => (:OPS 2 :CHANGED (("main" "confirm")) :CLOSED NIL)
+  (:ACT ("main" "confirm") :DISMISS "No")
+    => (:OPS 3 :CHANGED (("main" "status")) :CLOSED (("main" "confirm")))
+  (:ACT ("main") :CLOSE)
+    => (:OPS 0 :CHANGED NIL :CLOSED NIL)
+  native label [main status] TITLE = "size=(800 600) focus=T files=2 answer=NO"
+  native menuitem [main bar file open] TITLE = "Open...	Ctrl+o"
+  native tray [tray] TITLE = "Gallery"
+  windows: 11 of 11 steps equal to the headless twin, gallery-checks 8 of 8
+  after the script the run was live; now stopped, IUP closed
+
+-- clock --
+  native dialog [main] VISIBLE = "YES"
+  native dialog [main] CLIENTSIZE = "48x102"
+  (:ADVANCE 3)
+    => :REAL-TIME
+  (:FIRE NIL :APPEARANCE :DARK)
+    => :UI-DISPATCH
+  (:FIRE NIL :SHORTCUT "Ctrl+s")
+    => :UI-DISPATCH
+  (:ACT ("main" "toggle") :CLICK)
+    => (:OPS 1 :CHANGED (("main" "toggle")) :CLOSED NIL)
+  (:ADVANCE 2)
+    => :REAL-TIME
+  native label [main ticks] TITLE = "3"
+  native button [main toggle] TITLE = "Start"
+  clock: 6 of 6 steps equal to the headless twin, gallery-checks 4 of 4
+  after the script the run was live; now stopped, IUP closed
+
+-- unlabelled --
+  native dialog [main] VISIBLE = "YES"
+  native dialog [main] CLIENTSIZE = "115x135"
+  native text [main search] VALUE = ""
+  native label [main canvas] ACTIVE = "YES"
+  unlabelled: 1 of 1 steps equal to the headless twin, gallery-checks 1 of 1
+  after the script the run was live; now stopped, IUP closed
+
+gallery on IUP: 7 of 7 programs, 46 of 46 steps
+
+== 2. A failure path: the native library is missing (IUP-LIBRARY-NOT-FOUND) ==
+(iup-platform)
+  => "windows-amd64"
+(iup-library-path)
+  => <cl-stack-iup>/native/iup.dll
+
+An empty directory has no library:
+(load-iup-library :directory "<tmp>/harness-demos-ui-iup-empty/")
+  iup-library-not-found (an iup-error? T)
+  platform "windows-amd64", overlay "lib/windows-amd64/"
+  tried: <tmp>/harness-demos-ui-iup-empty/iup-4.dll, <tmp>/harness-demos-ui-iup-empty/libiup-4.dll, <tmp>/harness-demos-ui-iup-empty/iup.dll, <tmp>/harness-demos-ui-iup-empty/libiup.dll
+  report:
+    The IUP library of system cl-stack-iup was not found for platform windows-amd64 (overlay lib/windows-amd64/).
+    Files tried:
+      <tmp>/harness-demos-ui-iup-empty/iup-4.dll
+      <tmp>/harness-demos-ui-iup-empty/libiup-4.dll
+      <tmp>/harness-demos-ui-iup-empty/iup.dll
+      <tmp>/harness-demos-ui-iup-empty/libiup.dll
+
+A handler answers USE-VALUE with the real library file:
+(handler-bind ((iup-library-not-found … (use-value real))) (load-iup-library :directory empty))
+  => "<cl-stack-iup>/native/iup.dll"
+  restarts offered: (USE-VALUE CL-STACK-IUP:RETRY CONTINUE)
+
+RETRY searches again (still empty, so the second time the handler picks USE-VALUE):
+the condition was signalled this many times
+  => 2
+
+CONTINUE goes on without the library:
+(handler-bind ((iup-library-not-found #'continue)) (load-iup-library :directory empty))
+  => NIL
+
+The library loaded at ASDF load is still the one in use:
+(check-iup-version)
+  => "4.0.0"
+
+== 3. A failure path: UI-CAPTURE is refused, the backend has no :capture ==
+(backend-capabilities backend)
+  => (:MULTIPLE-WINDOWS T :TRAY T :NATIVE-FILE-DIALOG NIL)
+(ui-capture '("main") :run run)
+  ui-not-actionable: reason :UNSUPPORTED, action :CAPTURE, key path ("main")
+  report: ui-protocol: :CAPTURE at ("main") is not actionable: unsupported
+
+== Summary ==
+105 checks, 0 mismatches, sections stopped: NIL
