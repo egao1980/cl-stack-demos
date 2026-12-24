@@ -9,6 +9,13 @@ Jzon: keys by code point, U+FFFD before U+1F600: {"�":"replacement","😀":"em
 Yason: STREAM-ERROR from the stream became json-parse-error; RETRY-READ taken, value #(1 2)
 Yason: a type-error below the backend reached the caller as a type-error
 Yason: encoding an infinity: JSON has no infinity: #.DOUBLE-FLOAT-POSITIVE-INFINITY
-Yason: keys by code point, U+FFFD before U+1F600: {"�":"replacement","\uD83D\uDE00":"emoji"}
+Yason: keys by code point, U+FFFD before U+1F600: {"�":"replacement","😀":"emoji"}
 HTTP :json body: {"q":"hi","n":2}
   application/json decoded with :auto: ok=T
+Values outside the mapping (json-value, #83):
+  jzon:   {"id":42,"status":"SHIPPED","grade":"A","where":{"x":3,"y":null},"total":{"amount":"19.99","currency":"EUR"},"tags":[],"paid":false}
+  yason:  {"id":42,"status":"SHIPPED","grade":"A","where":{"x":3,"y":null},"total":{"amount":"19.99","currency":"EUR"},"tags":[],"paid":false}
+  python: {"id": 42, "status": "SHIPPED", "grade": "A", "where": {"x": 3, "y": null}, "total": {"amount": "19.99", "currency": "EUR"}, "tags": [], "paid": false}
+  unbound slot note left out; tags (type list) -> [], paid (type boolean) -> false, point.y -> null
+Jzon: #C(1 2) has no mapping; json-unsupported-value-error, USE-VALUE wrote {"z":[1,2]}
+Yason: #C(1 2) has no mapping; json-unsupported-value-error, USE-VALUE wrote {"z":[1,2]}
