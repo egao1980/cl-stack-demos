@@ -1,0 +1,328 @@
+;;;; ui-protocol 0.3.0 agent access (slice UA) on the headless backend.
+;;;;
+;;;; An agent reads the mounted tree of a running program as plain data and
+;;;; drives it by key path, under a policy. Every value printed comes from the
+;;;; run; the self-checks compare it with what the brief says
+;;;; (cl-stack docs/capabilities/ui.md, "Agent access").
+
+(in-package #:harness-demos-ui-agent)
+
+;;; Bookkeeping ---------------------------------------------------------------
+
+(defvar *checks* 0 "Results compared with their expected value.")
+(defvar *mismatches* 0 "Results that differed from their expected value.")
+(defvar *failed-sections* '() "Titles of sections that stopped on an error.")
+
+(defun out (control &rest args)
+  (let ((*print-pretty* nil))
+    (apply #'format t control args)))
+
+(defun banner (title)
+  (out "~2&== ~a ==~%" title))
+
+(defun check (actual expected label &key (test #'equal))
+  "Count one self-check; print it only when it fails. Returns ACTUAL."
+  (incf *checks*)
+  (unless (funcall test actual expected)
+    (incf *mismatches*)
+    (out "  !! MISMATCH ~a: got ~s, expected ~s~%" label actual expected))
+  actual)
+
+(defmacro section (title &body body)
+  "Run BODY under a banner, with every log record printed; an error ends this section only."
+  `(progn
+     (banner ,title)
+     (handler-case (with-printed-log () ,@body)
+       (error (c)
+         (push ,title *failed-sections*)
+         (out "~&!! section stopped on an error: ~a~%   (~s)~%" c (type-of c))))
+     (finish-output)))
+
+(defun show (form-text value)
+  "Print a call and its value. Returns VALUE."
+  (out "~a~%  => ~s~%" form-text value)
+  value)
+
+(defun show-tree (run &rest args)
+  (princ (ui:ui-tree-text (apply #'ui:ui-tree :run run args)))
+  (finish-output))
+
+(defmacro with-run ((var name program &rest keys) &body body)
+  "A headless run of the gallery PROGRAM under NAME, stopped at the end."
+  `(let ((,var (headless:make-headless-ui (gallery:gallery-program ,program)
+                                          :name ,name ,@keys)))
+     (unwind-protect (progn ,@body)
+       (when (ui:ui-run-live-p ,var) (ui:ui-stop ,var)))))
+
+(defun refusal (thunk)
+  "Call THUNK; -> the UI-NOT-ACTIONABLE it signals (unwinding), or NIL."
+  (handler-case (progn (funcall thunk) nil)
+    (ui:ui-not-actionable (c) c)))
+
+(defun refusal-line (c)
+  (out "  ui-not-actionable: reason ~s, action ~s, key path ~s~%"
+       (ui:ui-error-reason c) (ui:ui-error-action c) (ui:ui-error-key-path c)))
+
+;;; A log backend that prints each record ----------------------------------------
+
+(defclass printing-log (log:log-backend) ())
+
+(defmethod log:backend-log ((b printing-log) level logger-name message &key fields layout format)
+  (declare (ignore logger-name layout format))
+  (out "  log ~s ~s ~s~%" level message fields))
+
+(defmacro with-printed-log (() &body body)
+  `(let ((log:*log-backend* (make-instance 'printing-log))
+         (log:*log-async* nil)
+         (log:*log-level* :info)
+         (log:*log-filters* nil))
+     ,@body))
+
+;;; 1. Runs and the agent tree ---------------------------------------------------
+
+(defun demo-read ()
+  (with-run (run "profile" :form :agent-access :act)
+    (let ((entry (find "profile" (ui:ui-runs) :key (lambda (e) (getf e :name)) :test #'equal)))
+      (out "(ui-runs) lists it:~%  ~s~%" entry)
+      (check (getf entry :access) :act "access level")
+      (check (getf entry :title) "Form" "title"))
+    (check (ui:find-ui-run "profile") run "find-ui-run" :test #'eq)
+    (out "~%(ui-tree-text (ui-tree :run \"profile\")):~%")
+    (show-tree "profile")
+    (out "~%One node as data:~%  ~s~%"
+         (ui:ui-tree :run "profile" :root '("main" "profile" "color")))
+    (check (show "(ui-find :run \"profile\" :role :textbox)"
+                 (ui:ui-find :run "profile" :role :textbox))
+           '(("main" "profile" "name")) "textboxes")
+    (check (show "(ui-find :run \"profile\" :name '(:contains \"news\"))"
+                 (ui:ui-find :run "profile" :name '(:contains "news")))
+           '(("main" "profile" "news")) "name contains")
+    (out "~%Depth 1 leaves the form closed:~%")
+    (show-tree "profile" :depth 1)))
+
+;;; 2. Acting: fill and submit a form by key path -------------------------------
+
+(defun demo-act ()
+  (with-run (run "profile" :form :agent-access :act)
+    (flet ((act (path action &rest keys)
+             (let ((result (apply #'ui:ui-act path action :run run keys)))
+               (out "(ui-act '~s ~s~{ ~s~})~%  => ~s~%" path action keys result)
+               result)))
+      (act '("main" "profile" "name") :change :value "Ada")
+      (act '("main" "profile" "age") :change :value "36")
+      (act '("main" "profile" "news") :change :value t)
+      (act '("main" "profile" "color") :change :value "green")
+      (out "~%:submit reads the fields from the mirror:~%")
+      (check (act '("main" "profile") :submit)
+             '(:ops 1 :changed (("main" "status")) :closed nil) "submit result")
+      (out "~%The agent re-reads only what the commit touched:~%")
+      (show-tree run :root '("main" "status"))
+      (check (getf (ui:ui-tree :run run :root '("main" "status")) :name)
+             "Saved Ada, 36, on, green" "status text")
+      (out "~%The whole tree now (state follows the echoes):~%")
+      (show-tree run)
+      (out "~%:focus is a command, not a message:~%")
+      (check (act '("main" "profile" "name") :focus)
+             '(:ops 0 :changed nil :closed nil) "focus result"))))
+
+;;; 3. Native modals are nodes: dialog, file chooser, alert --------------------
+
+(defun demo-modals ()
+  (with-run (run "windows" :windows :agent-access :act)
+    (flet ((act (path action &rest keys)
+             (let ((result (apply #'ui:ui-act path action :run run keys)))
+               (out "(ui-act '~s ~s~{ ~s~})~%  => ~s~%" path action keys result)
+               result)))
+      (act '("main" "bar" "file" "about") :click)
+      (show-tree run :root '("main" "about-dialog"))
+      (check (getf (act '("main" "about-dialog" "close") :click) :closed)
+             '(("main" "about-dialog")) "dialog closed")
+      (out "~%")
+      (act '("main" "bar" "file" "open") :click)
+      (out "  ~s~%" (ui:ui-tree :run run :root '("main" "chooser")))
+      (act '("main" "chooser") :choose :value '("/tmp/a.lisp" "/tmp/b.asd"))
+      (out "~%")
+      (act '("tray" "tray-menu" "quit") :click)
+      (out "  ~s~%" (ui:ui-tree :run run :root '("main" "confirm")))
+      (act '("main" "confirm") :dismiss :value "No")
+      (out "~%")
+      (show-tree run :root '("main" "status"))
+      (check (ui:ui-find :run run :role :alert) '() "no alert left")
+      (check (search "files=2 answer=NO" (getf (ui:ui-tree :run run :root '("main" "status")) :name))
+             nil "status" :test (lambda (a e) (declare (ignore e)) (and a t))))))
+
+;;; 4. A failure path: UI-NOT-ACTIONABLE and its restarts ------------------------
+
+(defun demo-not-actionable ()
+  (with-run (run "counter" :counter :agent-access :act)
+    (show-tree run)
+    (out "~%Clicking the disabled \"-\":~%")
+    (let ((c (refusal (lambda () (ui:ui-act '("main" "dec") :click :run run)))))
+      (refusal-line c)
+      (out "  report: ~a~%" c)
+      (check (ui:ui-error-reason c) :disabled "disabled"))
+    (out "~%The other reasons:~%")
+    (dolist (case '((("main" "nope") :click :missing)
+                    (("main" "count") :click :no-handler)
+                    (("main" "inc") :explode :no-handler)))
+      (destructuring-bind (path action reason) case
+        (let ((c (refusal (lambda () (ui:ui-act path action :run run)))))
+          (refusal-line c)
+          (check (ui:ui-error-reason c) reason "reason"))))
+    (out "~%A handler picks USE-VALUE with another key path (\"+\" instead):~%")
+    (let ((seen '()))
+      (check (show "(handler-bind ((ui-not-actionable … (use-value '(\"main\" \"inc\")))) (ui-act '(\"main\" \"dec\") :click))"
+                   (handler-bind ((ui:ui-not-actionable
+                                    (lambda (c)
+                                      (setf seen (mapcar #'restart-name (compute-restarts c)))
+                                      (use-value '("main" "inc") c))))
+                     (ui:ui-act '("main" "dec") :click :run run)))
+             '(:ops 2 :changed (("main" "count") ("main" "dec")) :closed nil) "use-value result")
+      (out "  restarts offered: ~s~%"
+           (remove-if-not (lambda (n) (member n '(ui:skip-action use-value))) seen)))
+    (out "~%SKIP-ACTION gives up on that one action:~%")
+    (check (show "(… (invoke-restart 'ui:skip-action) …  (ui-act '(\"main\" \"nope\") :click))"
+                 (handler-bind ((ui:ui-not-actionable
+                                  (lambda (c) (invoke-restart (find-restart 'ui:skip-action c)))))
+                   (ui:ui-act '("main" "nope") :click :run run)))
+           nil "skip-action")
+    (show-tree run)))
+
+;;; 5. Access: levels, a policy, approval, the log ------------------------------
+
+(defun demo-policy ()
+  (out "The default is read-only:~%")
+  (with-run (run "counter" :counter)
+    (check (show "(ui-run-agent-access run)" (ui:ui-run-agent-access run)) :read "default access")
+    (show-tree run)
+    (with-printed-log ()
+      (let ((c (refusal (lambda () (ui:ui-act '("main" "inc") :click :run run)))))
+        (refusal-line c)
+        (check (ui:ui-error-reason c) :denied "read-only refuses")
+        (out "  why (policy-explain):~%~{    ~a~%~}"
+             (split-lines (policy:policy-explain (ui:ui-error-decision c)))))))
+  (out "~%:none refuses reading too:~%")
+  (with-run (run "counter" :counter :agent-access :none)
+    (let ((c (refusal (lambda () (ui:ui-tree :run run)))))
+      (refusal-line c)
+      (check (ui:ui-error-action c) :read "read refused")))
+  (out "~%A policy: reading is free, \"+\" asks, \"-\" is forbidden:~%")
+  (let ((rules '((permit :id "read" :action "read")
+                 (ask :id "ask-before-inc" :action "click" :resource "main/inc")
+                 (forbid :id "never-dec" :action "click" :resource "main/dec"))))
+    (out "~{  ~s~%~}" rules)
+    (with-run (run "counter" :counter
+                   :agent-access (policy:make-policy :name "counter-agent" :rules rules))
+      (check (getf (find "counter" (ui:ui-runs) :key (lambda (e) (getf e :name)) :test #'equal)
+                   :access)
+             :policy "access shown as :policy")
+      (with-printed-log ()
+        (out "~%Nobody answers the question: refused.~%")
+        (let ((c (refusal (lambda () (ui:ui-act '("main" "inc") :click :run run)))))
+          (refusal-line c)
+          (check (policy:decision-effect (ui:ui-error-decision c)) :ask "the :ask decision"))
+        (out "~%A harness approves (the agent is \"claude\"):~%")
+        (let ((ui:*ui-agent* "claude"))
+          (check (handler-bind ((ui:ui-action-needs-approval
+                                  (lambda (c)
+                                    (out "  ui-action-needs-approval: ~s on ~s (an error? ~s)~%"
+                                         (ui:ui-error-action c) (ui:ui-error-key-path c)
+                                         (typep c 'error))
+                                    (invoke-restart (find-restart 'ui:approve c)))))
+                   (ui:ui-act '("main" "inc") :click :run run))
+                 '(:ops 2 :changed (("main" "count") ("main" "dec")) :closed nil) "approved click"))
+        (out "~%A harness denies:~%")
+        (let ((c (refusal (lambda ()
+                            (handler-bind ((ui:ui-action-needs-approval
+                                             (lambda (c) (invoke-restart (find-restart 'ui:deny c)))))
+                              (ui:ui-act '("main" "inc") :click :run run))))))
+          (refusal-line c))
+        (out "~%\"-\" is enabled now, and forbidden:~%")
+        (let ((c (refusal (lambda () (ui:ui-act '("main" "dec") :click :run run)))))
+          (refusal-line c)
+          (out "  why (policy-explain):~%~{    ~a~%~}"
+               (split-lines (policy:policy-explain (ui:ui-error-decision c))))
+          (check (ui:ui-error-reason c) :denied "forbidden")))
+      (show-tree run :root '("main" "count"))
+      (check (getf (ui:ui-tree :run run :root '("main" "count")) :name) "Count: 1" "one click landed"))))
+
+(defun split-lines (text)
+  (loop with start = 0
+        for end = (position #\Newline text :start start)
+        for line = (subseq text start end)
+        when (plusp (length line)) collect line
+        while end
+        do (setf start (1+ end))))
+
+;;; 6. Waiting on the virtual clock, watching commits ---------------------------
+
+(defun wait-until (predicate &key (timeout 5))
+  "Poll PREDICATE (watchers run on another thread). -> its value, or NIL."
+  (loop with deadline = (+ (get-internal-real-time) (* timeout internal-time-units-per-second))
+        for value = (funcall predicate)
+        when value return value
+        when (> (get-internal-real-time) deadline) return nil
+        do (sleep 0.01)))
+
+(defun demo-wait-and-watch ()
+  (with-run (run "clock" :clock)
+    (let* ((backend (ui:ui-run-backend run))
+           (lock (bt:make-lock))
+           (commits '())
+           (threads '())
+           (token (ui:ui-watch (lambda (commit)
+                                 (bt:with-lock-held (lock)
+                                   (push commit commits)
+                                   (pushnew (bt:current-thread) threads)))
+                               :run run)))
+      (show-tree run)
+      (out "~%The clock is virtual: ~s. Waiting for the ticks text to read \"3\":~%"
+           (ui:backend-clock backend))
+      (check (show "(ui-wait-for '(:role :text :name \"3\") :run run :timeout 10)"
+                   (ui:ui-wait-for '(:role :text :name "3") :run run :timeout 10))
+             '(("main" "ticks")) "wait-for match")
+      (check (show "(backend-clock backend)" (ui:backend-clock backend)) 3 "clock after the wait" :test #'=)
+      (out "~%Something that never appears times out, on the same clock:~%")
+      (handler-case (ui:ui-wait-for '(:name "never") :run run :timeout 2.5)
+        (ui:ui-wait-timeout (c)
+          (out "  ui-wait-timeout: spec ~s, seconds ~s~%" (ui:ui-error-spec c) (ui:ui-error-seconds c))
+          (check (ui:backend-clock backend) 5.5 "clock after the timeout" :test #'=)))
+      (out "  clock: ~s~%" (ui:backend-clock backend))
+      (check (and (wait-until (lambda () (bt:with-lock-held (lock) (>= (length commits) 5)))) t)
+             t "five commits watched")
+      (out "~%The watcher saw each commit, off the UI thread:~%")
+      (bt:with-lock-held (lock)
+        (dolist (commit (reverse commits)) (out "  ~s~%" commit))
+        (check (member (bt:current-thread) threads) nil "not the UI thread"))
+      (check (show "(ui-unwatch token)" (ui:ui-unwatch token)) t "unwatch")
+      (check (show "(ui-unwatch token)" (ui:ui-unwatch token)) nil "unwatch twice"))))
+
+;;; Entry point -----------------------------------------------------------------
+
+(defun system-version (name)
+  (asdf:component-version (asdf:find-system name)))
+
+(defun run-demos ()
+  "Run every section. -> true when no section stopped and no check failed."
+  (setf *checks* 0 *mismatches* 0 *failed-sections* '())
+  (out "ui-protocol ~a (ui-protocol/headless, ui-protocol/gallery), policy-protocol ~a, log-protocol ~a~%(~a ~a)~%"
+       (system-version "ui-protocol") (system-version "policy-protocol")
+       (system-version "log-protocol")
+       (lisp-implementation-type) (lisp-implementation-version))
+  (section "1. Runs and the agent tree (form)"
+    (demo-read))
+  (section "2. Acting: fill and submit a form by key path"
+    (demo-act))
+  (section "3. Native modals are nodes: dialog, file chooser, alert (windows)"
+    (demo-modals))
+  (section "4. A failure path: UI-NOT-ACTIONABLE, USE-VALUE and SKIP-ACTION (counter)"
+    (demo-not-actionable))
+  (section "5. Access: read-only by default, a policy, approval, the log (counter)"
+    (demo-policy))
+  (section "6. UI-WAIT-FOR on the virtual clock, UI-WATCH (clock)"
+    (demo-wait-and-watch))
+  (banner "Summary")
+  (out "~d checks, ~d mismatches, sections stopped: ~s~%"
+       *checks* *mismatches* (reverse *failed-sections*))
+  (finish-output)
+  (and (zerop *mismatches*) (null *failed-sections*)))
