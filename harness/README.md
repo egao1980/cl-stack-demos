@@ -228,6 +228,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`ui-headless/`](ui-headless/) | The UI library's headless backend. | [README](ui-headless/README.md) |
 | [`ui-agent/`](ui-agent/) | An agent reads and drives a UI by key path, under a policy. | [README](ui-agent/README.md) |
 | [`ui-model/`](ui-model/) | The checked model of a UI run, its views and outbox: emitted as Quint, checked, replayed on a headless run; a trace the code does not follow is caught. | [README](ui-model/README.md) |
+| [`ui-webview/`](ui-webview/) | The UI gallery in real windows, driven by key path; a screenshot; no WebView2 runtime. | [README](ui-webview/README.md) |
 | [`ui-offline/`](ui-offline/) | A view of a UI goes away and comes back: outbox by event id, resync by commit, cancel after the away period. | [README](ui-offline/README.md) |
 | [`ui-mcp/`](ui-mcp/) | An MCP client drives UI runs through lisp-mcp's ui tools: list, tree, find, act, wait, and refusals and approvals as results. | [README](ui-mcp/README.md) |
 | [`wasm-assets/`](wasm-assets/) | Load bundled Wasm, compile WAT in Lisp, fetch from a local mirror, then run each module after an offline reload. | [README](wasm-assets/README.md) |

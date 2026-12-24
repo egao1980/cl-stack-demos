@@ -1,0 +1,138 @@
+ui-backend-webview 0.1.0, cl-stack-webview 0.12.0.1, ui-protocol 0.3.0
+Microsoft Edge WebView2 Runtime 159.0.4402.78
+(SBCL 2.6.11)
+
+== 1. The gallery in real windows, driven by its agent scripts ==
+
+counter (:helper window)
+  refused (disabled): (("main" "dec") :CLICK)
+  4 of 5 steps done, 1 refused
+  final tree:
+    window "Counter" [main]
+      text "Count: 2" [main count]
+      button "+" [main inc]
+      button "-" [main dec]
+
+form (:helper window)
+  5 of 5 steps done, 0 refused
+  final tree:
+    window "Form" [main]
+      form [main profile]
+        textbox "Name" [main profile name] = "Ada"
+        spinbutton "Age" [main profile age] = "36"
+        checkbox "Newsletter" [main profile news] (checked)
+        combobox "Colour" [main profile color] = "green"
+        button "Save" [main profile save]
+      text "Saved Ada, 36, on, green" [main status]
+
+todo (:helper window)
+  8 of 8 steps done, 0 refused
+  final tree:
+    window "Todo" [main]
+      textbox "New item" [main new] = ""
+      button "Add" [main add]
+      button "Reverse" [main reverse]
+      group [main items]
+        group [main items 3]
+          text "c" [main items 3 title]
+          button "Remove c" [main items 3 remove]
+        group [main items 1]
+          text "a" [main items 1 title]
+          button "Remove a" [main items 1 remove]
+
+browser (:helper window)
+  6 of 6 steps done, 0 refused
+  final tree:
+    window "Browser" [main]
+      tablist [main tabs] = "people"
+        table "People" [main tabs people]
+      group "More" [main more] (open)
+        text "Hidden text" [main more hidden]
+      text "Picked: Bob" [main picked]
+
+windows (:helper window)
+  10 of 10 steps done, 0 refused
+  final tree:
+    window "Windows" [main]
+      menubar [main bar]
+        menu "File" [main bar file]
+          menuitem "Open..." [main bar file open]
+          separator [main bar file sep]
+          menuitem "About" [main bar file about]
+      text "size=(800 600) focus=T files=2 answer=NO" [main status]
+    button "Gallery" [tray]
+      menu "Tray" [tray tray-menu]
+        menuitem "Quit" [tray tray-menu quit]
+
+clock (:helper window)
+  5 of 5 steps done, 0 refused
+  final tree:
+    window "Clock" [main]
+      text "3" [main ticks]
+      text "dark" [main theme]
+      text "1" [main saved]
+      button "Start" [main toggle]
+
+unlabelled (:helper window)
+  0 of 0 steps done, 0 refused
+  final tree:
+    window "Unlabelled" [main]
+      button [main icon-button]
+      textbox [main search]
+      textbox "Search" [main labelled-by-a11y]
+      image [main canvas]
+      image "Plot" [main named-canvas]
+
+form (:in-process window)
+  5 of 5 steps done, 0 refused
+  final tree:
+    window "Form" [main]
+      form [main profile]
+        textbox "Name" [main profile name] = "Ada"
+        spinbutton "Age" [main profile age] = "36"
+        checkbox "Newsletter" [main profile news] (checked)
+        combobox "Colour" [main profile color] = "green"
+        button "Save" [main profile save]
+      text "Saved Ada, 36, on, green" [main status]
+
+8 windows: 43 of 44 steps done, 1 refused
+
+== 2. A screenshot of the window ==
+
+form (:helper window)
+  5 of 5 steps done, 0 refused
+  final tree:
+    window "Form" [main]
+      form [main profile]
+        textbox "Name" [main profile name] = "Ada"
+        spinbutton "Age" [main profile age] = "36"
+        checkbox "Newsletter" [main profile news] (checked)
+        combobox "Colour" [main profile color] = "green"
+        button "Save" [main profile save]
+      text "Saved Ada, 36, on, green" [main status]
+  (ui-capture '("main")) => 1280 x 960 pixels; screenshot.png, 43,762 bytes
+
+== 3. No WebView2 runtime: WEBVIEW-MODE-UNAVAILABLE and USE-BROWSER ==
+
+:mode :helper, :runtime-directory an empty directory
+  webview-mode-unavailable: ui-backend-webview: the :HELPER mode is not available (runtime-missing): cl-stack-webview: Microsoft Edge WebView2 Runtime is missing on windows-amd64 (looked in <the empty directory>).
+  mode :HELPER, reason :RUNTIME-MISSING
+  cause CL-STACK-WEBVIEW:WEBVIEW-RUNTIME-MISSING
+  restarts offered: (UI-BACKEND-WEBVIEW:USE-BROWSER USE-VALUE
+                     UI-PROTOCOL:ABORT-RUN)
+  after USE-BROWSER (:open nil, so no browser starts): mode :BROWSER, 0 pages open
+  the run goes on: after a click on "+", text "Count: 1" [main count]
+  stopped: url NIL
+
+:mode :in-process, :runtime-directory an empty directory
+  webview-mode-unavailable: ui-backend-webview: the :IN-PROCESS mode is not available (runtime-missing): cl-stack-webview: Microsoft Edge WebView2 Runtime is missing on windows-amd64 (looked in <the empty directory>).
+  mode :IN-PROCESS, reason :RUNTIME-MISSING
+  cause CL-STACK-WEBVIEW:WEBVIEW-RUNTIME-MISSING
+  restarts offered: (UI-BACKEND-WEBVIEW:USE-BROWSER USE-VALUE
+                     UI-PROTOCOL:ABORT-RUN)
+  after USE-BROWSER (:open nil, so no browser starts): mode :BROWSER, 0 pages open
+  the run goes on: after a click on "+", text "Count: 1" [main count]
+  stopped: url NIL
+
+== Summary ==
+87 checks, 0 mismatches, sections stopped: NIL
