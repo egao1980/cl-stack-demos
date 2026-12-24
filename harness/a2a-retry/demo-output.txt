@@ -1,0 +1,39 @@
+; cl-repo: dependencies from cl-repo.lock (29 packages)
+a2a-protocol 0.6.0 (SBCL 2.6.11)
+
+==============================================================================
+== 1. RETRY is offered around a transport backend, not the in-memory agent
+==============================================================================
+in-memory agent:   a2a-backend-retryable-p NIL, RETRY offered: NIL, handler ran 1 time(s)
+transport backend: a2a-backend-retryable-p T, RETRY offered: T
+in-memory agent, unknown task: USE-VALUE still there -> :NOT-THERE
+
+==============================================================================
+== 2. with-auto-retry follows a policy and gives up
+==============================================================================
+default policy: 3 attempts, delay 0 s, transport errors only
+  down, down, then up              -> COMPLETED after 3 call(s)
+  down for good                    -> A2A-TRANSPORT-ERROR after 3 call(s)
+  task not found (an answer)       -> A2A-TASK-NOT-FOUND after 1 call(s)
+bound policy, 5 attempts, backoff: down x4, then up -> COMPLETED after 5 calls; waited 0.01, 0.02, 0.04, 0.08 s
+  policy gave up on A2A-TRANSPORT-ERROR (connection refused); caller invokes USE-VALUE
+  result: :OFFLINE after 3 calls
+
+==============================================================================
+== 3. A handler's error stays on the failed task
+==============================================================================
+blocking:   caller got SIMPLE-ERROR; task is failed: no parser for "x"
+streaming:  caller got SIMPLE-ERROR; task is failed: no parser for "x"
+background: caller got a submitted task; task is failed: no parser for "x"
+            warning: A2A task task-01a2a873-d320-7853-bfd6-76177d1fff9f failed in the background: no parser for "x"
+USE-VALUE around the handler: reply "try plain text"; task is submitted
+
+==============================================================================
+== 4. The interactive USE-VALUE does not evaluate what it reads
+==============================================================================
+interactive USE-VALUE fed "#.(launch-missiles)": refused
+
+==============================================================================
+== Summary
+==============================================================================
+22 checks, 0 mismatches
