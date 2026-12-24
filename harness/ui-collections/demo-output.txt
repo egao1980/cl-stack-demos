@@ -1,0 +1,277 @@
+ui-protocol 0.6.0 (ui-protocol/headless), logic-protocol 0.8.1, logic-backend-datalog 0.8.1, log-protocol 0.1.4
+(SBCL 2.6.11)
+
+== 1. A window of 20 on 10000 items ==
+The catalogue has 10000 items. The program materialises 20 rows; the tree, the ops
+and the fact base hold those rows, not the list.
+(length (ui-ops run))   ; the first mount
+  => 54
+(ui-tree-text (ui-tree :run run))
+  | window "Catalogue" [main]
+  |   text "Picked: nothing" [main picked]
+  |   group [main layout]
+  |     group [main layout toolbar]
+  |       textbox "Search" [main layout toolbar @search] = ""
+  |     text "One column" [main layout hint]
+  |   list "Items" [main items] rows 0-19 of 10000
+  |     button "Item 0" [main items item-0] #0
+  |     button "Item 1" [main items item-1] #1
+  |     button "Item 2" [main items item-2] #2
+  |     button "Item 3" [main items item-3] #3
+  |     button "Item 4" [main items item-4] #4
+  |     button "Item 5" [main items item-5] #5
+  |     button "Item 6" [main items item-6] #6
+  |     button "Item 7" [main items item-7] #7
+  |     button "Item 8" [main items item-8] #8
+  |     button "Item 9" [main items item-9] #9
+  |     button "Item 10" [main items item-10] #10
+  |     button "Item 11" [main items item-11] #11
+  |     button "Item 12" [main items item-12] #12
+  |     button "Item 13" [main items item-13] #13
+  |     button "Item 14" [main items item-14] #14
+  |     button "Item 15" [main items item-15] #15
+  |     button "Item 16" [main items item-16] #16
+  |     button "Item 17" [main items item-17] #17
+  |     button "Item 18" [main items item-18] #18
+  |     button "Item 19" [main items item-19] #19
+(ui-facts run :total)   ; (:total collection-handle n)
+  => ((:TOTAL 7 10000))
+(length (ui-facts run :row))   ; one (:row collection row index) per materialised row
+  => 20
+
+A view scrolls by two rows. It asks for rows with the event :range; the run sends the
+program its :on-range handler with the two numbers, and the program moves its window:
+(ui-fire run '("main" "items") :range 2 20)   ; -> the message sent
+  => (:SCROLLED 2 20)
+(ui-ops run)   ; two rows out, two in; the 18 that stay keep their handles
+  (:SET 7 :OFFSET 2)
+  (:REMOVE 7 8)
+  (:DESTROY 8)
+  (:REMOVE 7 9)
+  (:DESTROY 9)
+  (:CREATE 28 UI:BUTTON ...)
+  (:INSERT 7 28 18)
+  (:CREATE 29 UI:BUTTON ...)
+  (:INSERT 7 29 19)
+
+A jump far down the list costs the same as any other change of 20 rows:
+(length (ui-ops run))   ; after (ui-fire run ... :range 4700 20)
+  => 81
+(ui-tree-text (ui-tree :run run :root '("main" "items") :depth 0))
+  | list "Items" [main items] rows 4700-4719 of 10000 (20 children not shown)
+
+Where is the row of an item? Its key path, when it is materialised:
+(ui-row '("main" "items") 4711 :run run)   ; -> key path, total
+  => (("main" "items" "item-4711") 10000)
+(ui-row '("main" "items") 41 :run run)
+  => (NIL 10000)
+(ui-run-commit run)   ; the mount and two window moves
+  => 3
+
+== 2. An agent and a row outside the window: UI-NOT-ACTIONABLE :outside-window ==
+An agent wants to pick item 4711. The window is at the top of the list, so the row is
+not mounted. UI-ACT signals a condition that names the collection to ask:
+  UI-NOT-ACTIONABLE: ui-protocol: :CLICK at ("main" "items" "item-4711") is not actionable: outside-window (ask the collection at ("main" "items") for a range)
+  (ui-error-reason c)
+  => :OUTSIDE-WINDOW
+  (ui-error-collection c)
+  => ("main" "items")
+  restarts: SKIP-ACTION, USE-VALUE
+The handler asks that collection for the rows around the item, as a view would:
+  log :INFO "ui-act" (:RUN "catalogue-browser" :KEY-PATH ("main" "items") :ACTION :RANGE :CALLER "agent" :PAYLOAD (4700 20))
+(ui-act collection :range :value '(4700 20) :run run)
+  => :ops 81, :changed (("main" "items")), 20 paths under :closed
+(ui-row collection 4711 :run run)
+  => ("main" "items" "item-4711")
+and invokes USE-VALUE with the row's key path: the action is tried again.
+  log :INFO "ui-act" (:RUN "catalogue-browser" :KEY-PATH ("main" "items" "item-4711") :ACTION :CLICK :CALLER "agent")
+(ui-act '("main" "items" "item-4711") :click :run run)   ; -> report, commit
+  => ((:OPS 1 :CHANGED (("main" "picked")) :CLOSED NIL) 3)
+(getf (ui-model run) :picked)
+  => 4711
+
+Unhandled, the caller gets the condition; nothing was done and nothing is logged:
+  UI-NOT-ACTIONABLE: ui-protocol: :CLICK at ("main" "items" "item-41") is not actionable: outside-window (ask the collection at ("main" "items") for a range)
+A path that no collection covers stays :missing:
+  UI-NOT-ACTIONABLE: ui-protocol: :CLICK at ("main" "nowhere") is not actionable: missing
+
+== 3. A layout chosen by a rule over a view's width ==
+The window holds a CHOOSE with a :wide alternative (:when (:wide ?view)) and a :narrow
+one. What :wide means is a rule of the run, over a fact a view reports about itself:
+(ui-run-view-rules run)
+  => ((LOGIC:RULE (:WIDE ?V) :- (:VIEW-FACT ?V :WIDTH ?W) (>= ?W 600)))
+No view has reported a width yet:
+(ui-choices :run run)
+  => ((:PATH ("main" "layout") :VIEW :DISPLAY :CHOSEN :NARROW :ALTERNATIVES (:WIDE :NARROW) :DEPENDS
+       ((:VIEW-FACT :WIDTH)) :BECAUSE NIL))
+
+A fact is not a message. Each line below is what one call caused: calls of UI-VIEW,
+commits, ops.
+(ui-set-view-fact run :display :height 900)   ; a fact no rule reads
+  => (:UI-VIEW-CALLS 0 :COMMITS 0 :OPS 0), chosen :NARROW
+(ui-set-view-fact run :display :width 400)   ; below the breakpoint: the choice stays
+  => (:UI-VIEW-CALLS 0 :COMMITS 0 :OPS 0), chosen :NARROW
+(ui-set-view-fact run :display :width 800)   ; across the breakpoint: one commit
+  => (:UI-VIEW-CALLS 0 :COMMITS 1 :OPS 10), chosen :WIDE
+(ui-set-view-fact run :display :width 1024)   ; still wide: the choice stays
+  => (:UI-VIEW-CALLS 0 :COMMITS 0 :OPS 0), chosen :WIDE
+
+What was chosen, what the choice depends on (read from the rules) and the facts it
+stands on (from logic-protocol's proof):
+(ui-choices :run run)
+  => ((:PATH ("main" "layout") :VIEW :DISPLAY :CHOSEN :WIDE :ALTERNATIVES (:WIDE :NARROW) :DEPENDS
+       ((:VIEW-FACT :WIDTH)) :BECAUSE ((:VIEW-FACT :DISPLAY :WIDTH 1024))))
+(ui-tree-text (ui-tree :run run :root '("main" "layout")))
+  | group [main layout]
+  |   group [main layout sidebar]
+  |     text "Filters" [main layout sidebar heading]
+  |     textbox "Search" [main layout sidebar @search] = ""
+  |   text "Two columns" [main layout hint]
+(ui-set-view-fact run :display :width 500)   ; back across: one commit
+  => (:UI-VIEW-CALLS 0 :COMMITS 1 :OPS 8), chosen :NARROW
+(ui-view-facts run)
+  => ((:VIEW-FACT :DISPLAY :HEIGHT 900) (:VIEW-FACT :DISPLAY :WIDTH 500))
+(ui-run-commit run)   ; the mount and the two crossings
+  => 3
+
+== 4. A run key: the search field moves and stays itself ==
+Both layouts hold the search field, keyed (run-key "search"): the narrow one in its
+toolbar, the wide one in its sidebar.
+(ui-run-key-path "search" :run run)
+  => ("main" "layout" "toolbar" (:RUN-KEY "search"))
+(ui-handle run *)
+  => 5
+
+Someone types into it. The value is the view's echo; the program keeps it as its query:
+(ui-fire run * :change "lamp")   ; -> the message sent
+  => (:QUERY "lamp")
+(ui-tree-text (ui-tree :run run :root *))
+  | textbox "Search" [main layout toolbar @search] = "lamp"
+
+The view gets wider and the layout switches:
+(ui-set-view-fact run :display :width 800)
+  => 800
+(ui-ops run)   ; the field is removed and inserted, never destroyed or created
+  (:SET 3 :DIRECTION :HORIZONTAL)
+  (:REMOVE 4 5)
+  (:REMOVE 3 4)
+  (:DESTROY 4)
+  (:CREATE 28 UI:STACK ...)
+  (:CREATE 29 UI:TEXT ...)
+  (:INSERT 28 29 0)
+  (:INSERT 28 5 1)
+  (:INSERT 3 28 0)
+  (:SET 6 :STRING "Two columns")
+(ui-run-key-path "search" :run run)
+  => ("main" "layout" "sidebar" (:RUN-KEY "search"))
+(ui-handle run *)   ; the same handle
+  => 5
+(ui-tree-text (ui-tree :run run :root '("main" "layout")))   ; and the value
+  | group [main layout]
+  |   group [main layout sidebar]
+  |     text "Filters" [main layout sidebar heading]
+  |     textbox "Search" [main layout sidebar @search] = "lamp"
+  |   text "Two columns" [main layout hint]
+
+What changed since the commit the field was typed into:
+(ui-changes-since 1 :run run)
+  (:COMMIT 2 :CHANGE :ECHO :PATH ("main" "layout" "toolbar" (:RUN-KEY "search")) :PROP :VALUE :BY
+   ((:PERSON "user")) :VIEWS NIL)
+  (:COMMIT 2 :CHANGE :SET :PATH ("main" "layout") :PROP :DIRECTION :BY ((:PERSON "user")) :VIEWS NIL)
+  (:COMMIT 2 :CHANGE :REMOVED :PATH ("main" "layout" "toolbar") :BY ((:PERSON "user")) :VIEWS NIL)
+  (:COMMIT 2 :CHANGE :MOVED :PATH ("main" "layout" "sidebar" (:RUN-KEY "search")) :FROM
+   ("main" "layout" "toolbar" (:RUN-KEY "search")) :BY ((:PERSON "user")) :VIEWS NIL)
+  (:COMMIT 2 :CHANGE :CREATED :PATH ("main" "layout" "sidebar") :BY ((:PERSON "user")) :VIEWS NIL)
+  (:COMMIT 2 :CHANGE :SET :PATH ("main" "layout" "hint") :PROP :STRING :BY ((:PERSON "user")) :VIEWS NIL)
+
+== 5. Restoration records and a hand-off from the phone to the desk ==
+Ada has the catalogue open on her phone and on her desk. On the phone she scrolls to
+item 4711, picks it and puts the caret in the search field:
+(headless-view-fire phone '("main" "items") :range 4700 20)
+  => (:ID 1 :STATUS :APPLIED)
+
+What a view holds apart from the model is its restoration record: identifiers and
+positions per key path. The run keeps it and never reads it:
+(headless-view-note phone '("main" "items") '(:scroll-index 4711 :selected ("item-4711")))
+  => ((("main" "items") :SCROLL-INDEX 4711 :SELECTED ("item-4711")))
+(headless-view-note phone (ui-run-key-path "search" :run run) '(:caret 4))
+  => ((("main" "items") :SCROLL-INDEX 4711 :SELECTED ("item-4711"))
+      (("main" "layout" "toolbar" (:RUN-KEY "search")) :CARET 4))
+The desk is at the top of the list, with a tooltip open:
+(headless-view-note desk '("main" "picked") '(:tooltip-open t))
+  => ((("main" "items") :SCROLL-INDEX 0) (("main" "picked") :TOOLTIP-OPEN T))
+Four reports: 0 commits, 0 calls of UI-VIEW.
+
+The layout switches (section 4). The caret's entry follows the field to its new path:
+(ui-restoration run "phone")   ; after (ui-set-view-fact run :display :width 800)
+  => ((("main" "items") :SCROLL-INDEX 4711 :SELECTED ("item-4711"))
+      (("main" "layout" "sidebar" (:RUN-KEY "search")) :CARET 4))
+
+The phone loses its link and is then closed. The run gives the view up; the record
+outlives it:
+(headless-view-drop phone)
+  => :AWAY
+(headless-view-close phone)
+  => :DETACHED
+(ui-views run)
+  => ((:ID "desk" :CLASS :FULL :LINK :CONNECTED))
+(ui-restoration run "phone")
+  => ((("main" "items") :SCROLL-INDEX 4711 :SELECTED ("item-4711"))
+      (("main" "layout" "sidebar" (:RUN-KEY "search")) :CARET 4))
+(headless-view-restoration desk)   ; nothing was handed to the desk yet
+  => NIL
+
+The program hands the phone's record to the desk with the command (hand-off from to),
+here on the message (:give "phone" "desk"):
+The phone's entries are laid over the desk's own: the phone wins for the list, the
+desk keeps its tooltip, the caret is added.
+(ui-restoration run "desk")
+  => ((("main" "items") :SCROLL-INDEX 4711 :SELECTED ("item-4711")) (("main" "picked") :TOOLTIP-OPEN T)
+      (("main" "layout" "sidebar" (:RUN-KEY "search")) :CARET 4))
+(ui-restoration run "phone")   ; the phone keeps its record
+  => ((("main" "items") :SCROLL-INDEX 4711 :SELECTED ("item-4711"))
+      (("main" "layout" "sidebar" (:RUN-KEY "search")) :CARET 4))
+The backend was told (backend-view-restoration); the headless view kept what it got,
+which is where a real view scrolls to item 4711 and selects it:
+(headless-view-restoration desk)
+  => ((("main" "items") :SCROLL-INDEX 4711 :SELECTED ("item-4711")) (("main" "picked") :TOOLTIP-OPEN T)
+      (("main" "layout" "sidebar" (:RUN-KEY "search")) :CARET 4))
+(- (ui-run-commit run) commit-before)   ; a hand-off changes no tree
+  => 0
+UI-HAND-OFF is the same thing called on the run; here back to the display:
+(ui-hand-off run "desk" :display)
+  => ((("main" "items") :SCROLL-INDEX 4711 :SELECTED ("item-4711")) (("main" "picked") :TOOLTIP-OPEN T)
+      (("main" "layout" "sidebar" (:RUN-KEY "search")) :CARET 4))
+
+== 6. The cost: a window against a stack of every row ==
+The same 10000 rows as a plain STACK of all of them, against the window. A commit here
+is a message that changes one row's label: UI-UPDATE, UI-VIEW, the reconcile and the
+headless backend applying the ops. Real time, the best of 5 first mounts and of 20 commits.
+
+                                  first mount     ops    one row changes   ops
+  collection, 20 of 10000             0.66 ms      54           0.088 ms     1
+  stack of all 10000 rows            64.51 ms   20004          10.857 ms     1
+
+  the stack costs 98 times the window to mount and 123 times per commit
+
+== 7. What UI-ACT logs: a refusal and an action ==
+UI-ACT writes one log record per call that passed its own checks, by what became of the
+action. The log lines are those records, with the caller.
+
+An agent reads the tree at commit 1. Then someone types into the search field:
+The agent writes the field against the commit it read. The change is stale; the handler
+answers USE-CURRENT, so nothing is done, and the record says so:
+  UI-STALE-CHANGE: ui-protocol: :CHANGE at ("main" "layout" "toolbar" (:RUN-KEY "search")) is not actionable: stale: "user" changed :value of main/layout/toolbar/@search since commit 1, which the event was made against
+  log :WARN "ui-act refused" (:RUN "catalogue-browser" :KEY-PATH ("main" "layout" "toolbar" (:RUN-KEY "search")) :ACTION :CHANGE :CALLER "agent" :PAYLOAD ("desk") :REASON :STALE)
+(ui-act field :change :value "desk" :run run :commit 1)
+  => (:OPS 0 :CHANGED NIL :CLOSED NIL)
+
+An action that is performed:
+  log :INFO "ui-act" (:RUN "catalogue-browser" :KEY-PATH ("main" "items" "item-7") :ACTION :CLICK :CALLER "agent")
+(ui-act '("main" "items" "item-7") :click :run run)
+  => (:OPS 1 :CHANGED (("main" "picked")) :CLOSED NIL)
+
+A call that fails its own checks (a row outside the window) writes no record:
+  UI-NOT-ACTIONABLE, reason :OUTSIDE-WINDOW; 0 log records
+
+76 self-checks, 0 mismatches, 0 sections stopped
