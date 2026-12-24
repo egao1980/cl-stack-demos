@@ -1,5 +1,5 @@
-; cl-repo: dependencies from cl-repo.lock (13 packages)
-optimize-protocol 0.2.0, optimize-backend-highs 0.1.0, cl-stack-highs 1.16.1.0 (HiGHS 1.16.1),
+; cl-repo: dependencies from cl-repo.lock (16 packages)
+optimize-protocol 0.4.0, optimize-backend-highs 0.1.0, cl-stack-highs 1.16.1.0 (HiGHS 1.16.1),
 optimize-backend-simplex 0.1.1 (SBCL 2.6.11)
 
 ==============================================================================
@@ -14,7 +14,7 @@ tolerance 1.0d-9.
   values     chairs = 0, tables = 21, shelves = 12
   objective  2010
   duals      carpentry 13, wood 3, (:lower chairs) -5
-  statistics (:ITERATIONS 3 :STATUS :OPTIMAL), 7.4 ms
+  statistics (:ITERATIONS 3 :STATUS :OPTIMAL), 6.5 ms
   exact-p    NIL
 
 HiGHS computes in doubles. The backend returns, for each of them, the
@@ -81,12 +81,12 @@ and bounded. One run each. `objective' compares HiGHS's objective with the
 exact one; `proved' is CHECK-CERTIFICATE on HiGHS's answer.
 
   variables  constraints  simplex      HiGHS     iterations  status    objective           proved
-          5            5  0.0 ms       0.2 ms             1  :OPTIMAL  equal               yes
+          5            5  0.0 ms       0.3 ms             1  :OPTIMAL  equal               yes
          10           10  0.3 ms       0.4 ms             6  :OPTIMAL  equal               yes
-         20           20  12.5 ms      0.8 ms            14  :OPTIMAL  within 9.0e-11      no, :INFEASIBLE-POINT
-         30           40  142.9 ms     6.1 ms            27  :OPTIMAL  within 4.6e-11      no, :INFEASIBLE-POINT
-         40           60  1350.2 ms    2.3 ms            48  :OPTIMAL  within 3.4e-12      no, :INFEASIBLE-POINT
-         60           80  5833.2 ms    5.6 ms            58  :OPTIMAL  within 4.4e-11      no, :INFEASIBLE-POINT
+         20           20  11.2 ms      0.7 ms            14  :OPTIMAL  within 9.0e-11      no, :INFEASIBLE-POINT
+         30           40  129.2 ms     2.0 ms            27  :OPTIMAL  within 4.6e-11      no, :INFEASIBLE-POINT
+         40           60  1366.0 ms    6.9 ms            48  :OPTIMAL  within 3.4e-12      no, :INFEASIBLE-POINT
+         60           80  5902.5 ms    6.5 ms            58  :OPTIMAL  within 4.4e-11      no, :INFEASIBLE-POINT
 
 Statuses agree on every row and the objectives agree to at least six digits.
 From 20 variables on, the exact optimum has denominators too large for a
@@ -99,7 +99,7 @@ A transportation problem: 100 sources, 150 sinks, one variable per route.
 The optimum is known before any solver runs: a flow is chosen first, then
 prices, and each cost is made of the prices so that the flow is optimal.
 
-  15000 variables, 250 constraints, 15250 rows with the bounds (built in 1.54 s)
+  15000 variables, 250 constraints, 15250 rows with the bounds (built in 1.48 s)
   optimum by construction: -4271
 
 HiGHS, in this image:
@@ -107,24 +107,24 @@ HiGHS, in this image:
   objective  -4271
   routes used 241 of 15000; 14872 non-zero duals
   statistics (:ITERATIONS 568 :STATUS :OPTIMAL)
-  solve      0.42 s
-  CHECK-CERTIFICATE => T (0.20 s): the answer is proved, exactly, in Lisp
+  solve      0.31 s
+  CHECK-CERTIFICATE => T (0.02 s): the answer is proved, exactly, in Lisp
 
 The exact simplex backend on the same problem. It runs in a child Lisp: a
 child can be given another heap and stopped at a time limit, and a solve
 inside this image can not be stopped. Every run has a step budget.
 
   the child's default heap, :budget 2000
-    => the child Lisp died, exit code 1, after 5.67 s:
-       Heap exhausted during garbage collection: 98304 bytes available, 120032 requested.
+    => the child Lisp died, exit code 1, after 4.92 s:
+       Heap exhausted during garbage collection: 65536 bytes available, 120032 requested.
   a heap of 8 GB, :budget 2000
-    => :BUDGET, (:ITERATIONS 2000 :PIVOTS 2000), solve 3.12 s
+    => :BUDGET, (:ITERATIONS 2000 :PIVOTS 2000), solve 3.47 s
        a :BUDGET answer: no values, no certificate
   a heap of 8 GB, :budget 30000
-    => :OPTIMAL, objective -4271, (:ITERATIONS 22254 :PIVOTS 22253), solve 37.00 s
+    => :OPTIMAL, objective -4271, (:ITERATIONS 22254 :PIVOTS 22253), solve 40.09 s
 
-Both reach -4271. HiGHS takes 0.42 s and 568 iterations, the exact simplex 37.00 s and
-22254: 88 times as long.
+Both reach -4271. HiGHS takes 0.31 s and 568 iterations, the exact simplex 40.09 s and
+22254: 128 times as long.
 
 ==============================================================================
 == 5. Not exact: an answer the checker refuses
@@ -217,7 +217,104 @@ Costs too far apart for doubles are refused, not guessed at: 10^30 x + y.
   the exact simplex backend on the same problem: :OPTIMAL, objective 3
 
 ==============================================================================
+== 9. Good enough: acceptance criteria for an answer that is not proved
+==============================================================================
+The answer of section 5: the 20 x 20 problem on HiGHS.
+  status :OPTIMAL, exact-p NIL, stated accuracy NIL
+  CHECK-CERTIFICATE => NIL, :INFEASIBLE-POINT
+
+It is not a proved optimum. Whether it will do is another question, and the
+answer is data: facts of the answer, each number an interval of rationals,
+and criteria in Datalog. The backend stated no accuracy, so the facts use
+the default, 1/1000000. A few of the 103 facts:
+
+    (:status :optimal)
+    (:accuracy 1/1000000)
+    (:measured :objective 0 3737777631285836390413992129930111/7776320269540610538110140000000
+     3741523078773928073298333792357958889/7784096589810151148648250140000000)
+    (:measured :row 0 4583581512302833943118577811144346563/23352289769430453445944750420000000
+     416690708870759210717724127114695767/2122935433584586676904068220000000)
+    (:at-most :row 0 211)
+
+(JUDGE solution), the default criteria: there is an answer, and no row or
+bound lies wholly outside its limit.
+
+    accepted: status :optimal, accuracy 1/1000000
+      held (:answered)
+      held (not (:contradicted))
+      held (not (:unsure))
+      held (not (:coarse))
+
+  status :OPTIMAL and accepted T are two things. 20 rows and bounds have their limit
+inside their interval: within the accuracy they may hold, which is good enough.
+
+The purpose of this run, as two more facts: worth at least 480, and no
+coarser than 1/1000.
+
+    accepted: status :optimal, accuracy 1/1000000
+      held (:answered)
+      held (not (:contradicted))
+      held (not (:unsure))
+      held (not (:coarse))
+
+One more fact, (:strict :row): a row that only may hold is not good enough.
+
+    not accepted: status :optimal, accuracy 1/1000000
+      held (:answered)
+      held (not (:contradicted))
+      failed (not (:unsure))
+        (:at-most :row 6 117)
+        (:measured :row 6 130105239278684641346296648150772899/1112013798544307306949750020000000 35483451756383803800709749947425573/303276490512083810986295460000000)
+        (:strict :row)
+      held (not (:coarse))
+
+Or a purpose the answer cannot meet: worth at least 500.
+
+    not accepted: status :optimal, accuracy 1/1000000
+      held (:answered)
+      failed (not (:contradicted))
+        (:at-least :objective 0 500)
+        (:measured :objective 0 3737777631285836390413992129930111/7776320269540610538110140000000 3741523078773928073298333792357958889/7784096589810151148648250140000000)
+      held (not (:unsure))
+      held (not (:coarse))
+
+Criteria of the caller's own: a rule and a Boolean goal over it, added to the
+default rules. "Near the known optimum, or exact":
+
+    (rule (:near-optimum) :- (:measured :objective 0 ?lo ?hi) (:optimum ?o) (<= ?lo ?o) (>= ?hi ?o))
+    (and (:answered) (not (:contradicted)) (or (:near-optimum) (:exact)))
+
+    accepted: status :optimal, accuracy 1/1000000
+      held (:answered)
+      held (not (:contradicted))
+      held (or (:near-optimum) (:exact))
+
+ACCEPT returns the solution or signals OPTIMIZE-NOT-ACCEPTED. With (:strict :row):
+
+  OPTIMIZE-NOT-ACCEPTED signalled; its report:
+    not accepted: status :optimal, accuracy 1/1000000
+      held (:answered)
+      held (not (:contradicted))
+      failed (not (:unsure))
+        (:at-most :row 6 117)
+        (:measured :row 6 130105239278684641346296648150772899/1112013798544307306949750020000000 35483451756383803800709749947425573/303276490512083810986295460000000)
+        (:strict :row)
+      held (not (:coarse))
+  restarts: CONTINUE, USE-VALUE, USE-BACKEND
+  the handler calls (USE-BACKEND simplex): solve again, exactly
+
+    accepted: status :optimal, accuracy 0
+      held (:answered)
+      held (not (:contradicted))
+      held (not (:unsure))
+      held (not (:coarse))
+
+  the answer returned: exact-p T, objective 1471068379/3060505, CHECK-CERTIFICATE => T
+
+An exact point on its limit crosses nothing, so the strict criteria hold.
+
+==============================================================================
 == Summary
 ==============================================================================
-71 results checked against their expected values: 0 mismatched.
+82 results checked against their expected values: 0 mismatched.
 Every section ran to the end.
