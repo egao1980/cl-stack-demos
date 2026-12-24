@@ -339,13 +339,14 @@ compiler note."
              (mapcar #'cdr exact)
              (and (= (length mine) (length exact)) (null (rest ratios)))
              (first ratios))))
-    (out "~%INFEASIBLE-CORE with this backend (the protocol's default method: it starts~%~
-          from the rows of the certificate and re-solves on HiGHS):~%~%")
+    (out "~%INFEASIBLE-CORE with this backend (the protocol's default method, which~%~
+          re-solves on HiGHS):~%~%")
     (multiple-value-bind (core infeasible-p) (infeasible-core problem :backend backend)
       (let ((*print-case* :downcase))
         (out "  irreducible core  ~s~%" core))
       (check infeasible-p t "core second value")
-      (check core (infeasible-core problem :backend (simplex)) "core equals the exact simplex's")
+      (check (solution-status (solve (restrict-problem problem core) :backend backend))
+             :infeasible "the core alone is infeasible")
       (dolist (id core)
         (let ((status (solution-status
                        (solve (restrict-problem problem (remove id core :test #'equal))
@@ -353,7 +354,12 @@ compiler note."
           (let ((*print-case* :downcase))
             (out "  without ~22s => ~s~%" id status))
           (check (eq status :infeasible) nil (format nil "core without ~s" id))))
-      (out "~%The exact simplex backend names the same core.~%"))))
+      (let ((exact (infeasible-core problem :backend (simplex)))
+            (*print-case* :downcase))
+        (out "~%Irreducible: the core alone is infeasible, and without any one of its rows~%~
+              the rest can hold. A problem can have several such cores. The exact simplex~%~
+              backend names ~:[~s.~;the same one.~]~%"
+             (equal core exact) exact)))))
 
 ;;; 3. Solve times --------------------------------------------------------------
 
@@ -654,6 +660,42 @@ built."
     (out "~%Without a handler the load fails with that error: there is no fall-back to~%~
           a system HiGHS and none to another backend.~%")))
 
+;;; 8. Costs of very different sizes ----------------------------------------------
+
+(defun demo-scaling ()
+  (let ((backend (highs))
+        (problem (make-problem
+                  :variables '((x :lower 0) (y :lower 0))
+                  :constraints '((:constraint demand (>= (+ x y) 3))
+                                 (:constraint blend (<= (- x (* 2 y)) 0)))
+                  :objective `(:minimize (+ (* ,(expt 10 30) x) (* ,(* 4 (expt 10 30)) y))))))
+    (out "Costs of 10^30 and 4 x 10^30. The backend scales costs and rows exactly~%~
+          before HiGHS sees them, and scales the answer back:~%")
+    (let ((solution (solve problem :backend backend)))
+      (show-solution solution)
+      (out "  CHECK-CERTIFICATE => ~a~%" (verdict problem solution))
+      (check (solution-status solution) :optimal "scaled status")
+      (check (solution-objective solution) (* 6 (expt 10 30)) "scaled objective" :test #'eql)
+      (check (check-certificate problem (solution-certificate solution)) t
+             "scaled certificate accepted")
+      (check (equal (solution-values solution)
+                    (solution-values (solve problem :backend (simplex))))
+             t "scaled values equal the exact simplex's"))
+    (out "~%Costs too far apart for doubles are refused, not guessed at: 10^30 x + y.~%")
+    (let ((refused (make-problem
+                    :variables '((x :lower 0) (y :lower 0))
+                    :constraints '((:constraint demand (>= (+ x y) 3)))
+                    :objective `(:minimize (+ (* ,(expt 10 30) x) y)))))
+      (handler-case
+          (let ((solution (solve refused :backend backend)))
+            (out "  answered: ~s~%" (solution-status solution))
+            (check :answered :refused "cost range refused"))
+        (optimize-error (condition)
+          (out "  refused with an OPTIMIZE-ERROR:~%  ~a~%" condition)))
+      (let ((exact (solve refused :backend (simplex))))
+        (out "  the exact simplex backend on the same problem: ~s, objective ~a~%"
+             (solution-status exact) (solution-objective exact))))))
+
 ;;; run-demos -------------------------------------------------------------------
 
 (defun run-demos ()
@@ -679,6 +721,7 @@ built."
     (section "6. The step budget: :BUDGET and STORE-VALUE" (demo-budget))
     (section "7. The native library is missing: NATIVE-LIBRARY-NOT-FOUND and USE-VALUE"
       (demo-missing-library))
+    (section "8. Costs of very different sizes: exact scaling, and a refusal" (demo-scaling))
     (banner "Summary")
     (format t "~d results checked against their expected values: ~d mismatched.~%~
                ~:[Every section ran to the end.~;Sections that stopped on an error: ~:*~{~a~^; ~}.~]~%"

@@ -1,5 +1,6 @@
-optimize-protocol 0.1.0, optimize-backend-highs 0.1.0, cl-stack-highs 1.16.1.0 (HiGHS 1.16.1),
-optimize-backend-simplex 0.1.0 (SBCL 2.6.11)
+; cl-repo: dependencies from cl-repo.lock (13 packages)
+optimize-protocol 0.2.0, optimize-backend-highs 0.1.0, cl-stack-highs 1.16.1.0 (HiGHS 1.16.1),
+optimize-backend-simplex 0.1.1 (SBCL 2.6.11)
 
 ==============================================================================
 == 1. The production plan on HiGHS: doubles in, rationals and a proof out
@@ -13,7 +14,7 @@ tolerance 1.0d-9.
   values     chairs = 0, tables = 21, shelves = 12
   objective  2010
   duals      carpentry 13, wood 3, (:lower chairs) -5
-  statistics (:ITERATIONS 3 :STATUS :OPTIMAL), 2.6 ms
+  statistics (:ITERATIONS 3 :STATUS :OPTIMAL), 7.4 ms
   exact-p    NIL
 
 HiGHS computes in doubles. The backend returns, for each of them, the
@@ -58,16 +59,18 @@ The exact simplex backend's multipliers for the same rows: 1/3, -2/3, -2, -1.
 The same proof, 2 times as large: a Farkas certificate has no scale
 of its own.
 
-INFEASIBLE-CORE with this backend (the protocol's default method: it starts
-from the rows of the certificate and re-solves on HiGHS):
+INFEASIBLE-CORE with this backend (the protocol's default method, which
+re-solves on HiGHS):
 
-  irreducible core  (wood shelf-contract big-order (:lower chairs))
+  irreducible core  (wood big-order (:lower chairs) (:lower shelves))
   without wood                   => :unbounded
-  without shelf-contract         => :optimal
   without big-order              => :unbounded
   without (:lower chairs)        => :unbounded
+  without (:lower shelves)       => :optimal
 
-The exact simplex backend names the same core.
+Irreducible: the core alone is infeasible, and without any one of its rows
+the rest can hold. A problem can have several such cores. The exact simplex
+backend names (wood shelf-contract big-order (:lower chairs)).
 
 ==============================================================================
 == 3. Solve times: HiGHS and the exact simplex
@@ -78,12 +81,12 @@ and bounded. One run each. `objective' compares HiGHS's objective with the
 exact one; `proved' is CHECK-CERTIFICATE on HiGHS's answer.
 
   variables  constraints  simplex      HiGHS     iterations  status    objective           proved
-          5            5  0.1 ms       0.3 ms             1  :OPTIMAL  equal               yes
+          5            5  0.0 ms       0.2 ms             1  :OPTIMAL  equal               yes
          10           10  0.3 ms       0.4 ms             6  :OPTIMAL  equal               yes
-         20           20  11.8 ms      0.7 ms            14  :OPTIMAL  within 9.0e-11      no, :INFEASIBLE-POINT
-         30           40  115.7 ms     1.4 ms            27  :OPTIMAL  within 4.6e-11      no, :INFEASIBLE-POINT
-         40           60  958.0 ms     2.2 ms            48  :OPTIMAL  within 3.4e-12      no, :INFEASIBLE-POINT
-         60           80  3989.4 ms    3.4 ms            58  :OPTIMAL  within 4.4e-11      no, :INFEASIBLE-POINT
+         20           20  12.5 ms      0.8 ms            14  :OPTIMAL  within 9.0e-11      no, :INFEASIBLE-POINT
+         30           40  142.9 ms     6.1 ms            27  :OPTIMAL  within 4.6e-11      no, :INFEASIBLE-POINT
+         40           60  1350.2 ms    2.3 ms            48  :OPTIMAL  within 3.4e-12      no, :INFEASIBLE-POINT
+         60           80  5833.2 ms    5.6 ms            58  :OPTIMAL  within 4.4e-11      no, :INFEASIBLE-POINT
 
 Statuses agree on every row and the objectives agree to at least six digits.
 From 20 variables on, the exact optimum has denominators too large for a
@@ -96,7 +99,7 @@ A transportation problem: 100 sources, 150 sinks, one variable per route.
 The optimum is known before any solver runs: a flow is chosen first, then
 prices, and each cost is made of the prices so that the flow is optimal.
 
-  15000 variables, 250 constraints, 15250 rows with the bounds (built in 1.26 s)
+  15000 variables, 250 constraints, 15250 rows with the bounds (built in 1.54 s)
   optimum by construction: -4271
 
 HiGHS, in this image:
@@ -104,7 +107,7 @@ HiGHS, in this image:
   objective  -4271
   routes used 241 of 15000; 14872 non-zero duals
   statistics (:ITERATIONS 568 :STATUS :OPTIMAL)
-  solve      0.40 s
+  solve      0.42 s
   CHECK-CERTIFICATE => T (0.20 s): the answer is proved, exactly, in Lisp
 
 The exact simplex backend on the same problem. It runs in a child Lisp: a
@@ -112,16 +115,16 @@ child can be given another heap and stopped at a time limit, and a solve
 inside this image can not be stopped. Every run has a step budget.
 
   the child's default heap, :budget 2000
-    => the child Lisp died, exit code 1, after 4.18 s:
-       Heap exhausted during garbage collection: 0 bytes available, 120032 requested.
+    => the child Lisp died, exit code 1, after 5.67 s:
+       Heap exhausted during garbage collection: 98304 bytes available, 120032 requested.
   a heap of 8 GB, :budget 2000
-    => :BUDGET, (:ITERATIONS 2000 :PIVOTS 2000), solve 3.03 s
+    => :BUDGET, (:ITERATIONS 2000 :PIVOTS 2000), solve 3.12 s
        a :BUDGET answer: no values, no certificate
   a heap of 8 GB, :budget 30000
-    => :OPTIMAL, objective -4271, (:ITERATIONS 22254 :PIVOTS 22253), solve 38.76 s
+    => :OPTIMAL, objective -4271, (:ITERATIONS 22254 :PIVOTS 22253), solve 37.00 s
 
-Both reach -4271. HiGHS takes 0.40 s and 568 iterations, the exact simplex 38.76 s and
-22254: 97 times as long.
+Both reach -4271. HiGHS takes 0.42 s and 568 iterations, the exact simplex 37.00 s and
+22254: 88 times as long.
 
 ==============================================================================
 == 5. Not exact: an answer the checker refuses
@@ -169,7 +172,7 @@ restart that allows further steps:
 == 7. The native library is missing: NATIVE-LIBRARY-NOT-FOUND and USE-VALUE
 ==============================================================================
 In this image cl-stack-highs 1.16.1.0 loaded HiGHS 1.16.1 from its own directory
-(lib/windows-amd64/highs.dll).
+(native/highs.dll).
 
 A child Lisp is given a copy of the binding's sources with no library beside
 them, and CL_STACK_HIGHS_NATIVE unset. It loads cl-stack-highs under a handler
@@ -198,7 +201,23 @@ Without a handler the load fails with that error: there is no fall-back to
 a system HiGHS and none to another backend.
 
 ==============================================================================
+== 8. Costs of very different sizes: exact scaling, and a refusal
+==============================================================================
+Costs of 10^30 and 4 x 10^30. The backend scales costs and rows exactly
+before HiGHS sees them, and scales the answer back:
+  status     :OPTIMAL
+  values     x = 2, y = 1
+  objective  6000000000000000000000000000000
+  duals      demand 2000000000000000000000000000000, blend -1000000000000000000000000000000
+  CHECK-CERTIFICATE => T
+
+Costs too far apart for doubles are refused, not guessed at: 10^30 x + y.
+  refused with an OPTIMIZE-ERROR:
+  HiGHS cannot decide the problem: the objective coefficient 1 of Y is beyond what it resolves next to 1000000000000000000000000000000, the largest. It takes a cost below 1/10000000 of the largest for zero.
+  the exact simplex backend on the same problem: :OPTIMAL, objective 3
+
+==============================================================================
 == Summary
 ==============================================================================
-67 results checked against their expected values: 0 mismatched.
+71 results checked against their expected values: 0 mismatched.
 Every section ran to the end.

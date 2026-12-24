@@ -1,10 +1,10 @@
 (defsystem "harness-demos-optimize-highs"
   :version "0.1.0"
-  :description "Demo of optimize-backend-highs 0.1.0 on cl-stack-highs 1.16.1.0: the OP0 production plan and its infeasible variant on the native HiGHS solver, certificates checked exactly in Lisp, solve times against the exact simplex, a 15000-variable problem beyond the exact simplex, an answer whose reconstruction is not exact, the step budget, and the missing native library with its restart"
+  :description "Demo of optimize-backend-highs 0.1.0 on cl-stack-highs 1.16.1.0: the production plan of the optimize tour and its infeasible variant on the native HiGHS solver, certificates checked exactly in Lisp, solve times against the exact simplex, a 15000-variable problem on both, an answer whose reconstruction is not exact, the step budget, the missing native library with its restart, and costs of 10^30"
   :author "Nikolai Matiushev"
   :license "MIT"
-  :depends-on ((:version "optimize-protocol" "0.1.0")
-               (:version "optimize-backend-simplex" "0.1.0")
+  :depends-on ((:version "optimize-protocol" "0.2.0")
+               (:version "optimize-backend-simplex" "0.1.1")
                (:version "optimize-backend-highs" "0.1.0")
                (:version "cl-stack-highs" "1.16.1.0")
                "asdf-native"
