@@ -696,6 +696,96 @@ built."
         (out "  the exact simplex backend on the same problem: ~s, objective ~a~%"
              (solution-status exact) (solution-objective exact))))))
 
+;;; 9. Good enough -------------------------------------------------------------
+
+(defun indented (text)
+  "Print TEXT, each line four spaces in."
+  (with-input-from-string (in text)
+    (loop for line = (read-line in nil) while line do (out "    ~a~%" line))))
+
+(defun crossing-count (judgement)
+  "How many quantities of JUDGEMENT have a limit inside their interval."
+  (length (acceptance:judgement-query judgement '(:crossing ?kind ?subject))))
+
+(defun demo-accept ()
+  (let* ((problem (generated-problem 20 20 20))
+         (exact (solve problem :backend (simplex)))
+         (optimum (solution-objective exact))
+         (solution (solve problem :backend (highs))))
+    (out "The answer of section 5: the 20 x 20 problem on HiGHS.~%")
+    (out "  status ~s, exact-p ~s, stated accuracy ~s~%"
+         (solution-status solution) (solution-exact-p solution) (solution-accuracy solution))
+    (out "  CHECK-CERTIFICATE => ~a~%~%" (verdict problem solution))
+    (check (check-certificate problem (solution-certificate solution)) nil "accept: not proved")
+    (out "It is not a proved optimum. Whether it will do is another question, and the~%~
+          answer is data: facts of the answer, each number an interval of rationals,~%~
+          and criteria in Datalog. The backend stated no accuracy, so the facts use~%~
+          the default, ~a. A few of the ~d facts:~%~%"
+         acceptance:+default-accuracy+ (length (acceptance:answer-facts solution)))
+    (let ((facts (acceptance:answer-facts solution)))
+      (dolist (pattern '((:status) (:accuracy) (:measured :objective) (:measured :row) (:at-most :row)))
+        (let ((fact (find-if (lambda (fact) (equal (subseq fact 0 (length pattern)) pattern)) facts)))
+          (when fact (out "    ~(~s~)~%" fact)))))
+    (out "~%(JUDGE solution), the default criteria: there is an answer, and no row or~%~
+          bound lies wholly outside its limit.~%~%")
+    (let ((judgement (acceptance:judge solution)))
+      (indented (acceptance:judgement-explanation judgement))
+      (check (acceptance:judgement-accepted-p judgement) t "accept: default criteria")
+      (out "~%  status ~s and accepted ~s are two things. ~d row~:p and bound~:p have their limit~%~
+            inside their interval: within the accuracy they may hold, which is good enough.~%~%"
+           (acceptance:judgement-status judgement) (acceptance:judgement-accepted-p judgement)
+           (crossing-count judgement))
+      (check (plusp (crossing-count judgement)) t "accept: something crosses"))
+    (out "The purpose of this run, as two more facts: worth at least 480, and no~%~
+          coarser than 1/1000.~%~%")
+    (let ((judgement (acceptance:judge solution :facts '((:at-least :objective 0 480)
+                                                         (:accuracy-limit 1/1000)))))
+      (indented (acceptance:judgement-explanation judgement))
+      (check (acceptance:judgement-accepted-p judgement) t "accept: purpose met"))
+    (out "~%One more fact, (:strict :row): a row that only may hold is not good enough.~%~%")
+    (let ((judgement (acceptance:judge solution :facts '((:strict :row)))))
+      (indented (acceptance:judgement-explanation judgement))
+      (check (acceptance:judgement-accepted-p judgement) nil "accept: strict rows refused"))
+    (out "~%Or a purpose the answer cannot meet: worth at least 500.~%~%")
+    (let ((judgement (acceptance:judge solution :facts '((:at-least :objective 0 500)))))
+      (indented (acceptance:judgement-explanation judgement))
+      (check (acceptance:judgement-accepted-p judgement) nil "accept: 500 refused"))
+    (out "~%Criteria of the caller's own: a rule and a Boolean goal over it, added to the~%~
+          default rules. \"Near the known optimum, or exact\":~%~%")
+    (let* ((criteria (acceptance:extend-criteria
+                      acceptance:*default-criteria*
+                      :rules '((rule (:near-optimum) :- (:measured :objective 0 ?lo ?hi)
+                                     (:optimum ?o) (<= ?lo ?o) (>= ?hi ?o)))
+                      :facts (list (list :optimum optimum))
+                      :goal '(and (:answered) (not (:contradicted)) (or (:near-optimum) (:exact)))))
+           (judgement (acceptance:judge solution :criteria criteria)))
+      (out "    ~(~s~)~%    ~(~s~)~%~%" (first (last (acceptance:criteria-rules criteria)))
+           (acceptance:criteria-goal criteria))
+      (indented (acceptance:judgement-explanation judgement))
+      (check (acceptance:judgement-accepted-p judgement) t "accept: near optimum"))
+    (out "~%ACCEPT returns the solution or signals OPTIMIZE-NOT-ACCEPTED. With (:strict :row):~%~%")
+    (let* ((restarts '())
+           (answer (handler-bind ((acceptance:optimize-not-accepted
+                                    (lambda (condition)
+                                      (out "  ~a signalled; its report:~%" (type-of condition))
+                                      (indented (princ-to-string condition))
+                                      (setf restarts
+                                            (loop for name in '(continue use-value use-backend)
+                                                  when (find-restart name condition) collect name))
+                                      (out "  restarts: ~{~a~^, ~}~%" restarts)
+                                      (out "  the handler calls (USE-BACKEND simplex): solve again, exactly~%~%")
+                                      (use-backend (simplex) condition))))
+                     (multiple-value-list (acceptance:accept solution :facts '((:strict :row)))))))
+      (destructuring-bind (accepted judgement) answer
+        (indented (acceptance:judgement-explanation judgement))
+        (out "~%  the answer returned: exact-p ~s, objective ~a, CHECK-CERTIFICATE => ~a~%"
+             (solution-exact-p accepted) (solution-objective accepted) (verdict problem accepted))
+        (check restarts '(continue use-value use-backend) "accept: restarts")
+        (check (solution-exact-p accepted) t "accept: exact after use-backend")
+        (check (acceptance:judgement-accepted-p judgement) t "accept: accepted after use-backend")
+        (check (solution-objective accepted) optimum "accept: optimum after use-backend" :test #'=)))
+    (out "~%An exact point on its limit crosses nothing, so the strict criteria hold.~%")))
+
 ;;; run-demos -------------------------------------------------------------------
 
 (defun run-demos ()
@@ -721,7 +811,9 @@ built."
     (section "6. The step budget: :BUDGET and STORE-VALUE" (demo-budget))
     (section "7. The native library is missing: NATIVE-LIBRARY-NOT-FOUND and USE-VALUE"
       (demo-missing-library))
-    (section "8. Costs of very different sizes: exact scaling, and a refusal" (demo-scaling))
+    (progn
+      (section "8. Costs of very different sizes: exact scaling, and a refusal" (demo-scaling))
+      (section "9. Good enough: acceptance criteria for an answer that is not proved" (demo-accept)))
     (banner "Summary")
     (format t "~d results checked against their expected values: ~d mismatched.~%~
                ~:[Every section ran to the end.~;Sections that stopped on an error: ~:*~{~a~^; ~}.~]~%"
