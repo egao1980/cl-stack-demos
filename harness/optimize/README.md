@@ -72,3 +72,7 @@ A pointer move on a Cassowary session costs about 1.2 ms at 100 panels and one p
 - **[egao1980/optimize-backend-cassowary#2](https://github.com/egao1980/optimize-backend-cassowary/issues/2).** `session-infeasible-core` on the Cassowary backend takes 1.4 s at 100 panels in this run (2.3 s in an earlier one). The backend gives no Farkas certificate, so the protocol's default method starts from every row and drops them one by one.
 
 No step was worked around.
+
+## On HiGHS
+
+[`highs/`](highs/) runs the same plan and the same generated problems on **optimize-backend-highs 0.1.0**, the native HiGHS solver (slice OP5a): answers in doubles turned into rationals and proved by `check-certificate`, solve times next to the exact simplex, a 15000-variable problem, an answer the checker refuses, and the missing native library with its restart. It is a separate system, so this tour needs no native library. See its [README](highs/README.md).
