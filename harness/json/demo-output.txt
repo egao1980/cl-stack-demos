@@ -17,5 +17,9 @@ Values outside the mapping (json-value, #83):
   yason:  {"id":42,"status":"SHIPPED","grade":"A","where":{"x":3,"y":null},"total":{"amount":"19.99","currency":"EUR"},"tags":[],"paid":false}
   python: {"id": 42, "status": "SHIPPED", "grade": "A", "where": {"x": 3, "y": null}, "total": {"amount": "19.99", "currency": "EUR"}, "tags": [], "paid": false}
   unbound slot note left out; tags (type list) -> [], paid (type boolean) -> false, point.y -> null
-Jzon: #C(1 2) has no mapping; json-unsupported-value-error, USE-VALUE wrote {"z":[1,2]}
-Yason: #C(1 2) has no mapping; json-unsupported-value-error, USE-VALUE wrote {"z":[1,2]}
+Jzon: no json-complex-value method, #C(1 2) has no mapping; json-unsupported-value-error, USE-VALUE wrote {"z":[1,2]}
+Yason: no json-complex-value method, #C(1 2) has no mapping; json-unsupported-value-error, USE-VALUE wrote {"z":[1,2]}
+Complex numbers with the caller's json-complex-value method (#89):
+  jzon:   {"z":{"re":3,"im":-4},"w":{"re":0.5,"im":2.0}}
+  yason:  {"z":{"re":3,"im":-4},"w":{"re":0.5,"im":2.0}}
+  python: {"z": {"re": 3, "im": -4}, "w": {"re": 0.5, "im": 2.0}}
