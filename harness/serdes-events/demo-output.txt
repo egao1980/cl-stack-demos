@@ -1,0 +1,150 @@
+yaml-protocol 0.11.0, serdes-protocol 0.5.0, json-protocol 0.15.0, json-backend-jzon 0.12.0
+
+========================================================================
+== 1. The same events for :json and :yaml
+========================================================================
+One service config, written as JSON and as YAML. MAP-EVENTS reads each
+with its :format and gives the same events: keys are strings, ~ is :null,
+false is NIL, 250.5 a double.
+
+  :json
+    | {"service":"billing","port":8080,"debug":false,"tags":["eu","blue"],"limits":{"rps":250.5,"burst":null}}
+  :yaml
+    | service: billing
+    | port: 8080
+    | debug: false
+    | tags: [eu, blue]
+    | limits:
+    |   rps: 250.5
+    |   burst: ~
+      :format :json                   :format :yaml
+      :begin-object                   :begin-object
+      :object-key "service"           :object-key "service"
+      :value "billing"                :value "billing"
+      :object-key "port"              :object-key "port"
+      :value 8080                     :value 8080
+      :object-key "debug"             :object-key "debug"
+      :value nil                      :value nil
+      :object-key "tags"              :object-key "tags"
+      :begin-array                    :begin-array
+      :value "eu"                     :value "eu"
+      :value "blue"                   :value "blue"
+      :end-array                      :end-array
+      :object-key "limits"            :object-key "limits"
+      :begin-object                   :begin-object
+      :object-key "rps"               :object-key "rps"
+      :value 250.5d0                  :value 250.5d0
+      :object-key "burst"             :object-key "burst"
+      :value :null                    :value :null
+      :end-object                     :end-object
+      :end-object                     :end-object
+  (equal (events *json-config* :json) (events *yaml-config* :yaml))
+    => t
+
+Code written against events works for both formats as it is:
+
+  (numbers-in *json-config* :json)
+    => (8080 250.5d0)
+  (numbers-in *yaml-config* :yaml)
+    => (8080 250.5d0)
+
+========================================================================
+== 2. Pulling one event at a time
+========================================================================
+WITH-EVENT-PARSER and PARSE-NEXT-EVENT pull one event per call. FIND-KEY
+stops as soon as it has the value under a top-level key; the parser is
+closed on the way out. The second value is the number of PARSE-NEXT-EVENT
+calls: 5 for "port", and all 20 events plus the end for a missing key.
+
+  (multiple-value-list (find-key *yaml-config* :yaml "port"))
+    => (8080 5)
+  (multiple-value-list (find-key *json-config* :json "port"))
+    => (8080 5)
+  (multiple-value-list (find-key *yaml-config* :yaml "owner"))
+    => (nil 21)
+
+After the last event every call gives NIL:
+
+  (serdes:with-event-parser (p "7" :format :yaml) (list (multiple-value-list (serdes:parse-next-event p)) (multiple-value-list (serdes:parse-next-event p)) (multiple-value-list (serdes:parse-next-event p))))
+    => ((:value 7) (nil nil) (nil nil))
+
+========================================================================
+== 3. Anchors, merges, documents and tags
+========================================================================
+Anchors, aliases and << merges have no event of their own. An alias replays
+the anchored node's events, a merge gives the merged mapping, so the
+events are those of the JSON with the copies written out.
+
+  :yaml
+    | base: &base {host: db.internal, port: 5432}
+    | dev:
+    |   <<: *base
+    |   host: localhost
+    | replica: *base
+      :begin-object
+      :object-key "base"
+      :begin-object
+      :object-key "host"
+      :value "db.internal"
+      :object-key "port"
+      :value 5432
+      :end-object
+      :object-key "dev"
+      :begin-object
+      :object-key "host"
+      :value "localhost"
+      :object-key "port"
+      :value 5432
+      :end-object
+      :object-key "replica"
+      :begin-object
+      :object-key "host"
+      :value "db.internal"
+      :object-key "port"
+      :value 5432
+      :end-object
+      :end-object
+  (equal (events *yaml-anchors* :yaml) (events *json-expanded* :json))
+    => t
+
+Several documents in one stream give their events back to back:
+
+  (events (lines "--- 1" "--- [a, b]" "--- {k: v}") :yaml)
+    => ((:value 1) (:begin-array nil) (:value "a") (:value "b") (:end-array nil) (:begin-object nil) (:object-key "k") (:value "v") (:end-object nil))
+
+Core tags resolve; other tags are dropped and the scalar stays a string.
+Non-string keys become their text, as DECODE gives them:
+
+  (events (lines "--- !!str 7" "--- !Ref web-sg" "--- !!float 1") :yaml)
+    => ((:value "7") (:value "web-sg") (:value 1.0d0))
+  (events "{1: one, true: yes}" :yaml)
+    => ((:begin-object nil) (:object-key "1") (:value "one") (:object-key "true") (:value "yes") (:end-object nil))
+
+========================================================================
+== 4. Errors: one handler for both formats, the caller's restart
+========================================================================
+Nesting past :max-depth is a YAML-PARSE-LIMIT-ERROR, which is also a
+JSON-PARSE-LIMIT-ERROR with LIMIT and VALUE, so one handler serves both
+formats. The event parser has no restart of its own: the caller's
+RETRY-DEEPER reads again with twice the limit.
+
+  (events "[[[[1]]]]" :yaml :max-depth 2)
+    -> yaml-protocol:yaml-parse-limit-error: YAML error: collections nested deeper than 2 (*yaml-max-depth*) (line 1, column 2)
+  (multiple-value-list (read-nested "[[[[1]]]]" :yaml))
+    => (9 ((y:yaml-parse-limit-error :max-depth 2)))
+  (multiple-value-list (read-nested "[[[[1]]]]" :json))
+    => (9 ((json:json-parse-limit-error :max-depth 2)))
+
+A node that contains itself has no finite event form. Broken text fails
+when the parser is made, with its position:
+
+  (events "&loop [1, *loop]" :yaml)
+    -> yaml-protocol:yaml-parse-error: YAML error: recursive alias: a node that contains itself has no event form
+  (events (lines "- 1" "- [2,") :yaml)
+    -> yaml-protocol:yaml-parse-error: YAML error: expected , or ] in flow sequence (line 3, column 0)
+
+========================================================================
+== Summary
+========================================================================
+16 results checked: 0 mismatched.
+Every section ran to the end.
