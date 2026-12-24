@@ -205,7 +205,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`mocks/`](mocks/) | Function and method mocks in tests. | [README](mocks/README.md) |
 | [`fixtures/`](fixtures/) | Named test fixtures with setup and teardown, per test, per suite or per system. | [README](fixtures/README.md) |
 | [`fs/`](fs/) | Files and processes: safe writes, snapshots, change journals, and git and jj backends. | [README](fs/README.md) |
-| [`file-locks/`](file-locks/) | File locks in one image and against another process, a timeout with its `retry` restart, and memory-mapped files read, written and synced. | [README](file-locks/README.md) |
+| [`file-locks/`](file-locks/) | File locks in one image and against another process, a timeout with its `retry` restart, lock families (`:flock` / `:record`) with a refused family and its `use-value` restart, and memory-mapped files read, written and synced. | [README](file-locks/README.md) |
 | [`event/`](event/) | Run deferred work and await promises without creating a loop by hand. | [README](event/README.md) |
 | [`executors/`](executors/) | Futures, timeouts, cancelling, parallel map and shutdown on thread pools. | [README](executors/README.md) |
 | [`concurrency/`](concurrency/) | Threads, locks, semaphores and condition variables on SBCL, CCL, ECL and ABCL. | [README](concurrency/README.md) |
