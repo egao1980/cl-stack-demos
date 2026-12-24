@@ -131,6 +131,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`json/`](json/) | Choose the first or last JSON value, or reject duplicate names on both backends; foreign errors translated with restarts kept, `json-protocol/http` bodies, hash-table keys in code point order; symbols, characters, structures and objects written alike on every backend through `json-value`; complex numbers through a caller's `json-complex-value` method. | [README](json/README.md) |
 | [`json-schema/`](json-schema/) | JSON Schema validation for every draft from 04 to 2020-12. | [README](json-schema/README.md) |
 | [`proto-schema/`](proto-schema/) | Protocol Buffers `.proto` files read as schema classes. | [README](proto-schema/README.md) |
+| [`yaml/`](yaml/) | Duplicate YAML keys first, last or an error with restarts; UTF-16 and UTF-32 input; unsupported values and a missing backend recovered with `use-value` / `store-value`; Core schema integers. | [README](yaml/README.md) |
 | [`xml/`](xml/) | Keep a doctype without fetching the external DTD. | [README](xml/README.md) |
 | [`xml-xpath/`](xml-xpath/) | XPath queries over a namespaced XML catalogue. | [README](xml-xpath/README.md) |
 | [`markdown-gfm/`](markdown-gfm/) | A GitHub-flavoured Markdown note parsed, written and parsed again. | [README](markdown-gfm/README.md) |
