@@ -1,0 +1,255 @@
+; cl-repo: dependencies from cl-repo.lock (23 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+; file: /Users/nikolaimatiushev/.local/share/cl-repository/systems/json-protocol/0.14.0/src/mapping.lisp
+; in: DEFUN CODE-POINT<
+;     (LET ((JSON-PROTOCOL::X
+;            (ENCODING-PROTOCOL:STRING-CODE-POINTS JSON-PROTOCOL::A))
+;           (JSON-PROTOCOL::Y
+;            (ENCODING-PROTOCOL:STRING-CODE-POINTS JSON-PROTOCOL::B)))
+;       (LOOP
+;        (COND ((NULL JSON-PROTOCOL::X) (RETURN #))
+;              ((NULL JSON-PROTOCOL::Y) (RETURN NIL)) ((/= # #) (RETURN #)))
+;        (POP JSON-PROTOCOL::X)
+;        (POP JSON-PROTOCOL::Y)))
+; 
+; note: deleting unreachable code
+; file: /Users/nikolaimatiushev/.local/share/cl-repository/systems/json-protocol/0.14.0/src/python.lisp
+; in: DEFUN WRITE-JSON-STRING
+;     (<= 55296 JSON-PROTOCOL::CODE 56319)
+; 
+; note: deleting unreachable code
+;     (1+ JSON-PROTOCOL::I)
+; 
+; note: deleting unreachable code
+;     (<= 56320 (CHAR-CODE (CHAR STRING (1+ JSON-PROTOCOL::I))) 57343)
+; 
+; note: deleting unreachable code
+;     (WRITE-STRING STRING STREAM :START JSON-PROTOCOL::I :END
+;                   (+ JSON-PROTOCOL::I 2))
+; 
+; note: deleting unreachable code
+; file: /Users/nikolaimatiushev/.local/share/cl-repository/systems/json-protocol/0.14.0/src/protocol.lisp
+; in: DEFUN CHECK-SOURCE-LIMITS
+;     (JSON-PROTOCOL::SCAN-AS (SIMPLE-ARRAY CHARACTER (*)))
+; --> LET LOOP BLOCK LET MULTIPLE-VALUE-BIND MULTIPLE-VALUE-CALL FUNCTION LET 
+; --> TAGBODY JSON-PROTOCOL::%SCAN-CODE BLOCK MACROLET COND IF IF LET COND IF 
+; --> PROGN COND IF IF WHEN IF > SETF SB-C::WITH-SOURCE-FORM 
+; --> JSON-PROTOCOL::%SCAN-EXPONENT LET* + 
+; ==>
+;   (* 10 (JSON-PROTOCOL::%SCAN-EXPONENT JSON-PROTOCOL::SCAN))
+; 
+; note: forced to do */SIGNED=>S128 (cost 10)
+;       unable to do inline fixnum arithmetic (cost 2) because:
+;       The result is a (VALUES
+;                        (OR (INTEGER -46116860184273879040 -10) (INTEGER 0 0)
+;                            (INTEGER 10 46116860184273879030))
+;                        &OPTIONAL), not a (VALUES FIXNUM &OPTIONAL).
+;       unable to do inline (unsigned-byte 64) arithmetic (cost 3) because:
+;       The first argument is a FIXNUM, not a (UNSIGNED-BYTE 64).
+;       The result is a (VALUES
+;                        (OR (INTEGER -46116860184273879040 -10) (INTEGER 0 0)
+;                            (INTEGER 10 46116860184273879030))
+;                        &OPTIONAL), not a (VALUES (UNSIGNED-BYTE 64) &OPTIONAL).
+;       etc.
+; --> LET LOOP BLOCK LET MULTIPLE-VALUE-BIND MULTIPLE-VALUE-CALL FUNCTION LET 
+; --> TAGBODY JSON-PROTOCOL::%SCAN-CODE BLOCK MACROLET COND IF IF LET COND IF 
+; --> PROGN COND IF IF WHEN IF > SETF SB-C::WITH-SOURCE-FORM 
+; --> JSON-PROTOCOL::%SCAN-EXPONENT LET* 
+; ==>
+;   (+ (* 10 (JSON-PROTOCOL::%SCAN-EXPONENT JSON-PROTOCOL::SCAN))
+;      JSON-PROTOCOL::DIGIT)
+; 
+; note: forced to do +/S128+UNSIGNED=>S128 (cost 11)
+;       unable to do inline fixnum arithmetic (cost 2) because:
+;       The first argument is a (OR (INTEGER -46116860184273879040 -10)
+;                                   (INTEGER 0 0)
+;                                   (INTEGER 10 46116860184273879030)), not a FIXNUM.
+;       The result is a (VALUES
+;                        (INTEGER -46116860184273879040 46116860184273879039)
+;                        &OPTIONAL), not a (VALUES FIXNUM &OPTIONAL).
+;       unable to do inline (unsigned-byte 64) arithmetic (cost 5) because:
+;       The first argument is a (OR (INTEGER -46116860184273879040 -10)
+;                                   (INTEGER 0 0)
+;                                   (INTEGER 10 46116860184273879030)), not a (UNSIGNED-BYTE
+;                                                                              64).
+;       The result is a (VALUES
+;                        (INTEGER -46116860184273879040 46116860184273879039)
+;                        &OPTIONAL), not a (VALUES (UNSIGNED-BYTE 64) &OPTIONAL).
+;       etc.
+;     (JSON-PROTOCOL::SCAN-AS STRING)
+; --> LET LOOP BLOCK LET MULTIPLE-VALUE-BIND MULTIPLE-VALUE-CALL FUNCTION LET 
+; --> TAGBODY JSON-PROTOCOL::%SCAN-CODE BLOCK MACROLET COND IF IF LET COND IF 
+; --> PROGN COND IF IF WHEN IF > SETF SB-C::WITH-SOURCE-FORM 
+; --> JSON-PROTOCOL::%SCAN-EXPONENT LET* + 
+; ==>
+;   (* 10 (JSON-PROTOCOL::%SCAN-EXPONENT JSON-PROTOCOL::SCAN))
+; 
+; note: forced to do */SIGNED=>S128 (cost 10)
+;       unable to do inline fixnum arithmetic (cost 2) because:
+;       The result is a (VALUES
+;                        (OR (INTEGER -46116860184273879040 -10) (INTEGER 0 0)
+;                            (INTEGER 10 46116860184273879030))
+;                        &OPTIONAL), not a (VALUES FIXNUM &OPTIONAL).
+;       unable to do inline (unsigned-byte 64) arithmetic (cost 3) because:
+;       The first argument is a FIXNUM, not a (UNSIGNED-BYTE 64).
+;       The result is a (VALUES
+;                        (OR (INTEGER -46116860184273879040 -10) (INTEGER 0 0)
+;                            (INTEGER 10 46116860184273879030))
+;                        &OPTIONAL), not a (VALUES (UNSIGNED-BYTE 64) &OPTIONAL).
+;       etc.
+; --> LET LOOP BLOCK LET MULTIPLE-VALUE-BIND MULTIPLE-VALUE-CALL FUNCTION LET 
+; --> TAGBODY JSON-PROTOCOL::%SCAN-CODE BLOCK MACROLET COND IF IF LET COND IF 
+; --> PROGN COND IF IF WHEN IF > SETF SB-C::WITH-SOURCE-FORM 
+; --> JSON-PROTOCOL::%SCAN-EXPONENT LET* 
+; ==>
+;   (+ (* 10 (JSON-PROTOCOL::%SCAN-EXPONENT JSON-PROTOCOL::SCAN))
+;      JSON-PROTOCOL::DIGIT)
+; 
+; note: forced to do +/S128+UNSIGNED=>S128 (cost 11)
+;       unable to do inline fixnum arithmetic (cost 2) because:
+;       The first argument is a (OR (INTEGER -46116860184273879040 -10)
+;                                   (INTEGER 0 0)
+;                                   (INTEGER 10 46116860184273879030)), not a FIXNUM.
+;       The result is a (VALUES
+;                        (INTEGER -46116860184273879040 46116860184273879039)
+;                        &OPTIONAL), not a (VALUES FIXNUM &OPTIONAL).
+;       unable to do inline (unsigned-byte 64) arithmetic (cost 5) because:
+;       The first argument is a (OR (INTEGER -46116860184273879040 -10)
+;                                   (INTEGER 0 0)
+;                                   (INTEGER 10 46116860184273879030)), not a (UNSIGNED-BYTE
+;                                                                              64).
+;       The result is a (VALUES
+;                        (INTEGER -46116860184273879040 46116860184273879039)
+;                        &OPTIONAL), not a (VALUES (UNSIGNED-BYTE 64) &OPTIONAL).
+;       etc.
+;     (JSON-PROTOCOL::SCAN-AS SIMPLE-BASE-STRING)
+; --> LET LOOP BLOCK LET MULTIPLE-VALUE-BIND MULTIPLE-VALUE-CALL FUNCTION LET 
+; --> TAGBODY JSON-PROTOCOL::%SCAN-CODE BLOCK MACROLET COND IF IF LET COND IF 
+; --> PROGN COND IF IF WHEN IF > SETF SB-C::WITH-SOURCE-FORM 
+; --> JSON-PROTOCOL::%SCAN-EXPONENT LET* + 
+; ==>
+;   (* 10 (JSON-PROTOCOL::%SCAN-EXPONENT JSON-PROTOCOL::SCAN))
+; 
+; note: forced to do */SIGNED=>S128 (cost 10)
+;       unable to do inline fixnum arithmetic (cost 2) because:
+;       The result is a (VALUES
+;                        (OR (INTEGER -46116860184273879040 -10) (INTEGER 0 0)
+;                            (INTEGER 10 46116860184273879030))
+;                        &OPTIONAL), not a (VALUES FIXNUM &OPTIONAL).
+;       unable to do inline (unsigned-byte 64) arithmetic (cost 3) because:
+;       The first argument is a FIXNUM, not a (UNSIGNED-BYTE 64).
+;       The result is a (VALUES
+;                        (OR (INTEGER -46116860184273879040 -10) (INTEGER 0 0)
+;                            (INTEGER 10 46116860184273879030))
+;                        &OPTIONAL), not a (VALUES (UNSIGNED-BYTE 64) &OPTIONAL).
+;       etc.
+; --> LET LOOP BLOCK LET MULTIPLE-VALUE-BIND MULTIPLE-VALUE-CALL FUNCTION LET 
+; --> TAGBODY JSON-PROTOCOL::%SCAN-CODE BLOCK MACROLET COND IF IF LET COND IF 
+; --> PROGN COND IF IF WHEN IF > SETF SB-C::WITH-SOURCE-FORM 
+; --> JSON-PROTOCOL::%SCAN-EXPONENT LET* 
+; ==>
+;   (+ (* 10 (JSON-PROTOCOL::%SCAN-EXPONENT JSON-PROTOCOL::SCAN))
+;      JSON-PROTOCOL::DIGIT)
+; 
+; note: forced to do +/S128+UNSIGNED=>S128 (cost 11)
+;       unable to do inline fixnum arithmetic (cost 2) because:
+;       The first argument is a (OR (INTEGER -46116860184273879040 -10)
+;                                   (INTEGER 0 0)
+;                                   (INTEGER 10 46116860184273879030)), not a FIXNUM.
+;       The result is a (VALUES
+;                        (INTEGER -46116860184273879040 46116860184273879039)
+;                        &OPTIONAL), not a (VALUES FIXNUM &OPTIONAL).
+;       unable to do inline (unsigned-byte 64) arithmetic (cost 5) because:
+;       The first argument is a (OR (INTEGER -46116860184273879040 -10)
+;                                   (INTEGER 0 0)
+;                                   (INTEGER 10 46116860184273879030)), not a (UNSIGNED-BYTE
+;                                                                              64).
+;       The result is a (VALUES
+;                        (INTEGER -46116860184273879040 46116860184273879039)
+;                        &OPTIONAL), not a (VALUES (UNSIGNED-BYTE 64) &OPTIONAL).
+;       etc.
+; 
+;   printed 11 notes
+==============================================================================
+== 1. Selectors on the RFC 9535 bookstore
+==============================================================================
+  $.store.book[*].author
+    => ("Nigel Rees" "Evelyn Waugh" "Herman Melville" "J. R. R. Tolkien")
+  $..price
+    => (399 8.95d0 12.99d0 8.99d0 22.99d0)
+  $.store.book[-1].title
+    => ("The Lord of the Rings")
+  $.store.book[0:4:2].title
+    => ("Sayings of the Century" "Moby Dick")
+  $.store.book[?@.price < 10].title
+    => ("Sayings of the Century" "Moby Dick")
+  $.store.book[?@.isbn && @.price > 20].title
+    => ("The Lord of the Rings")
+  $.store.book[?!@.isbn].author
+    => ("Nigel Rees" "Evelyn Waugh")
+  $.store['bicycle', 'boat'].color
+    => ("red")
+==============================================================================
+== 2. Normalized paths and nodes
+==============================================================================
+  query-paths $..book[?@.isbn]
+    => ("$['store']['book'][2]" "$['store']['book'][3]")
+  query-nodes $.store.bicycle.*
+    => (("$['store']['bicycle']['color']" . "red") ("$['store']['bicycle']['price']" . 399))
+  (eq book (aref (gethash "book" store) 0))
+    => T
+  query-paths $.* over {"it's": 1, "tab\tthere": 2}
+    => ("$['it\\'s']" "$['tab\\tthere']")
+==============================================================================
+== 3. Functions: length, count, match, search, value
+==============================================================================
+  $.store.book[?length(@.title) > 15].title
+    => ("Sayings of the Century" "The Lord of the Rings")
+  $.store[?count(@.*) == 2].color
+    => ("red")
+  $.store.book[?match(@.author, 'H.*')].author
+    => ("Herman Melville")
+  $.store.book[?search(@.author, 'R\\.')].author
+    => ("J. R. R. Tolkien")
+  $.store.book[?match(@.category, '\\p{Ll}+')].category
+    => ("reference" "fiction" "fiction" "fiction")
+  $.store.book[?value(@..isbn) == '0-553-21311-3'].title
+    => ("Moby Dick")
+  $.store.book[?match(@.author, '(a)\\1')].author
+    => NIL
+==============================================================================
+== 4. The json-protocol mapping: null, false, alists, hash tables
+==============================================================================
+  $[?@.flag == null].id
+    => (1)
+  $[?@.flag == false].id
+    => (2)
+  $[?@.flag].id
+    => (1 2 3)
+  compiled: #<JSON-PATH:JSON-PATH "$.items[?@.qty >= 2].sku">
+  alist
+    => ("A-2")
+  hash table
+    => ("B-2")
+==============================================================================
+== 5. Errors: position, well-typedness, the caller's USE-VALUE
+==============================================================================
+  expression expected in JSONPath query "$.store.book[?@.price <]" at position 23
+  $.store.book[?@.price <]
+                         ^
+  $[?length(@.*) > 1] is ill-typed
+    => :SYNTAX-ERROR
+  handler: selector expected at end of query in JSONPath query "$..title[" at position 9 -> use-value $..title
+  query with the fallback
+    => ("Sayings of the Century" "Sword of Honour" "Moby Dick" "The Lord of the Rings")
+  (query 42 doc)
+    => :TYPE-ERROR
+==============================================================================
+== Summary
+==============================================================================
+  30 checks, 0 mismatches, 0 sections stopped
