@@ -133,9 +133,9 @@
                        :authority (and (null answers) (list *soa*))))))
 
 (defun %summary (response)
-  (format nil "~a, ~d answer~:p" (rcode-text response) (length (dns-message-answers response))))
+  (format nil "~a, ~d answer~:p" (%rcode-label response) (length (dns-message-answers response))))
 
-(defun rcode-text (m) (string-upcase (princ-to-string (dns-message-rcode m))))
+(defun %rcode-label (m) (string-upcase (princ-to-string (dns-message-rcode m))))
 
 (defun %udp-limit (query)
   (let ((e (dns-message-edns query)))
