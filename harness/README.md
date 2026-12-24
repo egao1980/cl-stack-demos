@@ -40,6 +40,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | Variable | What it does |
 |----------|--------------|
 | `HARNESS_DEMOS_MODEL` | The exact model id to use. Unset, each project picks one from the server's list. |
+| [`ui-tui/`](ui-tui/) | The UI gallery in a terminal (ui-backend-tui on tui-protocol): text captures of every program against a headless twin, keys turned into node events, an agent driving it by key path, a loop on the in-memory terminal; an unsupported node and a rejected key rule with their restarts. | [README](ui-tui/README.md) |
 | `HARNESS_DEMOS_BASE_URL` | Any OpenAI-compatible `/v1` server. Default: LM Studio on `http://127.0.0.1:1234/v1`. |
 | `HARNESS_DEMOS_API_KEY` | The key for that server. Unset, `LM_API_TOKEN` is used. It is never printed. |
 | `HARNESS_DEMOS_MODE` | The sampling preset: `thinking` (default) or `instruct`. |
