@@ -1,4 +1,4 @@
-yaml-protocol 0.11.0, serdes-protocol 0.5.0, json-protocol 0.15.0, json-backend-jzon 0.12.0
+yaml-protocol 0.12.0, serdes-protocol 0.6.0, json-protocol 0.16.0, json-backend-jzon 0.13.0
 
 ========================================================================
 == 1. The same events for :json and :yaml
@@ -135,16 +135,119 @@ RETRY-DEEPER reads again with twice the limit.
   (multiple-value-list (read-nested "[[[[1]]]]" :json))
     => (9 ((json:json-parse-limit-error :max-depth 2)))
 
-A node that contains itself has no finite event form. Broken text fails
+In the default :aliases :replay mode a node that contains itself has no
+finite event form (section 5 has the mode that does). Broken text fails
 when the parser is made, with its position:
 
   (events "&loop [1, *loop]" :yaml)
     -> yaml-protocol:yaml-parse-error: YAML error: recursive alias: a node that contains itself has no event form
   (events (lines "- 1" "- [2,") :yaml)
-    -> yaml-protocol:yaml-parse-error: YAML error: expected , or ] in flow sequence (line 3, column 0)
+    -> yaml-protocol:yaml-syntax-error: YAML error: expected , or ] in flow sequence (line 3, column 0)
+
+========================================================================
+== 5. Reference events: :aliases :reference
+========================================================================
+:aliases :reference gives anchors and aliases as events of their own:
+(:anchor NAME) before each anchored node, (:reference NAME) at each alias.
+The stream stays finite for a node that contains itself.
+
+  (events "&loop [1, *loop]" :yaml :aliases :reference)
+    => ((:anchor "loop") (:begin-array nil) (:value 1) (:reference "loop") (:end-array nil))
+  :yaml
+    | defaults: &d {retries: 3}
+    | jobs:
+    |   - &loop {name: poll, retry: *d}
+    |   - {name: watch, next: *loop}
+      :begin-object
+      :object-key "defaults"
+      :anchor
+      :begin-object
+      :object-key "retries"
+      :value 3
+      :end-object
+      :object-key "jobs"
+      :begin-array
+      :anchor
+      :begin-object
+      :object-key "name"
+      :value "poll"
+      :object-key "retry"
+      :reference
+      :end-object
+      :begin-object
+      :object-key "name"
+      :value "watch"
+      :object-key "next"
+      :reference
+      :end-object
+      :end-array
+      :end-object
+
+REBUILD binds each anchored object by name and places that object at
+each reference. It gives the same sharing DECODE gives:
+
+  (shape (rebuild *yaml-shared*))
+    => (:retry-is-defaults t :next-is-poll t :retries 3)
+  (shape (y:decode *yaml-shared*))
+    => (:retry-is-defaults t :next-is-poll t :retries 3)
+  (let ((v (rebuild "&self [1, *self]"))) (eq (aref v 1) v))
+    => t
+
+Keys stay key strings; << merges stay expanded, as in replay mode:
+
+  (events (lines "&k name: a" "other: {<<: {x: 1}, y: 2}") :yaml :aliases :reference)
+    => ((:begin-object nil) (:object-key "name") (:value "a") (:object-key "other") (:begin-object nil) (:object-key "x") (:value 1) (:object-key "y") (:value 2) (:end-object nil) (:end-object nil))
+
+========================================================================
+== 6. Partial documents: :partial t and CLOSE-DOCUMENT
+========================================================================
+Text the grammar rejects is a YAML-SYNTAX-ERROR: a YAML-PARSE-ERROR and a
+JSON-SYNTAX-ERROR, so a SERDES-SYNTAX-ERROR with the shared position readers.
+EOF-P says the input ended there, as with a stream cut short:
+
+  (handler-case (y:decode "a: [1, 2") (y:yaml-syntax-error (c) (list (typep c (quote json:json-syntax-error)) (typep c (quote serdes:serdes-syntax-error)) (serdes:serdes-syntax-error-eof-p c) (serdes:serdes-parse-error-position c))))
+    => (t t t 8)
+
+:partial t closes what is open at the cut, by YAML rules, and returns the
+error as a third value (NIL when the text was whole):
+
+  (closed "a: [1, 2")
+    => ("{\"a\":[1,2]}" y:yaml-syntax-error)
+  (closed "{a: 1, b")
+    => ("{\"a\":1,\"b\":null}" y:yaml-syntax-error)
+  (closed "[tru")
+    => ("[\"tru\"]" y:yaml-syntax-error)
+  (closed "\"abc\\u00")
+    => ("\"abc\"" y:yaml-syntax-error)
+  (closed "[1, 2]]")
+    => ("[1,2]" y:yaml-syntax-error)
+  (closed "[1, 2]")
+    => ("[1,2]" null)
+
+DECODE-ALL keeps the whole documents before the cut; the event parser
+takes :partial t too and reports the error after EOF:
+
+  (multiple-value-bind (docs raws incomplete) (y:decode-all (lines "--- 1" "--- {a: 1, b") :partial t) (declare (ignore raws)) (list (map (quote list) (function json-text) docs) (type-of incomplete)))
+    => (("1" "{\"a\":1,\"b\":null}") y:yaml-syntax-error)
+  (serdes:with-event-parser (p "[1, {c: 'd" :format :yaml :partial t) (list (loop for (e v) = (multiple-value-list (serdes:parse-next-event p)) while e collect (list e v)) (type-of (serdes:event-parser-incomplete p))))
+    => (((:begin-array nil) (:value 1) (:begin-object nil) (:object-key "c") (:value "d") (:end-object nil) (:end-array nil)) y:yaml-syntax-error)
+
+Strict DECODE offers the CLOSE-DOCUMENT restart. A handler outside DECODE
+takes it and gets the closed value. When nothing began ("]") there is no
+restart: the handler declines and the error unwinds as before:
+
+  (multiple-value-list (decode-closing "items: [a, b"))
+    => ("{\"items\":[\"a\",\"b\"]}" (y:yaml-syntax-error t t))
+  (multiple-value-list (decode-closing "]"))
+    => ((:unwound "YAML error: invalid node (line 1, column 0)") (y:yaml-syntax-error nil nil))
+
+What is not a syntax error is never closed: an unknown alias still fails.
+
+  (y:decode "a: *nope" :partial t)
+    -> yaml-protocol:yaml-parse-error: YAML error: unknown alias *nope (line 1, column 8)
 
 ========================================================================
 == Summary
 ========================================================================
-16 results checked: 0 mismatched.
+33 results checked: 0 mismatched.
 Every section ran to the end.

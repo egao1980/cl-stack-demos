@@ -1,6 +1,6 @@
 (in-package #:harness-demos-serdes-events)
 
-;;;; serdes-protocol events for :yaml (yaml-protocol 0.11.0, yaml-protocol#47).
+;;;; serdes-protocol events for :yaml (yaml-protocol 0.12.0: #47, #63, #64).
 
 ;;; Output and checks ---------------------------------------------------------
 
@@ -218,10 +218,156 @@
         '(9 ((y:yaml-parse-limit-error :max-depth 2))))
   (show (multiple-value-list (read-nested "[[[[1]]]]" :json))
         '(9 ((json:json-parse-limit-error :max-depth 2))))
-  (para "" "A node that contains itself has no finite event form. Broken text fails"
+  (para "" "In the default :aliases :replay mode a node that contains itself has no"
+        "finite event form (section 5 has the mode that does). Broken text fails"
         "when the parser is made, with its position:")
   (show-signal (events "&loop [1, *loop]" :yaml) y:yaml-parse-error)
-  (show-signal (events (lines "- 1" "- [2,") :yaml) y:yaml-parse-error))
+  (show-signal (events (lines "- 1" "- [2,") :yaml) y:yaml-syntax-error))
+
+;;; 5. Reference events -------------------------------------------------------
+
+(defparameter *yaml-shared*
+  (lines "defaults: &d {retries: 3}"
+         "jobs:"
+         "  - &loop {name: poll, retry: *d}"
+         "  - {name: watch, next: *loop}"))
+
+(defun rebuild (source)
+  "Rebuild SOURCE from its :aliases :reference events: a name table filled at
+   :ANCHOR and read at :REFERENCE, so each reference is the same object."
+  (let ((names (make-hash-table :test 'equal))
+        (stack '())
+        (key nil)
+        (anchor nil)
+        (root nil))
+    (labels ((place (object)
+               (let ((top (first stack)))
+                 (cond ((null top) (setf root object))
+                       ((hash-table-p top) (setf (gethash key top) object))
+                       (t (vector-push-extend object top)))))
+             (start (object)
+               (when anchor
+                 (setf (gethash anchor names) object
+                       anchor nil))
+               (place object)))
+      (serdes:map-events
+       (lambda (event value)
+         (ecase event
+           (:anchor (setf anchor value))
+           (:reference (place (gethash value names)))
+           (:object-key (setf key value))
+           (:value (start value))
+           (:begin-object
+            (let ((table (make-hash-table :test 'equal)))
+              (start table)
+              (push table stack)))
+           (:begin-array
+            (let ((vector (make-array 0 :adjustable t :fill-pointer 0)))
+              (start vector)
+              (push vector stack)))
+           ((:end-object :end-array) (pop stack))))
+       source :format :yaml :aliases :reference)
+      root)))
+
+(defun shape (doc)
+  "Sharing and cycles in a *YAML-SHARED* graph, as booleans."
+  (let* ((jobs (gethash "jobs" doc))
+         (poll (aref jobs 0))
+         (watch (aref jobs 1)))
+    (list :retry-is-defaults (eq (gethash "retry" poll) (gethash "defaults" doc))
+          :next-is-poll (eq (gethash "next" watch) poll)
+          :retries (gethash "retries" (gethash "retry" poll)))))
+
+(defun demo-references ()
+  (para ":aliases :reference gives anchors and aliases as events of their own:"
+        "(:anchor NAME) before each anchored node, (:reference NAME) at each alias."
+        "The stream stays finite for a node that contains itself.")
+  (show (events "&loop [1, *loop]" :yaml :aliases :reference)
+        '((:anchor "loop") (:begin-array nil) (:value 1) (:reference "loop")
+          (:end-array nil)))
+  (print-text ":yaml" *yaml-shared*)
+  (print-events (events *yaml-shared* :yaml :aliases :reference))
+  (para "" "REBUILD binds each anchored object by name and places that object at"
+        "each reference. It gives the same sharing DECODE gives:")
+  (show (shape (rebuild *yaml-shared*)) '(:retry-is-defaults t :next-is-poll t :retries 3))
+  (show (shape (y:decode *yaml-shared*)) '(:retry-is-defaults t :next-is-poll t :retries 3))
+  (show (let ((v (rebuild "&self [1, *self]"))) (eq (aref v 1) v)) t)
+  (para "" "Keys stay key strings; << merges stay expanded, as in replay mode:")
+  (show (events (lines "&k name: a" "other: {<<: {x: 1}, y: 2}") :yaml :aliases :reference)
+        '((:begin-object nil) (:object-key "name") (:value "a")
+          (:object-key "other") (:begin-object nil) (:object-key "x") (:value 1)
+          (:object-key "y") (:value 2) (:end-object nil) (:end-object nil))))
+
+;;; 6. Partial documents -------------------------------------------------------
+
+(defun json-text (value)
+  (serdes:encode value :format :json))
+
+(defun closed (text)
+  "DECODE TEXT with :partial t: the value as JSON text and the type of the
+   third value, INCOMPLETE."
+  (multiple-value-bind (value raw incomplete) (y:decode text :partial t)
+    (declare (ignore raw))
+    (list (json-text value) (type-of incomplete))))
+
+(defun decode-closing (text)
+  "DECODE TEXT; a YAML-SYNTAX-ERROR is answered with the CLOSE-DOCUMENT restart
+   when the decoder offers it. Second value: the error and whether it was closed."
+  (let ((seen nil))
+    (handler-case
+        (handler-bind ((y:yaml-syntax-error
+                         (lambda (c)
+                           (let ((r (find-restart 'serdes:close-document c)))
+                             (setf seen (list (type-of c) (serdes:serdes-syntax-error-eof-p c)
+                                              (and r t)))
+                             (when r (invoke-restart r))))))
+          (values (json-text (y:decode text)) seen))
+      (y:yaml-syntax-error (c)
+        (values (list :unwound (princ-to-string c)) seen)))))
+
+(defun demo-partial ()
+  (para "Text the grammar rejects is a YAML-SYNTAX-ERROR: a YAML-PARSE-ERROR and a"
+        "JSON-SYNTAX-ERROR, so a SERDES-SYNTAX-ERROR with the shared position readers."
+        "EOF-P says the input ended there, as with a stream cut short:")
+  (show (handler-case (y:decode "a: [1, 2")
+          (y:yaml-syntax-error (c)
+            (list (typep c 'json:json-syntax-error)
+                  (typep c 'serdes:serdes-syntax-error)
+                  (serdes:serdes-syntax-error-eof-p c)
+                  (serdes:serdes-parse-error-position c))))
+        '(t t t 8))
+  (para "" ":partial t closes what is open at the cut, by YAML rules, and returns the"
+        "error as a third value (NIL when the text was whole):")
+  (show (closed "a: [1, 2") '("{\"a\":[1,2]}" y:yaml-syntax-error))
+    (show (closed "{a: 1, b") '("{\"a\":1,\"b\":null}" y:yaml-syntax-error))
+    (show (closed "[tru") '("[\"tru\"]" y:yaml-syntax-error))
+    (show (closed "\"abc\\u00") '("\"abc\"" y:yaml-syntax-error))
+    (show (closed "[1, 2]]") '("[1,2]" y:yaml-syntax-error))
+    (show (closed "[1, 2]") '("[1,2]" null))
+  (para "" "DECODE-ALL keeps the whole documents before the cut; the event parser"
+        "takes :partial t too and reports the error after EOF:")
+  (show (multiple-value-bind (docs raws incomplete)
+            (y:decode-all (lines "--- 1" "--- {a: 1, b") :partial t)
+          (declare (ignore raws))
+          (list (map 'list #'json-text docs) (type-of incomplete)))
+        '(("1" "{\"a\":1,\"b\":null}") y:yaml-syntax-error))
+  (show (serdes:with-event-parser (p "[1, {c: 'd" :format :yaml :partial t)
+          (list (loop for (e v) = (multiple-value-list (serdes:parse-next-event p))
+                      while e collect (list e v))
+                (type-of (serdes:event-parser-incomplete p))))
+        '(((:begin-array nil) (:value 1) (:begin-object nil) (:object-key "c")
+           (:value "d") (:end-object nil) (:end-array nil))
+          y:yaml-syntax-error))
+  (para "" "Strict DECODE offers the CLOSE-DOCUMENT restart. A handler outside DECODE"
+        "takes it and gets the closed value. When nothing began (\"]\") there is no"
+        "restart: the handler declines and the error unwinds as before:")
+  (show (multiple-value-list (decode-closing "items: [a, b"))
+        '("{\"items\":[\"a\",\"b\"]}" (y:yaml-syntax-error t t)))
+  (show (multiple-value-list (decode-closing "]"))
+        '((:unwound "YAML error: invalid node (line 1, column 0)")
+          (y:yaml-syntax-error nil nil)))
+  (para "" "What is not a syntax error is never closed: an unknown alias still fails.")
+  (show-signal (y:decode "a: *nope" :partial t) y:yaml-parse-error))
 
 ;;; Running -------------------------------------------------------------------
 
@@ -237,6 +383,8 @@
     (section "2. Pulling one event at a time" (demo-pull))
     (section "3. Anchors, merges, documents and tags" (demo-yaml-only))
     (section "4. Errors: one handler for both formats, the caller's restart" (demo-errors))
+    (section "5. Reference events: :aliases :reference" (demo-references))
+    (section "6. Partial documents: :partial t and CLOSE-DOCUMENT" (demo-partial))
     (banner "Summary")
     (format t "~d results checked: ~d mismatched.~%~
                ~:[Every section ran to the end.~;Sections that stopped: ~:*~{~a~^; ~}.~]~%"
