@@ -1,10 +1,11 @@
-# Duplicate JSON names
+# JSON: duplicate names, errors, HTTP bodies, key order
 
-The input `{"color":"blue","color":"gold"}` has two values for one name.
-The [demo](src/demo.lisp) binds `stack-json:*json-duplicate-keys*` to
-`:error` and overrides it on individual calls. Both Jzon and Yason return
-`"blue"` for `:first` and `"gold"` for `:last`. The call without an
-override signals `json-parse-error` and identifies `color`.
+The [demo](src/demo.lisp) runs on Jzon and Yason.
+
+- **Duplicate names** (json-protocol 0.6.0): the input `{"color":"blue","color":"gold"}` has two values for one name. The demo binds `stack-json:*json-duplicate-keys*` to `:error` and overrides it on individual calls. Both backends return `"blue"` for `:first` and `"gold"` for `:last`. The call without an override signals `json-parse-error` and identifies `color`.
+- **Errors in place** (0.7.0, [errors.lisp](src/errors.lisp)): a source stream fails once with a `stream-error` inside a `retry-read` restart. The caller sees `json-parse-error` with the stream error as its cause, takes `retry-read` from its `handler-bind`, and gets `#(1 2)`. A `type-error` from the same place reaches the caller as a `type-error`. Encoding an infinity is a `json-encode-error`.
+- **Key order** (0.9.0): hash-table keys sort by code point, so U+FFFD comes before U+1F600 on every Lisp.
+- **HTTP bodies** (0.8.0): loading `json-protocol/http` registers `:json` with `http-protocol:register-data-codec`; `encode-http-data` and `decode-http-data` (`:auto` on `application/json`) go through `*json-backend*`.
 
 From this directory run
 
@@ -15,4 +16,4 @@ cl-repo run -- sbcl --non-interactive --no-userinit \
   --eval '(harness-demos-json:run-demos)'
 ```
 
-See the [captured output](demo-output.txt).
+See the [captured output](demo-output.txt). Yason writes U+1F600 as the escapes `\uD83D` `\uDE00` where Jzon writes the character (egao1980/json-protocol#79).

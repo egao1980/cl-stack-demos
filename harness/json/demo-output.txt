@@ -2,3 +2,13 @@ Jzon first=blue last=gold
   strict decoding rejected the repeated name color
 Yason first=blue last=gold
   strict decoding rejected the repeated name color
+Jzon: STREAM-ERROR from the stream became json-parse-error; RETRY-READ taken, value #(1 2)
+Jzon: a type-error below the backend reached the caller as a type-error
+Jzon: encoding an infinity: JSON has no infinity: #.DOUBLE-FLOAT-POSITIVE-INFINITY
+Jzon: keys by code point, U+FFFD before U+1F600: {"�":"replacement","😀":"emoji"}
+Yason: STREAM-ERROR from the stream became json-parse-error; RETRY-READ taken, value #(1 2)
+Yason: a type-error below the backend reached the caller as a type-error
+Yason: encoding an infinity: JSON has no infinity: #.DOUBLE-FLOAT-POSITIVE-INFINITY
+Yason: keys by code point, U+FFFD before U+1F600: {"�":"replacement","\uD83D\uDE00":"emoji"}
+HTTP :json body: {"q":"hi","n":2}
+  application/json decoded with :auto: ok=T
