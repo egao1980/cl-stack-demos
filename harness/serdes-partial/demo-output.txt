@@ -1,4 +1,4 @@
-;; Local run: serdes-protocol 0.6.0 from the PR branch (serdes-protocol#50), SBCL 2.6.11, before the OCI publish.
+;; Run on the published package: serdes-protocol 0.6.0 from GHCR (cl-repo 0.34.29), SBCL 2.6.11, macOS arm64.
 serdes-protocol 0.6.0
 
 ========================================================================

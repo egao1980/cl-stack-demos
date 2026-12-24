@@ -14,12 +14,16 @@
 (defun para (&rest lines)
   (format t "~&~{~a~%~}~%" lines))
 
-(defun code-text (object)
+(defun code-text (object &key (circle t))
   (let ((*package* (find-package '#:harness-demos-serdes-partial))
         (*print-case* :downcase)
-        (*print-circle* t)
+        (*print-circle* circle)
         (*print-pretty* nil))
     (prin1-to-string object)))
+
+(defun form-text (form)
+  "FORM as source text. No #n= labels: compile-file may share equal constant subforms."
+  (code-text form :circle nil))
 
 (defun check (value expected what)
   (incf *checks*)
@@ -32,17 +36,17 @@
   "Print FORM and its value; check it against EXPECTED (EQUALP)."
   (let ((value (gensym)))
     `(let ((,value ,form))
-       (format t "~&  ~a~%    => ~a~%" (code-text ',form) (code-text ,value))
-       (check ,value ,expected (code-text ',form)))))
+       (format t "~&  ~a~%    => ~a~%" (form-text ',form) (code-text ,value))
+       (check ,value ,expected (form-text ',form)))))
 
 (defmacro show-signal (form type)
   "Print FORM and the condition of TYPE it signals."
   `(handler-case (progn ,form
-                   (format t "~&  ~a  (no condition)~%" (code-text ',form))
-                   (check :returned :signalled (code-text ',form)))
+                   (format t "~&  ~a  (no condition)~%" (form-text ',form))
+                   (check :returned :signalled (form-text ',form)))
      (,type (c)
        (incf *checks*)
-       (format t "~&  ~a~%    -> ~(~s~): ~a~%" (code-text ',form) (type-of c)
+       (format t "~&  ~a~%    -> ~(~s~): ~a~%" (form-text ',form) (type-of c)
                (let ((*print-pretty* nil)) (princ-to-string c)))
        c)))
 
