@@ -3,8 +3,9 @@
 ;;;; written as data, its exact optimum, duals and certificate; an infeasible
 ;;;; variant with its Farkas certificate and irreducible core; an unbounded
 ;;;; variant with its ray; the conditions and their restarts; solve times.
-;;;; Sections 7 to 10 (slice OP1, protocol 0.2.0) are in layout.lisp;
-;;;; RUN-DEMOS below runs both.
+;;;; Sections 7 to 10 (slice OP1, protocol 0.2.0) are in layout.lisp and
+;;;; sections 11 to 15 (slice OP2, protocol 0.3.0) in quadratic.lisp;
+;;;; RUN-DEMOS below runs them all.
 ;;;;
 ;;;; Every number printed comes from the run. Each answer of the simplex
 ;;;; backend is checked by CHECK-CERTIFICATE, and the small ones against the
@@ -376,10 +377,12 @@ a point chosen first, a random objective. Deterministic in SEED."
         (*package* (find-package '#:harness-demos-optimize))
         ;; No default backend: every call below names its own.
         (*optimize-backend* nil))
-    (format t "~&optimize-protocol ~a, optimize-backend-simplex ~a, optimize-backend-cassowary ~a (~a ~a)~%"
+    (format t "~&optimize-protocol ~a, optimize-backend-simplex ~a, optimize-backend-cassowary ~a, ~
+               optimize-backend-qp ~a (~a ~a)~%"
             (asdf:component-version (asdf:find-system "optimize-protocol"))
             (asdf:component-version (asdf:find-system "optimize-backend-simplex"))
             (asdf:component-version (asdf:find-system "optimize-backend-cassowary"))
+            (asdf:component-version (asdf:find-system "optimize-backend-qp"))
             (lisp-implementation-type) (lisp-implementation-version))
     (section "1. A production plan: data in, exact optimum and duals out" (demo-plan))
     (section "2. The certificate, checked and damaged" (demo-certificate))
@@ -393,6 +396,14 @@ a point chosen first, a random objective. Deterministic in SEED."
       (demo-layout-session))
     (section "9. Session conditions and restarts" (demo-session-conditions))
     (section "10. Times of the layout case: per pointer move, and the core" (demo-layout-times))
+    ;; 0.3.0 and the QP backend, in quadratic.lisp.
+    (section "11. A quadratic objective: least squares, a projection, KKT certificates"
+      (demo-quadratic))
+    (section "12. Squared against absolute levels: share the space" (demo-squared-levels))
+    (section "13. The layout with squared wishes, a re-solving session on the QP backend"
+      (demo-squared-layout))
+    (section "14. Not convex, not quadratic: conditions and restarts" (demo-quadratic-conditions))
+    (section "15. Times of the exact QP backend" (demo-quadratic-times))
     (banner "Summary")
     (format t "~d results checked against their expected values: ~d mismatched.~%~
                ~:[Every section ran to the end.~;Sections that stopped on an error: ~:*~{~a~^; ~}.~]~%"

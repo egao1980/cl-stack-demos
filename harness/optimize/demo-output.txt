@@ -1,47 +1,73 @@
-; cl-repo: optimize-backend-simplex 0.1.0 is installed and 0.1.1 is published; resolving the newest
-; cl-repo: ensure deps for local harness-demos-optimize → optimize-backend-cassowary, optimize-backend-simplex
-; cl-repo: found optimize-backend-cassowary:0.1.0 in https://ghcr.io (CL-REPO)
-Pulling egao1980/cl-systems/optimize-backend-cassowary:0.1.0 from https://ghcr.io...
-  Recorded file manifest (19 files)
-Installed optimize-backend-cassowary 0.1.0 to C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-cassowary/0.1.0/
-; cl-repo: found optimize-backend-simplex:0.1.1 in https://ghcr.io (CL-REPO)
-Pulling egao1980/cl-systems/optimize-backend-simplex:0.1.1 from https://ghcr.io...
-  Recorded file manifest (14 files)
-Installed optimize-backend-simplex 0.1.1 to C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-simplex/0.1.1/
-; cl-repo: wrote cl-repo.lock (5 packages)
+; cl-repo: wrote cl-repo.lock (6 packages)
+; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-protocol/0.3.0/tests/conformance/package.lisp" (written 24 DEC 2026 08:14:37 PM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-protocol/0.3.0/tests/conformance/package-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.002
+; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-protocol/0.3.0/tests/conformance/reference.lisp" (written 24 DEC 2026 08:14:37 PM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-protocol/0.3.0/tests/conformance/reference-tmpAAURSO1.fasl
+; compilation finished in 0:00:00.089
+; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-protocol/0.3.0/tests/conformance/generate.lisp" (written 24 DEC 2026 08:14:37 PM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-protocol/0.3.0/tests/conformance/generate-tmp5GEXGEG5.fasl
+; compilation finished in 0:00:00.057
+; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-protocol/0.3.0/tests/conformance/suite.lisp" (written 24 DEC 2026 08:14:37 PM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-protocol/0.3.0/tests/conformance/suite-tmpAR3FSGEY.fasl
+; compilation finished in 0:00:00.130
+; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-protocol/0.3.0/tests/conformance/strengths.lisp" (written 24 DEC 2026 08:14:37 PM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-protocol/0.3.0/tests/conformance/strengths-tmpJAIDFZTC.fasl
+; compilation finished in 0:00:00.042
+; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-protocol/0.3.0/tests/conformance/sessions.lisp" (written 24 DEC 2026 08:14:37 PM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-protocol/0.3.0/tests/conformance/sessions-tmp8V3J6PE9.fasl
+; compilation finished in 0:00:00.103
+; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-protocol/0.3.0/tests/conformance/quadratic.lisp" (written 24 DEC 2026 08:14:37 PM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-protocol/0.3.0/tests/conformance/quadratic-tmp9V47YWQF.fasl
+; compilation finished in 0:00:00.097
 ; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-simplex/0.1.1/src/package.lisp" (written 24 DEC 2026 06:06:35 PM):
 
-; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-backend-simplex/0.1.1/src/package-tmpGHU3ALSV.fasl
-; compilation finished in 0:00:00.002
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-backend-simplex/0.1.1/src/package-tmp9BN22RMA.fasl
+; compilation finished in 0:00:00.001
 ; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-simplex/0.1.1/src/simplex.lisp" (written 24 DEC 2026 06:06:35 PM):
 
-; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-backend-simplex/0.1.1/src/simplex-tmpAAURSO1.fasl
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-backend-simplex/0.1.1/src/simplex-tmp1CXFJSK9.fasl
 ; compilation finished in 0:00:00.057
-; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-cassowary/0.1.0/src/package.lisp" (written 24 DEC 2026 06:06:06 PM):
+; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-qp/0.1.0/src/package.lisp" (written 24 DEC 2026 08:33:06 PM):
 
-; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-backend-cassowary/0.1.0/src/package-tmp5GEXGEG5.fasl
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-backend-qp/0.1.0/src/package-tmpX4BRKI0R.fasl
 ; compilation finished in 0:00:00.001
-; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-cassowary/0.1.0/src/tableau.lisp" (written 24 DEC 2026 06:06:06 PM):
+; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-qp/0.1.0/src/linear-algebra.lisp" (written 24 DEC 2026 08:33:06 PM):
 
-; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-backend-cassowary/0.1.0/src/tableau-tmpAR3FSGEY.fasl
-; compilation finished in 0:00:00.068
-; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-cassowary/0.1.0/src/cassowary.lisp" (written 24 DEC 2026 06:06:06 PM):
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-backend-qp/0.1.0/src/linear-algebra-tmpQ371UGST.fasl
+; compilation finished in 0:00:00.042
+; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-qp/0.1.0/src/active-set.lisp" (written 24 DEC 2026 08:33:06 PM):
 
-; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-backend-cassowary/0.1.0/src/cassowary-tmpJAIDFZTC.fasl
-; compilation finished in 0:00:00.011
-; compiling file "D:/work/cl-workspace/lane-cl-stack-demos-optimize-op1-a6c4/harness/optimize/src/package.lisp" (written 24 DEC 2026 03:48:57 PM):
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-backend-qp/0.1.0/src/active-set-tmp2OWI3Q7U.fasl
+; compilation finished in 0:00:00.014
+; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-qp/0.1.0/src/qp.lisp" (written 24 DEC 2026 08:33:06 PM):
 
-; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/D/work/cl-workspace/lane-cl-stack-demos-optimize-op1-a6c4/harness/optimize/src/package-tmp8V3J6PE9.fasl
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-backend-qp/0.1.0/src/qp-tmp9KKTJMYV.fasl
+; compilation finished in 0:00:00.038
+; compiling file "D:/work/cl-workspace/lane-cl-stack-demos-optimize-op2-5f3b/harness/optimize/src/package.lisp" (written 24 DEC 2026 08:32:39 PM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/D/work/cl-workspace/lane-cl-stack-demos-optimize-op2-5f3b/harness/optimize/src/package-tmpJU0JWO19.fasl
 ; compilation finished in 0:00:00.001
-; compiling file "D:/work/cl-workspace/lane-cl-stack-demos-optimize-op1-a6c4/harness/optimize/src/demo.lisp" (written 24 DEC 2026 03:50:37 PM):
+; compiling file "D:/work/cl-workspace/lane-cl-stack-demos-optimize-op2-5f3b/harness/optimize/src/demo.lisp" (written 24 DEC 2026 08:46:33 PM):
 
-; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/D/work/cl-workspace/lane-cl-stack-demos-optimize-op1-a6c4/harness/optimize/src/demo-tmp9V47YWQF.fasl
-; compilation finished in 0:00:00.047
-; compiling file "D:/work/cl-workspace/lane-cl-stack-demos-optimize-op1-a6c4/harness/optimize/src/layout.lisp" (written 24 DEC 2026 03:50:37 PM):
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/D/work/cl-workspace/lane-cl-stack-demos-optimize-op2-5f3b/harness/optimize/src/demo-tmpZX2WN8N4.fasl
+; compilation finished in 0:00:00.066
+; compiling file "D:/work/cl-workspace/lane-cl-stack-demos-optimize-op2-5f3b/harness/optimize/src/layout.lisp" (written 24 DEC 2026 08:30:27 PM):
 
-; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/D/work/cl-workspace/lane-cl-stack-demos-optimize-op1-a6c4/harness/optimize/src/layout-tmp9BN22RMA.fasl
-; compilation finished in 0:00:00.104
-optimize-protocol 0.2.0, optimize-backend-simplex 0.1.1, optimize-backend-cassowary 0.1.0 (SBCL 2.6.11)
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/D/work/cl-workspace/lane-cl-stack-demos-optimize-op2-5f3b/harness/optimize/src/layout-tmpOU81XRV0.fasl
+; compilation finished in 0:00:00.065
+; compiling file "D:/work/cl-workspace/lane-cl-stack-demos-optimize-op2-5f3b/harness/optimize/src/quadratic.lisp" (written 24 DEC 2026 08:47:51 PM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/D/work/cl-workspace/lane-cl-stack-demos-optimize-op2-5f3b/harness/optimize/src/quadratic-tmpY2ML9CFA.fasl
+; compilation finished in 0:00:00.127
+optimize-protocol 0.3.0, optimize-backend-simplex 0.1.1, optimize-backend-cassowary 0.1.0, optimize-backend-qp 0.1.0 (SBCL 2.6.11)
 
 ==============================================================================
 == 1. A production plan: data in, exact optimum and duals out
@@ -73,7 +99,7 @@ SOLVE on a simplex-backend, capabilities (:LINEAR :EXACT :DUALS :CERTIFICATE):
   values     chairs = 0, tables = 21, shelves = 12
   objective  2010
   duals      carpentry 13, wood 3, (:lower chairs) -5
-  statistics (:ITERATIONS 5 :PIVOTS 4), 9.2 ms
+  statistics (:ITERATIONS 5 :PIVOTS 4), 8.4 ms
 
 A dual is what one more unit of a row's right-hand side is worth:
   one more unit of carpentry changes the profit by 13
@@ -160,16 +186,16 @@ row and improves the objective for ever.
 == 5. Conditions and restarts: USE-BACKEND, STORE-VALUE
 ==============================================================================
 A problem that is not linear is refused when it is made:
-  OPTIMIZE-SYNTAX-ERROR: Not valid in an optimize-protocol problem: (* X Y) (a product of two factors that mention a variable)
+  OPTIMIZE-SYNTAX-ERROR: Not valid in an optimize-protocol problem: (* X Y) (a quadratic term is left: only an objective may have one)
     form   (* X Y)
-    reason a product of two factors that mention a variable
+    reason a quadratic term is left: only an objective may have one
 
 No backend: OPTIMIZE-NO-BACKEND, and the restart USE-BACKEND supplies one.
   signalled (OPTIMIZE-NO-BACKEND), then USE-BACKEND => :OPTIMAL, objective 2010
 
 An integer variable is data in 0.1.0, and no backend solves it yet:
   PROBLEM-REQUIREMENTS (:LINEAR :INTEGER)
-  OPTIMIZE-UNSUPPORTED: The backend #<SIMPLEX:SIMPLEX-BACKEND {110344DC23}> lacks :INTEGER for this problem
+  OPTIMIZE-UNSUPPORTED: The backend #<SIMPLEX:SIMPLEX-BACKEND {1104BC3663}> lacks :INTEGER for this problem
     missing (:INTEGER)
 
 A budget counts simplex iterations. Unhandled, the answer is a :BUDGET
@@ -186,16 +212,16 @@ point, so each is feasible and bounded. Rows counts constraints and bounds.
 One run each; the check is CHECK-CERTIFICATE on the answer.
 
   variables  constraints  rows  status    iterations  solve       check
-          5            5    15  :OPTIMAL           7  0.0 ms      0.0 ms
+          5            5    15  :OPTIMAL           7  0.1 ms      0.0 ms
          10           10    30  :OPTIMAL          16  0.3 ms      0.0 ms
-         20           20    60  :OPTIMAL         102  11.3 ms     0.1 ms
-         30           40   100  :OPTIMAL         266  120.7 ms    0.3 ms
-         40           60   140  :OPTIMAL         318  939.4 ms    6.3 ms
-         60           80   200  :OPTIMAL         808  5600.4 ms   20.1 ms
+         20           20    60  :OPTIMAL         102  10.5 ms     0.1 ms
+         30           40   100  :OPTIMAL         266  121.6 ms    0.2 ms
+         40           60   140  :OPTIMAL         318  876.8 ms    6.0 ms
+         60           80   200  :OPTIMAL         808  3706.4 ms   10.9 ms
 
 The reference backend on the small ones (it enumerates bases):
-  2x3: reference 0.5 ms, objective 74; simplex objective 74
-  3x3: reference 8.3 ms, objective 828/5; simplex objective 828/5
+  2x3: reference 0.3 ms, objective 74; simplex objective 74
+  3x3: reference 4.9 ms, objective 828/5; simplex objective 828/5
 
 ==============================================================================
 == 7. Strengths and :LEX objectives, by stages and natively
@@ -436,10 +462,10 @@ Constraints are counted on the final SESSION-PROBLEM, the wish included.
 
                      constraints            | cassowary session (300 moves)   | simplex, re-solving
   panels  variables  req strong medium weak | first     ms/move  pivots/move | first     ms/move  moves  agree  times slower
-       3          6    7      1      2    3 | 0.137     0.006           0.13 | 0.115     0.131       20  yes            22
-      10         20   21      1      9   10 | 2.76      0.023           0.24 | 0.882     1.53        20  yes            68
-      30         60   61      1     29   30 | 67.6      0.102           0.31 | 11.6      18.4        20  yes           181
-     100        200  201      1     99  100 | 3091      1.24            1.01 | 549       357          7  yes           286
+       3          6    7      1      2    3 | 0.086     0.004           0.13 | 0.077     0.078       20  yes            21
+      10         20   21      1      9   10 | 1.58      0.025           0.24 | 0.535     0.763       20  yes            30
+      30         60   61      1     29   30 | 39.6      0.074           0.31 | 8.43      12.3        20  yes           166
+     100        200  201      1     99  100 | 1744      0.712           1.01 | 326       306         12  yes           429
 
 Times are in ms. "first" is the first UPDATE of a fresh session, which
 solves the whole row. "agree": both sessions end on the same SESSION-PROBLEM
@@ -452,13 +478,422 @@ The same rows in a window too narrow for the minimums (40 a panel):
 UPDATE answers :INFEASIBLE, then SESSION-INFEASIBLE-CORE (irreducible).
 
   panels  required rows  update    core ids  core time
-       3              7  0.060            7  0.196
-      10             21  0.413           21  2.36
-      30             61  3.71            61  45.8
-     100            201  48.2           201  1418
+       3              7  0.055            7  0.191
+      10             21  0.390           21  2.43
+      30             61  3.40            61  45.3
+     100            201  44.1           201  1379
+
+==============================================================================
+== 11. A quadratic objective: least squares, a projection, KKT certificates
+==============================================================================
+A line through the points (0 1) (1 2) (2 2) (3 4) by least squares: the intercept and the
+slope that minimise the sum of (intercept + slope x - y)^2. The objective
+is data; (SQUARE q) and products up to degree 2 are in its grammar:
+
+(:minimize
+ (+ (square (- (+ intercept (* 0 slope)) 1))
+    (square (- (+ intercept (* 1 slope)) 2))
+    (square (- (+ intercept (* 2 slope)) 2))
+    (square (- (+ intercept (* 3 slope)) 4))))
+
+QUADRATIC-FORM of that expression: the quadratic part, the linear terms and
+the constant. A coefficient is the whole coefficient of its product: there
+is no implied 1/2.
+  quadratic (((intercept . intercept) . 4) ((intercept . slope) . 12) ((slope . slope) . 14))
+  terms     ((intercept . -18) (slope . -36))
+  constant  25
+  that is   4 intercept^2 + 12 intercept slope + 14 slope^2 - 18 intercept - 36 slope + 25
+PROBLEM-REQUIREMENTS (:LINEAR :QUADRATIC); PROBLEM-OBJECTIVE-TERMS returns the quadratic part
+as a fourth value.
+
+SOLVE on a qp-backend, capabilities (:LINEAR :QUADRATIC :EXACT :DUALS :CERTIFICATE):
+  status     :OPTIMAL
+  values     intercept = 9/10, slope = 9/10
+  objective  7/10
+  statistics (:ITERATIONS 2 :PHASE-1 0 :PHASE-2 2), 2.5 ms
+Exact rationals: y = 9/10 + 9/10 x, residuals squared 7/10. No constraint is
+tight, so there are no duals. The reference backend (every set of rows
+taken as equalities, the KKT system solved exactly) gives the same point.
+
+With one required row, (:constraint steep (>= slope 1)):
+  status     :OPTIMAL
+  values     intercept = 3/4, slope = 1
+  objective  3/4
+  duals      steep 1
+  gradient at the point: intercept 0, slope 1; the rows times the duals: intercept 0, slope 1
+A dual is still the rate of change of the optimum per unit of a row's
+right-hand side: the fit gets worse by 1 per unit of slope forced on it.
+
+A projection: the point of the triangle x >= 0, y >= 0, x + 2y <= 4 nearest
+to (3, 3), (:minimize (+ (square (- x 3)) (square (- y 3)))):
+  status     :OPTIMAL
+  values     x = 2, y = 1
+  objective  5
+  duals      roof -2
+  gradient at the point: x -2, y -4; the rows times the duals: x -2, y -4
+
+The certificate of a quadratic optimum has the 0.1.0 shape: the values and
+a dual solution. Minimise (x - y)^2 - x - y on x + y <= 6, x >= 0, y >= 0:
+
+(:optimal :values ((x . 3) (y . 3)) :duals ((cap . -1)))
+
+CHECK-CERTIFICATE checks the KKT conditions, with the gradient g = c + H x
+taken at the values: every row holds, the dual signs are right, the duals
+combine the rows into g (stationarity), and g . x is the duals times the
+right-hand sides (no gap). For a convex problem that proves the optimum.
+
+  the backend's certificate                  => T
+  x = 4, over the cap                        => NIL, :INFEASIBLE-POINT
+  (2, 2): feasible, worse, the same gradient => NIL, :DUALITY-GAP
+  (4, 2): on the cap, another gradient       => NIL, :STATIONARITY
+  the dual with the wrong sign               => NIL, :DUAL-SIGN
+  the dual doubled                           => NIL, :STATIONARITY
+  no duals                                   => NIL, :STATIONARITY
+In a quadratic problem the gradient moves with the point: (4, 2) is on the
+same row and is refused for its gradient, not for a gap.
+
+Without the cap the same objective falls for ever along x = y, where it has
+no curvature. Unbounded is an answer, with a point and a ray:
+  status     :UNBOUNDED
+
+(:unbounded :values ((x . 0) (y . 0)) :ray ((x . 1) (y . 1)))
+
+The ray must keep every row, improve the objective and have no curvature,
+the sum of q_xy d_x d_y over the quadratic part (((x . x) . 1) ((x . y) . -2) ((y . y) . 1)):
+  the backend's ray            curvature 1 x (1) x (1) + -2 x (1) x (1) + 1 x (1) x (1) = 0 => T
+  the ray (2, 1), downhill too curvature 1 x (2) x (2) + -2 x (2) x (1) + 1 x (1) x (1) = 1 => NIL, :NOT-IMPROVING
+  the same certificate against the problem with the cap => NIL, :NOT-A-RAY
+
+==============================================================================
+== 12. Squared against absolute levels: share the space
+==============================================================================
+Share the space: three panels in a width of 340, and each would like to be
+150 wide (:weak). That is 110 too many. MAKE-PROBLEM takes :VIOLATION, and
+PROBLEM-FORM ends with it:
+
+(:problem :variables ((a :lower 0) (b :lower 0) (c :lower 0)) :constraints
+ ((:constraint width (= (+ a b c) 340))
+  (:constraint a-150 (= a 150) :strength :weak)
+  (:constraint b-150 (= b 150) :strength :weak)
+  (:constraint c-150 (= c 150) :strength :weak))
+ :objective nil :violation :squared)
+
+With :VIOLATION :ABSOLUTE (or none: what 0.2.0 does) the total of a level is
+the sum of its errors. Every split of the 110 costs the same, and a simplex
+method answers at a corner: the whole error on one row. Which row is the
+backend's business.
+  simplex, by stages             a 40, b 150, c 150
+                                 violations ((a-150 . 110))
+                                 totals (0 0 110)
+  cassowary, natively            a 150, b 150, c 40
+                                 violations ((c-150 . 110))
+                                 totals (0 0 110)
+  qp, by stages                  a 40, b 150, c 150
+                                 violations ((a-150 . 110))
+                                 totals (0 0 110)
+  PROBLEM-VIOLATION ((:STRONG . :ABSOLUTE) (:MEDIUM . :ABSOLUTE) (:WEAK . :ABSOLUTE))
+  PROBLEM-REQUIREMENTS (:LINEAR :STRENGTHS): any :linear backend, by stages or natively.
+
+With :SQUARED the total is the sum of the squared errors. The error is spread
+evenly, and the violations are the same at every optimal point:
+  qp, by stages                  a 340/3, b 340/3, c 340/3
+                                 violations ((a-150 . 110/3) (b-150 . 110/3) (c-150 . 110/3))
+                                 totals (0 0 12100/3)
+  SOLUTION-VIOLATIONS are the plain amounts, 110/3 a row; PROBLEM-VIOLATION-TOTALS
+  follows the kind of the level: 3 x (110/3)^2 = 12100/3.
+  PROBLEM-VIOLATION ((:STRONG . :SQUARED) (:MEDIUM . :SQUARED) (:WEAK . :SQUARED))
+  PROBLEM-REQUIREMENTS (:LINEAR :STRENGTHS :QUADRATIC)
+The qp backend declares (:LINEAR :QUADRATIC :EXACT :DUALS :CERTIFICATE):
+neither :STRENGTHS nor :LEX. SOLVE runs it by the protocol's stages, and the
+stage of a squared level is a quadratic problem. The reference backend,
+through the same stages, gives the same violations row by row. An answer
+with strengths has no duals and no certificate, as in 0.2.0.
+
+With the weights 1, 2 and 3 the errors are in proportion 1/w:
+  qp, by stages                  a 90, b 120, c 130
+                                 violations ((a-150 . 60) (b-150 . 30) (c-150 . 20))
+                                 totals (0 0 6600)
+  weight x error is the same on every row: 60, 60, 60.
+
+A kind per level. A form of three rows, a label and a field each in a width
+of 340. Required: row 1's label is at most 90 wide, row 3's at least 120.
+:MEDIUM: the labels are aligned. :WEAK: every label would like 100 and every
+field 250. With :VIOLATION ((:WEAK :SQUARED)):
+
+(:problem :variables (label-1 field-1 label-2 field-2 label-3 field-3)
+ :constraints
+ ((:constraint row-1 (= (+ label-1 field-1) 340))
+  (:constraint row-2 (= (+ label-2 field-2) 340))
+  (:constraint row-3 (= (+ label-3 field-3) 340))
+  (:constraint short-1 (<= label-1 90)) (:constraint long-3 (>= label-3 120))
+  (:constraint align-12 (= label-1 label-2) :strength :medium)
+  (:constraint align-23 (= label-2 label-3) :strength :medium)
+  (:constraint label-100-1 (= label-1 100) :strength :weak)
+  (:constraint field-250-1 (= field-1 250) :strength :weak)
+  (:constraint label-100-2 (= label-2 100) :strength :weak)
+  (:constraint field-250-2 (= field-2 250) :strength :weak)
+  (:constraint label-100-3 (= label-3 100) :strength :weak)
+  (:constraint field-250-3 (= field-3 250) :strength :weak))
+ :objective nil :violation ((:weak :squared)))
+
+  NIL, simplex by stages            labels 90, 90, 120; misaligned by 0 and 30; totals (0 30 70)
+                                    (:LINEAR :STRENGTHS)
+  NIL, cassowary natively           labels 90, 90, 120; misaligned by 0 and 30; totals (0 30 70)
+                                    (:LINEAR :STRENGTHS)
+  ((:WEAK :SQUARED)), qp by stages  labels 90, 95, 120; misaligned by 5 and 25; totals (0 30 1450)
+                                    (:LINEAR :STRENGTHS :QUADRATIC)
+  :SQUARED, qp by stages            labels 90, 105, 120; misaligned by 15 and 15; totals (0 450 1650)
+                                    (:LINEAR :STRENGTHS :QUADRATIC)
+The labels of rows 1 and 3 are 30 apart whatever is done. Absolute alignment
+does not mind where row 2's label is between them, so the weak level decides.
+All absolute: one clean break, rows 1 and 2 aligned. Weak squared: 95, half
+way between the label's wish (100) and the field's (a label of 90); the
+alignment total is still 30. Squared at every level: the misalignment itself
+is spread, 15 and 15, and nothing is left for the weak level to decide.
+PROBLEM-VIOLATION of the mixed one: ((:STRONG . :ABSOLUTE) (:MEDIUM . :ABSOLUTE) (:WEAK . :SQUARED)).
+(The expected values here are worked out by hand: the reference backend
+needs seconds for six variables with error variables.)
+
+A :LEX objective with quadratic members:
+  (:lex (:minimize (square (- (+ x y) 10))) (:minimize (+ (square x) (* 2 (square y)))))
+  qp, by stages                  x 20/3, y 10/3
+                                 violations nil
+                                 totals (0 0 0), objective (0 200/3)
+  PROBLEM-REQUIREMENTS (:LINEAR :LEX :QUADRATIC)
+The first objective is 0 on the whole line x + y = 10 (its quadratic part is
+singular); the second picks the point on it. A quadratic stage is held at
+its optimum by linear rows, so the stage after it is no harder.
+
+==============================================================================
+== 13. The layout with squared wishes, a re-solving session on the QP backend
+==============================================================================
+The layout of section 8 with one more wish, main would like to be 600 wide
+(:WEAK), so that three weak wishes compete for the window, and with
+:VIOLATION ((:WEAK :SQUARED)): the alignment level (:MEDIUM, nav and side
+equally wide) stays absolute, the sharing is squared.
+The qp backend has no :SESSIONS: MAKE-SESSION gives the protocol's re-solving
+session, and each UPDATE is a SOLVE of SESSION-PROBLEM by stages.
+  SESSION-BACKEND is a QP:QP-BACKEND; requirements (:LINEAR :STRENGTHS :QUADRATIC)
+  SESSION-PROBLEM ends with :VIOLATION ((:WEAK :SQUARED))
+Under each row, the same layout with absolute wishes on a Cassowary session:
+a different problem, drawn for the contrast. The row is 72 columns for a
+width of 1200.
+
+window 1200: the first update
+  => :OPTIMAL, delta ((NAV.LEFT NIL 0) (NAV.WIDTH NIL 824/3) (MAIN.LEFT NIL 848/3) (MAIN.WIDTH NIL 1904/3)
+                      (SIDE.LEFT NIL 2776/3) (SIDE.WIDTH NIL 824/3))
+     [nav 274.7.....] [main 634.7..........................] [side 274.7....]
+     [nav 292.........][main 600..........................][side 292........]  absolute: :OPTIMAL
+     violations ((NAV-240 . 104/3) (SIDE-240 . 104/3) (MAIN-600 . 104/3))
+                absolute: ((NAV-240 . 52) (SIDE-240 . 52))
+window 1000
+  => :OPTIMAL, delta ((NAV.WIDTH 824/3 208) (MAIN.LEFT 848/3 216) (MAIN.WIDTH 1904/3 568) (SIDE.LEFT 2776/3 792)
+                      (SIDE.WIDTH 824/3 208))
+     [nav 208...] [main 568........................] [side 208..]
+     [nav 192...][main 600..........................][side 192..]  absolute: :OPTIMAL
+     violations ((NAV-240 . 32) (SIDE-240 . 32) (MAIN-600 . 32))
+                absolute: ((NAV-240 . 48) (SIDE-240 . 48))
+window 790
+  => :OPTIMAL, delta ((NAV.WIDTH 208 138) (MAIN.LEFT 216 146) (MAIN.WIDTH 568 498) (SIDE.LEFT 792 652)
+                      (SIDE.WIDTH 208 138))
+     [nav...] [main 498....................][side..]
+     [nav..] [main 534......................][side.]  absolute: :OPTIMAL
+     violations ((NAV-240 . 102) (SIDE-240 . 102) (MAIN-600 . 102))
+                absolute: ((NAV-240 . 120) (SIDE-240 . 120) (MAIN-600 . 66))
+window 700
+  => :OPTIMAL, delta ((NAV.WIDTH 138 120) (MAIN.LEFT 146 128) (MAIN.WIDTH 498 444) (SIDE.LEFT 652 580)
+                      (SIDE.WIDTH 138 120))
+     [nav..] [main 444................] [side.]
+     [nav..] [main 444................] [side.]  absolute: :OPTIMAL
+     violations ((NAV-240 . 120) (SIDE-240 . 120) (MAIN-600 . 156))
+                absolute: ((NAV-240 . 120) (SIDE-240 . 120) (MAIN-600 . 156))
+Squared: the three wishes are off by the same amount (104/3 at 1200, 32 at
+1000, 102 at 790) until a required minimum is met: at 700 nav and side stop
+at 120 and main gives the rest. Absolute: the errors add up to the same
+total wherever they sit, and the backend puts them on as few wishes as it
+can.
+
+-- A window of 600 is too narrow for the required minimums.
+window 600
+  => :INFEASIBLE, delta NIL
+     [nav..] [main 444................] [side.]
+     [nav..] [main 444................] [side.]  absolute: :INFEASIBLE
+The values are kept. SESSION-INFEASIBLE-CORE on the re-solving session:
+  (ORIGIN NAV-MAIN MAIN-SIDE MIN-NAV MIN-MAIN MIN-SIDE WINDOW)
+window 1000: the session answers again
+  => :OPTIMAL, delta ((NAV.WIDTH 120 208) (MAIN.LEFT 128 216) (MAIN.WIDTH 444 568) (SIDE.LEFT 580 792)
+                      (SIDE.WIDTH 120 208))
+     [nav 208...] [main 568........................] [side 208..]
+     [nav 192...][main 600..........................][side 192..]  absolute: :OPTIMAL
+     violations ((NAV-240 . 32) (SIDE-240 . 32) (MAIN-600 . 32))
+                absolute: ((NAV-240 . 48) (SIDE-240 . 48))
+
+-- The divider is dragged: MAIN.LEFT is an edit variable at :STRONG, an
+absolute level. The wish is a row of that level.
+pointer at 280
+  => :OPTIMAL, delta ((NAV.WIDTH 208 272) (MAIN.LEFT 216 280) (MAIN.WIDTH 568 440) (SIDE.LEFT 792 728)
+                      (SIDE.WIDTH 208 272))
+     [nav 272.......] [main 440................] [side 272......]
+     [nav 272.......] [main 440................] [side 272......]  absolute: :OPTIMAL
+     violations ((NAV-240 . 32) (SIDE-240 . 32) (MAIN-600 . 160))
+                absolute: ((NAV-240 . 32) (SIDE-240 . 32) (MAIN-600 . 160))
+pointer at 400
+  => :OPTIMAL, delta ((NAV.WIDTH 272 392) (MAIN.LEFT 280 400) (MAIN.WIDTH 440 400) (SIDE.LEFT 728 808)
+                      (SIDE.WIDTH 272 192))
+     [nav 392...............][main 400..............][side 192..]
+     [nav 392...............][main 400..............][side 192..]  absolute: :OPTIMAL
+     violations ((EQUAL-SIDES . 200) (NAV-240 . 152) (SIDE-240 . 48) (MAIN-600 . 200))
+                absolute: ((EQUAL-SIDES . 200) (NAV-240 . 152) (SIDE-240 . 48) (MAIN-600 . 200))
+At 280 the pointer (:strong) and the equal sides (:medium) fix every width,
+and at 400 main is at its minimum: nothing is left to the weak level, and
+the two layouts are the same.
+The drag ends (REMOVE-EDIT-VARIABLE)
+  => :OPTIMAL, delta ((NAV.WIDTH 392 208) (MAIN.LEFT 400 216) (MAIN.WIDTH 400 568) (SIDE.LEFT 808 792)
+                      (SIDE.WIDTH 192 208))
+     [nav 208...] [main 568........................] [side 208..]
+     [nav 240.....] [main 504....................] [side 240....]  absolute: :OPTIMAL
+     violations ((NAV-240 . 32) (SIDE-240 . 32) (MAIN-600 . 32))
+                absolute: ((MAIN-600 . 96))
+The squared layout at 1000 is 208, 568, 208 before and after the drag: the violations
+of a squared level are determined by the problem. The absolute one was
+192, 600, 192 before and is 240, 504, 240 after: another optimum with the
+same totals, (0 0 96).
+
+==============================================================================
+== 14. Not convex, not quadratic: conditions and restarts
+==============================================================================
+An objective that is not convex is still a problem: it is made, printed and
+read. (:minimize (* x y)) on 1 <= x, y <= 4:
+  PROBLEM-REQUIREMENTS (:LINEAR :QUADRATIC :NONCONVEX)
+  PROBLEM-CONVEX-P => NIL, 0, ((X . -1) (Y . 1))
+  The direction is a witness anyone can check by one sum over the quadratic
+  part (((x . y) . 1)): 1 x (-1) x (1) = -1, negative under :minimize.
+
+SOLVE refuses it before the backend runs, with OPTIMIZE-NON-CONVEX, an
+OPTIMIZE-UNSUPPORTED:
+  The objective 0 of this problem is not convex (its quadratic part has the wrong sign along ((X . -1) (Y . 1))), and the backend #<QP:QP-BACKEND {110420EDE3}> lacks :NONCONVEX
+  missing (:NONCONVEX), objective 0, direction ((X . -1) (Y . 1))
+  restarts offered: USE-BACKEND, USE-VALUE
+The handler called USE-VALUE with a convex problem, x y + x^2 + y^2 on the
+same box; SOLVE went on with it, and the answer is a solution of that one:
+  status     :OPTIMAL
+  values     x = 1, y = 1
+  objective  3
+  duals      low-x 3, low-y 3
+  CHECK-CERTIFICATE of an :optimal claim against the non-convex problem => NIL, :UNSUPPORTED
+
+A problem that requires :QUADRATIC, on a backend without it, is refused and
+never approximated. USE-BACKEND supplies a backend that has it:
+  the fit, simplex              OPTIMIZE-UNSUPPORTED, missing (:QUADRATIC); USE-BACKEND with a qp-backend
+                                => :OPTIMAL, intercept 9/10, slope 9/10
+  the squared share, simplex    OPTIMIZE-UNSUPPORTED, missing (:QUADRATIC); USE-BACKEND with a qp-backend
+                                => :OPTIMAL, a 340/3, b 340/3, c 340/3
+  the squared share, cassowary  OPTIMIZE-UNSUPPORTED, missing (:QUADRATIC); USE-BACKEND with a qp-backend
+                                => :OPTIMAL, a 340/3, b 340/3, c 340/3
+
+MAKE-SESSION is refused the same way. The Cassowary backend has sessions of
+its own and a linear tableau:
+  MAKE-SESSION signalled OPTIMIZE-UNSUPPORTED, missing (:QUADRATIC), restarts offered (USE-BACKEND);
+  after USE-BACKEND, SESSION-BACKEND is a QP:QP-BACKEND and UPDATE => :OPTIMAL
+A squared level with no soft row requires nothing: (:LINEAR), and
+the Cassowary session is made. The change that would make :QUADRATIC required
+is refused, and the session stays as it was:
+  (add-edit-variable session 'x :weak)
+    OPTIMIZE-UNSUPPORTED, missing (:QUADRATIC)
+  (add-edit-variable session 'x :strong), an absolute level: UPDATE => (((X NIL 4)) :OPTIMAL)
+
+The degree of an objective is at most 2, read off the form:
+  (:MINIMIZE (SQUARE (SQUARE X)))
+    OPTIMIZE-SYNTAX-ERROR: form (SQUARE (SQUARE X)), the degree is above 2
+  (:MINIMIZE (* X Y (- X X)))
+    OPTIMIZE-SYNTAX-ERROR: form (* X Y (- X X)), the degree is above 2
+  (:MINIMIZE (EXPT X 2))
+    OPTIMIZE-SYNTAX-ERROR: form (EXPT X 2), unknown operator EXPT
+A quadratic term in a constraint is refused too, unless it cancels:
+  (<= (* x y) (* y x))
+    OPTIMIZE-SYNTAX-ERROR: form (* X Y), a quadratic term is left: only an objective may have one
+  (<= (- (square x) (* x x) y) 1) is the row (R <= ((Y . -1)) 1)
+
+A budget counts passes of the backend's main loop. Unhandled, the answer is a
+:BUDGET solution; a handler may allow more with STORE-VALUE.
+  :budget 1 => :BUDGET, values NIL, (:ITERATIONS 1 :PHASE-1 0 :PHASE-2 1)
+  :budget 1 with a handler that calls (STORE-VALUE 100): reported (1),
+  then :OPTIMAL, x 2, y 1, (:ITERATIONS 3 :PHASE-1 0 :PHASE-2 3)
+
+==============================================================================
+== 15. Times of the exact QP backend
+==============================================================================
+Share a width among N panels, the least-squares layout case: the panels fill
+100 a panel (required), each is at least 75 wide (required), and each has a
+preferred width of 80 to 160 with a weight of 1, 2 or 3 (:WEAK). The wishes
+add up to more than the width.
+
+Left: :VIOLATION :SQUARED, one SOLVE on the qp backend, by the protocol's
+stages. Right: the same rows with absolute wishes on the simplex backend
+(stages) and the Cassowary backend (natively). Squared and absolute are
+different problems with different answers: what is compared is the cost of
+an exact answer, not the answers.
+
+                       | squared, qp by stages                                      | absolute
+  panels   req   weak  | solve     iterations  phase-1  phase-2  at min  proved     | simplex   cassowary
+       3     4      3  | 0.036              7        5        2       0  yes        | 0.039     0.028
+      10    11     10  | 0.277             17       12        5       3  yes        | 0.135     0.212
+      30    31     30  | 7.32              42       32       10       8  yes        | 0.641     0.828
+     100   101    100  | 522              131      102       29      27  yes        | 4.41      5.73
+     200   201    200  | 8092             257      202       55      53  yes        | 17.4      25.2
+     300  not run: the solve at 200 panels took more than 3 s
+
+Times are in ms, one run each. "iterations", "phase-1" and "phase-2" are
+QP-BACKEND-STATISTICS after the solve: those of the last stage, the squared
+level. "at min": panels at their required minimum in the answer. "proved":
+an answer by stages has no certificate, so the demo writes the same problem
+as one quadratic objective, makes the KKT certificate from the values by hand
+(the gradient 2 w (x - wish) per panel) and CHECK-CERTIFICATE accepts it.
+The qp backend is exact and dense, with no factor updates: at 200 panels one
+solve took more than 3 s, so the larger rows were not run.
+
+A resized window: the required width changes, one REMOVE-CONSTRAINT, one
+ADD-CONSTRAINT and one UPDATE per move, 4 a move as in section 10. Left: a
+re-solving session on the qp backend, squared wishes. Right: a Cassowary
+session, absolute wishes, 100 moves; its pointer move in section 10 is the
+same kind of step.
+
+          | qp, re-solving, squared            | cassowary session, absolute |
+  panels  | first     ms/move  moves  proved   | first     ms/move  agree    | times slower
+       3  | 0.057     0.032       10  yes      | 0.016     0.009    yes      |            4
+      10  | 0.210     0.186       10  yes      | 0.085     0.021    yes      |            9
+      30  | 4.69      8.12        10  yes      | 0.595     0.059    yes      |          137
+     100  | 506       516          7  yes      | 5.57      0.254    yes      |         2032
+     200  | not run: one solve took more than 1 s
+
+"first" is the first UPDATE. "proved": the certificate made by hand for the
+values after the last move. "agree": the Cassowary session ends with the
+status and PROBLEM-VIOLATION-TOTALS of a from-scratch solve by the simplex
+backend. The qp session solves the whole problem again at each move; the
+Cassowary session repairs one tableau. A session that keeps a quadratic
+problem between changes is not in this slice.
+
+A plain convex problem, no levels: the regions of section 6 (every variable in
+[0, 10], rows that hold at a known point) and the point of each nearest to a
+point outside the box, a sum of squares. One SOLVE on the qp backend, then
+CHECK-CERTIFICATE on its KKT certificate.
+
+  variables  constraints  rows  status    iterations  phase-1  phase-2  duals  solve       check
+          5            5    15  :OPTIMAL           6        0        6      4  0.0 ms      0.0 ms
+         10           10    30  :OPTIMAL           9        0        9      7  0.2 ms      0.0 ms
+         20           20    60  :OPTIMAL          40       22       18     10  6.5 ms      0.1 ms
+         30           40   100  :OPTIMAL          23        0       23     18  25.2 ms     0.2 ms
+         40           60   140  :OPTIMAL          25        0       25     23  111.5 ms    2.4 ms
+         60           80   200  :OPTIMAL          31        0       31     29  105.6 ms    0.4 ms
+
+The regions are those of the table in section 6; the objectives are not (a
+linear one there, a distance here), so the two tables are not a race.
+The reference backend on the small ones (it enumerates sets of rows):
+  2x3: reference 0.1 ms, objective 9; qp objective 9
+  3x3: reference 0.4 ms, objective 7835/49; qp objective 7835/49
 
 ==============================================================================
 == Summary
 ==============================================================================
-178 results checked against their expected values: 0 mismatched.
+374 results checked against their expected values: 0 mismatched.
 Every section ran to the end.
