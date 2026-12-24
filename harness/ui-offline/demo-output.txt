@@ -1,0 +1,122 @@
+ui-protocol 0.4.0 (ui-protocol/headless), logic-protocol 0.8.1, logic-backend-datalog 0.8.1
+(SBCL 2.6.11)
+
+== 1. A view attaches: ids, classes, links, numbered commits ==
+(ui-run-commit run)   ; the first mount
+  => 1
+(ui-views run)
+  => ((:ID 1 :CLASS :COMPACT :LINK :CONNECTED))
+The view was sent the whole tree at commit 1:
+  frame :TREE, commit 1, 12 ops
+(ui-model run) :links   ; the VIEW-EVENT subscription, as messages
+  => ((:ATTACH 1 :COMPACT))
+A click in the view is an event with an id and the commit it was made against:
+(headless-view-fire view '("main" "inc") :click)
+  => (:ID 1 :STATUS :APPLIED)
+The commit reaches the connected view as ops:
+  frame :OPS, commit 2, 1 op: ((:SET 2 :STRING "Count: 1"))
+(ui-tree :root '("main" "count")) => name "Count: 1", second value (the commit) 2
+
+== 2. Away and back: the outbox, a result per event, at most once ==
+Offline rules, asked of the run (logic-protocol rules; the strictest match wins):
+(ui-offline-rule run :full '("main" "inc") :CLICK)
+  => :QUEUE
+(ui-offline-rule run :full '("main" "inc") :FOCUS)
+  => :DROP
+(ui-offline-rule run :full '("main" "delete") :CLICK)
+  => :BLOCK
+
+The link drops. The view keeps its tree and stays usable:
+(headless-view-drop view)
+  => :AWAY
+fire + (inc)
+  => (:ID 1 :STATUS :QUEUED)
+fire Publish draft
+  => (:ID 2 :STATUS :QUEUED)
+fire Archive
+  => (:ID 3 :STATUS :QUEUED)
+fire + again
+  => (:ID 4 :STATUS :QUEUED)
+focus + (meaningless later)
+  => (:STATUS :DROPPED)
+fire Delete draft (blocked while away)
+  => (:STATUS :BLOCKED)
+The outbox holds 4 events, ids (1 2 3 4), each made against commit (1).
+
+Meanwhile someone at the run's own display archives the desk:
+  the run is at commit 2; "Publish draft" is gone and the mode button now restores.
+
+The link comes back: the view says which commit it has, gets what it
+missed, then sends its outbox in order. Every event gets a result:
+  (:ID 1 :STATUS :APPLIED)
+  (:ID 2 :STATUS :REFUSED :REASON :GONE)
+  (:ID 3 :STATUS :REFUSED :REASON :STALE)
+  (:ID 4 :STATUS :APPLIED)
+  frame :OPS, commit 2, 4 ops: ((:REMOVE 1 5) (:DESTROY 5)
+                                (:SET 4 :LABEL "Restore")
+                                (:SET 4 :ON-CLICK :RESTORE))
+(getf (ui-model run) :count)   ; both + clicks, no publish
+  => 2
+
+A retried send is not applied twice: the run remembers the result by id.
+(headless-view-resend view 1)
+  => (:ID 1 :STATUS :APPLIED)
+(headless-view-resend view 2)
+  => (:ID 2 :STATUS :REFUSED :REASON :GONE)
+The view's tree equals the run's again (commit 3).
+link messages the program got
+  => ((:ATTACH 1 :FULL) (:AWAY 1 :FULL) (:BACK 1 :FULL))
+
+== 3. Resync by commit: the ops since, or the whole tree ==
+Four commits later the run is at commit 5 and keeps the ops of the last 2.
+(ui-resync run 3) => :OPS ((:SET 2 :STRING "Count: 3")
+                           (:SET 2 :STRING "Count: 4")) 5
+(ui-resync run 5) => :OPS NIL 5   ; nothing missed
+(ui-resync run 1) => :TREE, 12 ops that build the whole tree, 5   ; too far behind
+
+A view that was away for longer than the history gets the tree, and ends current:
+  frame :TREE, commit 8, 12 ops
+
+== 4. Given up after the away period: detach and cancel ==
+The run asks "Save changes?" (an alert: a request pending on the view).
+after 29 s away: (ui-view-link run "tab-7")
+  => :AWAY
+after 31 s away: (headless-view-link view)
+  => :DETACHED
+(ui-views run)
+  => NIL
+the program got, in order
+  => ((:ATTACH "tab-7" :COMPACT) (:AWAY "tab-7" :COMPACT)
+      (:DETACH "tab-7" :COMPACT))
+and the alert's cancel form: (:answer ...)
+  => (:CANCELLED :DETACHED)
+
+The view's process does not know. What it sends now is refused, not lost silently:
+(ui-deliver run "tab-7" (list '(:id 9 :commit 2 :handle 3 :event :click)))
+  => ((:ID 9 :STATUS :REFUSED :REASON :DETACHED))
+
+== 5. A failure path: UI-UNKNOWN-VIEW and USE-VALUE ==
+A typo in a view id signals a condition; a handler supplies the right id:
+  UI-UNKNOWN-VIEW: ui-protocol: the run "desk-1" has no view "phnoe"
+  (ui-error-view c) => "phnoe"; restarts: USE-VALUE, CONTINUE, ABORT, ABORT, EXIT
+(ui-view-away run "phnoe") with USE-VALUE "phone"
+  => :AWAY
+Unhandled, it is an error the caller sees:
+  ui-protocol: the run "desk-1" has no view 42
+
+== 6. Rules are data: a program's own refusal ==
+The default event rules, (ui-event-rules), are logic-protocol rules:
+  (LOGIC-PROTOCOL:RULE (:REFUSED ?E 10 :GONE) :- (:EVENT ?E ?V ?H ?N ?C) (NOT (:MOUNTED ?H)))
+  (LOGIC-PROTOCOL:RULE (:REFUSED ?E 20 :STALE) :- (:EVENT ?E ?V ?H ?N ?C) (:COMMIT ?NOW) (> ?C ?NOW))
+  (LOGIC-PROTOCOL:RULE (:REFUSED ?E 20 :STALE) :- (:EVENT ?E ?V ?H ?N ?C) (:KEPT ?K) (< ?C ?K))
+  (LOGIC-PROTOCOL:RULE (:REFUSED ?E 20 :STALE) :- (:EVENT ?E ?V ?H ?N ?C) (:HANDLER-SET ?H ?N ?S) (> ?S ?C))
+  (LOGIC-PROTOCOL:RULE (:REFUSED ?E 30 :DISABLED) :- (:EVENT ?E ?V ?H ?N ?C) (:MOUNTED ?H)
+                       (NOT (:ENABLED ?H)))
+  (LOGIC-PROTOCOL:RULE (:REFUSED ?E 40 :NO-HANDLER) :- (:EVENT ?E ?V ?H ?N ?C) (:MOUNTED ?H)
+                       (NOT (:HANDLER ?H ?N)))
+
+A run with one more rule, rank 5 (the lowest rank wins): every click is :frozen.
+(headless-view-fire view '("main" "inc") :click)
+  => (:ID 1 :STATUS :REFUSED :REASON :FROZEN)
+
+49 self-checks, 0 mismatches, 0 sections stopped
