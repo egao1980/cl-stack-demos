@@ -239,7 +239,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`text-non-bmp/`](text-non-bmp/) | Characters past U+FFFF through every text encoding, on every Lisp. | [README](text-non-bmp/README.md) |
 | [`text-cjk-charsets/`](text-cjk-charsets/) | Japanese and Chinese charsets equal to Python's codecs; mail labels read as their supersets. | [README](text-cjk-charsets/README.md) |
 | [`mail-addr-spec/`](mail-addr-spec/) | Strict checks of e-mail addresses. | [README](mail-addr-spec/README.md) |
-| [`locale/`](locale/) | Canonical locale tags, OS locale discovery, Accept-Language negotiation, and formatting arguments that default from the locale. | [README](locale/README.md) |
+| [`locale/`](locale/) | Canonical locale tags, OS locale discovery, Accept-Language negotiation, formatting arguments that default from the locale, text encoding and line end from the OS codeset. | [README](locale/README.md) |
 | [`datetime-rfc3339/`](datetime-rfc3339/) | Gregorian date validation and recovery, strict internet timestamps, time zone suffixes and durations. | [README](datetime-rfc3339/README.md) |
 | [`cme-settlement/`](cme-settlement/) | CME trades booked for a trade date that has no settlement. | [README](cme-settlement/README.md) |
 

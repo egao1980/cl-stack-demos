@@ -1,8 +1,8 @@
 ; cl-repo: ensure deps for local harness-demos-locale → locale-protocol
-; cl-repo: found locale-protocol:0.1.0 in https://ghcr.io (CL-REPO)
-Pulling egao1980/cl-systems/locale-protocol:0.1.0 from https://ghcr.io...
-  Recorded file manifest (24 files)
-Installed locale-protocol 0.1.0 to /Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.1.0/
+; cl-repo: found locale-protocol:0.2.0 in https://ghcr.io (CL-REPO)
+Pulling egao1980/cl-systems/locale-protocol:0.2.0 from https://ghcr.io...
+  Recorded file manifest (26 files)
+Installed locale-protocol 0.2.0 to /Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.2.0/
 ; cl-repo: wrote cl-repo.lock (1 package)
 This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
 More information about SBCL is available at <http://www.sbcl.org/>.
@@ -11,43 +11,47 @@ SBCL is free software, provided as is, with absolutely no warranty.
 It is mostly in the public domain; some portions are provided under
 BSD-style licenses.  See the CREDITS and COPYING files in the
 distribution for more information.
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.1.0/src/package.lisp" (written 24 DEC 2026 02:27:44 PM):
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.2.0/src/package.lisp" (written 24 DEC 2026 03:33:39 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.1.0/src/package-tmpGHU3ALSV.fasl
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.2.0/src/package-tmpGHU3ALSV.fasl
 ; compilation finished in 0:00:00.001
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.1.0/src/conditions.lisp" (written 24 DEC 2026 02:27:44 PM):
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.2.0/src/conditions.lisp" (written 24 DEC 2026 03:33:39 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.1.0/src/conditions-tmpAAURSO1.fasl
-; compilation finished in 0:00:00.003
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.1.0/src/tag.lisp" (written 24 DEC 2026 02:27:44 PM):
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.2.0/src/conditions-tmpAAURSO1.fasl
+; compilation finished in 0:00:00.004
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.2.0/src/tag.lisp" (written 24 DEC 2026 03:33:39 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.1.0/src/tag-tmp5GEXGEG5.fasl
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.2.0/src/tag-tmp5GEXGEG5.fasl
+; compilation finished in 0:00:00.017
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.2.0/src/locale.lisp" (written 24 DEC 2026 03:33:39 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.2.0/src/locale-tmpAR3FSGEY.fasl
 ; compilation finished in 0:00:00.013
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.1.0/src/locale.lisp" (written 24 DEC 2026 02:27:44 PM):
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.2.0/src/encoding.lisp" (written 24 DEC 2026 03:33:39 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.1.0/src/locale-tmpAR3FSGEY.fasl
-; compilation finished in 0:00:00.012
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.1.0/src/os.lisp" (written 24 DEC 2026 02:27:44 PM):
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.2.0/src/encoding-tmpJAIDFZTC.fasl
+; compilation finished in 0:00:00.005
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.2.0/src/os.lisp" (written 24 DEC 2026 03:33:39 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.1.0/src/os-tmpJAIDFZTC.fasl
-; compilation finished in 0:00:00.007
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.1.0/src/negotiate.lisp" (written 24 DEC 2026 02:27:44 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.1.0/src/negotiate-tmp8V3J6PE9.fasl
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.2.0/src/os-tmp8V3J6PE9.fasl
 ; compilation finished in 0:00:00.008
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.1.0/src/parameters.lisp" (written 24 DEC 2026 02:27:44 PM):
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.2.0/src/negotiate.lisp" (written 24 DEC 2026 03:33:39 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.1.0/src/parameters-tmp9V47YWQF.fasl
-; compilation finished in 0:00:00.010
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-locale/harness/locale/src/package.lisp" (written 24 DEC 2026 02:27:30 PM):
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.2.0/src/negotiate-tmp9V47YWQF.fasl
+; compilation finished in 0:00:00.008
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.2.0/src/parameters.lisp" (written 24 DEC 2026 03:33:39 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-locale/harness/locale/src/package-tmp9BN22RMA.fasl
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.2.0/src/parameters-tmp9BN22RMA.fasl
+; compilation finished in 0:00:00.012
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-locale-encoding/harness/locale/src/package.lisp" (written 24 DEC 2026 03:02:19 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-locale-encoding/harness/locale/src/package-tmp1CXFJSK9.fasl
 ; compilation finished in 0:00:00.000
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-locale/harness/locale/src/demo.lisp" (written 24 DEC 2026 02:27:30 PM):
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-locale-encoding/harness/locale/src/demo.lisp" (written 24 DEC 2026 03:12:32 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-locale/harness/locale/src/demo-tmp1CXFJSK9.fasl
-; compilation finished in 0:00:00.010
-locale-protocol 0.1.0
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-locale-encoding/harness/locale/src/demo-tmpX4BRKI0R.fasl
+; compilation finished in 0:00:00.019
+locale-protocol 0.2.0
 
 == 1. BCP 47 tags in canonical form (reference: Java Locale)
   ok        "EN-us" -> "en-US"
@@ -73,15 +77,15 @@ locale-protocol 0.1.0
 
 == 3. OS discovery: LC_ALL > LC_<category> > LANG > root
   messages
-    -> #<LOCALE fr-CA>
+    -> #<LOCALE fr-CA :ENCODING :UTF-8 :LINE-END :LF>
   monetary
-    -> #<LOCALE de-DE-u-cu-eur>
+    -> #<LOCALE de-DE-u-cu-eur :ENCODING :UTF-8 :LINE-END :LF>
   ok        empty LC_ALL is unset, LC_MESSAGES wins for messages
   ok        LANG for other categories, @euro -> -u-cu-eur
   ok        C.UTF-8 is the root
   ok        sr_RS@latin -> sr-Latn-RS
   LC_ALL=en-US (a BCP 47 tag, not POSIX), restart continue
-    -> ("en-US" #<LOCALE pt-BR>)
+    -> ("en-US" #<LOCALE pt-BR :ENCODING :UTF-8 :LINE-END :LF>)
   ok        continue skips the bad variable and LANG decides
   this process (no environment seam)
     -> "en-GB"
@@ -124,4 +128,34 @@ locale-protocol 0.1.0
   ok        use-value answers a missing parameter
   ok        an unregistered key is unknown-locale-parameter
 
-33 checks, 0 mismatches
+== 7. Text encoding and line end as locale parameters (0.2.0)
+  ok        codeset "UTF-8" -> :UTF-8
+  ok        codeset "utf8" -> :UTF-8
+  ok        codeset "eucJP" -> :EUC-JP
+  ok        codeset "SJIS" -> :SHIFT_JIS
+  ok        codeset "ISO8859-15" -> :ISO-8859-15
+  ok        codeset "CP1251" -> :WINDOWS-1251
+  ok        codeset "GB18030" -> :GB18030
+  (parse-posix-locale "de_DE.ISO8859-15@euro")
+    -> #<LOCALE de-DE-u-cu-eur :ENCODING :ISO-8859-15>
+  ok        the codeset becomes :encoding, @euro only the currency
+  os-locale, LC_CTYPE=ja_JP.eucJP LC_MESSAGES=en_US.UTF-8
+    -> #<LOCALE en-US :ENCODING :EUC-JP :LINE-END :LF>
+  ok        messages locale en-US, encoding from LC_CTYPE (as nl_langinfo(CODESET))
+  ok        an OS locale carries overrides, so it is not locale= its bare tag (compare locale-tag)
+  ok        C / POSIX / no codeset -> UTF-8
+  ok        platform-line-end: :crlf on Windows, :lf elsewhere
+  this process: encoding and line end
+    -> (:UTF-8 :LF)
+  with-locale-parameters (:encoding :shift_jis :line-end :crlf)
+    -> #<LOCALE ja-JP :ENCODING :SHIFT_JIS :LINE-END :CRLF>
+  ok        an explicit override wins, source :override
+  (codeset-encoding "KOI8-Q")
+    -> "Unknown POSIX codeset \"KOI8-Q\"."
+  ok        unknown-codeset names the codeset
+  ok        use-value supplies an encoding for an unknown codeset
+  os-locale with LANG=uk_UA.KOI8-Q, restart continue
+    -> #<LOCALE uk-UA :LINE-END :LF>
+  ok        continue: the tag stays, the encoding falls back to UTF-8
+
+49 checks, 0 mismatches

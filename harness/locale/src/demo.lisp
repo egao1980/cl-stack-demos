@@ -49,9 +49,9 @@
     (show "messages" (loc:os-locale :environment env))
     (show "monetary" (loc:os-locale :category :monetary :environment env))
     (check "empty LC_ALL is unset, LC_MESSAGES wins for messages"
-           (loc:locale= "fr-CA" (loc:os-locale :environment env)))
+           (equal "fr-CA" (loc:locale-tag (loc:os-locale :environment env))))
     (check "LANG for other categories, @euro -> -u-cu-eur"
-           (loc:locale= "de-DE-u-cu-eur" (loc:os-locale :category :monetary :environment env))))
+           (equal "de-DE-u-cu-eur" (loc:locale-tag (loc:os-locale :category :monetary :environment env)))))
   (check "C.UTF-8 is the root" (loc:locale-root-p (loc:os-locale :environment '(("LANG" . "C.UTF-8")))))
   (check "sr_RS@latin -> sr-Latn-RS" (loc:locale= "sr-Latn-RS" (loc:parse-posix-locale "sr_RS@latin")))
   (let* ((env '(("LC_ALL" . "en-US") ("LANG" . "pt_BR.UTF-8")))
@@ -62,7 +62,7 @@
                                (continue c))))
               (loc:os-locale :environment env))))
     (show "LC_ALL=en-US (a BCP 47 tag, not POSIX), restart continue" (list seen l))
-    (check "continue skips the bad variable and LANG decides" (loc:locale= "pt-BR" l)))
+    (check "continue skips the bad variable and LANG decides" (equal "pt-BR" (loc:locale-tag l))))
   (show "this process (no environment seam)" (loc:locale-tag (loc:current-locale))))
 
 (defun section-negotiate ()
@@ -167,6 +167,60 @@
                   (loc:unknown-locale-parameter (c) c))
                 'loc:unknown-locale-parameter)))
 
+(defun section-encoding ()
+  (section "7. Text encoding and line end as locale parameters (0.2.0)")
+  (dolist (row '(("UTF-8" :utf-8) ("utf8" :utf-8) ("eucJP" :euc-jp) ("SJIS" :shift_jis)
+                 ("ISO8859-15" :iso-8859-15) ("CP1251" :windows-1251) ("GB18030" :gb18030)))
+    (destructuring-bind (codeset want) row
+      (let ((got (loc:codeset-encoding codeset)))
+        (check (format nil "codeset ~s -> ~s" codeset got) (eq got want)))))
+  (let ((l (loc:parse-posix-locale "de_DE.ISO8859-15@euro")))
+    (show "(parse-posix-locale \"de_DE.ISO8859-15@euro\")" l)
+    (check "the codeset becomes :encoding, @euro only the currency"
+           (and (eq :iso-8859-15 (loc:locale-parameter :encoding l))
+                (equal "EUR" (loc:locale-parameter :currency l)))))
+  (let* ((env '(("LC_CTYPE" . "ja_JP.eucJP") ("LC_MESSAGES" . "en_US.UTF-8") ("LANG" . "fr_FR.UTF-8")))
+         (l (loc:os-locale :environment env)))
+    (show "os-locale, LC_CTYPE=ja_JP.eucJP LC_MESSAGES=en_US.UTF-8" l)
+    (check "messages locale en-US, encoding from LC_CTYPE (as nl_langinfo(CODESET))"
+           (and (equal "en-US" (loc:locale-tag l))
+                (eq :euc-jp (loc:locale-parameter :encoding l))))
+    (check "an OS locale carries overrides, so it is not locale= its bare tag (compare locale-tag)"
+           (and (not (loc:locale= "en-US" l)) (equal "en-US" (loc:locale-tag l)))))
+  (check "C / POSIX / no codeset -> UTF-8"
+         (every (lambda (v)
+                  (eq :utf-8 (loc:locale-parameter
+                              :encoding (loc:os-locale :environment (list (cons "LANG" v))))))
+                '("C" "POSIX" "pt_BR")))
+  (check "platform-line-end: :crlf on Windows, :lf elsewhere"
+         (and (eq :crlf (loc:platform-line-end :win))
+              (eq :lf (loc:platform-line-end :macosx))
+              (eq :lf (loc:platform-line-end :linux))))
+  (show "this process: encoding and line end"
+        (loc:with-locale (loc:os-locale)
+          (list (loc:locale-parameter :encoding) (loc:locale-parameter :line-end))))
+  (loc:with-locale "ja-JP"
+    (loc:with-locale-parameters (:encoding :shift_jis :line-end :crlf)
+      (show "with-locale-parameters (:encoding :shift_jis :line-end :crlf)" (loc:current-locale))
+      (check "an explicit override wins, source :override"
+             (equal '(:shift_jis :override :crlf)
+                    (multiple-value-bind (e s) (loc:locale-parameter :encoding)
+                      (list e s (loc:locale-parameter :line-end)))))))
+  (let ((c (handler-case (loc:codeset-encoding "KOI8-Q")
+             (loc:unknown-codeset (c) c))))
+    (show "(codeset-encoding \"KOI8-Q\")" (princ-to-string c))
+    (check "unknown-codeset names the codeset"
+           (equal "KOI8-Q" (loc:unknown-codeset-name c))))
+  (check "use-value supplies an encoding for an unknown codeset"
+         (eq :koi8-r (handler-bind ((loc:unknown-codeset (lambda (c) (use-value :koi8-r c))))
+                       (loc:codeset-encoding "KOI8-Q"))))
+  (let ((l (handler-bind ((loc:unknown-codeset #'continue))
+             (loc:os-locale :environment '(("LANG" . "uk_UA.KOI8-Q"))))))
+    (show "os-locale with LANG=uk_UA.KOI8-Q, restart continue" l)
+    (check "continue: the tag stays, the encoding falls back to UTF-8"
+           (and (equal "uk-UA" (loc:locale-tag l))
+                (eq :utf-8 (loc:locale-parameter :encoding l))))))
+
 (defun run-demos ()
   (let ((*checks* 0) (*mismatches* 0))
     (format t "locale-protocol ~a~%" (asdf:component-version (asdf:find-system "locale-protocol")))
@@ -175,6 +229,6 @@
     (section-os)
     (section-negotiate)
     (section-parameters)
-    (section-failures)
+    (progn (section-failures) (section-encoding))
     (format t "~%~d checks, ~d mismatches~%" *checks* *mismatches*)
     (zerop *mismatches*)))

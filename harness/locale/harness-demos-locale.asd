@@ -1,9 +1,9 @@
 (defsystem "harness-demos-locale"
-  :version "0.1.0"
-  :description "Locale identity with locale-protocol: canonical tags, OS discovery, Accept-Language negotiation and locale parameters for explicit l10n arguments"
+  :version "0.2.0"
+  :description "Locale identity with locale-protocol: canonical tags, OS discovery, Accept-Language negotiation, locale parameters for explicit l10n arguments, text encoding and line end"
   :author "Nikolai Matiushev"
   :license "MIT"
-  :depends-on ((:version "locale-protocol" "0.1.0"))
+  :depends-on ((:version "locale-protocol" "0.2.0"))
   :serial t
   :pathname "src"
   :components ((:file "package")
