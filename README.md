@@ -49,7 +49,7 @@ Roughly by area:
 - **Security:** [x509](harness/x509/), [rsa-oaep](harness/rsa-oaep/), [tls-handshake](harness/tls-handshake/), [policy](harness/policy/), [sexp-safe-read](harness/sexp-safe-read/).
 - **Logic and verification:** [sat](harness/sat/), [sat-proofs](harness/sat-proofs/), [logic](harness/logic/), [quint-models](harness/quint-models/), [property](harness/property/).
 - **Music:** [music-theory](harness/music-theory/), [midi](harness/midi/), [musicxml](harness/musicxml/), [score](harness/score/), [engrave](harness/engrave/), [audio](harness/audio/).
-- **Tooling and runtime:** [cl-repo](harness/cl-repo/), [imports](harness/imports/), [coverage](harness/coverage/), [mocks](harness/mocks/), [fs](harness/fs/), [executors](harness/executors/), [task-groups](harness/task-groups/), [signals-lisps](harness/signals-lisps/), [telemetry](harness/telemetry/), [tui-controls](harness/tui-controls/), [ui-headless](harness/ui-headless/).
+- **Tooling and runtime:** [cl-repo](harness/cl-repo/), [imports](harness/imports/), [coverage](harness/coverage/), [mocks](harness/mocks/), [fs](harness/fs/), [executors](harness/executors/), [task-groups](harness/task-groups/), [signals-lisps](harness/signals-lisps/), [telemetry](harness/telemetry/), [tui-controls](harness/tui-controls/), [ui-headless](harness/ui-headless/), [ui-agent](harness/ui-agent/).
 
 ## Running them
 

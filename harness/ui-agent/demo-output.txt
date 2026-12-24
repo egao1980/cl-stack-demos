@@ -1,0 +1,199 @@
+ui-protocol 0.3.0 (ui-protocol/headless, ui-protocol/gallery), policy-protocol 0.6.1, log-protocol 0.1.4
+(SBCL 2.6.11)
+
+== 1. Runs and the agent tree (form) ==
+(ui-runs) lists it:
+  (:NAME "profile" :TITLE "Form" :BACKEND STACK-UI-HEADLESS:HEADLESS-BACKEND :STATE :RUNNING :ACCESS :ACT)
+
+(ui-tree-text (ui-tree :run "profile")):
+window "Form" [main]
+  form [main profile]
+    textbox "Name" [main profile name] = ""
+    spinbutton "Age" [main profile age]
+    checkbox "Newsletter" [main profile news]
+    combobox "Colour" [main profile color] = "red"
+    button "Save" [main profile save]
+  text "Not saved" [main status]
+
+One node as data:
+  (:ROLE :COMBOBOX :NAME "Colour" :CLASS UI-PROTOCOL:SELECT-INPUT :PATH ("main" "profile" "color") :VALUE "red" :OPTIONS ("red" "green" "blue") :ACTIONS (:CHANGE :FOCUS))
+(ui-find :run "profile" :role :textbox)
+  => (("main" "profile" "name"))
+(ui-find :run "profile" :name '(:contains "news"))
+  => (("main" "profile" "news"))
+
+Depth 1 leaves the form closed:
+window "Form" [main]
+  form [main profile] (5 children not shown)
+  text "Not saved" [main status]
+
+== 2. Acting: fill and submit a form by key path ==
+  log :INFO "ui-act" (:RUN "profile" :KEY-PATH ("main" "profile" "name") :ACTION :CHANGE :CALLER "agent" :PAYLOAD ("Ada"))
+(ui-act '("main" "profile" "name") :CHANGE :VALUE "Ada")
+  => (:OPS 0 :CHANGED NIL :CLOSED NIL)
+  log :INFO "ui-act" (:RUN "profile" :KEY-PATH ("main" "profile" "age") :ACTION :CHANGE :CALLER "agent" :PAYLOAD ("36"))
+(ui-act '("main" "profile" "age") :CHANGE :VALUE "36")
+  => (:OPS 0 :CHANGED NIL :CLOSED NIL)
+  log :INFO "ui-act" (:RUN "profile" :KEY-PATH ("main" "profile" "news") :ACTION :CHANGE :CALLER "agent" :PAYLOAD (T))
+(ui-act '("main" "profile" "news") :CHANGE :VALUE T)
+  => (:OPS 0 :CHANGED NIL :CLOSED NIL)
+  log :INFO "ui-act" (:RUN "profile" :KEY-PATH ("main" "profile" "color") :ACTION :CHANGE :CALLER "agent" :PAYLOAD ("green"))
+(ui-act '("main" "profile" "color") :CHANGE :VALUE "green")
+  => (:OPS 0 :CHANGED NIL :CLOSED NIL)
+
+:submit reads the fields from the mirror:
+  log :INFO "ui-act" (:RUN "profile" :KEY-PATH ("main" "profile") :ACTION :SUBMIT :CALLER "agent" :PAYLOAD ((:NAME "Ada" :AGE "36" :NEWS "on" :COLOR "green")))
+(ui-act '("main" "profile") :SUBMIT)
+  => (:OPS 1 :CHANGED (("main" "status")) :CLOSED NIL)
+
+The agent re-reads only what the commit touched:
+text "Saved Ada, 36, on, green" [main status]
+
+The whole tree now (state follows the echoes):
+window "Form" [main]
+  form [main profile]
+    textbox "Name" [main profile name] = "Ada"
+    spinbutton "Age" [main profile age] = "36"
+    checkbox "Newsletter" [main profile news] (checked)
+    combobox "Colour" [main profile color] = "green"
+    button "Save" [main profile save]
+  text "Saved Ada, 36, on, green" [main status]
+
+:focus is a command, not a message:
+  log :INFO "ui-act" (:RUN "profile" :KEY-PATH ("main" "profile" "name") :ACTION :FOCUS :CALLER "agent")
+(ui-act '("main" "profile" "name") :FOCUS)
+  => (:OPS 0 :CHANGED NIL :CLOSED NIL)
+
+== 3. Native modals are nodes: dialog, file chooser, alert (windows) ==
+  log :INFO "ui-act" (:RUN "windows" :KEY-PATH ("main" "bar" "file" "about") :ACTION :CLICK :CALLER "agent")
+(ui-act '("main" "bar" "file" "about") :CLICK)
+  => (:OPS 6 :CHANGED (("main" "about-dialog")) :CLOSED NIL)
+dialog "About" [main about-dialog]
+  text "Dialog body" [main about-dialog body]
+  button "Close" [main about-dialog close]
+  log :INFO "ui-act" (:RUN "windows" :KEY-PATH ("main" "about-dialog" "close") :ACTION :CLICK :CALLER "agent")
+(ui-act '("main" "about-dialog" "close") :CLICK)
+  => (:OPS 2 :CHANGED NIL :CLOSED (("main" "about-dialog")))
+
+  log :INFO "ui-act" (:RUN "windows" :KEY-PATH ("main" "bar" "file" "open") :ACTION :CLICK :CALLER "agent")
+(ui-act '("main" "bar" "file" "open") :CLICK)
+  => (:OPS 2 :CHANGED (("main" "chooser")) :CLOSED NIL)
+  (:ROLE :DIALOG :NAME "Open" :CLASS UI-PROTOCOL:FILE-CHOOSER :PATH ("main" "chooser") :MODE :OPEN :MULTIPLE T :ACTIONS (:CHOOSE :CANCEL))
+  log :INFO "ui-act" (:RUN "windows" :KEY-PATH ("main" "chooser") :ACTION :CHOOSE :CALLER "agent" :PAYLOAD (("/tmp/a.lisp" "/tmp/b.asd")))
+(ui-act '("main" "chooser") :CHOOSE :VALUE ("/tmp/a.lisp" "/tmp/b.asd"))
+  => (:OPS 3 :CHANGED (("main" "status")) :CLOSED (("main" "chooser")))
+
+  log :INFO "ui-act" (:RUN "windows" :KEY-PATH ("tray" "tray-menu" "quit") :ACTION :CLICK :CALLER "agent")
+(ui-act '("tray" "tray-menu" "quit") :CLICK)
+  => (:OPS 2 :CHANGED (("main" "confirm")) :CLOSED NIL)
+  (:ROLE :ALERT :NAME "Quit" :CLASS UI-PROTOCOL:ALERT :PATH ("main" "confirm") :OPTIONS ("Yes" "No") :TEXT "Really quit?" :ACTIONS (:DISMISS :CLOSE))
+  log :INFO "ui-act" (:RUN "windows" :KEY-PATH ("main" "confirm") :ACTION :DISMISS :CALLER "agent" :PAYLOAD ("No"))
+(ui-act '("main" "confirm") :DISMISS :VALUE "No")
+  => (:OPS 3 :CHANGED (("main" "status")) :CLOSED (("main" "confirm")))
+
+text "size=NIL focus=NIL files=2 answer=NO" [main status]
+
+== 4. A failure path: UI-NOT-ACTIONABLE, USE-VALUE and SKIP-ACTION (counter) ==
+window "Counter" [main]
+  text "Count: 0" [main count]
+  button "+" [main inc]
+  button "-" [main dec] (disabled)
+
+Clicking the disabled "-":
+  ui-not-actionable: reason :DISABLED, action :CLICK, key path ("main" "dec")
+  report: ui-protocol: :CLICK at ("main" "dec") is not actionable: disabled
+
+The other reasons:
+  ui-not-actionable: reason :MISSING, action :CLICK, key path ("main" "nope")
+  ui-not-actionable: reason :NO-HANDLER, action :CLICK, key path ("main" "count")
+  ui-not-actionable: reason :NO-HANDLER, action :EXPLODE, key path ("main" "inc")
+
+A handler picks USE-VALUE with another key path ("+" instead):
+  log :INFO "ui-act" (:RUN "counter" :KEY-PATH ("main" "inc") :ACTION :CLICK :CALLER "agent")
+(handler-bind ((ui-not-actionable … (use-value '("main" "inc")))) (ui-act '("main" "dec") :click))
+  => (:OPS 2 :CHANGED (("main" "count") ("main" "dec")) :CLOSED NIL)
+  restarts offered: (UI-PROTOCOL:SKIP-ACTION USE-VALUE)
+
+SKIP-ACTION gives up on that one action:
+(… (invoke-restart 'ui:skip-action) …  (ui-act '("main" "nope") :click))
+  => NIL
+window "Counter" [main]
+  text "Count: 1" [main count]
+  button "+" [main inc]
+  button "-" [main dec]
+
+== 5. Access: read-only by default, a policy, approval, the log (counter) ==
+The default is read-only:
+(ui-run-agent-access run)
+  => :READ
+window "Counter" [main]
+  text "Count: 0" [main count]
+  button "+" [main inc]
+  button "-" [main dec] (disabled)
+  log :WARN "ui-act refused" (:RUN "counter" :KEY-PATH ("main" "inc") :ACTION :CLICK :CALLER "agent" :REASON :DENIED)
+  ui-not-actionable: reason :DENIED, action :CLICK, key path ("main" "inc")
+  why (policy-explain):
+    Decision: forbid.
+    Deciding layer: ui-agent-access-read.
+    No rule decided; the layer's default agent-access-read-only (forbid) applies.
+
+:none refuses reading too:
+  ui-not-actionable: reason :DENIED, action :READ, key path NIL
+
+A policy: reading is free, "+" asks, "-" is forbidden:
+  (HARNESS-DEMOS-UI-AGENT::PERMIT :ID "read" :ACTION "read")
+  (HARNESS-DEMOS-UI-AGENT::ASK :ID "ask-before-inc" :ACTION "click" :RESOURCE "main/inc")
+  (HARNESS-DEMOS-UI-AGENT::FORBID :ID "never-dec" :ACTION "click" :RESOURCE "main/dec")
+
+Nobody answers the question: refused.
+  log :WARN "ui-act refused" (:RUN "counter" :KEY-PATH ("main" "inc") :ACTION :CLICK :CALLER "agent" :REASON :DENIED)
+  ui-not-actionable: reason :DENIED, action :CLICK, key path ("main" "inc")
+
+A harness approves (the agent is "claude"):
+  ui-action-needs-approval: :CLICK on ("main" "inc") (an error? NIL)
+  log :INFO "ui-act" (:RUN "counter" :KEY-PATH ("main" "inc") :ACTION :CLICK :CALLER "claude")
+
+A harness denies:
+  log :WARN "ui-act refused" (:RUN "counter" :KEY-PATH ("main" "inc") :ACTION :CLICK :CALLER "agent" :REASON :DENIED)
+  ui-not-actionable: reason :DENIED, action :CLICK, key path ("main" "inc")
+
+"-" is enabled now, and forbidden:
+  log :WARN "ui-act refused" (:RUN "counter" :KEY-PATH ("main" "dec") :ACTION :CLICK :CALLER "agent" :REASON :DENIED)
+  ui-not-actionable: reason :DENIED, action :CLICK, key path ("main" "dec")
+  why (policy-explain):
+    Decision: forbid.
+    Deciding layer: counter-agent.
+    Deciding rule: never-dec (forbid) on resource "main/dec".
+    Resource pattern: "main/dec".
+text "Count: 1" [main count]
+
+== 6. UI-WAIT-FOR on the virtual clock, UI-WATCH (clock) ==
+window "Clock" [main]
+  text "0" [main ticks]
+  text "light" [main theme]
+  text "0" [main saved]
+  button "Stop" [main toggle]
+
+The clock is virtual: 0. Waiting for the ticks text to read "3":
+(ui-wait-for '(:role :text :name "3") :run run :timeout 10)
+  => (("main" "ticks"))
+(backend-clock backend)
+  => 3
+
+Something that never appears times out, on the same clock:
+  ui-wait-timeout: spec (:NAME "never"), seconds 2.5
+  clock: 5.5
+
+The watcher saw each commit, off the UI thread:
+  (:OPS 1 :CHANGED (("main" "ticks")) :CLOSED NIL)
+  (:OPS 1 :CHANGED (("main" "ticks")) :CLOSED NIL)
+  (:OPS 1 :CHANGED (("main" "ticks")) :CLOSED NIL)
+  (:OPS 1 :CHANGED (("main" "ticks")) :CLOSED NIL)
+  (:OPS 1 :CHANGED (("main" "ticks")) :CLOSED NIL)
+(ui-unwatch token)
+  => T
+(ui-unwatch token)
+  => NIL
+
+== Summary ==
+32 checks, 0 mismatches, sections stopped: NIL
