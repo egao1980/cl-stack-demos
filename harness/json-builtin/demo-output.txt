@@ -1,0 +1,32 @@
+1. No backend system loaded
+  ok   jzon, yason, *json-backend*: (NIL NIL NIL)
+  ok   decode name langs born pi alive x: ("Ada" #("lisp" "ml") 1815 3.14159d0
+                                           NIL :NULL)
+  ok   encode keeps alist order: "{\"z\":1,\"a\":[1.5,\"é\",null],\"t\":true}"
+  ok   octets round trip: #("😀" 1)
+  ok   *json-backend* after all that: NIL
+2. Numbers
+  ok   types: ((INTEGER 4611686018427387904) DOUBLE-FLOAT DOUBLE-FLOAT
+               DOUBLE-FLOAT DOUBLE-FLOAT)
+  ok   big integer: 12345678901234567890123
+  ok   floats written as jzon writes them: "[1.0e300,4.9e-324,0.5,-0.0]"
+  ok   1e400 is outside the double range: json-parse-error: T
+3. Limits and duplicate names
+  ok   depth 4 with :max-depth 3: (JSON-PROTOCOL:JSON-PARSE-LIMIT-ERROR
+                                   :MAX-DEPTH 3)
+  ok   member names count for :max-string-length: :MAX-STRING-LENGTH
+  ok   5000 digits against the 4300 default: :MAX-NUMBER-LENGTH
+  ok   :first, :last, the backend's own (:last): ("blue" "gold" "gold")
+  ok   :error: JSON-PROTOCOL:JSON-DUPLICATE-NAME-ERROR
+4. A cut reply
+  ok   strict decode: json-syntax-error at the end, no foreign cause: (JSON-PROTOCOL:JSON-SYNTAX-ERROR
+                                                                       34 T NIL)
+  ok   CLOSE-DOCUMENT restart closed the string and both objects: "lisp"
+  ok   :partial t gives the value, and the cut as a condition: ("search"
+                                                                JSON-PROTOCOL:JSON-SYNTAX-ERROR)
+  ok   [1, @] is not a cut: no CLOSE-DOCUMENT: T
+5. Choosing the built-in backend
+  ok   use-builtin-backend sets *json-backend*: (T T T)
+  ok   backend-decode on it directly: #(1
+                                        #<HASH-TABLE :TEST EQUAL :COUNT 1 {8006680883}>)
+All checks passed.
