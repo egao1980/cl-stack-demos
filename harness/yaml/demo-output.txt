@@ -1,0 +1,117 @@
+; cl-repo: ensure deps for local harness-demos-yaml → yaml-protocol
+; cl-repo: found yaml-protocol:0.10.0 in https://ghcr.io (CL-REPO)
+Pulling egao1980/cl-systems/yaml-protocol:0.10.0 from https://ghcr.io...
+  Recorded file manifest (1914 files)
+Installed yaml-protocol 0.10.0 to ~/.local/share/cl-repository/systems/yaml-protocol/0.10.0/
+; cl-repo: wrote cl-repo.lock (13 packages)
+yaml-protocol 0.10.0, json-protocol 0.15.0
+
+========================================================================
+== 1. Duplicate keys
+========================================================================
+YAML 1.2.2 says mapping keys are unique. A repeated key in a config
+file is a common silent mistake. :duplicate-keys (default
+json-protocol:*json-duplicate-keys*, :backend = last wins) picks the rule.
+
+host: a.example
+port: 80
+host: b.example
+
+  (y:decode *config*)
+    => (("host" . "b.example") ("port" . 80))
+  (y:decode *config* :duplicate-keys :first)
+    => (("host" . "a.example") ("port" . 80))
+  (y:decode *config* :duplicate-keys :error)
+    -> yaml-duplicate-key-error: YAML error: duplicate mapping key "host" (line 3, column 15)
+
+The condition is also a json-protocol:json-duplicate-name-error and a
+yaml-parse-error with line and column. CONTINUE keeps the first value,
+USE-VALUE stores another:
+
+  (handler-bind ((y:yaml-duplicate-key-error (function continue))) (y:decode *config* :duplicate-keys :error))
+    => (("host" . "a.example") ("port" . 80))
+  (handler-bind ((y:yaml-duplicate-key-error (lambda (c) (declare (ignore c)) (use-value "c.example")))) (y:decode *config* :duplicate-keys :error))
+    => (("host" . "c.example") ("port" . 80))
+  (handler-case (y:decode *config* :duplicate-keys :error) (y:yaml-parse-error (e) (list (y:yaml-parse-error-line e) (y:yaml-parse-error-column e))))
+    => (3 15)
+
+A key that a << merge put there is no repeat: the explicit one wins.
+
+  (y:decode (lines "base: &b {port: 80, tls: false}" "site:" "  <<: *b" "  port: 443") :duplicate-keys :error)
+    => (("base" ("port" . 80) ("tls")) ("site" ("port" . 443) ("tls")))
+
+========================================================================
+== 2. UTF-16 and UTF-32 input
+========================================================================
+Octets are read as UTF-8, UTF-16 or UTF-32, told apart by the BOM or by
+where the first character's zero bytes are (YAML 1.2.2 5.2). Windows
+tools often write UTF-16 with a BOM:
+
+  (subseq octets 0 8)
+    => #(255 254 110 0 97 0 109 0)
+  (y:decode octets)
+    => (("name" . "Zoë") ("tags" . #("a" "b")))
+  (y:decode (coerce #(0 0 0 49) (quote (vector (unsigned-byte 8)))))
+    => 1
+  (y:decode 42)
+    -> yaml-parse-error: YAML error: YAML source: (INTEGER 0 4611686018427387903) is not a string, octet vector or character stream
+
+========================================================================
+== 3. Values with no YAML form
+========================================================================
+A value with no YAML form signals yaml-unsupported-value-error, which is
+also json-protocol:json-unsupported-value-error. USE-VALUE writes a
+stand-in:
+
+  (y:encode (vector 1 #\a))
+    -> yaml-unsupported-value-error: YAML error: cannot encode #\a as YAML
+  (handler-bind ((y:yaml-unsupported-value-error (lambda (c) (use-value (string (json:json-error-datum c)))))) (y:encode (vector 1 #\a)))
+    => "- 1
+- a
+"
+
+Symbol keys get the same text in :block and :json (json-member-name):
+
+  (y:encode (quote ((:max-retries . 3))))
+    => "max-retries: 3
+"
+  (y:encode (quote ((:max-retries . 3))) :style :json)
+    => "{\"max-retries\":3}"
+
+========================================================================
+== 4. No backend: STORE-VALUE
+========================================================================
+With *yaml-backend* NIL, calls signal yaml-backend-missing. USE-VALUE
+gives a backend for one call; STORE-VALUE installs the native one.
+
+  (y:decode "a: 1")
+    -> yaml-backend-missing: YAML error: *yaml-backend* is NIL: call use-yaml-backend or bind one
+  (handler-bind ((y:yaml-backend-missing (lambda (c) (declare (ignore c)) (invoke-restart (quote store-value))))) (y:decode "a: 1"))
+    => (("a" . 1))
+  (not (null y:*yaml-backend*))
+    => t
+
+========================================================================
+== 5. Core schema and merge keys
+========================================================================
+Core schema per YAML 1.2.2 10.3.2, whatever the caller's printer says:
+
+  (y:decode "[007, 0o17, 0x1F, 0X1F, ~, ~/bin, .inf]")
+    => #(7 15 31 "0X1F" :null "~/bin" #.sb-ext:double-float-positive-infinity)
+  (let ((*print-base* 16) (*print-radix* t)) (y:encode (vector 10 255)))
+    => "- 10
+- 255
+"
+  (y:decode "!!int abc")
+    -> yaml-tag-error: YAML tag error: "abc" does not fit tag tag:yaml.org,2002:int (line 1, column 9)
+
+<<: an inline mapping merges too; in a list the earlier one wins:
+
+  (y:decode "{<<: [{a: 1}, {a: 2, b: 2}], c: 3}")
+    => (("a" . 1) ("b" . 2) ("c" . 3))
+
+========================================================================
+== Summary
+========================================================================
+17 results checked: 0 mismatched.
+Every section ran to the end.
