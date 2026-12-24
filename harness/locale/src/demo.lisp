@@ -1,0 +1,180 @@
+(in-package #:harness-demos-locale)
+
+;;;; locale-protocol 0.1.0 (cl-stack#1083). The setting: a web service that
+;;;; picks a response locale from the request or the process environment, and a
+;;;; small formatting layer whose explicit arguments default from that locale.
+
+(defvar *checks* 0)
+(defvar *mismatches* 0)
+
+(defun check (label ok)
+  (incf *checks*)
+  (unless ok (incf *mismatches*))
+  (format t "  ~:[MISMATCH~;ok      ~]  ~a~%" ok label)
+  ok)
+
+(defun section (title) (format t "~%== ~a~%" title))
+
+(defun show (label value) (format t "  ~a~%    -> ~s~%" label value))
+
+(defun section-canonical ()
+  (section "1. BCP 47 tags in canonical form (reference: Java Locale)")
+  (dolist (row '(("EN-us" "en-US") ("zh-hant-tw" "zh-Hant-TW") ("zh-yue-HK" "yue-HK")
+                 ("iw-IL" "he-IL") ("i-klingon" "tlh") ("en-GB-oed" "en-GB-x-oed")
+                 ("de-u-co-phonebk-ca-gregory" "de-u-ca-gregory-co-phonebk")
+                 ("sl-ROZAJ-biske" "sl-rozaj-biske")))
+    (destructuring-bind (in out) row
+      (let ((tag (loc:locale-tag in)))
+        (check (format nil "~s -> ~s" in tag) (string= tag out)))))
+  (let ((l (loc:parse-locale "de-AT-u-ca-buddhist-cu-eur")))
+    (show "readers of de-AT-u-ca-buddhist-cu-eur"
+          (list (loc:locale-language l) (loc:locale-region l)
+                (loc:locale-unicode-keywords l)))
+    (check "-u- keywords come back sorted, as (key . type)"
+           (equal '(("ca" . "buddhist") ("cu" . "eur")) (loc:locale-unicode-keywords l))))
+  (check "locale= compares canonical tags" (loc:locale= "EN-us" "en-US")))
+
+(defun section-parents ()
+  (section "2. Parent chain by truncation")
+  (dolist (row '(("zh-Hant-TW" ("zh-Hant-TW" "zh-Hant" "zh" "und"))
+                 ("de-DE-u-co-phonebk" ("de-DE-u-co-phonebk" "de-DE" "de" "und"))))
+    (destructuring-bind (tag chain) row
+      (let ((got (mapcar #'loc:locale-tag (loc:locale-parents tag))))
+        (show tag got)
+        (check (format nil "~a falls back to the root" tag) (equal got chain))))))
+
+(defun section-os ()
+  (section "3. OS discovery: LC_ALL > LC_<category> > LANG > root")
+  (let ((env '(("LC_ALL" . "") ("LC_MESSAGES" . "fr_CA.UTF-8") ("LANG" . "de_DE.UTF-8@euro"))))
+    (show "messages" (loc:os-locale :environment env))
+    (show "monetary" (loc:os-locale :category :monetary :environment env))
+    (check "empty LC_ALL is unset, LC_MESSAGES wins for messages"
+           (loc:locale= "fr-CA" (loc:os-locale :environment env)))
+    (check "LANG for other categories, @euro -> -u-cu-eur"
+           (loc:locale= "de-DE-u-cu-eur" (loc:os-locale :category :monetary :environment env))))
+  (check "C.UTF-8 is the root" (loc:locale-root-p (loc:os-locale :environment '(("LANG" . "C.UTF-8")))))
+  (check "sr_RS@latin -> sr-Latn-RS" (loc:locale= "sr-Latn-RS" (loc:parse-posix-locale "sr_RS@latin")))
+  (let* ((env '(("LC_ALL" . "en-US") ("LANG" . "pt_BR.UTF-8")))
+         (seen nil)
+         (l (handler-bind ((loc:malformed-locale-tag
+                             (lambda (c)
+                               (setf seen (loc:malformed-locale-tag-string c))
+                               (continue c))))
+              (loc:os-locale :environment env))))
+    (show "LC_ALL=en-US (a BCP 47 tag, not POSIX), restart continue" (list seen l))
+    (check "continue skips the bad variable and LANG decides" (loc:locale= "pt-BR" l)))
+  (show "this process (no environment seam)" (loc:locale-tag (loc:current-locale))))
+
+(defun section-negotiate ()
+  (section "4. Accept-Language negotiation (RFC 4647 Lookup, then filtering)")
+  (let ((available '("en-US" "de" "fr-FR" "pt-BR")))
+    (dolist (row '(("de-AT,de;q=0.9,en;q=0.8" "de")
+                   ("en" "en-US")
+                   ("fr-CA;q=0.9, pt;q=0.95" "pt-BR")
+                   ("ja, *;q=0.1" "en-US")
+                   ("en-US;q=abc, fr;q=0.5, ;;" "fr-FR")))
+      (destructuring-bind (header want) row
+        (let ((got (loc:negotiate-locale header available)))
+          (check (format nil "~s -> ~a" header (and got (loc:locale-tag got)))
+                 (and got (loc:locale= got want))))))
+    (check "no match: NIL, or :default"
+           (and (null (loc:negotiate-locale "ja" available))
+                (loc:locale= "en-US" (loc:negotiate-locale "ja" available :default "en-US"))))))
+
+;;; A toy formatting layer. It owns the parameter names and the data; the
+;;; protocol only resolves them.
+
+(defun keyword-type (s) (intern (string-upcase s) :keyword))
+
+(loc:define-locale-parameter :week-start :unicode-key "fw" :parse #'keyword-type)
+(loc:define-locale-parameter :currency :unicode-key "cu" :parse #'string-upcase)
+(loc:define-locale-parameter :calendar :unicode-key "ca" :parse #'keyword-type :default :gregory)
+
+(defmethod loc:locale-default ((key (eql :week-start)) locale)
+  (cond ((member (loc:locale-region locale) '("US" "CA" "BR") :test #'equal) (values :sun t))
+        ((loc:locale-root-p locale) (values :mon t))
+        (t (values nil nil))))
+
+(defmethod loc:locale-default ((key (eql :currency)) locale)
+  (let ((r (loc:locale-region locale)))
+    (cond ((equal r "US") (values "USD" t))
+          ((member r '("DE" "AT" "FR") :test #'equal) (values "EUR" t))
+          (t (values nil nil)))))
+
+(defun describe-week (&key (locale (loc:current-locale))
+                        (week-start (loc:locale-parameter :week-start locale))
+                        (currency (loc:locale-parameter :currency locale))
+                        (calendar (loc:locale-parameter :calendar locale)))
+  "Explicit arguments; each one left out comes from LOCALE."
+  (list :week-start week-start :currency currency :calendar calendar))
+
+(defun source-of (key locale)
+  (let ((s (nth-value 1 (loc:locale-parameter key locale))))
+    (if (typep s 'loc:locale) (loc:locale-tag s) s)))
+
+(defun section-parameters ()
+  (section "5. Locale parameters: the locale supplies explicit arguments")
+  (dolist (tag '("en-US" "de-AT" "th-TH-u-ca-buddhist" "en-US-u-fw-mon-cu-cad"))
+    (loc:with-locale tag
+      (show (format nil "~a: week-start from ~a, calendar from ~a" tag
+                    (source-of :week-start tag) (source-of :calendar tag))
+            (handler-bind ((loc:missing-locale-parameter
+                             (lambda (c) (use-value "XXX" c))))
+              (describe-week)))))
+  (loc:with-locale "de-AT"
+    (check "de-AT: week start from the root's data, currency from de-AT's own"
+           (and (equal (source-of :week-start "de-AT") "und")
+                (equal (source-of :currency "de-AT") "de-AT")))
+    (check "an explicit argument still wins"
+           (eq :sun (getf (describe-week :week-start :sun) :week-start)))
+    (loc:with-locale-parameters (:calendar :iso8601)
+      (check "with-locale-parameters overrides one default in a dynamic scope"
+             (and (eq :iso8601 (getf (describe-week) :calendar))
+                  (eq :override (source-of :calendar (loc:current-locale)))))
+      (show "prin1 of the current locale" (loc:current-locale))
+      (loc:with-locale "de-AT"
+        (check "a nested with-locale drops the overrides"
+               (eq :gregory (getf (describe-week) :calendar))))))
+  (check "-u-fw-mon / -u-cu-cad in the tag beat the data"
+         (equal '(:week-start :mon :currency "CAD" :calendar :gregory)
+                (describe-week :locale "en-US-u-fw-mon-cu-cad"))))
+
+(defun section-failures ()
+  (section "6. Failure paths: conditions and restarts")
+  (let ((c (handler-case (loc:parse-locale "en-US-1996-1996")
+             (loc:malformed-locale-tag (c) c))))
+    (show "(parse-locale \"en-US-1996-1996\")" (princ-to-string c))
+    (check "malformed-locale-tag carries the input and the position of the repeat"
+           (and (equal "en-US-1996-1996" (loc:malformed-locale-tag-string c))
+                (eql 11 (loc:malformed-locale-tag-position c)))))
+  (let ((l (handler-bind ((loc:malformed-locale-tag
+                            (lambda (c) (use-value "en" c))))
+             (loc:locale "en_US!"))))
+    (show "a bad ?lang= query value, use-value \"en\"" l)
+    (check "use-value supplies a designator in its place" (loc:locale= "en" l)))
+  (let ((c (handler-case (loc:locale-parameter :currency "ja")
+             (loc:missing-locale-parameter (c) c))))
+    (show "(locale-parameter :currency \"ja\") with no data" (princ-to-string c))
+    (check "missing-locale-parameter names the key and the locale"
+           (and (eq :currency (loc:locale-parameter-error-key c))
+                (loc:locale= "ja" (loc:locale-parameter-error-locale c)))))
+  (check "use-value answers a missing parameter"
+         (equal "JPY" (handler-bind ((loc:missing-locale-parameter
+                                      (lambda (c) (use-value "JPY" c))))
+                        (loc:locale-parameter :currency "ja"))))
+  (check "an unregistered key is unknown-locale-parameter"
+         (typep (handler-case (loc:locale-parameter :no-such-key "en")
+                  (loc:unknown-locale-parameter (c) c))
+                'loc:unknown-locale-parameter)))
+
+(defun run-demos ()
+  (let ((*checks* 0) (*mismatches* 0))
+    (format t "locale-protocol ~a~%" (asdf:component-version (asdf:find-system "locale-protocol")))
+    (section-canonical)
+    (section-parents)
+    (section-os)
+    (section-negotiate)
+    (section-parameters)
+    (section-failures)
+    (format t "~%~d checks, ~d mismatches~%" *checks* *mismatches*)
+    (zerop *mismatches*)))
