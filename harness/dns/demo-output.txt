@@ -1,4 +1,4 @@
-dns-protocol 0.10.0, dns-backend-stub 0.3.0, io-socket 0.13.0 on SBCL 2.6.11
+dns-protocol 0.11.0, dns-backend-stub 0.3.0, io-socket 0.13.0 on SBCL 2.6.11
 dnspython 2.9.2 through uv run --with dnspython
 
 ==============================================================================
@@ -307,7 +307,7 @@ dnspython 2.9.2 through uv run --with dnspython
   [ok] ICMP port unreachable moves on at once (well under the 2 s timeout)
 
 -- only closed ports, :attempts 1
-  → DNS-NO-NAMESERVERS: No name server could answer for host.demo.test A: DNS transport error with (127.0.0.1 . 60286): Socket error 61: recvfrom failed: Connection refused (Socket error 61: recvfrom failed: Connection refused)
+  → DNS-NO-NAMESERVERS: No name server could answer for host.demo.test A: DNS transport error with (127.0.0.1 . 58764): Socket error 61: recvfrom failed: Connection refused (Socket error 61: recvfrom failed: Connection refused)
     dns-no-nameservers-errors: 127.0.0.1:<port> → DNS-TRANSPORT-ERROR
     dns-no-nameservers-errors: 127.0.0.1:<port> → DNS-TRANSPORT-ERROR
   [ok] DNS-NO-NAMESERVERS with each server's error
@@ -431,13 +431,13 @@ dnspython 2.9.2 through uv run --with dnspython
   9 octets of garbage, then the real answer.
   (resolve "host.demo.test" :a) → 192.0.2.10  (0.00 s)
   queries the servers saw:
-    spoof UDP host.demo.test A  +edns  → sent: id 24215 (forged A 203.0.113.66), 9 octets of garbage, then id 1229 (NOERROR, 1 answer)
+    spoof UDP host.demo.test A  +edns  → sent: id 10897 (forged A 203.0.113.66), 9 octets of garbage, then id 28875 (NOERROR, 1 answer)
   [ok] the forged 203.0.113.66 and the garbage are dropped; the real answer is used
 
 -- with only the forged reply (no real one), the query times out
   → DNS-TIMEOUT: DNS query for host.demo.test A timed out after 0.3 s  (0.3 s)
   queries the servers saw:
-    spoof UDP host.demo.test A  +edns  → sent: id 47799 (forged A 203.0.113.66), 9 octets of garbage
+    spoof UDP host.demo.test A  +edns  → sent: id 30429 (forged A 203.0.113.66), 9 octets of garbage
   [ok] a wrong-id reply is never taken
 
 ==============================================================================
@@ -445,7 +445,7 @@ dnspython 2.9.2 through uv run --with dnspython
 ==============================================================================
   :rotate NIL, 20 queries → ns1 20, ns2 0
   [ok] no rotate: always the first server
-  :rotate T, 20 queries → ns1 10, ns2 10
+  :rotate T, 20 queries → ns1 12, ns2 8
   [ok] rotate: both servers get queries
 
 ==============================================================================
@@ -566,16 +566,16 @@ dnspython 2.9.2 through uv run --with dnspython
     refused by rule ("strict-privacy"); restarts (USE-VALUE DNS-PROTOCOL:RETRY) → (use-value <cached A>)
     | Decision: forbid.
     | Deciding layer: dns-privacy.
-    | Deciding rule: strict-privacy (forbid) on resource "#<ZONE-SERVER {800B190DB3}>".
+    | Deciding rule: strict-privacy (forbid) on resource "#<ZONE-SERVER {8005360DB3}>".
     | Condition: (privacy strict).
     | Feedback: Strict privacy (RFC 8310 §5): the server is authenticated or the query fails; nothing goes out in clear.
   [ok] the refusal names the strict-privacy rule, the cached record comes back
 
 -- :privacy :opportunistic: the same server again, unauthenticated, with a warning
-  warning: DNS privacy downgrade: encrypted without authenticating the server for #<ZONE-SERVER {800B190DB3}> after: DNS transport error with ns1: certificate is not for this name (simulated)
+  warning: DNS privacy downgrade: encrypted without authenticating the server for #<ZONE-SERVER {8005360DB3}> after: DNS transport error with ns1: certificate is not for this name (simulated)
     | Decision: permit.
     | Deciding layer: dns-privacy.
-    | Deciding rule: opportunistic-unauthenticated (permit) on resource "#<ZONE-SERVER {800B190DB3}>".
+    | Deciding rule: opportunistic-unauthenticated (permit) on resource "#<ZONE-SERVER {8005360DB3}>".
     | Condition: (privacy opportunistic).
   → ("192.0.2.10")
   queries the servers saw:
@@ -589,7 +589,7 @@ dnspython 2.9.2 through uv run --with dnspython
   [ok] cleartext through the fallback, by rule opportunistic-cleartext
 
 -- (setf (resolver-privacy r) :strict) on that resolver: the fallback is refused now
-  → DNS-NO-NAMESERVERS: No name server could answer for host.demo.test A: DNS transport error with 127.0.0.1:51527: IO-SOCKET-ERROR: Socket error 61: recvfrom failed: Connection refused
+  → DNS-NO-NAMESERVERS: No name server could answer for host.demo.test A: DNS transport error with 127.0.0.1:65202: IO-SOCKET-ERROR: Socket error 61: recvfrom failed: Connection refused
     refusals: ("strict-privacy")
   queries the servers saw:
     (none)
@@ -669,7 +669,7 @@ dnspython 2.9.2 through uv run --with dnspython
     ns1  UDP svc.demo.test HTTPS  +edns  → NOERROR, 2 answers
   record-text: svc.demo.test. 300 IN HTTPS 1 . alpn="h2,h3" port="8443" ipv4hint="192.0.2.10" ipv6hint="2001:db8::10"
   record-text: svc.demo.test. 300 IN HTTPS 2 backup-mail.demo.test. mandatory="alpn" alpn="h2"
-  svcb-params: ((:ALPN "h2" "h3") (:PORT . 8443) (:IPV4HINT #<IP-PROTOCOL:IPV4-ADDRESS {8008A03263}>) (:IPV6HINT #<IP-PROTOCOL:IPV6-ADDRESS {8008A032F3}>))
+  svcb-params: ((:ALPN "h2" "h3") (:PORT . 8443) (:IPV4HINT #<IP-PROTOCOL:IPV4-ADDRESS {8008E231D3}>) (:IPV6HINT #<IP-PROTOCOL:IPV6-ADDRESS {8008E23263}>))
   (svcb-param r "ALPN") → ("h2" "h3"), (svcb-param r 3) → 8443, (svcb-param r :ech) → (NIL NIL)
   [ok] two HTTPS-RECORDs, a subclass of SVCB-RECORD
   [ok] params come back sorted by key code (alpn 1, port 3, ipv4hint 4, ipv6hint 6)
@@ -747,7 +747,86 @@ dnspython 2.9.2 through uv run --with dnspython
   size 1, hits 1, misses 8, stale hits 3
 
 ==============================================================================
-== 18. Live queries
+== 18. Designated resolvers (dns-protocol 0.11.0, RFC 9462)
+==============================================================================
+  Ask the plain resolver for _dns.resolver.arpa SVCB; DoH / DoT designations come back as data.
+
+-- (discover-designated-resolvers plain "127.0.0.1")
+  queries the servers saw:
+    ns1  UDP _dns.resolver.arpa SVCB  +edns  → NOERROR, 5 answers
+  doh ns1.demo.test:443 alpn ("h2") url https://ns1.demo.test/dns-query{?dns} → 192.0.2.53, verified, priority 1, TTL 300
+  dot dot.demo.test:853 alpn ("dot") → 192.0.2.54, verified, priority 2, TTL 120
+  skipped: priority 3 quic.demo.test → :UNSUPPORTED-ALPN
+  skipped: priority 4 nopath.demo.test → :NO-DOHPATH
+  skipped: priority 0 ns1.demo.test → :ALIAS-MODE
+  TTL 120 (the smallest of the SVCB records)
+  [ok] one DoH, then one DoT, in SvcPriority order
+  [ok] DoH url https://ns1.demo.test/dns-query{?dns}
+  [ok] skip reasons: alias-mode, unsupported-alpn (h3 only), no-dohpath
+  [ok] verified: connect to the hints; the certificate must name 127.0.0.1
+  [ok] TTL 120
+
+-- opportunistic mode: only for a private or link-local plain resolver
+  ADDRESS is the plain resolver's IP as the caller knows it; here the same
+  loopback server stands in for one on a LAN at 192.168.1.1.
+  127.0.0.1, :privacy :opportunistic → verified, rule not-local-address, connect to 192.0.2.53
+    | Decision: forbid.
+    | Deciding layer: dns-privacy.
+    | Deciding rule: not-local-address (forbid) on resource "ns1.demo.test".
+    | Condition: (not (local-address)).
+    | Feedback: RFC 9462 §4.3: opportunistic discovery only for a private or link-local resolver address.
+  [ok] 127.0.0.1 :opportunistic: verified
+  192.168.1.1, :privacy :strict → verified, rule strict-privacy, connect to 192.0.2.53
+    | Decision: forbid.
+    | Deciding layer: dns-privacy.
+    | Deciding rule: strict-privacy (forbid) on resource "ns1.demo.test".
+    | Condition: (privacy strict).
+    | Feedback: Strict privacy (RFC 8310 §5): the server is authenticated or the query fails; nothing goes out in clear.
+  [ok] 192.168.1.1 :strict: verified
+  192.168.1.1, :privacy :opportunistic → opportunistic, rule opportunistic-designation, connect to 192.168.1.1
+    | Decision: permit.
+    | Deciding layer: dns-privacy.
+    | Deciding rule: opportunistic-designation (permit) on resource "ns1.demo.test".
+    | Condition: (privacy opportunistic).
+  [ok] 192.168.1.1 :opportunistic: opportunistic
+
+-- no backend loaded: dns-designation-unsupported
+  (make-designated-resolver doh) → DNS-DESIGNATION-UNSUPPORTED: No resolver for the designation #<DOH-DESIGNATION ns1.demo.test:443 verified {8008FC2083}>: load dns-backend-doh
+  [ok] the condition names the designation
+
+-- make-ddr-resolver with no backend: dns-no-designation, restart use-plain-resolver
+  handler: DNS-NO-DESIGNATION: No designated resolver of 127.0.0.1 can be used; restarts USE-PLAIN-RESOLVER USE-VALUE RETRY CONTINUE ABORT ABORT EXIT
+  queries the servers saw:
+    ns1  UDP _dns.resolver.arpa SVCB  +edns  → NOERROR, 5 answers
+    ns1  UDP host.demo.test A  +edns  → NOERROR, 1 answer
+  [ok] the plain resolver answers: (192.0.2.10); 1 discovery
+
+-- a stand-in MAKER: queries go to the designated resolver, rediscovered after the TTL
+  No DoH / DoT server runs here, so the MAKER (until dns-backend-doh#7 /
+  dns-backend-dot#11) returns a stub resolver to ns2; the log shows who is asked.
+  queries the servers saw:
+    ns1  UDP _dns.resolver.arpa SVCB  +edns  → NOERROR, 5 answers
+    ns2  UDP host.demo.test A  +edns  → NOERROR, 1 answer
+  [ok] t = 0: discovery via ns1, the query via ns2; designation #<DOH-DESIGNATION ns1.demo.test:443 verified {80090C26A3}>
+  queries the servers saw:
+    ns2  UDP host.demo.test A  +edns  → NOERROR, 1 answer
+  [ok] t = 119: no new discovery
+  queries the servers saw:
+    ns1  UDP _dns.resolver.arpa SVCB  +edns  → NOERROR, 5 answers
+    ns2  UDP host.demo.test A  +edns  → NOERROR, 1 answer
+  [ok] t = 120: the TTL is used up, discovered again
+
+-- a MAKER for DoT only: the DoH designation is passed over
+  [ok] designation #<DOT-DESIGNATION dot.demo.test:853 verified {8009293BD3}>
+
+-- failures
+  ADDRESS "ns1.demo.test" → IP-PARSE-ERROR: IP error: not IPv4: "ns1.demo.test"
+  [ok] not an IP: ip-parse-error, nothing sent
+  a plain resolver that answers REFUSED → DNS-REFUSED: DNS server answered REFUSED for _dns.resolver.arpa SVCB
+  [ok] other failures reach the caller: dns-refused
+
+==============================================================================
+== 19. Live queries
 ==============================================================================
   dns-backend-stub's live test (tests/live-test.lisp) resolves example.com,
   gmail.com MX, an XMPP SRV and 8.8.8.8's PTR through /etc/resolv.conf. It runs
@@ -755,5 +834,5 @@ dnspython 2.9.2 through uv run --with dnspython
   stays on 127.0.0.1 and does not run it.
 
 ==============================================================================
-107 checks, 0 failed
+123 checks, 0 failed
 known bugs shown: none
