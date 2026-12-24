@@ -1,0 +1,136 @@
+ui-spec 0.1.0, ui-protocol 0.4.0, spec-protocol 0.2.1, spec-backend-quint 0.2.1
+(SBCL 2.6.11)
+
+== 1. One defspec, two projections: the Quint module ==
+(spec-protocol:emit 'ui-spec:ui-run-model), first lines of 568:
+  module UiRun {
+    const views: Set[int]
+    const maxCommit: int
+    const maxEvents: int
+    const history: int
+    type Link = Connected | Away | Detached
+    type Status = NoResult | Queued | Applied | RefusedGone | RefusedStale | RefusedDetached
+    type Frame = NoFrame | OpsFrame | TreeFrame
+    type Delivery = { remembered: (int -> Status), applied: List[int], out: List[Status] }
+    var commit: int
+    var remountAt: int
+    var handlerAt: int
+the same text as the golden tests/fixtures/ui-run.qnt: T
+module, main module
+  => ("UiRun" "UiRunTest")
+actions
+  => ("init" "attachView" "reattachView" "reattachFresh" "dropView"
+      "returnView" "fireEvent" "resendEvent" "closeView" "expireAway"
+      "commitPlain" "commitHandler" "commitRemount" "commitAsk" "step"
+      "reattachStep" "asBuiltStep")
+ui-spec:*invariants*
+  => (UI-SPEC:AT-MOST-ONCE UI-SPEC:EVERY-EVENT-HAS-ONE-RESULT
+                           UI-SPEC:RESULTS-AGREE
+                           UI-SPEC:RETURNED-VIEW-IS-CURRENT
+                           UI-SPEC:DETACHED-IS-FINAL
+                           UI-SPEC:NO-APPLY-AFTER-DETACH
+                           UI-SPEC:NO-REQUEST-OUTLIVES-VIEWS)
+
+== 2. Quint checks the model ==
+quint 0.32.0
+(typecheck 'ui-run-model)
+  => :OK
+(run-tests 'ui-run-model), the UD examples as Quint runs
+  => (:OK :PASSED 9 :FAILED NIL)
+simulate, 1000 runs of 30 steps, all 7 invariants, contract step
+  => :OK
+simulate, 1000 runs of 30 steps, all 7 invariants, reattach step
+  => :OK
+
+The deliberately broken variant: ui-protocol 0.4.0 as built, a given-up id attaches again.
+simulate asBuiltStep against AT-MOST-ONCE
+  => :VIOLATION
+the counterexample quint found (22 steps), its last steps:
+  returnView -> resendEvent -> resendEvent -> reattachFresh -> resendEvent
+ids that went through dispatch, per view, at its end
+  => ((1 2 2) NIL)
+no JDK found by spec-backend-quint: the bounded check with Apalache is skipped here (README: what was checked).
+
+== 3. The same model as a CLOS protocol; an invariant signals ==
+(attach-view s 1) (drop-view s 1) (fire-event s 1): the answer
+  => (:QUEUED)
+(commit-handler s) (return-view s 1): the frame and the answer
+  => (:OPS-FRAME (:REFUSED-STALE))
+(fire-event s 1) (resend-event s 1 2): applied once
+  => ((:APPLIED) (2))
+an action whose guard is false: (attach-view s 1) again
+  => (SPEC-PROTOCOL:SPEC-ACTION-DISABLED UI-SPEC:ATTACH-VIEW)
+
+The failure path: after (close-view s 1), the as-built REATTACH-FRESH and a resend.
+  SPEC-INVARIANT-VIOLATION: DETACHED-IS-FINAL
+    restarts: continue, abort; invoking continue
+  SPEC-INVARIANT-VIOLATION: AT-MOST-ONCE
+    restarts: continue, abort; invoking continue
+  SPEC-INVARIANT-VIOLATION: NO-APPLY-AFTER-DETACH
+    restarts: continue, abort; invoking continue
+the invariants violated
+  => (UI-SPEC:DETACHED-IS-FINAL UI-SPEC:AT-MOST-ONCE
+                                UI-SPEC:NO-APPLY-AFTER-DETACH)
+event 2 went through dispatch twice
+  => (2 2)
+
+== 4. Frozen traces replayed on a headless ui-protocol run ==
+scenario-stale-0: what the model says
+   1 attachView 1               frame :TREE-FRAME
+   2 commitAsk                
+   3 dropView 1               
+   4 commitHandler            
+   5 fireEvent 1              results (:QUEUED)
+   6 returnView 1             results (:REFUSED-STALE)  frame :OPS-FRAME
+  replayed on a headless run, 7 states compared: :OK; the run is at commit 3
+scenario-tree-frame-0: what the model says
+   1 commitPlain              
+   2 commitPlain              
+   3 attachView 1               frame :TREE-FRAME
+   4 commitRemount            
+   5 fireEvent 1              results (:APPLIED)
+   6 dropView 1               
+   7 fireEvent 1              results (:QUEUED)
+   8 closeView 1              
+   9 returnView 1             results (:REFUSED-DETACHED)
+  10 attachView 2               frame :TREE-FRAME
+  replayed on a headless run, 11 states compared: :OK; the run is at commit 4
+scenario-cancel-0: what the model says (last 8 steps)
+  12 returnView 1               frame :OPS-FRAME
+  13 fireEvent 1              results (:APPLIED)
+  14 returnView 1               frame :OPS-FRAME
+  15 returnView 2             
+  16 returnView 2             
+  17 returnView 2             
+  18 resendEvent 1 1          results (:APPLIED)
+  19 closeView 1              
+  replayed on a headless run, 20 states compared: :OK; the run is at commit 5
+the other 10 contract fixtures (30 random steps each, and scenarios)
+  => (:OK)
+
+== 5. A trace ui-protocol does not follow: SPEC-CONFORMANCE-DIVERGENCE and ABORT-TRACE ==
+link-reattach-0: a view is given up, then its id attaches again (reattachView).
+The contract (UD decision 2): the id is never used again, so the link stays :detached.
+  SPEC-CONFORMANCE-DIVERGENCE at step 10 of 30
+    action reattachView, variable link
+    the model says ##{| (1 DETACHED) (2 DETACHED) |}
+    ui-protocol   ##{| (1 CONNECTED) (2 DETACHED) |}
+    restarts: continue, abort-trace, continue; invoking abort-trace
+replay-trace returned
+  => :ABORTED
+
+The as-built trace asbuilt-at-most-once-0 (quint's counterexample), on the same run:
+  returnView -> resendEvent -> resendEvent -> reattachFresh -> resendEvent
+replay-trace returned
+  => :OK
+the program's log: event ids it handled, per view
+  => ((1 2 2) NIL)
+  ui-protocol 0.4.0 follows the broken variant: an event is handled twice (ui-protocol#18).
+
+== 6. The driver notices a run that is not the model's ==
+scenario-queued-applied-0 on a run made with :commit-history 0 (the model's instance keeps 1):
+  SPEC-CONFORMANCE-DIVERGENCE at step 8, action returnView, variable applied
+    the model says ##{| (1 #[ 1 ]) (2 #[ ]) |}
+    this run       ##{| (1 #[ ]) (2 #[ ]) |}
+
+20 self-checks, 0 mismatches, 0 sections stopped
