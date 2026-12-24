@@ -17,7 +17,8 @@
 
 (defun run-demos ()
   "Compare explicit policies and a dynamically bound strict default, then the
-json-protocol 0.7-0.9 error, HTTP codec and key order behaviour."
+json-protocol 0.7-0.9 error, HTTP codec and key order behaviour, then values
+outside the mapping (0.14.0)."
   (show-duplicates "Jzon" (json-backend-jzon:make-jzon-backend))
   (show-duplicates "Yason" (json-backend-yason:make-yason-backend))
   (dolist (backend (list (cons "Jzon" (json-backend-jzon:make-jzon-backend))
@@ -27,4 +28,6 @@ json-protocol 0.7-0.9 error, HTTP codec and key order behaviour."
     (show-non-finite (car backend) (cdr backend))
     (show-key-order (car backend) (cdr backend)))
   (show-http-codec)
+  (show-mapping)
+  (show-no-mapping)
   t)

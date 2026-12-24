@@ -1,11 +1,11 @@
 (asdf:defsystem "harness-demos-json"
-  :version "0.2.0"
+  :version "0.3.0"
   :description "JSON with Jzon and Yason: duplicate names, error translation, HTTP bodies, key order"
   :author "Nikolai Matiushev"
   :license "MIT"
-  :depends-on ((:version "json-protocol" "0.9.0")
-               (:version "json-backend-jzon" "0.9.1")
-               (:version "json-backend-yason" "0.9.0")
+  :depends-on ((:version "json-protocol" "0.14.0")
+               (:version "json-backend-jzon" "0.12.0")
+               (:version "json-backend-yason" "0.13.0")
                "json-protocol/http"
                "http-protocol"
                "encoding-protocol"
@@ -14,4 +14,5 @@
   :pathname "src"
   :components ((:file "package")
                (:file "demo")
-               (:file "errors")))
+               (:file "errors")
+               (:file "mapping")))
