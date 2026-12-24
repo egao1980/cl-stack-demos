@@ -1,0 +1,154 @@
+;; Run on the published package: serdes-protocol 0.6.0 from GHCR (cl-repo 0.34.29), SBCL 2.6.11, macOS arm64.
+serdes-protocol 0.6.0
+
+========================================================================
+== 1. The :tiny format
+========================================================================
+The demo registers :TINY (src/tiny-format.lisp), a bracket-list format
+written the way a backend adds #47 and #48: lists of integers, "&a" anchors
+the value after it, "*a" refers to it. Lists decode to vectors. The real
+formats follow: json-protocol#93, yaml-protocol#63 and #64.
+
+  (serdes:decode "[1, [2, 3], 4]" :format :tiny)
+    => #(1 #(2 3) 4)
+  (events "[1, [2, 3], 4]")
+    :begin-array :value 1 :begin-array :value 2 :value 3 :end-array :value 4 :end-array
+
+========================================================================
+== 2. Reference events: :aliases :reference
+========================================================================
+By default (:aliases :replay) an alias replays the anchored list, as in
+serdes-protocol 0.5.0. The copy is a new list, and a list that holds itself
+has no finite replay:
+
+  (events "[&x [1, 2], *x]")
+    :begin-array :begin-array :value 1 :value 2 :end-array :begin-array :value 1 :value 2 :end-array :end-array
+  (events "&loop [1, *loop]")
+    -> serdes-protocol:serdes-decode-error: Serdes error: *loop refers to the list that holds it: ask for :aliases :reference
+
+:aliases :reference asks for two more event kinds. :ANCHOR comes right
+before the node it names, :REFERENCE stands where a whole node would. The
+façade passes them through as they are:
+
+  (events "[&x [1, 2], *x]" :aliases :reference)
+    :begin-array :anchor "x" :begin-array :value 1 :value 2 :end-array :reference "x" :end-array
+  (events "&loop [1, *loop]" :aliases :reference)
+    => ((:anchor "loop") (:begin-array nil) (:value 1) (:reference "loop") (:end-array nil))
+
+A consumer keeps a name -> object table, binds the object at :ANCHOR before
+filling it, and puts that object at each :REFERENCE. BUILD in tiny-format.lisp
+does that, and DECODE uses it, so sharing and cycles survive:
+
+  (code-text shared)
+    => "#(#1=#(1 2) #1#)"
+  (eq (aref shared 0) (aref shared 1))
+    => t
+  (code-text loop-value)
+    => "#1=#(1 #1#)"
+  (eq loop-value (aref loop-value 1))
+    => t
+
+Anything other than :replay or :reference is a TYPE-ERROR, before any
+backend is asked:
+
+  (events "[1]" :aliases :copy)
+    -> simple-type-error: The value of SERDES-PROTOCOL::ALIASES is :COPY, which is not of type (MEMBER :REFERENCE :REPLAY).
+
+========================================================================
+== 3. Partial documents: DECODE :partial t and CLOSE-DOCUMENT
+========================================================================
+A document cut short, as a streamed LLM reply or a truncated log line is.
+Strict DECODE signals SERDES-SYNTAX-ERROR, a SERDES-PARSE-ERROR with POSITION,
+LINE and COLUMN. EOF-P is true: the input ended inside the document.
+
+  (serdes:decode "[1, [2, 3" :format :tiny)
+    -> serdes-protocol:serdes-syntax-error: Serdes error: expected "," or "]", found end of input at line 1, column 9
+  (describe-error c)
+    => (serdes:serdes-syntax-error :position 9 :line 1 :column 9 :eof-p t)
+
+The backend offers the CLOSE-DOCUMENT restart with the error. :PARTIAL T is
+a handler that invokes it: the open lists are closed at the cut and DECODE
+returns the value and INCOMPLETE, the condition it closed (NIL when the
+document was whole).
+
+  (multiple-value-list (serdes:decode "[1, [2, 3]]" :format :tiny :partial t))
+    => (#(1 #(2 3)) nil)
+  value
+    => #(1 #(2 3))
+  (describe-error incomplete)
+    => (serdes:serdes-syntax-error :position 9 :line 1 :column 9 :eof-p t)
+
+One knob covers malformed text too: the cut is the first bad character, and
+text after it is ignored. EOF-P is NIL there.
+
+  value
+    => #(1 2 3)
+  (describe-error incomplete)
+    => (serdes:serdes-syntax-error :position 10 :line 2 :column 3 :eof-p nil)
+  (serdes:decode-octets (map (quote (vector (unsigned-byte 8))) (function char-code) "[7, [8") :format :tiny :partial t)
+    => #(7 #(8))
+
+The restart is there for strict DECODE as well, so a caller can decide per
+error. CLOSE-DOCUMENT is also a function, like CL:CONTINUE; here only
+truncation is accepted:
+
+  (accept-truncation "[1, [2")
+    => #(1 #(2))
+  (accept-truncation "[1, 2; 3]")
+    -> serdes-protocol:serdes-syntax-error: Serdes error: expected "," or "]", found ";" at line 1, column 5
+  (serdes:close-document)
+    => nil
+
+========================================================================
+== 4. Partial documents: event parsers
+========================================================================
+Events already handed out cannot be taken back, so a strict event parser
+gives the events up to the cut and then signals:
+
+  (serdes:map-events (lambda (e v) (push (list e v) seen)) "[1, [2, 3" :format :tiny)
+    -> serdes-protocol:serdes-syntax-error: Serdes error: expected "," or "]", found end of input at line 1, column 9
+  events before the error
+    :begin-array :value 1 :begin-array :value 2 :value 3
+
+With :PARTIAL T the parser emits the end events of the open lists, then
+EOF; EVENT-PARSER-INCOMPLETE gives the condition it closed. The events are
+those of the value partial DECODE returns.
+
+  (serdes:event-parser-incomplete p)
+    => nil
+  (with-event-parser (p "[1, [2, 3" :format :tiny :partial t) ...)
+    :begin-array :value 1 :begin-array :value 2 :value 3 :end-array :end-array
+  (build out)
+    => #(1 #(2 3))
+  (describe-error (serdes:event-parser-incomplete p))
+    => (serdes:serdes-syntax-error :position 9 :line 1 :column 9 :eof-p t)
+
+:partial and :aliases combine:
+
+  (events "&x [1, [2, *x" :aliases :reference :partial t)
+    :anchor "x" :begin-array :value 1 :begin-array :value 2 :reference "x" :end-array :end-array
+
+========================================================================
+== 5. What is never closed
+========================================================================
+Limits stay in force in partial mode. Past one the backend signals a plain
+SERDES-DECODE-ERROR, and no CLOSE-DOCUMENT is offered:
+
+  (serdes:decode (make-string 20 :initial-element #\[) :format :tiny :partial t)
+    -> serdes-protocol:serdes-decode-error: Serdes error: lists nested deeper than 16
+
+Nor is an alias error, or a cut before any value began: there is nothing
+to return, so the syntax error stands.
+
+  (serdes:decode "[*nowhere]" :format :tiny :partial t)
+    -> serdes-protocol:serdes-decode-error: Serdes error: no anchor &nowhere before *nowhere
+  (serdes:decode "]" :format :tiny :partial t)
+    -> serdes-protocol:serdes-syntax-error: Serdes error: expected a value, found "]" at line 1, column 0
+  (handler-case (serdes:decode "]" :format :tiny :partial t) (serdes:serdes-syntax-error (c) (find-restart (quote serdes:close-document) c)))
+    => nil
+
+========================================================================
+== Summary
+========================================================================
+27 results checked: 0 mismatched.
+Every section ran to the end.
