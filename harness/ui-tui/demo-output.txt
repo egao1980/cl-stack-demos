@@ -1,0 +1,313 @@
+; cl-repo: dependencies from cl-repo.lock (52 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+Captured from the installed packages, on Windows 11 (10.0.26300).
+ui-backend-tui 0.1.0, ui-protocol 0.5.0 (ui-protocol/headless, ui-protocol/gallery), tui-protocol 0.4.0, tui-backend-terminal 0.1.0, terminal-backend-lisp 0.2.2
+(SBCL 2.6.11)
+No console is used: every screen below is a text capture of an in-memory terminal.
+
+== 1. The ui-protocol gallery in a terminal, with text captures ==
+
+-- counter: 5 script steps --
+  the screen after the first commit, (ui-tui-screen run), 72 x 20:
+    +--------+
+    |Counter |
+    |Count: 0|
+    |[ + ]   |
+    |[ - ]   |
+    +--------+
+  the screen after the script:
+    +--------+
+    |Counter |
+    |Count: 2|
+    |[ + ]   |
+    |[ - ]   |
+    +--------+
+  6 of 6 states equal the headless twin (native tree, commit number, agent tree)
+
+-- form: 5 script steps --
+  the screen after the first commit, (ui-tui-screen run), 72 x 20:
+    +---------------+
+    |Form           |
+    |Name:          |
+    |Age:           |
+    |[ ] Newsletter |
+    |Colour: ‹ red ›|
+    |[ Save ]       |
+    |Not saved      |
+    +---------------+
+  the screen after the script:
+    +------------------------+
+    |Form                    |
+    |Name: Ada               |
+    |Age: 36                 |
+    |[x] Newsletter          |
+    |Colour: ‹ green ›       |
+    |[ Save ]                |
+    |Saved Ada, 36, on, green|
+    +------------------------+
+  6 of 6 states equal the headless twin (native tree, commit number, agent tree)
+
+-- todo: 8 script steps --
+  the screen after the first commit, (ui-tui-screen run), 72 x 20:
+    +-----------+
+    |Todo       |
+    |New item:  |
+    |[ Add ]    |
+    |[ Reverse ]|
+    +-----------+
+  the screen after the script:
+    +------------------------------------------------------------------------+
+    |Todo                                                                    |
+    |New item:                                                               |
+    |[ Add ]                                                                 |
+    |[ Reverse ]                                                             |
+    |c                                                                      [|
+    |a                                                                      [|
+    +------------------------------------------------------------------------+
+  9 of 9 states equal the headless twin (native tree, commit number, agent tree)
+
+-- browser: 6 script steps --
+  the screen after the first commit, (ui-tui-screen run), 72 x 20:
+    +---------------+
+    |Browser        |
+    | People   About|
+    |People         |
+    | Name  Age     |
+    | Ada   36      |
+    | Bob   25      |
+    |Page 1/2       |
+    |▸ More         |
+    |Picked: nobody |
+    +---------------+
+  the screen after the script:
+    +---------------+
+    |Browser        |
+    | People   About|
+    |People         |
+    | Name  Age ▼   |
+    | Bob   25      |
+    |Page 2/2       |
+    |▾ More         |
+    |  Hidden text  |
+    |Picked: Bob    |
+    +---------------+
+  7 of 7 states equal the headless twin (native tree, commit number, agent tree)
+
+-- windows: 10 script steps --
+  the screen after the first commit, (ui-tui-screen run), 72 x 20:
+    +------------------------------------------------------------------------+
+    |Windows                                                                 |
+    |File                                                                    |
+    |size=NIL focus=NIL files=0 answer=NIL                                   |
+    |                                                                        |
+    |                                                                        |
+    |                                                                        |
+    |                                                                        |
+    |                                                                        |
+    |                                                                        |
+    |                                                                        |
+    |                                                                        |
+    |                                                                        |
+    |                                                                        |
+    |                                                                        |
+    |                                                                        |
+    |                                                                        |
+    |                                                                        |
+    |                                                                        |
+    |                                                                        |
+    |                                                               [Gallery]|
+    +------------------------------------------------------------------------+
+  the screen after the script:
+    +------------------------------------------------------------------------+
+    |Windows                                                                 |
+    |File                                                                    |
+    |size=(800 600) focus=T files=2 answer=NO                                |
+    |                                                                        |
+    |                                                                        |
+    |                                                                        |
+    |                                                                        |
+    |                                                                        |
+    |                                                                        |
+    |                                                                        |
+    |                                                                        |
+    |                                                                        |
+    |                                                                        |
+    |                                                                        |
+    |                                                                        |
+    |                                                                        |
+    |                                                                        |
+    |                                                                        |
+    |                                                                        |
+    |                                                               [Gallery]|
+    +------------------------------------------------------------------------+
+  11 of 11 states equal the headless twin (native tree, commit number, agent tree)
+
+-- clock: 5 script steps --
+  the screen after the first commit, (ui-tui-screen run), 72 x 20:
+    +--------+
+    |Clock   |
+    |0       |
+    |light   |
+    |0       |
+    |[ Stop ]|
+    +--------+
+  the screen after the script:
+    +---------+
+    |Clock    |
+    |3        |
+    |dark     |
+    |1        |
+    |[ Start ]|
+    +---------+
+  6 of 6 states equal the headless twin (native tree, commit number, agent tree)
+
+-- unlabelled: 0 script steps, 2 nodes with no terminal form shown as a placeholder --
+  the screen after the first commit, (ui-tui-screen run), 72 x 20:
+    +------------------+
+    |Unlabelled        |
+    |[  ]              |
+    |                  |
+    |                  |
+    |drawing-view      |
+    |drawing-view: Plot|
+    +------------------+
+  1 of 1 states equal the headless twin (native tree, commit number, agent tree)
+
+gallery in the terminal: 7 of 7 programs, 46 of 46 states equal the headless twin
+
+== 2. Keys become node events; an agent drives the same run by key path ==
+A program of one window on a 40 x 8 terminal, no loop: the caller's thread steps it.
+    +----------------+
+    |Sign up         |
+    |Name:           |
+    |[ ] Send me news|
+    |[ Send ]        |
+    |Not sent yet    |
+    |                |
+    |                |
+    |                |
+    +----------------+
+
+The user's side: key messages in, node events out (no raw keys reach the program).
+  (ui-tui-focus run)
+    => ("main" "name")
+  (ui-tui-focus-order run)   ; Send is disabled, so it is not in the order
+    => (("main" "name") ("main" "news"))
+  type "Ada"
+    => ((("main" "name") :CHANGE "A") (("main" "name") :CHANGE "Ad") (("main" "name") :CHANGE "Ada"))
+  press Tab
+    => NIL
+  press Space on the checkbox
+    => ((("main" "news") :CHANGE T))
+  (ui-tui-focus-order run)   ; the name is not empty: Send joined
+    => (("main" "name") ("main" "news") ("main" "send"))
+    +----------------+
+    |Sign up         |
+    |Name: Ada       |
+    |[x] Send me news|
+    |[ Send ]        |
+    |Not sent yet    |
+    |                |
+    |                |
+    |                |
+    +----------------+
+
+The agent's side, on the same run: the tree, an action by key path, text captures.
+    window "Sign up" [main]
+      textbox "Name" [main name] = "Ada"
+      checkbox "Send me news" [main news] (checked)
+      button "Send" [main send]
+      text "Not sent yet" [main status]
+  (ui-act '("main" "send") :click)
+    => (:OPS 1 :CHANGED (("main" "status")) :CLOSED NIL)
+  (backend-capabilities backend)
+    => (:MULTIPLE-WINDOWS T :TRAY T :CAPTURE :TEXT)
+  (ui-capture '("main" "status"))   ; a node: the rows of its rectangle
+    => ("Sent: Ada, with news")
+  (ui-tui-rect run '("main" "status"))   ; x y width height, in cells
+    => (0 4 40 1)
+  (ui-capture '("main"))   ; a window: the screen
+    +--------------------+
+    |Sign up             |
+    |Name: Ada           |
+    |[x] Send me news    |
+    |[ Send ]            |
+    |Sent: Ada, with news|
+    |                    |
+    |                    |
+    |                    |
+    +--------------------+
+
+A key is rebound with one more fact in the rule data (logic-protocol, Datalog):
+  128 default rules and facts; one added: (rule (:binding :button "F2" :click))
+  (ui-tui-focus other)
+    => ("main" "send")
+  press F2 on the focused button
+    => ((("main" "send") :CLICK))
+
+== 3. A real tui-protocol loop on the in-memory terminal, driven from a second thread ==
+The same program hosted in a tui-protocol loop (make-ui-tui-program), on the
+emulator of tui-backend-terminal: bytes out through the renderer, keys in through
+the decoder. The loop's thread is the UI thread; this thread only watches.
+  UI thread is another thread
+    => T
+  (tui-type tui "Eve") reaches the screen
+    => T
+  (ui-act '("main" "send") :click) from this thread
+    => (:OPS 1 :CHANGED (("main" "status")) :CLOSED NIL)
+  the emulator's screen, (tui-screen tui):
+    +----------------+
+    |Sign up         |
+    |Name: Eve       |
+    |[ ] Send me news|
+    |[ Send ]        |
+    |Sent: Eve       |
+    |                |
+    |                |
+    |                |
+    +----------------+
+  UI-TUI-SCREEN from this thread is refused:
+  condition, operation
+    => (UI:UI-WRONG-THREAD UIT:UI-TUI-SCREEN)
+  (ui-stop run): the run ends and the loop with it
+    => T
+  (ui-run-state run)
+    => :DONE
+
+== 4. A failure path: a node with no terminal form (UI-UNSUPPORTED-NODE) ==
+The gallery program unlabelled holds a node the terminal cannot draw. It is declared,
+never dropped: BACKEND-SUPPORTS-P is false, so ui-protocol signals.
+  UI:UI-UNSUPPORTED-NODE on a UI:DRAWING-VIEW; restarts (UI:ABORT-RUN UI:SKIP-NODE CANVAS-PROTOCOL:USE-PLACEHOLDER)
+  USE-PLACEHOLDER: a text with the class name takes its place.
+    +------------------+
+    |Unlabelled        |
+    |[  ]              |
+    |                  |
+    |                  |
+    |drawing-view      |
+    |drawing-view: Plot|
+    +------------------+
+  SKIP-NODE: the node is left out.
+    +----------+
+    |Unlabelled|
+    |[  ]      |
+    +----------+
+
+== 5. A failure path: a key rule logic-protocol rejects (LOGIC-SYNTAX-ERROR) ==
+The key rules are compiled once, when the backend is made. A rule logic-protocol
+rejects signals there, not at the first key press.
+  (make-ui-tui-backend :rules '((bogus rule) ...)) signals
+    => LOGIC:LOGIC-SYNTAX-ERROR
+  restarts offered
+    => (LOGIC:DROP-RULE)
+  after DROP-RULE the backend works: type "Z"
+    => ((("main" "name") :CHANGE "Z"))
+
+== Summary ==
+20 checks, 0 mismatches, sections stopped: NIL

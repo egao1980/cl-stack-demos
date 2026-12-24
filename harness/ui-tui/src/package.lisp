@@ -1,0 +1,12 @@
+(defpackage #:harness-demos-ui-tui
+  (:use #:cl)
+  (:local-nicknames (#:ui #:stack-ui)
+                    (#:uit #:ui-backend-tui)
+                    (#:headless #:stack-ui-headless)
+                    (#:gallery #:stack-ui-gallery)
+                    (#:tui #:tui-protocol)
+                    (#:tt #:tui-backend-terminal)
+                    (#:logic #:logic-protocol)
+                    (#:log #:stack-log)
+                    (#:bt #:bordeaux-threads))
+  (:export #:run-demos #:main))
