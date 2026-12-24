@@ -1,0 +1,204 @@
+ui-protocol 0.7.0 (ui-protocol/headless), logic-protocol 0.8.1, policy-protocol 0.6.1
+(SBCL 2.6.11)
+
+== 1. Two view classes on one run ==
+The board lists one view class of its own, :compact. A desk view (:full) and a
+phone view (:compact) are attached to the same run.
+(ui-view-classes program)
+  => (:COMPACT)
+(ui-run-mirrors run)   ; before any view
+  => (:FULL)
+(ui-run-mirrors run)   ; the :compact mirror is made with its first view
+  => (:FULL :COMPACT)
+(ui-run-commit run)    ; a mirror made or dropped is no commit
+  => 1
+(ui-views run)
+  => ((:ID 1 :CLASS :FULL :LINK :CONNECTED) (:ID 2 :CLASS :COMPACT :LINK :CONNECTED))
+  desk shows:
+    window "main" "Board"
+      text-input "title" ""
+      text "saves" "Saved 0 times"
+      text "pinned" "Not pinned"
+      button "save" "Save"
+      button "pin" "Pin"
+      button "close" "Close"
+  phone shows:
+    window "main" "Board"
+      text "line" "untitled: saved 0 times"
+One model change: Save is clicked at the display.
+  desk: :OPS frame, commit 2, 1 op
+      (:SET 3 :STRING "Saved 1 time")
+  phone: :OPS frame, commit 2, 1 op
+      (:SET 9 :STRING "untitled: saved 1 time")
+One commit number, 2, and each view the ops of its own tree.
+  phone shows:
+    window "main" "Board"
+      text "line" "untitled: saved 1 time"
+(ui-run-mirrors run)   ; the phone is closed: its mirror is dropped with its last view
+  => (:FULL)
+
+== 2. A subtree view ==
+A view attached with :root shows one node: here the count of saves.
+(ui-view-root run id)
+  => ("main" "saves")
+(headless-view-root badge)
+  => ("main" "saves")
+  badge: :TREE frame, commit 1, 2 ops
+      (:CREATE 3 UI-PROTOCOL:TEXT ...)
+      (:INSERT 0 3 0)
+  badge shows:
+    text "saves" "Saved 0 times"
+Pin is clicked: the op is outside the badge's node.
+  badge: :OPS frame, commit 2, 0 ops
+(ui-ops run)   ; what the run's own display got in that commit
+  => ((:SET 4 :STRING "Pinned"))
+Save is clicked: the op is inside it.
+  badge: :OPS frame, commit 3, 1 op
+      (:SET 3 :STRING "Saved 1 time")
+The badge clicks a button that is mounted but not in its own tree.
+(ui-deliver run id '((:id 1 :commit 3 :handle <save> :event :click)))
+  => ((:ID 1 :STATUS :REFUSED :REASON :GONE))
+(getf (ui-explain run id 1) :text)
+  => "gone: node 5 is not in the tree of view 1"
+
+== 3. Per-view echo ==
+A value a view reports goes to the model. Who else is owed it is decided by the
+run's audience rules.
+
+The default, (ui-audience-rules): nobody, as before 0.7.0.
+(headless-view-fire ada '("main" "title") :change "Minutes")
+  => (:ID 1 :STATUS :APPLIED)
+(ui-run-commit run)
+  => 1
+(headless-view-frames bo)    ; the other view
+  => NIL
+(headless-view-frames ada)   ; the view that typed
+  => NIL
+(ui-ops run)                 ; the run's own display
+  => NIL
+  bo shows:
+    window "main" "Board"
+      text-input "title" ""
+      text "saves" "Saved 0 times"
+      text "pinned" "Not pinned"
+      button "save" "Save"
+      button "pin" "Pin"
+      button "close" "Close"
+The model has "Minutes"; no commit, no frame, and Bo's field still shows "".
+
+Opt-in: :audience-rules (ui-audience-rules :echo :per-view).
+(headless-view-fire ada '("main" "title") :change "Minutes")
+  => (:ID 1 :STATUS :APPLIED)
+(ui-run-commit run)
+  => 2
+(headless-view-frames bo)    ; the other view
+  => ((:OPS ((:SET 2 :VALUE "Minutes")) 2))
+(headless-view-frames ada)   ; the view that typed
+  => ((:OPS NIL 2))
+(ui-ops run)                 ; the run's own display
+  => ((:SET 2 :VALUE "Minutes"))
+  bo shows:
+    window "main" "Board"
+      text-input "title" "Minutes"
+      text "saves" "Saved 0 times"
+      text "pinned" "Not pinned"
+      button "save" "Save"
+      button "pin" "Pin"
+      button "close" "Close"
+Bo and the display get the :set under commit 2; Ada, who typed it, gets the
+frame of that commit with no op.
+
+== 4. A quit seen by the views ==
+Three views: the desk (:full), the phone (:compact) and the badge (one node).
+The desk clicks Close; the program's update answers :quit.
+(headless-view-fire desk '("main" "close") :click)
+  => (:ID 1 :STATUS :APPLIED)
+(ui-quit-p run)
+  => T
+The last frame of each view is an :end frame: the ops that empty its own tree,
+with the run's last commit.
+  desk: :END frame, commit 1, 2 ops
+      (:REMOVE 0 1)
+      (:DESTROY 1)
+  phone: :END frame, commit 1, 2 ops
+      (:REMOVE 0 8)
+      (:DESTROY 8)
+  badge: :END frame, commit 1, 2 ops
+      (:REMOVE 0 3)
+      (:DESTROY 3)
+(mapcar #'headless-view-link (list desk phone badge))
+  => (:DETACHED :DETACHED :DETACHED)
+(ui-view-link run "phone")
+  => :DETACHED
+(ui-views run)
+  => NIL
+(ui-resync run 1 :view "desk")   ; kind, ops, commit
+  => (:END NIL 1)
+(ui-deliver run "desk" '((:id 2 :commit 1 :handle <save> :event :click)))
+  => ((:ID 2 :STATUS :REFUSED :REASON :DETACHED))
+
+== 5. A transport ==
+A view attached with :transport is pushed its frames. MAKE-LOCAL-TRANSPORT is
+the in-process one: a queue read with LOCAL-TRANSPORT-TAKE.
+(ui-attach-view run :id "phone" :class :compact :transport pipe)
+  => "phone"
+(local-transport-take pipe), until it answers NIL:
+  (:LINK "phone" :CONNECTED)
+  (:frame "phone" ...): :TREE frame, commit 1, 4 ops
+      (:CREATE 8 UI-PROTOCOL:WINDOW ...)
+      (:CREATE 9 UI-PROTOCOL:TEXT ...)
+      (:INSERT 8 9 0)
+      (:INSERT 0 8 0)
+  NIL
+Save is clicked at the display; the commit pushes the view its frame.
+  (:frame "phone" ...): :OPS frame, commit 2, 1 op
+      (:SET 9 :STRING "untitled: saved 1 time")
+  NIL
+(ui-stop run): the :end frame, then the link.
+  (:frame "phone" ...): :END frame, commit 2, 2 ops
+      (:REMOVE 0 8)
+      (:DESTROY 8)
+  (:LINK "phone" :DETACHED)
+  NIL
+
+== 6. A failure path: a view that may only read ==
+A run made with :view-access :read: a view is shown the tree and may not act.
+  guest shows:
+    window "main" "Board"
+      text-input "title" ""
+      text "saves" "Saved 0 times"
+      text "pinned" "Not pinned"
+      button "save" "Save"
+      button "pin" "Pin"
+      button "close" "Close"
+(headless-view-fire guest '("main" "save") :click)
+  => (:ID 1 :STATUS :REFUSED :REASON :DENIED)
+(getf (ui-explain run "guest" 1) :text)
+  => "denied: view guest may not click main/save"
+(getf (ui-explain run "guest" 1) :because)
+  => ((:EVENT 1 "guest" 5 :CLICK 1) (:DENIED 1))
+(nth-value 1 (ui-explain run "guest" 1))   ; logic-protocol's proof
+  => #<LOGIC-PROTOCOL:PROOF (:REFUSED 1 15 :DENIED)>
+(getf (ui-model run) :saves)
+  => 0
+The display is not a view: its click is not asked.
+(getf (ui-model run) :saves)
+  => 1
+  guest: :OPS frame, commit 2, 1 op
+      (:SET 3 :STRING "Saved 1 time")
+
+== 7. A failure path: a view that may not attach ==
+A run made with :view-access :none: attaching a view signals UI-VIEW-DENIED.
+  restarts: use-value
+  handled: UI-VIEW-DENIED: ui-protocol: the run "board" does not let the view "tab" attach: its view access does not permit the read
+(ui-error-view c)
+  => "tab"
+(decision-effect (ui-error-decision c))
+  => :FORBID
+(ui-views run)
+  => NIL
+(ui-view-link run "tab")
+  => :DETACHED
+
+== Summary ==
+63 self-checks, 0 mismatches; 0 sections stopped
