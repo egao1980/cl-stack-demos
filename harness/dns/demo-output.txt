@@ -1,4 +1,4 @@
-dns-protocol 0.7.0, dns-backend-stub 0.2.0, io-socket 0.13.0 on SBCL 2.6.11
+dns-protocol 0.8.1, dns-backend-stub 0.2.0, io-socket 0.13.0 on SBCL 2.6.11
 dnspython 2.9.2 through uv run --with dnspython
 
 ==============================================================================
@@ -431,13 +431,13 @@ dnspython 2.9.2 through uv run --with dnspython
   9 octets of garbage, then the real answer.
   (resolve "host.demo.test" :a) → 192.0.2.10  (0.00 s)
   queries the servers saw:
-    spoof UDP host.demo.test A  +edns  → sent: id 7706 (forged A 203.0.113.66), 9 octets of garbage, then id 17472 (NOERROR, 1 answer)
+    spoof UDP host.demo.test A  +edns  → sent: id 9066 (forged A 203.0.113.66), 9 octets of garbage, then id 31024 (NOERROR, 1 answer)
   [ok] the forged 203.0.113.66 and the garbage are dropped; the real answer is used
 
 -- with only the forged reply (no real one), the query times out
   → DNS-TIMEOUT: DNS query for host.demo.test A timed out after 0.3 s  (0.3 s)
   queries the servers saw:
-    spoof UDP host.demo.test A  +edns  → sent: id 46581 (forged A 203.0.113.66), 9 octets of garbage
+    spoof UDP host.demo.test A  +edns  → sent: id 20652 (forged A 203.0.113.66), 9 octets of garbage
   [ok] a wrong-id reply is never taken
 
 ==============================================================================
@@ -445,7 +445,7 @@ dnspython 2.9.2 through uv run --with dnspython
 ==============================================================================
   :rotate NIL, 20 queries → ns1 20, ns2 0
   [ok] no rotate: always the first server
-  :rotate T, 20 queries → ns1 11, ns2 9
+  :rotate T, 20 queries → ns1 9, ns2 11
   [ok] rotate: both servers get queries
 
 ==============================================================================
@@ -566,16 +566,16 @@ dnspython 2.9.2 through uv run --with dnspython
     refused by rule ("strict-privacy"); restarts (USE-VALUE DNS-PROTOCOL:RETRY) → (use-value <cached A>)
     | Decision: forbid.
     | Deciding layer: dns-privacy.
-    | Deciding rule: strict-privacy (forbid) on resource "#<ZONE-SERVER {800B110DB3}>".
+    | Deciding rule: strict-privacy (forbid) on resource "#<ZONE-SERVER {800A9A0DB3}>".
     | Condition: (privacy strict).
     | Feedback: Strict privacy (RFC 8310 §5): the server is authenticated or the query fails; nothing goes out in clear.
   [ok] the refusal names the strict-privacy rule, the cached record comes back
 
 -- :privacy :opportunistic: the same server again, unauthenticated, with a warning
-  warning: DNS privacy downgrade: encrypted without authenticating the server for #<ZONE-SERVER {800B110DB3}> after: DNS transport error with ns1: certificate is not for this name (simulated)
+  warning: DNS privacy downgrade: encrypted without authenticating the server for #<ZONE-SERVER {800A9A0DB3}> after: DNS transport error with ns1: certificate is not for this name (simulated)
     | Decision: permit.
     | Deciding layer: dns-privacy.
-    | Deciding rule: opportunistic-unauthenticated (permit) on resource "#<ZONE-SERVER {800B110DB3}>".
+    | Deciding rule: opportunistic-unauthenticated (permit) on resource "#<ZONE-SERVER {800A9A0DB3}>".
     | Condition: (privacy opportunistic).
   → ("192.0.2.10")
   queries the servers saw:
@@ -589,7 +589,7 @@ dnspython 2.9.2 through uv run --with dnspython
   [ok] cleartext through the fallback, by rule opportunistic-cleartext
 
 -- (setf (resolver-privacy r) :strict) on that resolver: the fallback is refused now
-  → DNS-NO-NAMESERVERS: No name server could answer for host.demo.test A: DNS transport error with 127.0.0.1:65287: IO-SOCKET-ERROR: Socket error 61: recvfrom failed: Connection refused
+  → DNS-NO-NAMESERVERS: No name server could answer for host.demo.test A: DNS transport error with 127.0.0.1:59080: IO-SOCKET-ERROR: Socket error 61: recvfrom failed: Connection refused
     refusals: ("strict-privacy")
   queries the servers saw:
     (none)
@@ -660,7 +660,53 @@ dnspython 2.9.2 through uv run --with dnspython
   dns-cache-flush with no name → 4 removed; size 0, hits 5, misses 12
 
 ==============================================================================
-== 16. Live queries
+== 16. SVCB and HTTPS records (dns-protocol 0.8.0)
+==============================================================================
+  RFC 9460: SvcPriority, TargetName, SvcParams; dohpath (RFC 9461) for DDR.
+
+-- (resolve "svc.demo.test" :https): two ServiceMode records
+  queries the servers saw:
+    ns1  UDP svc.demo.test HTTPS  +edns  → NOERROR, 2 answers
+  record-text: svc.demo.test. 300 IN HTTPS 1 . alpn="h2,h3" port="8443" ipv4hint="192.0.2.10" ipv6hint="2001:db8::10"
+  record-text: svc.demo.test. 300 IN HTTPS 2 backup-mail.demo.test. mandatory="alpn" alpn="h2"
+  svcb-params: ((:ALPN "h2" "h3") (:PORT . 8443) (:IPV4HINT #<IP-PROTOCOL:IPV4-ADDRESS {8007656603}>) (:IPV6HINT #<IP-PROTOCOL:IPV6-ADDRESS {8007656693}>))
+  (svcb-param r "ALPN") → ("h2" "h3"), (svcb-param r 3) → 8443, (svcb-param r :ech) → (NIL NIL)
+  [ok] two HTTPS-RECORDs, a subclass of SVCB-RECORD
+  [ok] params come back sorted by key code (alpn 1, port 3, ipv4hint 4, ipv6hint 6)
+  [ok] hints are ip-protocol addresses again
+  dnspython rdata: 1 . alpn="h2,h3" port="8443" ipv4hint="192.0.2.10" ipv6hint="2001:db8::10"
+  [ok] dnspython reads the server's octets as the same text
+
+-- AliasMode: alias.demo.test → svc.demo.test
+  alias.demo.test. 300 IN HTTPS 0 svc.demo.test.
+  [ok] priority 0 is AliasMode
+  [ok] its target is the service name
+
+-- DDR (RFC 9462): SVCB at _dns.resolver.arpa with dohpath
+  _dns.resolver.arpa. 300 IN SVCB 1 ns1.demo.test. alpn="h2" port="443" ipv4hint="192.0.2.53" dohpath="/dns-query{?dns}"
+  [ok] dohpath reads back as a URI template
+
+-- no HTTPS record: DNS-NO-ANSWER, USE-VALUE with a default
+  handler: DNS-NO-ANSWER: host.demo.test has no HTTPS records
+  → host.demo.test. 0 IN HTTPS 1 . alpn="http/1.1"
+  [ok] (use-value (list default)) → the default record
+
+-- untrusted input: keys out of order → DNS-FORMAT-ERROR
+  port before alpn → DNS-FORMAT-ERROR: Malformed DNS message at octet 46: SvcParam key 1 after key 3: keys must increase
+  [ok] DNS-FORMAT-ERROR (RFC 9460 §2.2: keys strictly increasing)
+
+-- encoder refusals: DNS-SYNTAX-ERROR
+  ((:PORT . 70000)) → DNS-SYNTAX-ERROR: DNS error: HTTPS record x.demo.test: params ((:PORT . 70000)) is not SvcParams: known keys (codes up to 65535 for others) in increasing order, each once, with a value its key allows, every mandatory key present
+  [ok] ((:PORT . 70000)): DNS-SYNTAX-ERROR
+  ((:ALPN)) → DNS-SYNTAX-ERROR: DNS error: HTTPS record x.demo.test: params ((:ALPN)) is not SvcParams: known keys (codes up to 65535 for others) in increasing order, each once, with a value its key allows, every mandatory key present
+  [ok] ((:ALPN)): DNS-SYNTAX-ERROR
+  ((:MANDATORY :PORT)) → DNS-SYNTAX-ERROR: DNS error: HTTPS record x.demo.test: params ((:MANDATORY :PORT)) is not SvcParams: known keys (codes up to 65535 for others) in increasing order, each once, with a value its key allows, every mandatory key present
+  [ok] ((:MANDATORY :PORT)): DNS-SYNTAX-ERROR
+  ((:BOGUS . 1)) → DNS-SYNTAX-ERROR: DNS error: HTTPS record x.demo.test: params ((:BOGUS . 1)) is not SvcParams: known keys (codes up to 65535 for others) in increasing order, each once, with a value its key allows, every mandatory key present
+  [ok] ((:BOGUS . 1)): DNS-SYNTAX-ERROR
+
+==============================================================================
+== 17. Live queries
 ==============================================================================
   dns-backend-stub's live test (tests/live-test.lisp) resolves example.com,
   gmail.com MX, an XMPP SRV and 8.8.8.8's PTR through /etc/resolv.conf. It runs
@@ -668,5 +714,5 @@ dnspython 2.9.2 through uv run --with dnspython
   stays on 127.0.0.1 and does not run it.
 
 ==============================================================================
-84 checks, 0 failed
+97 checks, 0 failed
 known bugs shown: none
