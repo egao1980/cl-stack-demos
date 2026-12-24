@@ -1,4 +1,4 @@
-# CP437 filenames, Base64 line breaks and LEB128
+# CP437 filenames, Base64 line breaks, LEB128 and a Latin-1 text stream
 
 The byte `#x81` represents `ü` in CP437. This example decodes the name
 `für.txt` with `:cp437` and encodes it again with the alias `:ibm437`.
@@ -15,7 +15,14 @@ i64. It reads them again with their bit widths and checks every offset.
 Then it decodes a u32 whose fifth octet sets bits above 2^32 and shows the
 `leb128-too-large` condition with the integer's start offset.
 
-Run from this directory with `encoding-protocol` 0.16.0 or later.
+The fourth example talks SMTP-style lines through `make-text-stream`
+(`encoding-protocol/text-stream`) over a binary stream, in ISO-8859-1 with
+CR LF line ends. `é` goes out as one octet `E9`. `€` has no ISO-8859-1
+octet: the write signals `encoding-transcode-error`, and the handler picks
+the `use-value` restart with `"EUR"`. Reading back, `read-line` turns CR LF
+into `#\Newline`, and `read-byte` takes one raw octet between two lines.
+
+Run from this directory with `encoding-protocol` 0.19.0 or later.
 
 ```sh
 cl-repo run -- sbcl --non-interactive --no-userinit \
