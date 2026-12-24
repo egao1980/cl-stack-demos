@@ -1,0 +1,127 @@
+; cl-repo: ensure deps for local harness-demos-locale → locale-protocol
+; cl-repo: found locale-protocol:0.1.0 in https://ghcr.io (CL-REPO)
+Pulling egao1980/cl-systems/locale-protocol:0.1.0 from https://ghcr.io...
+  Recorded file manifest (24 files)
+Installed locale-protocol 0.1.0 to /Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.1.0/
+; cl-repo: wrote cl-repo.lock (1 package)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.1.0/src/package.lisp" (written 24 DEC 2026 02:27:44 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.1.0/src/package-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.001
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.1.0/src/conditions.lisp" (written 24 DEC 2026 02:27:44 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.1.0/src/conditions-tmpAAURSO1.fasl
+; compilation finished in 0:00:00.003
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.1.0/src/tag.lisp" (written 24 DEC 2026 02:27:44 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.1.0/src/tag-tmp5GEXGEG5.fasl
+; compilation finished in 0:00:00.013
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.1.0/src/locale.lisp" (written 24 DEC 2026 02:27:44 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.1.0/src/locale-tmpAR3FSGEY.fasl
+; compilation finished in 0:00:00.012
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.1.0/src/os.lisp" (written 24 DEC 2026 02:27:44 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.1.0/src/os-tmpJAIDFZTC.fasl
+; compilation finished in 0:00:00.007
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.1.0/src/negotiate.lisp" (written 24 DEC 2026 02:27:44 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.1.0/src/negotiate-tmp8V3J6PE9.fasl
+; compilation finished in 0:00:00.008
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.1.0/src/parameters.lisp" (written 24 DEC 2026 02:27:44 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/locale-protocol/0.1.0/src/parameters-tmp9V47YWQF.fasl
+; compilation finished in 0:00:00.010
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-locale/harness/locale/src/package.lisp" (written 24 DEC 2026 02:27:30 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-locale/harness/locale/src/package-tmp9BN22RMA.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-locale/harness/locale/src/demo.lisp" (written 24 DEC 2026 02:27:30 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-locale/harness/locale/src/demo-tmp1CXFJSK9.fasl
+; compilation finished in 0:00:00.010
+locale-protocol 0.1.0
+
+== 1. BCP 47 tags in canonical form (reference: Java Locale)
+  ok        "EN-us" -> "en-US"
+  ok        "zh-hant-tw" -> "zh-Hant-TW"
+  ok        "zh-yue-HK" -> "yue-HK"
+  ok        "iw-IL" -> "he-IL"
+  ok        "i-klingon" -> "tlh"
+  ok        "en-GB-oed" -> "en-GB-x-oed"
+  ok        "de-u-co-phonebk-ca-gregory" -> "de-u-ca-gregory-co-phonebk"
+  ok        "sl-ROZAJ-biske" -> "sl-rozaj-biske"
+  readers of de-AT-u-ca-buddhist-cu-eur
+    -> ("de" "AT" (("ca" . "buddhist") ("cu" . "eur")))
+  ok        -u- keywords come back sorted, as (key . type)
+  ok        locale= compares canonical tags
+
+== 2. Parent chain by truncation
+  zh-Hant-TW
+    -> ("zh-Hant-TW" "zh-Hant" "zh" "und")
+  ok        zh-Hant-TW falls back to the root
+  de-DE-u-co-phonebk
+    -> ("de-DE-u-co-phonebk" "de-DE" "de" "und")
+  ok        de-DE-u-co-phonebk falls back to the root
+
+== 3. OS discovery: LC_ALL > LC_<category> > LANG > root
+  messages
+    -> #<LOCALE fr-CA>
+  monetary
+    -> #<LOCALE de-DE-u-cu-eur>
+  ok        empty LC_ALL is unset, LC_MESSAGES wins for messages
+  ok        LANG for other categories, @euro -> -u-cu-eur
+  ok        C.UTF-8 is the root
+  ok        sr_RS@latin -> sr-Latn-RS
+  LC_ALL=en-US (a BCP 47 tag, not POSIX), restart continue
+    -> ("en-US" #<LOCALE pt-BR>)
+  ok        continue skips the bad variable and LANG decides
+  this process (no environment seam)
+    -> "en-GB"
+
+== 4. Accept-Language negotiation (RFC 4647 Lookup, then filtering)
+  ok        "de-AT,de;q=0.9,en;q=0.8" -> de
+  ok        "en" -> en-US
+  ok        "fr-CA;q=0.9, pt;q=0.95" -> pt-BR
+  ok        "ja, *;q=0.1" -> en-US
+  ok        "en-US;q=abc, fr;q=0.5, ;;" -> fr-FR
+  ok        no match: NIL, or :default
+
+== 5. Locale parameters: the locale supplies explicit arguments
+  en-US: week-start from en-US, calendar from DEFAULT
+    -> (:WEEK-START :SUN :CURRENCY "USD" :CALENDAR :GREGORY)
+  de-AT: week-start from und, calendar from DEFAULT
+    -> (:WEEK-START :MON :CURRENCY "EUR" :CALENDAR :GREGORY)
+  th-TH-u-ca-buddhist: week-start from und, calendar from EXTENSION
+    -> (:WEEK-START :MON :CURRENCY "XXX" :CALENDAR :BUDDHIST)
+  en-US-u-fw-mon-cu-cad: week-start from EXTENSION, calendar from DEFAULT
+    -> (:WEEK-START :MON :CURRENCY "CAD" :CALENDAR :GREGORY)
+  ok        de-AT: week start from the root's data, currency from de-AT's own
+  ok        an explicit argument still wins
+  ok        with-locale-parameters overrides one default in a dynamic scope
+  prin1 of the current locale
+    -> #<LOCALE de-AT :CALENDAR :ISO8601>
+  ok        a nested with-locale drops the overrides
+  ok        -u-fw-mon / -u-cu-cad in the tag beat the data
+
+== 6. Failure paths: conditions and restarts
+  (parse-locale "en-US-1996-1996")
+    -> "Malformed locale tag \"en-US-1996-1996\" at position 11."
+  ok        malformed-locale-tag carries the input and the position of the repeat
+  a bad ?lang= query value, use-value "en"
+    -> #<LOCALE en>
+  ok        use-value supplies a designator in its place
+  (locale-parameter :currency "ja") with no data
+    -> "No value for locale parameter :CURRENCY in ja."
+  ok        missing-locale-parameter names the key and the locale
+  ok        use-value answers a missing parameter
+  ok        an unregistered key is unknown-locale-parameter
+
+33 checks, 0 mismatches
