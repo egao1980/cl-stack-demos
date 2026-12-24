@@ -178,7 +178,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`sat-certificates/`](sat-certificates/) | Optimal answers and cores from the solvers, checked by certificates. | [README](sat-certificates/README.md) |
 | [`logic/`](logic/) | Weak constraints in Datalog, solved through a SAT bridge. | [README](logic/README.md) |
 | [`logic-check-model/`](logic-check-model/) | An independent checker for Datalog models, proofs and why-nots. | [README](logic-check-model/README.md) |
-| [`optimize/`](optimize/) | An exact linear programme: optimum, duals, a checked certificate, and the core of an infeasible plan. | [README](optimize/README.md) |
+| [`optimize/`](optimize/) | An exact linear programme: optimum, duals, a checked certificate, and the core of an infeasible plan. Strengths and `:lex` objectives on two backends, and a layout session: window sizes, a dragged divider, an impossible width and its core, times per pointer move. | [README](optimize/README.md) |
 | [`quint-models/`](quint-models/) | Quint models of three libraries, with their traces replayed against the real code. | [README](quint-models/README.md) |
 | [`property/`](property/) | Property-based tests with shrinking. | [README](property/README.md) |
 
