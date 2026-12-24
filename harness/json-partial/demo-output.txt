@@ -1,0 +1,164 @@
+; cl-repo: dependencies from cl-repo.lock (17 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+json-protocol 0.16.0, json-backend-jzon 0.13.0, json-backend-yason 0.13.0, serdes-protocol 0.6.0
+
+========================================================================
+== 1. A streamed reply, decoded chunk by chunk
+========================================================================
+A model streams a tool call. After each chunk the client decodes what it has
+with :PARTIAL T and gets (VALUES VALUE INCOMPLETE): the open object and string
+are closed, a key with no value, a cut escape, a half literal (t) are dropped.
+A number complete in the grammar is kept (2 before 25 arrives). INCOMPLETE is
+the JSON-SYNTAX-ERROR that was closed, NIL once the document is whole.
+The value is shown written back with JSON:ENCODE (keys sorted).
+
+  jzon:
+      1 {
+        => {}   (incomplete)
+      9 {"tool": 
+        => {}   (incomplete)
+     17 {"tool": "search"
+        => {"tool":"search"}   (incomplete)
+     18 {"tool": "search",
+        => {"tool":"search"}   (incomplete)
+     27 {"tool": "search", "args": 
+        => {"tool":"search"}   (incomplete)
+     38 {"tool": "search", "args": {"query": "
+        => {"args":{"query":""},"tool":"search"}   (incomplete)
+     44 {"tool": "search", "args": {"query": "lisp \
+        => {"args":{"query":"lisp "},"tool":"search"}   (incomplete)
+     50 {"tool": "search", "args": {"query": "lisp \u00e9"
+        => {"args":{"query":"lisp é"},"tool":"search"}   (incomplete)
+     56 {"tool": "search", "args": {"query": "lisp \u00e9", "lim
+        => {"args":{"query":"lisp é"},"tool":"search"}   (incomplete)
+     62 {"tool": "search", "args": {"query": "lisp \u00e9", "limit": 2
+        => {"args":{"limit":2,"query":"lisp é"},"tool":"search"}   (incomplete)
+     70 {"tool": "search", "args": {"query": "lisp \u00e9", "limit": 25}, "don
+        => {"args":{"limit":25,"query":"lisp é"},"tool":"search"}   (incomplete)
+     75 {"tool": "search", "args": {"query": "lisp \u00e9", "limit": 25}, "done": t
+        => {"args":{"limit":25,"query":"lisp é"},"tool":"search"}   (incomplete)
+     79 {"tool": "search", "args": {"query": "lisp \u00e9", "limit": 25}, "done": true}
+        => {"args":{"limit":25,"query":"lisp é"},"done":true,"tool":"search"}
+  yason:
+      1 {
+        => {}   (incomplete)
+      9 {"tool": 
+        => {}   (incomplete)
+     17 {"tool": "search"
+        => {"tool":"search"}   (incomplete)
+     18 {"tool": "search",
+        => {"tool":"search"}   (incomplete)
+     27 {"tool": "search", "args": 
+        => {"tool":"search"}   (incomplete)
+     38 {"tool": "search", "args": {"query": "
+        => {"args":{"query":""},"tool":"search"}   (incomplete)
+     44 {"tool": "search", "args": {"query": "lisp \
+        => {"args":{"query":"lisp "},"tool":"search"}   (incomplete)
+     50 {"tool": "search", "args": {"query": "lisp \u00e9"
+        => {"args":{"query":"lisp é"},"tool":"search"}   (incomplete)
+     56 {"tool": "search", "args": {"query": "lisp \u00e9", "lim
+        => {"args":{"query":"lisp é"},"tool":"search"}   (incomplete)
+     62 {"tool": "search", "args": {"query": "lisp \u00e9", "limit": 2
+        => {"args":{"limit":2,"query":"lisp é"},"tool":"search"}   (incomplete)
+     70 {"tool": "search", "args": {"query": "lisp \u00e9", "limit": 25}, "don
+        => {"args":{"limit":25,"query":"lisp é"},"tool":"search"}   (incomplete)
+     75 {"tool": "search", "args": {"query": "lisp \u00e9", "limit": 25}, "done": t
+        => {"args":{"limit":25,"query":"lisp é"},"tool":"search"}   (incomplete)
+     79 {"tool": "search", "args": {"query": "lisp \u00e9", "limit": 25}, "done": true}
+        => {"args":{"limit":25,"query":"lisp é"},"done":true,"tool":"search"}
+
+Both backends give the same values: the closing-off is one first-party pass
+in json-protocol in front of either backend.
+
+
+========================================================================
+== 2. JSON-SYNTAX-ERROR and the CLOSE-DOCUMENT restart
+========================================================================
+Malformed text is a JSON-SYNTAX-ERROR on every backend: a JSON-PARSE-ERROR and
+a SERDES-PROTOCOL:SERDES-SYNTAX-ERROR, with position, line, column and EOF-P.
+JSON-ERROR-CAUSE is the backend's own condition.
+
+  (json:decode "{\"a\": [1, @, 2]}")
+    -> json-protocol:json-syntax-error: JSON syntax error at position 10 (line 1, column 10): unexpected character #\@
+  (describe-error c)
+    => (json:json-syntax-error :position 10 :line 1 :column 10 :eof-p nil)
+  (list (typep c (quote json:json-parse-error)) (typep c (quote serdes:serdes-syntax-error)))
+    => (t t)
+  (type-of (json:json-error-cause c))
+    => com.inuoe.jzon:json-parse-error
+
+yason used to return a value for some malformed text; now it is the same
+error there:
+
+  yason (json:decode "[1,]") -> json-syntax-error
+  yason (json:decode "[01]") -> json-syntax-error
+  yason (json:decode "2.") -> json-syntax-error
+
+Strict DECODE offers the SERDES-PROTOCOL:CLOSE-DOCUMENT restart with the error,
+so the caller decides per error. Here only truncation is closed:
+
+  (accept-truncation "[1, [2, 3")
+    => #(1 #(2 3))
+  (accept-truncation "[1, @, 2]")
+    -> json-protocol:json-syntax-error: JSON syntax error at position 4 (line 1, column 4): unexpected character #\@
+
+With :PARTIAL T a malformed character is a cut too; text after it is ignored:
+
+  value
+    => #(1 2)
+  (describe-error incomplete)
+    => (json:json-syntax-error :position 8 :line 2 :column 4 :eof-p nil)
+
+========================================================================
+== 3. Octets, the serdes facade, the jzon event parser
+========================================================================
+DECODE-OCTETS takes :PARTIAL too. Octets that end inside a UTF-8 sequence are a
+truncation: the cut character is dropped.
+
+  (json:decode-octets (octets 91 34 104 105 195) :partial t)
+    => #("hi")
+
+SERDES-PROTOCOL:DECODE with :FORMAT :JSON passes :PARTIAL through:
+
+  (multiple-value-bind (value incomplete) (serdes:decode "[1, \"ab" :format :json :partial t) (list value (type-of incomplete)))
+    => (#(1 "ab") json:json-syntax-error)
+
+The jzon event parser takes :PARTIAL T. It reads the whole source, closes it
+as DECODE does and emits that value's events; the half literal tr is dropped:
+
+  (reverse events)
+    => ((:begin-object nil) (:object-key "a") (:begin-array nil) (:value 1) (:end-array nil) (:end-object nil))
+
+========================================================================
+== 4. What is never closed
+========================================================================
+Nothing began: the error stands, with no CLOSE-DOCUMENT restart, :PARTIAL or not.
+
+  (json:decode "" :partial t) -> json-syntax-error, restart NIL
+  (json:decode "tru" :partial t) -> json-syntax-error, restart NIL
+  (json:decode "-" :partial t) -> json-syntax-error, restart NIL
+  (json:decode "]" :partial t) -> json-syntax-error, restart NIL
+
+Invalid UTF-8 inside the octets is a JSON-PARSE-ERROR, never closed:
+
+  (json:decode-octets (octets 91 49 44 32 34 255 34 93) :partial t)
+    -> json-protocol:json-parse-error: JSON error: invalid UTF-8: Transcode error (:UTF-8): Illegal :UTF-8 character starting at position 5.
+  (typep c (quote serdes:serdes-syntax-error))
+    => nil
+
+Limits still signal under :PARTIAL T:
+
+  (let ((json:*json-max-depth* 3)) (json:decode "[[[[[1" :partial t))
+    -> json-protocol:json-parse-limit-error: JSON error: max-depth 3 exceeded
+
+========================================================================
+== Summary
+========================================================================
+73 results checked: 0 mismatched.
+Every section ran to the end.
