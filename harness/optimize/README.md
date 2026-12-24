@@ -1,10 +1,10 @@
-# Optimisation: an exact linear programme, strengths, and a layout session
+# Optimisation: an exact linear programme, strengths, a layout session, quadratic objectives
 
-`harness-demos-optimize` is a tour of **optimize-protocol 0.2.0** on **optimize-backend-simplex 0.1.1** and **optimize-backend-cassowary 0.1.0**, from GHCR. Sections 1 to 6 are slice OP0 ([cl-stack#1065](https://github.com/egao1980/cl-stack/issues/1065)): one-shot solves, certificates and cores. Sections 7 to 10 are slice OP1 ([cl-stack#1081](https://github.com/egao1980/cl-stack/issues/1081)): strengths, `:lex` objectives and sessions. The brief is [cl-stack/docs/capabilities/optimize.md](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/optimize.md).
+`harness-demos-optimize` is a tour of **optimize-protocol 0.3.0** on **optimize-backend-simplex 0.1.1**, **optimize-backend-cassowary 0.1.0** and **optimize-backend-qp 0.1.0**, from GHCR. Sections 1 to 6 are slice OP0 ([cl-stack#1065](https://github.com/egao1980/cl-stack/issues/1065)): one-shot solves, certificates and cores. Sections 7 to 10 are slice OP1 ([cl-stack#1081](https://github.com/egao1980/cl-stack/issues/1081)): strengths, `:lex` objectives and sessions. Sections 11 to 15 are slice OP2 ([cl-stack#1111](https://github.com/egao1980/cl-stack/issues/1111)): quadratic objectives, squared levels, the convexity check and KKT certificates, on the exact QP backend. The brief is [cl-stack/docs/capabilities/optimize.md](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/optimize.md).
 
-A problem is plain data: variables, linear constraints and an objective. `solve` returns a solution whose status is a value (`:optimal`, `:infeasible`, `:unbounded`, `:budget`). Arithmetic is exact: rationals in, rationals out. A constraint may have a strength (`:strong`, `:medium`, `:weak`, with a weight): it gives way when the required ones leave no room, and a level is never traded for a weaker one. A session is a problem that changes: constraints and variables come and go, values are suggested for edit variables, and each `update` returns what moved.
+A problem is plain data: variables, linear constraints and an objective. `solve` returns a solution whose status is a value (`:optimal`, `:infeasible`, `:unbounded`, `:budget`). Arithmetic is exact: rationals in, rationals out. A constraint may have a strength (`:strong`, `:medium`, `:weak`, with a weight): it gives way when the required ones leave no room, and a level is never traded for a weaker one. A session is a problem that changes: constraints and variables come and go, values are suggested for edit variables, and each `update` returns what moved. Since 0.3.0 an objective may be quadratic (`(square q)` and products up to degree 2), and a level may total its errors squared (`:violation`), which spreads them over its rows.
 
-Every number comes from the run. Each simplex answer of sections 1 to 6 is checked by `check-certificate`, and the small problems against the reference backend of `optimize-protocol/conformance`. In sections 7 to 10 the two backends are checked against each other: status, violation totals and objectives. The summary line reports the mismatches. The code is in [`src/demo.lisp`](src/demo.lisp) (sections 1 to 6) and [`src/layout.lisp`](src/layout.lisp) (7 to 10), and [`demo-output.txt`](demo-output.txt) is the output of the last run.
+Every number comes from the run. Each simplex answer of sections 1 to 6 is checked by `check-certificate`, and the small problems against the reference backend of `optimize-protocol/conformance`. In sections 7 to 10 the two backends are checked against each other: status, violation totals and objectives. In sections 11 to 15 the small answers are compared with values worked out by hand and with the reference backend, and the larger ones are proved by `check-certificate`. The summary line reports the mismatches. The code is in [`src/demo.lisp`](src/demo.lisp) (sections 1 to 6), [`src/layout.lisp`](src/layout.lisp) (7 to 10) and [`src/quadratic.lisp`](src/quadratic.lisp) (11 to 15), and [`demo-output.txt`](demo-output.txt) is the output of the last run.
 
 ## Run
 
@@ -15,7 +15,7 @@ cl-repo run -- ros +Q run -- --non-interactive --eval '(require :asdf)' \
   --eval '(uiop:quit (if (harness-demos-optimize:run-demos) 0 1))' > demo-output.txt 2>&1
 ```
 
-It needs Roswell with SBCL and `cl-repo`. A run takes about twenty seconds: half is the largest generated problem of section 6, the rest the rows of 100 panels in section 10.
+It needs Roswell with SBCL and `cl-repo`. On Windows the launcher is `cl-repo.cmd`: put the three forms in a file and pass it with `--load` in place of the `--eval` options. The tour itself takes about 25 seconds: 5 for the largest generated problem of section 6, 8 for the rows of 100 panels in section 10, 13 for the rows of 100 and 200 panels in section 15. `cl-repo` resolving the dependencies comes on top of that.
 
 ## What each section shows
 
@@ -23,7 +23,7 @@ It needs Roswell with SBCL and `cl-repo`. A run takes about twenty seconds: half
 2. **The certificate.** The optimal certificate is the values and a dual solution. `check-certificate` accepts it. Six damaged copies are refused, each with its reason: `:infeasible-point`, `:duality-gap`, `:dual-sign`, `:stationarity` and `:malformed` twice.
 3. **Infeasible.** The same plan with an order for 35 tables. The answer is `:infeasible` with Farkas multipliers: the rows times the multipliers add up to `0 <= -70/3`. `infeasible-core` returns an irreducible core: the wood limit, the shelf contract, the order and the lower bound of chairs. Bounds are rows too. Without any one of the four, the rest can hold. The feasible plan has no core.
 4. **Unbounded.** The plan without its capacity rows. The certificate is a feasible point and a ray (make more chairs for ever). The same certificate is refused against the plan with capacity rows (`:not-a-ray`).
-5. **Conditions and restarts.** A product of two variables is an `optimize-syntax-error` with the offending form and a reason. With no backend, `solve` signals `optimize-no-backend`, and a handler that calls `use-backend` gets the answer. An integer variable is accepted as data, but `solve` signals `optimize-unsupported` (missing `:integer`). `:budget 1` returns a `:budget` solution; a handler for `optimize-budget-exceeded` (not an error) that calls `(store-value 100)` lets the solve go on to the optimum.
+5. **Conditions and restarts.** A product of two variables in a constraint is an `optimize-syntax-error` with the offending form and a reason. With no backend, `solve` signals `optimize-no-backend`, and a handler that calls `use-backend` gets the answer. An integer variable is accepted as data, but `solve` signals `optimize-unsupported` (missing `:integer`). `:budget 1` returns a `:budget` solution; a handler for `optimize-budget-exceeded` (not an error) that calls `(store-value 100)` lets the solve go on to the optimum.
 6. **Solve times.** Generated problems, feasible and bounded by construction, from 5 variables by 5 constraints to 60 by 80 (200 rows with the bounds): status, iterations, solve time and the time `check-certificate` takes.
 7. **Strengths and `:lex`.** Twelve hours of one machine for three people: the length of the day is required, Ana needs 6 hours (`:strong`), Ben needs 5 (`:medium`), Cy wants 8 with the weight 1000000 and Ana wants 9 (both `:weak`). The answer is 6, 5 and 1: Cy's heavy wish gets the hour that is left before Ana's light one, and none of Ben's. `solution-violations` is `((cy-wants-8 . 7) (ana-wants-9 . 3))`, `problem-violation-totals` is `(0 0 7000003)`. With the stronger wishes taken out (`restrict-problem`) the heavy weak wish wins inside its level. Required rows that cannot hold are still `:infeasible`. A `:lex` objective answers with one number per objective, `(10 10)`, and a weak wish comes before both objectives: `(10 6)`. Each problem is solved twice: by the simplex backend, which has neither `:strengths` nor `:lex` and is run by the protocol's stages, and by the Cassowary backend natively. Status, values, totals and objectives are the same.
 8. **A layout session** (ui-protocol's case). A window with a row of three panels, nav, main and side, each a `left` and a `width` variable. Required: the edges are chained with a gap of 8, the row fills the window, minimum widths. `:medium`: nav and side are equally wide. `:weak`: nav and side would like to be 240 wide. The session runs on the Cassowary backend. `session-problem` is printed once as data. After each `update` the demo prints the delta `((name old new) …)`, which lists only what moved, and draws the row as a line of text.
@@ -33,22 +33,31 @@ It needs Roswell with SBCL and `cl-repo`. A run takes about twenty seconds: half
    - **A fourth panel** is added to the running session (two variables, three constraints, the window constraint moved to it) and removed again.
 9. **Session conditions and restarts.** `optimize-session-error` with its reason and datum, the session unchanged each time: `:variable-in-use`, `:not-an-edit-variable`, `:unknown-constraint`, `:already-an-edit-variable`. `add-constraint` with an undeclared variable, a used id or an unknown level, and a required edit variable, are `optimize-syntax-error`s that leave the session as it was. `make-session` on a backend that declares `:sessions` and no `:strengths` signals `optimize-unsupported`; a handler that calls `use-backend` gets a session on the Cassowary backend. With no backend, `use-backend` with the simplex backend gives a re-solving session. `(update session :budget 1)` answers `:budget` and keeps the session usable; a handler that calls `(store-value 100)` lets it finish.
 10. **Times of the layout case.** Rows of 3, 10, 30 and 100 panels built like the layout: time per pointer move on a Cassowary session and on a re-solving session of the simplex backend, both ending on the same `session-problem` with the same status and violation totals. Then the time of `session-infeasible-core` on each row in a window that is too narrow.
+11. **A quadratic objective.** A line through four points by least squares: the objective is data, a sum of `(square …)` forms. `quadratic-form` prints its normal form, `4 intercept^2 + 12 intercept slope + 14 slope^2 - 18 intercept - 36 slope + 25`: a coefficient is the whole coefficient of its product, with no implied 1/2. `problem-requirements` is `(:linear :quadratic)`. The qp backend answers `y = 9/10 + 9/10 x` with the residual 7/10, as rationals; the reference backend gives the same point. With the required row `slope >= 1` the answer is `3/4 + x` and the row's dual is 1; the demo prints the gradient at the point next to the rows times the duals, which are equal. A projection: the point of a triangle nearest to (3, 3) is (2, 1), with the dual -2 on the one tight row.
+    - **The KKT certificate** has the 0.1.0 shape, values and duals. `check-certificate` accepts it and refuses six damaged copies: `:infeasible-point`, `:duality-gap` (a feasible, worse point with the same gradient), `:stationarity` (a point on the same row with another gradient; a dual doubled; no duals) and `:dual-sign`.
+    - **Unbounded without curvature.** `(x - y)^2 - x - y` falls for ever along `x = y`: the answer is `:unbounded` with the point (0, 0) and the ray (1, 1). The demo prints the sum that shows the ray has no curvature. The ray (2, 1) also goes downhill, has the curvature 1 and is refused (`:not-improving`).
+12. **Squared against absolute levels.** Three panels in a width of 340, each would like 150 (`:weak`): 110 too many. With `:violation :absolute` the whole error lands on one row (`a = 40` on the simplex and qp backends, `c = 40` on Cassowary: the total 110 is what is optimal, the row is the backend's choice). With `:violation :squared` it is spread evenly, 110/3 a row, the same on the qp backend and the reference backend; `problem-violation-totals` is then `(0 0 12100/3)` while `solution-violations` stays the plain amounts. With the weights 1, 2, 3 the errors are 60, 30 and 20: weight times error is the same on every row. `problem-requirements` is `(:linear :strengths)` for the absolute problem and `(:linear :strengths :quadratic)` for the squared one, which the qp backend solves through the protocol's stages.
+    - **A kind per level.** A form of three rows whose labels cannot all be aligned (`:medium`) and whose labels and fields have preferred widths (`:weak`). All absolute: one clean break, labels 90, 90, 120. `((:weak :squared))`: alignment stays absolute, its total still 30, and the squared weak level puts the middle label at 95. `:squared`: the misalignment itself is spread, 15 and 15, label 105.
+    - **`:lex` with quadratic members.** The first objective is 0 on a whole line, the second picks the point (20/3, 10/3) on it: objectives `(0 200/3)`, requirements `(:linear :lex :quadratic)`.
+13. **The layout with squared wishes.** The layout of section 8 with a third weak wish (main would like 600) and `:violation ((:weak :squared))`, on a re-solving session of the qp backend. Window sizes 1200, 1000, 790, 700: each update's delta and the row, and under it the same layout with absolute wishes on a Cassowary session. Squared, the three wishes are off by the same amount (104/3, 32, 102) until the required minimums stop nav and side at 120. A window of 600 is `:infeasible` on both, with the same core. A dragged divider (an edit variable at `:strong`, an absolute level) gives the same layout on both. After the drag the squared layout is back at 208, 568, 208; the absolute one, 192, 600, 192 before the drag, is now 240, 504, 240, another optimum with the same total.
+14. **Not convex, not quadratic: conditions and restarts.** `(:minimize (* x y))` is a problem like any other, with the requirement `:nonconvex`. `problem-convex-p` returns NIL, the objective's index and the direction `((x . -1) (y . 1))`; the demo prints the one sum that proves it, `1 x (-1) x (1) = -1`. `solve` signals `optimize-non-convex`, an `optimize-unsupported` with missing `(:nonconvex)`, and offers `use-backend` and `use-value`: a handler that calls `use-value` with a convex problem gets that problem's answer. An `:optimal` claim against the non-convex problem is `:unsupported`. A problem that requires `:quadratic` on the simplex or the Cassowary backend signals `optimize-unsupported` (missing `(:quadratic)`), and `use-backend` with a qp backend gives the answer. `make-session` on the Cassowary backend with a squared level is refused the same way, and so is the change that would make `:quadratic` required (`add-edit-variable` at a squared level), which leaves the session as it was. `(square (square x))`, `(* x y (- x x))` and `(expt x 2)` are `optimize-syntax-error`s; a quadratic term in a constraint is one too, unless it cancels. `:budget 1` on the qp backend answers `:budget`, and `(store-value 100)` lets it finish.
+15. **Times of the exact QP backend.** N panels share a width, with a required minimum each and a weighted preferred width each (`:weak`). One `solve` with squared wishes on the qp backend (by stages), next to the same rows with absolute wishes on the simplex and Cassowary backends. Squared and absolute are different problems: what is compared is the cost of an exact answer. An answer by stages has no certificate, so the demo writes the same problem as one quadratic objective, makes the KKT certificate from the values by hand, and `check-certificate` accepts it ("proved"). Then the time per move of a resized window on a re-solving qp session and on a Cassowary session. Then a plain convex problem with no levels: the regions of section 6 and the point of each nearest to a point outside the box, with the time of `check-certificate`.
 
 ## Measured
 
 SBCL 2.6.11, Windows, x86-64, from the committed output. Times in ms.
 
-Sections 1 to 6: 0.2 ms at 10 x 10, 12 ms at 20 x 20, 0.09 s at 30 x 40, 1.2 s at 40 x 60 and 5.4 s at 60 x 80. Checking a certificate takes at most 12 ms.
+Sections 1 to 6: 0.3 ms at 10 x 10, 11 ms at 20 x 20, 0.12 s at 30 x 40, 0.9 s at 40 x 60 and 3.7 s at 60 x 80. Checking a certificate takes at most 11 ms.
 
 Section 10, a pointer move (one `suggest-value` and one `update`), 4 a move around the divider's place:
 
 ```
                      constraints            | cassowary session (300 moves)   | simplex, re-solving
   panels  variables  req strong medium weak | first     ms/move  pivots/move | first     ms/move  moves  agree  times slower
-       3          6    7      1      2    3 | 0.137     0.006           0.13 | 0.115     0.131       20  yes            22
-      10         20   21      1      9   10 | 2.76      0.023           0.24 | 0.882     1.53        20  yes            68
-      30         60   61      1     29   30 | 67.6      0.102           0.31 | 11.6      18.4        20  yes           181
-     100        200  201      1     99  100 | 3091      1.24            1.01 | 549       357          7  yes           286
+       3          6    7      1      2    3 | 0.086     0.004           0.13 | 0.077     0.078       20  yes            21
+      10         20   21      1      9   10 | 1.58      0.025           0.24 | 0.535     0.763       20  yes            30
+      30         60   61      1     29   30 | 39.6      0.074           0.31 | 8.43      12.3        20  yes           166
+     100        200  201      1     99  100 | 1744      0.712           1.01 | 326       306         12  yes           429
 ```
 
 "first" is the first `update` of a fresh session, which solves the whole row. The simplex backend stayed under a second per move at every size, so no size was left out.
@@ -57,19 +66,64 @@ Section 10, a pointer move (one `suggest-value` and one `update`), 4 a move arou
 
 ```
   panels  required rows  update    core ids  core time
-       3              7  0.060            7  0.196
-      10             21  0.413           21  2.36
-      30             61  3.71            61  45.8
-     100            201  48.2           201  1418
+       3              7  0.055            7  0.191
+      10             21  0.390           21  2.43
+      30             61  3.40            61  45.3
+     100            201  44.1           201  1379
 ```
 
-A pointer move on a Cassowary session costs about 1.2 ms at 100 panels and one pivot, against about 0.4 s for a re-solve.
+A pointer move on a Cassowary session costs about 0.7 ms at 100 panels and one pivot, against about 0.3 s for a re-solve.
+
+Section 15, N panels share a width. Left: squared wishes, one `solve` on the qp backend by stages. Right: absolute wishes, a different problem, on the two linear backends:
+
+```
+                       | squared, qp by stages                                      | absolute
+  panels   req   weak  | solve     iterations  phase-1  phase-2  at min  proved     | simplex   cassowary
+       3     4      3  | 0.036              7        5        2       0  yes        | 0.039     0.028
+      10    11     10  | 0.277             17       12        5       3  yes        | 0.135     0.212
+      30    31     30  | 7.32              42       32       10       8  yes        | 0.641     0.828
+     100   101    100  | 522              131      102       29      27  yes        | 4.41      5.73
+     200   201    200  | 8092             257      202       55      53  yes        | 17.4      25.2
+     300  not run: the solve at 200 panels took more than 3 s
+```
+
+The iterations are `qp-backend-statistics` after the solve: those of the last stage, the squared level. The qp backend is exact and dense, with no factor updates. Its time grows about sixteen times when the row doubles from 100 to 200 panels, and four fifths of its iterations look for a feasible point.
+
+A resized window, one new required width and one `update` per move:
+
+```
+          | qp, re-solving, squared            | cassowary session, absolute |
+  panels  | first     ms/move  moves  proved   | first     ms/move  agree    | times slower
+       3  | 0.057     0.032       10  yes      | 0.016     0.009    yes      |            4
+      10  | 0.210     0.186       10  yes      | 0.085     0.021    yes      |            9
+      30  | 4.69      8.12        10  yes      | 0.595     0.059    yes      |          137
+     100  | 506       516          7  yes      | 5.57      0.254    yes      |         2032
+     200  | not run: one solve took more than 1 s
+```
+
+A squared layout re-solved by the qp backend is interactive up to about 30 panels (8 ms a move) and not at 100 (0.5 s a move). A session that keeps a quadratic problem between changes is not in this slice.
+
+A plain convex problem, no levels (the regions of section 6, the nearest point to one outside the box):
+
+```
+  variables  constraints  rows  status    iterations  phase-1  phase-2  duals  solve       check
+          5            5    15  :OPTIMAL           6        0        6      4  0.0 ms      0.0 ms
+         10           10    30  :OPTIMAL           9        0        9      7  0.2 ms      0.0 ms
+         20           20    60  :OPTIMAL          40       22       18     10  6.5 ms      0.1 ms
+         30           40   100  :OPTIMAL          23        0       23     18  25.2 ms     0.2 ms
+         40           60   140  :OPTIMAL          25        0       25     23  111.5 ms    2.4 ms
+         60           80   200  :OPTIMAL          31        0       31     29  105.6 ms    0.4 ms
+```
+
+Checking a KKT certificate takes at most 2.4 ms. The objectives differ from section 6's (a distance here, a linear one there), so the two tables are not a race.
 
 ## Issues found
 
-- **[egao1980/optimize-backend-simplex#3](https://github.com/egao1980/optimize-backend-simplex/issues/3).** Solve time grows steeply with size: 60 variables by 80 constraints takes 5.4 s for 808 iterations. The demo stops at 60 x 80.
-- **[egao1980/optimize-backend-cassowary#1](https://github.com/egao1980/optimize-backend-cassowary/issues/1).** The first `update` of a Cassowary session is slower than a from-scratch solve by the simplex backend, and grows faster: 68 ms against 12 ms at 30 panels, 3.1 s against 0.5 s at 100 panels (776 pivots on a tableau of 400 rows by 1000 columns). Opening a window with a large layout pays this once.
-- **[egao1980/optimize-backend-cassowary#2](https://github.com/egao1980/optimize-backend-cassowary/issues/2).** `session-infeasible-core` on the Cassowary backend takes 1.4 s at 100 panels in this run (2.3 s in an earlier one). The backend gives no Farkas certificate, so the protocol's default method starts from every row and drops them one by one.
+- **[egao1980/optimize-backend-simplex#3](https://github.com/egao1980/optimize-backend-simplex/issues/3).** Solve time grows steeply with size: 60 variables by 80 constraints takes 3.7 s for 808 iterations. The demo stops at 60 x 80.
+- **[egao1980/optimize-backend-cassowary#1](https://github.com/egao1980/optimize-backend-cassowary/issues/1).** The first `update` of a Cassowary session is slower than a from-scratch solve by the simplex backend, and grows faster: 40 ms against 8 ms at 30 panels, 1.7 s against 0.3 s at 100 panels (776 pivots on a tableau of 400 rows by 1000 columns). Opening a window with a large layout pays this once.
+- **[egao1980/optimize-backend-cassowary#2](https://github.com/egao1980/optimize-backend-cassowary/issues/2).** `session-infeasible-core` on the Cassowary backend takes 1.4 s at 100 panels. The backend gives no Farkas certificate, so the protocol's default method starts from every row and drops them one by one.
+- **egao1980/optimize-backend-qp, solve time.** A row of 100 panels with squared wishes takes 0.5 s and one of 200 panels 8 s, where the linear backends need 4 and 17 ms for the absolute problem. Of the 257 iterations at 200 panels, 202 are phase 1: the search for a feasible point takes one iteration per row although the rows are one equality and simple lower bounds. The demo stops at 200 panels and runs the session up to 100.
+- **egao1980/optimize-protocol, answers by stages.** A solution of a problem with a squared level has no duals and no certificate, as in 0.2.0, so the optimum of the least-squares layout cannot be checked from the answer alone. The demo proves it through a second formulation and a certificate made by hand.
 
 No step was worked around.
 
