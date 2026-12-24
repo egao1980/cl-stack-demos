@@ -1,5 +1,47 @@
-; cl-repo: dependencies from cl-repo.lock (4 packages)
-optimize-protocol 0.1.0, optimize-backend-simplex 0.1.0 (SBCL 2.6.11)
+; cl-repo: optimize-backend-simplex 0.1.0 is installed and 0.1.1 is published; resolving the newest
+; cl-repo: ensure deps for local harness-demos-optimize → optimize-backend-cassowary, optimize-backend-simplex
+; cl-repo: found optimize-backend-cassowary:0.1.0 in https://ghcr.io (CL-REPO)
+Pulling egao1980/cl-systems/optimize-backend-cassowary:0.1.0 from https://ghcr.io...
+  Recorded file manifest (19 files)
+Installed optimize-backend-cassowary 0.1.0 to C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-cassowary/0.1.0/
+; cl-repo: found optimize-backend-simplex:0.1.1 in https://ghcr.io (CL-REPO)
+Pulling egao1980/cl-systems/optimize-backend-simplex:0.1.1 from https://ghcr.io...
+  Recorded file manifest (14 files)
+Installed optimize-backend-simplex 0.1.1 to C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-simplex/0.1.1/
+; cl-repo: wrote cl-repo.lock (5 packages)
+; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-simplex/0.1.1/src/package.lisp" (written 24 DEC 2026 06:06:35 PM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-backend-simplex/0.1.1/src/package-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.002
+; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-simplex/0.1.1/src/simplex.lisp" (written 24 DEC 2026 06:06:35 PM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-backend-simplex/0.1.1/src/simplex-tmpAAURSO1.fasl
+; compilation finished in 0:00:00.057
+; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-cassowary/0.1.0/src/package.lisp" (written 24 DEC 2026 06:06:06 PM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-backend-cassowary/0.1.0/src/package-tmp5GEXGEG5.fasl
+; compilation finished in 0:00:00.001
+; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-cassowary/0.1.0/src/tableau.lisp" (written 24 DEC 2026 06:06:06 PM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-backend-cassowary/0.1.0/src/tableau-tmpAR3FSGEY.fasl
+; compilation finished in 0:00:00.068
+; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-cassowary/0.1.0/src/cassowary.lisp" (written 24 DEC 2026 06:06:06 PM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-backend-cassowary/0.1.0/src/cassowary-tmpJAIDFZTC.fasl
+; compilation finished in 0:00:00.011
+; compiling file "D:/work/cl-workspace/lane-cl-stack-demos-optimize-op1-a6c4/harness/optimize/src/package.lisp" (written 24 DEC 2026 03:48:57 PM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/D/work/cl-workspace/lane-cl-stack-demos-optimize-op1-a6c4/harness/optimize/src/package-tmp8V3J6PE9.fasl
+; compilation finished in 0:00:00.001
+; compiling file "D:/work/cl-workspace/lane-cl-stack-demos-optimize-op1-a6c4/harness/optimize/src/demo.lisp" (written 24 DEC 2026 03:50:37 PM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/D/work/cl-workspace/lane-cl-stack-demos-optimize-op1-a6c4/harness/optimize/src/demo-tmp9V47YWQF.fasl
+; compilation finished in 0:00:00.047
+; compiling file "D:/work/cl-workspace/lane-cl-stack-demos-optimize-op1-a6c4/harness/optimize/src/layout.lisp" (written 24 DEC 2026 03:50:37 PM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/D/work/cl-workspace/lane-cl-stack-demos-optimize-op1-a6c4/harness/optimize/src/layout-tmp9BN22RMA.fasl
+; compilation finished in 0:00:00.104
+optimize-protocol 0.2.0, optimize-backend-simplex 0.1.1, optimize-backend-cassowary 0.1.0 (SBCL 2.6.11)
 
 ==============================================================================
 == 1. A production plan: data in, exact optimum and duals out
@@ -31,7 +73,7 @@ SOLVE on a simplex-backend, capabilities (:LINEAR :EXACT :DUALS :CERTIFICATE):
   values     chairs = 0, tables = 21, shelves = 12
   objective  2010
   duals      carpentry 13, wood 3, (:lower chairs) -5
-  statistics (:ITERATIONS 5 :PIVOTS 4), 7.2 ms
+  statistics (:ITERATIONS 5 :PIVOTS 4), 9.2 ms
 
 A dual is what one more unit of a row's right-hand side is worth:
   one more unit of carpentry changes the profit by 13
@@ -118,7 +160,7 @@ row and improves the objective for ever.
 == 5. Conditions and restarts: USE-BACKEND, STORE-VALUE
 ==============================================================================
 A problem that is not linear is refused when it is made:
-  OPTIMIZE-SYNTAX-ERROR: Not valid in an optimize-protocol 0.1.0 problem: (* X Y) (a product of two factors that mention a variable)
+  OPTIMIZE-SYNTAX-ERROR: Not valid in an optimize-protocol problem: (* X Y) (a product of two factors that mention a variable)
     form   (* X Y)
     reason a product of two factors that mention a variable
 
@@ -127,7 +169,7 @@ No backend: OPTIMIZE-NO-BACKEND, and the restart USE-BACKEND supplies one.
 
 An integer variable is data in 0.1.0, and no backend solves it yet:
   PROBLEM-REQUIREMENTS (:LINEAR :INTEGER)
-  OPTIMIZE-UNSUPPORTED: The backend #<SIMPLEX:SIMPLEX-BACKEND {110444C0F3}> lacks :INTEGER for this problem
+  OPTIMIZE-UNSUPPORTED: The backend #<SIMPLEX:SIMPLEX-BACKEND {110344DC23}> lacks :INTEGER for this problem
     missing (:INTEGER)
 
 A budget counts simplex iterations. Unhandled, the answer is a :BUDGET
@@ -145,18 +187,278 @@ One run each; the check is CHECK-CERTIFICATE on the answer.
 
   variables  constraints  rows  status    iterations  solve       check
           5            5    15  :OPTIMAL           7  0.0 ms      0.0 ms
-         10           10    30  :OPTIMAL          16  0.2 ms      0.0 ms
-         20           20    60  :OPTIMAL         102  12.2 ms     0.1 ms
-         30           40   100  :OPTIMAL         266  93.1 ms     0.3 ms
-         40           60   140  :OPTIMAL         318  1227.5 ms   10.2 ms
-         60           80   200  :OPTIMAL         808  5413.6 ms   11.4 ms
+         10           10    30  :OPTIMAL          16  0.3 ms      0.0 ms
+         20           20    60  :OPTIMAL         102  11.3 ms     0.1 ms
+         30           40   100  :OPTIMAL         266  120.7 ms    0.3 ms
+         40           60   140  :OPTIMAL         318  939.4 ms    6.3 ms
+         60           80   200  :OPTIMAL         808  5600.4 ms   20.1 ms
 
 The reference backend on the small ones (it enumerates bases):
-  2x3: reference 0.4 ms, objective 74; simplex objective 74
-  3x3: reference 5.0 ms, objective 828/5; simplex objective 828/5
+  2x3: reference 0.5 ms, objective 74; simplex objective 74
+  3x3: reference 8.3 ms, objective 828/5; simplex objective 828/5
+
+==============================================================================
+== 7. Strengths and :LEX objectives, by stages and natively
+==============================================================================
+The problem, as data. A constraint with no :STRENGTH is required.
+(:PROBLEM :VARIABLES ((ANA :LOWER 0) (BEN :LOWER 0) (CY :LOWER 0)) :CONSTRAINTS
+ ((:CONSTRAINT DAY (<= (+ ANA BEN CY) 12)) (:CONSTRAINT ANA-NEEDS-6 (>= ANA 6) :STRENGTH :STRONG)
+  (:CONSTRAINT BEN-NEEDS-5 (>= BEN 5) :STRENGTH :MEDIUM) (:CONSTRAINT CY-WANTS-8 (>= CY 8) :STRENGTH (:WEAK 1000000))
+  (:CONSTRAINT ANA-WANTS-9 (>= ANA 9) :STRENGTH :WEAK))
+ :OBJECTIVE NIL)
+PROBLEM-LEVELS (:STRONG :MEDIUM :WEAK) (the default), PROBLEM-REQUIREMENTS (:LINEAR :STRENGTHS)
+PROBLEM-ROWS holds the required rows and the bounds; the soft rows are
+PROBLEM-SOFT-ROWS, (id relation terms rhs level weight):
+  (ANA-NEEDS-6 >= ((ANA . 1)) 6 :STRONG 1)
+  (BEN-NEEDS-5 >= ((BEN . 1)) 5 :MEDIUM 1)
+  (CY-WANTS-8 >= ((CY . 1)) 8 :WEAK 1000000)
+  (ANA-WANTS-9 >= ((ANA . 1)) 9 :WEAK 1)
+
+Capabilities: simplex (:LINEAR :EXACT :DUALS :CERTIFICATE)
+              cassowary (:LINEAR :EXACT :STRENGTHS :LEX :SESSIONS)
+The simplex backend has neither :STRENGTHS nor :LEX: SOLVE runs it by
+stages (required rows, one stage per level, one per objective), each
+holding the earlier ones at their optimum. Cassowary takes the problem
+as it is.
+
+  simplex, by stages  :OPTIMAL ((ANA . 6) (BEN . 5) (CY . 1))
+                      totals (0 0 7000003)
+  cassowary, natively :OPTIMAL ((ANA . 6) (BEN . 5) (CY . 1))
+                      totals (0 0 7000003)
+  SOLUTION-VIOLATIONS ((CY-WANTS-8 . 7) (ANA-WANTS-9 . 3))
+  PROBLEM-VIOLATION-TOTALS (0 0 7000003), one per level, strongest first.
+Ana's 6 hours (:strong) and Ben's 5 (:medium) hold. Cy's wish has the
+weight 1000000 and is :weak: it gets the hour that is left, before Ana's
+:weak wish of weight 1, and not one of Ben's hours. A level is never
+traded for a weaker one.
+  certificate NIL, duals NIL: none for an optimum with strengths in 0.2.0.
+
+Without the :strong and :medium wishes the heavy :weak one wins inside
+its level:
+  simplex, by stages  :OPTIMAL ((ANA . 4) (BEN . 0) (CY . 8))
+                      totals (0 0 5)
+  cassowary, natively :OPTIMAL ((ANA . 4) (BEN . 0) (CY . 8))
+                      totals (0 0 5)
+  (RESTRICT-PROBLEM day '(DAY CY-WANTS-8 ANA-WANTS-9 (:LOWER ANA) (:LOWER BEN) (:LOWER CY))):
+  bounds are rows, and are kept by their ids.
+
+Required rows that cannot hold are still :INFEASIBLE, whatever is soft:
+  simplex, by stages  :INFEASIBLE NIL
+                      totals NIL
+  cassowary, natively :INFEASIBLE NIL
+                      totals NIL
+  INFEASIBLE-CORE (DAY BEN-ALL-DAY (:LOWER ANA) (:LOWER CY)) (required rows and bounds only)
+
+A :LEX objective: (:LEX (:MAXIMIZE (+ X Y)) (:MAXIMIZE X))
+  simplex, by stages  :OPTIMAL ((X . 10) (Y . 0))
+                      totals (0 0 0), objective (10 10)
+  cassowary, natively :OPTIMAL ((X . 10) (Y . 0))
+                      totals (0 0 0), objective (10 10)
+With (:CONSTRAINT Y-AT-LEAST-4 (>= Y 4) :STRENGTH :WEAK) the wish comes before
+both objectives:
+  simplex, by stages  :OPTIMAL ((X . 6) (Y . 4))
+                      totals (0 0 0), objective (10 6)
+  cassowary, natively :OPTIMAL ((X . 6) (Y . 4))
+                      totals (0 0 0), objective (10 6)
+
+==============================================================================
+== 8. A layout session: window sizes, a dragged divider, an impossible width
+==============================================================================
+A window with a row of three panels, on a session of the Cassowary backend.
+Required: the edges are chained with a gap of 8, the row fills the window,
+minimum widths, a maximum for side. :MEDIUM: nav and side are equally wide.
+:WEAK: nav and side would like to be 240 wide. SESSION-PROBLEM is the
+problem as it stands, as data:
+(:PROBLEM :VARIABLES (NAV.LEFT NAV.WIDTH MAIN.LEFT MAIN.WIDTH SIDE.LEFT SIDE.WIDTH) :CONSTRAINTS
+ ((:CONSTRAINT ORIGIN (= NAV.LEFT 0)) (:CONSTRAINT NAV-MAIN (= MAIN.LEFT (+ NAV.LEFT NAV.WIDTH 8)))
+  (:CONSTRAINT MAIN-SIDE (= SIDE.LEFT (+ MAIN.LEFT MAIN.WIDTH 8)))
+  (:CONSTRAINT WINDOW (= (+ SIDE.LEFT SIDE.WIDTH) 1200)) (:CONSTRAINT MIN-NAV (>= NAV.WIDTH 120))
+  (:CONSTRAINT MIN-MAIN (>= MAIN.WIDTH 400)) (:CONSTRAINT MIN-SIDE (>= SIDE.WIDTH 120))
+  (:CONSTRAINT MAX-SIDE (<= SIDE.WIDTH 400)) (:CONSTRAINT EQUAL-SIDES (= NAV.WIDTH SIDE.WIDTH) :STRENGTH :MEDIUM)
+  (:CONSTRAINT NAV-240 (= NAV.WIDTH 240) :STRENGTH :WEAK) (:CONSTRAINT SIDE-240 (= SIDE.WIDTH 240) :STRENGTH :WEAK))
+ :OBJECTIVE NIL)
+
+MAKE-SESSION does not solve: status NIL, values NIL.
+The delta of an UPDATE is ((name old new) ...): what moved, nothing else.
+The row is drawn 72 columns for a width of 1200.
+
+The first update: every value is new (old is NIL).
+  => :OPTIMAL, delta ((NAV.LEFT NIL 0) (NAV.WIDTH NIL 240) (MAIN.LEFT NIL 248) (MAIN.WIDTH NIL 704) (SIDE.LEFT NIL 960)
+                      (SIDE.WIDTH NIL 240))
+     [nav 240.....] [main 704................................] [side 240....]
+
+-- The window is resized. Its width is the required constraint WINDOW,
+replaced at each size (REMOVE-CONSTRAINT, ADD-CONSTRAINT with the same id).
+It is not an edit variable: a suggested value is soft, and a window that is
+too narrow must be :INFEASIBLE, not a wish that lost.
+window 1000
+  => :OPTIMAL, delta ((MAIN.WIDTH 704 504) (SIDE.LEFT 960 760))
+     [nav 240.....] [main 504....................] [side 240....]
+window 800
+  => :OPTIMAL, delta ((NAV.WIDTH 240 192) (MAIN.LEFT 248 200) (MAIN.WIDTH 504 400) (SIDE.LEFT 760 608)
+                      (SIDE.WIDTH 240 192))
+     [nav 192...][main 400..............][side 192..]
+window 700
+  => :OPTIMAL, delta ((NAV.WIDTH 192 142) (MAIN.LEFT 200 150) (SIDE.LEFT 608 558) (SIDE.WIDTH 192 142))
+     [nav 142][main 400..............][side...]
+window 1000
+  => :OPTIMAL, delta ((NAV.WIDTH 142 240) (MAIN.LEFT 150 248) (MAIN.WIDTH 400 504) (SIDE.LEFT 558 760)
+                      (SIDE.WIDTH 142 240))
+     [nav 240.....] [main 504....................] [side 240....]
+At 800 and 700 main is at its minimum of 400 and the sides give up their
+240 (:weak) while staying equal (:medium).
+
+-- The divider between nav and main is dragged: MAIN.LEFT is an edit
+variable, :STRONG by default; each pointer move is one SUGGEST-VALUE and
+one UPDATE.
+SESSION-EDIT-VARIABLES ((MAIN.LEFT :STRONG NIL)) (no value until the first suggestion)
+pointer at 280
+  => :OPTIMAL, delta ((NAV.WIDTH 240 272) (MAIN.LEFT 248 280) (MAIN.WIDTH 504 440) (SIDE.LEFT 760 728)
+                      (SIDE.WIDTH 240 272))
+     [nav 272.......] [main 440................] [side 272......]
+pointer at 320
+  => :OPTIMAL, delta ((NAV.WIDTH 272 312) (MAIN.LEFT 280 320) (MAIN.WIDTH 440 400))
+     [nav 312..........][main 400..............] [side 272......]
+pointer at 360
+  => :OPTIMAL, delta ((NAV.WIDTH 312 352) (MAIN.LEFT 320 360) (SIDE.LEFT 728 768) (SIDE.WIDTH 272 232))
+     [nav 352............] [main 400..............][side 232....]
+pointer at 420
+  => :OPTIMAL, delta ((NAV.WIDTH 352 412) (MAIN.LEFT 360 420) (SIDE.LEFT 768 828) (SIDE.WIDTH 232 172))
+     [nav 412................][main 400..............] [side 172]
+pointer at 520
+  => :OPTIMAL, delta ((NAV.WIDTH 412 464) (MAIN.LEFT 420 472) (SIDE.LEFT 828 880) (SIDE.WIDTH 172 120))
+     [nav 464...................][main 400..............] [side.]
+6 pivots for the 5 pointer moves.
+At 280 side follows nav (:medium). From 320 on main is at its minimum, so
+the equal widths give way to the pointer (:strong). At 520 the required
+minimums stop the divider at 472. The wish is data in the problem:
+  (:CONSTRAINT (:EDIT MAIN.LEFT) (= MAIN.LEFT 520) :STRENGTH :STRONG)
+PROBLEM-VIOLATIONS ((EQUAL-SIDES . 344) (NAV-240 . 224) (SIDE-240 . 120) ((:EDIT MAIN.LEFT) . 48))
+totals (48 344 344)
+The drag ends (REMOVE-EDIT-VARIABLE): the layout goes back.
+  => :OPTIMAL, delta ((NAV.WIDTH 464 240) (MAIN.LEFT 472 248) (MAIN.WIDTH 400 504) (SIDE.LEFT 880 760)
+                      (SIDE.WIDTH 120 240))
+     [nav 240.....] [main 504....................] [side 240....]
+
+-- The window is too narrow for the required minimums.
+window 600
+  => :INFEASIBLE, delta NIL
+     [nav 240.....] [main 504....................] [side 240....]
+The values are kept: the row above is the last layout that worked, for a
+window of 1000. SESSION-INFEASIBLE-CORE names the constraints in the way:
+  (ORIGIN NAV-MAIN MAIN-SIDE MIN-NAV MIN-MAIN MIN-SIDE WINDOW), T
+    ORIGIN       the row starts at the window's left edge   (= NAV.LEFT 0)
+    NAV-MAIN     main starts 8 after nav ends               (= MAIN.LEFT (+ NAV.LEFT NAV.WIDTH 8))
+    MAIN-SIDE    side starts 8 after main ends              (= SIDE.LEFT (+ MAIN.LEFT MAIN.WIDTH 8))
+    MIN-NAV      nav is at least 120 wide                   (>= NAV.WIDTH 120)
+    MIN-MAIN     main is at least 400 wide                  (>= MAIN.WIDTH 400)
+    MIN-SIDE     side is at least 120 wide                  (>= SIDE.WIDTH 120)
+    WINDOW       the row ends at the window's right edge    (= (+ SIDE.LEFT SIDE.WIDTH) 600)
+7 of the 8 required constraints: MAX-SIDE is not part of the conflict.
+120 + 8 + 400 + 8 + 120 = 656 does not fit in 600.
+window 700: the session answers again, from the kept values.
+  => :OPTIMAL, delta ((NAV.WIDTH 240 142) (MAIN.LEFT 248 150) (MAIN.WIDTH 504 400) (SIDE.LEFT 760 558)
+                      (SIDE.WIDTH 240 142))
+     [nav 142][main 400..............][side...]
+
+-- A fourth panel is added to the running session: two variables, its
+chain, minimum and preferred width, and the window ends at it now.
+window 1200 with tools
+  => :OPTIMAL, delta ((MAIN.WIDTH 704 536) (SIDE.LEFT 960 792) (TOOLS.LEFT NIL 1040) (TOOLS.WIDTH NIL 160))
+     [nav 240.....] [main 536......................] [side 240....][tools...]
+SESSION-PROBLEM now has 8 variables and 14 constraints; the added ones:
+  (:CONSTRAINT SIDE-TOOLS (= TOOLS.LEFT (+ SIDE.LEFT SIDE.WIDTH 8)))
+  (:CONSTRAINT MIN-TOOLS (>= TOOLS.WIDTH 100))
+  (:CONSTRAINT TOOLS-160 (= TOOLS.WIDTH 160) :STRENGTH :WEAK)
+  (:CONSTRAINT WINDOW (= (+ TOOLS.LEFT TOOLS.WIDTH) 1200))
+
+-- And removed again: its constraints first, then its variables.
+window 1200 without tools
+  => :OPTIMAL, delta ((MAIN.WIDTH 536 704) (SIDE.LEFT 792 960))
+     [nav 240.....] [main 704................................] [side 240....]
+
+CASSOWARY-SESSION-STATISTICS (:PIVOTS 43 :ROWS 11 :COLUMNS 28): one tableau for the whole script.
+
+==============================================================================
+== 9. Session conditions and restarts
+==============================================================================
+Misuse of a session is an OPTIMIZE-SESSION-ERROR with a reason and a datum;
+the session stays as it was.
+  (remove-variable session 'side.width), still in use
+    OPTIMIZE-SESSION-ERROR: :VARIABLE-IN-USE: SIDE.WIDTH
+    reason :VARIABLE-IN-USE, datum SIDE.WIDTH
+  (suggest-value session 'nav.width 300), not an edit variable
+    OPTIMIZE-SESSION-ERROR: :NOT-AN-EDIT-VARIABLE: NAV.WIDTH
+    reason :NOT-AN-EDIT-VARIABLE, datum NAV.WIDTH
+  (remove-constraint session '(:lower nav.width)), no such constraint
+    OPTIMIZE-SESSION-ERROR: :UNKNOWN-CONSTRAINT: (:LOWER NAV.WIDTH)
+    reason :UNKNOWN-CONSTRAINT, datum (:LOWER NAV.WIDTH)
+  (add-edit-variable session 'main.left), twice
+    OPTIMIZE-SESSION-ERROR: :ALREADY-AN-EDIT-VARIABLE: MAIN.LEFT
+    reason :ALREADY-AN-EDIT-VARIABLE, datum MAIN.LEFT
+
+A change is checked like a problem: what MAKE-PROBLEM would refuse is an
+OPTIMIZE-SYNTAX-ERROR, and the session is unchanged.
+  (add-constraint session '(:CONSTRAINT MIN-TOOLS (>= TOOLS.WIDTH 100)))
+    OPTIMIZE-SYNTAX-ERROR: the variable TOOLS.WIDTH is not declared
+  (add-constraint session '(:CONSTRAINT MIN-NAV (>= NAV.WIDTH 150)))
+    OPTIMIZE-SYNTAX-ERROR: the id MIN-NAV is used twice
+  (add-constraint session '(:CONSTRAINT NAV-300 (= NAV.WIDTH 300) :STRENGTH :PREFERRED))
+    OPTIMIZE-SYNTAX-ERROR: :PREFERRED is not one of the levels (:STRONG :MEDIUM :WEAK)
+  (add-edit-variable session 'main.left :required)
+    OPTIMIZE-SYNTAX-ERROR: the strength of an edit variable is a level or (level weight)
+
+A backend that declares :SESSIONS must itself have what the problem needs.
+This one declares (:LINEAR :EXACT :SESSIONS); the layout needs (:LINEAR :STRENGTHS).
+  MAKE-SESSION signalled OPTIMIZE-UNSUPPORTED, missing (:STRENGTHS); the handler called
+  USE-BACKEND with a Cassowary backend: SESSION-BACKEND is a CASSOWARY:CASSOWARY-BACKEND,
+  and UPDATE => :OPTIMAL
+
+No backend at all: OPTIMIZE-NO-BACKEND, and USE-BACKEND with a simplex
+backend. It has no :SESSIONS, so the session re-solves at each UPDATE:
+  UPDATE => :OPTIMAL, NAV.WIDTH 240
+
+A budget in UPDATE counts pivots. Unhandled, the status is :BUDGET, the
+delta is NIL and the session stays usable.
+  (update session :budget 1) => NIL, :BUDGET; values NIL, (:PIVOTS 1 :ROWS 11 :COLUMNS 28)
+  again, with a handler that calls (STORE-VALUE 100): reported (1), then :OPTIMAL,
+  6 values in the delta, (:PIVOTS 9 :ROWS 11 :COLUMNS 28)
+
+==============================================================================
+== 10. Times of the layout case: per pointer move, and the core
+==============================================================================
+Rows of panels built like the layout above: per panel a left and a width;
+required: the chain, a minimum width each, the row fills the window; :MEDIUM:
+neighbours equally wide; :WEAK: a preferred width each. The divider in the
+middle is an edit variable (:STRONG) and follows a pointer: 4 a move, 60 to
+the right, back, 60 to the left. A move is one SUGGEST-VALUE and one UPDATE.
+Constraints are counted on the final SESSION-PROBLEM, the wish included.
+
+                     constraints            | cassowary session (300 moves)   | simplex, re-solving
+  panels  variables  req strong medium weak | first     ms/move  pivots/move | first     ms/move  moves  agree  times slower
+       3          6    7      1      2    3 | 0.137     0.006           0.13 | 0.115     0.131       20  yes            22
+      10         20   21      1      9   10 | 2.76      0.023           0.24 | 0.882     1.53        20  yes            68
+      30         60   61      1     29   30 | 67.6      0.102           0.31 | 11.6      18.4        20  yes           181
+     100        200  201      1     99  100 | 3091      1.24            1.01 | 549       357          7  yes           286
+
+Times are in ms. "first" is the first UPDATE of a fresh session, which
+solves the whole row. "agree": both sessions end on the same SESSION-PROBLEM
+(equal as data), with the same status and PROBLEM-VIOLATION-TOTALS.
+The simplex backend re-solves the whole problem by stages at each move, in
+exact rationals. It stayed under 1 s a move at every size here, so no size
+was left out. "times slower" is its time per move over Cassowary's.
+
+The same rows in a window too narrow for the minimums (40 a panel):
+UPDATE answers :INFEASIBLE, then SESSION-INFEASIBLE-CORE (irreducible).
+
+  panels  required rows  update    core ids  core time
+       3              7  0.060            7  0.196
+      10             21  0.413           21  2.36
+      30             61  3.71            61  45.8
+     100            201  48.2           201  1418
 
 ==============================================================================
 == Summary
 ==============================================================================
-50 results checked against their expected values: 0 mismatched.
+178 results checked against their expected values: 0 mismatched.
 Every section ran to the end.

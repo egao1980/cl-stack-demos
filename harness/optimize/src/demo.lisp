@@ -1,8 +1,10 @@
-;;;; A tour of optimize-protocol 0.1.0 on optimize-backend-simplex 0.1.0
-;;;; (slice OP0, egao1980/cl-stack#1065): a production plan written as data,
-;;;; its exact optimum, duals and certificate; an infeasible variant with its
-;;;; Farkas certificate and irreducible core; an unbounded variant with its
-;;;; ray; the conditions and their restarts; solve times.
+;;;; A tour of optimize-protocol on optimize-backend-simplex. Sections 1 to 6
+;;;; (slice OP0, egao1980/cl-stack#1065, protocol 0.1.0): a production plan
+;;;; written as data, its exact optimum, duals and certificate; an infeasible
+;;;; variant with its Farkas certificate and irreducible core; an unbounded
+;;;; variant with its ray; the conditions and their restarts; solve times.
+;;;; Sections 7 to 10 (slice OP1, protocol 0.2.0) are in layout.lisp;
+;;;; RUN-DEMOS below runs both.
 ;;;;
 ;;;; Every number printed comes from the run. Each answer of the simplex
 ;;;; backend is checked by CHECK-CERTIFICATE, and the small ones against the
@@ -374,9 +376,10 @@ a point chosen first, a random objective. Deterministic in SEED."
         (*package* (find-package '#:harness-demos-optimize))
         ;; No default backend: every call below names its own.
         (*optimize-backend* nil))
-    (format t "~&optimize-protocol ~a, optimize-backend-simplex ~a (~a ~a)~%"
+    (format t "~&optimize-protocol ~a, optimize-backend-simplex ~a, optimize-backend-cassowary ~a (~a ~a)~%"
             (asdf:component-version (asdf:find-system "optimize-protocol"))
             (asdf:component-version (asdf:find-system "optimize-backend-simplex"))
+            (asdf:component-version (asdf:find-system "optimize-backend-cassowary"))
             (lisp-implementation-type) (lisp-implementation-version))
     (section "1. A production plan: data in, exact optimum and duals out" (demo-plan))
     (section "2. The certificate, checked and damaged" (demo-certificate))
@@ -384,6 +387,12 @@ a point chosen first, a random objective. Deterministic in SEED."
     (section "4. Unbounded: a point and a ray" (demo-unbounded))
     (section "5. Conditions and restarts: USE-BACKEND, STORE-VALUE" (demo-conditions))
     (section "6. Solve times" (demo-timing))
+    ;; 0.2.0, in layout.lisp.
+    (section "7. Strengths and :LEX objectives, by stages and natively" (demo-strengths))
+    (section "8. A layout session: window sizes, a dragged divider, an impossible width"
+      (demo-layout-session))
+    (section "9. Session conditions and restarts" (demo-session-conditions))
+    (section "10. Times of the layout case: per pointer move, and the core" (demo-layout-times))
     (banner "Summary")
     (format t "~d results checked against their expected values: ~d mismatched.~%~
                ~:[Every section ran to the end.~;Sections that stopped on an error: ~:*~{~a~^; ~}.~]~%"
