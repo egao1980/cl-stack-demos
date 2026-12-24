@@ -1,6 +1,6 @@
 # Locale identity, negotiation and locale parameters
 
-`harness-demos-locale` runs **locale-protocol 0.1.0** from GHCR ([cl-stack#1083](https://github.com/egao1980/cl-stack/issues/1083)). The setting: a web service picks a response locale from the request header or the process environment, and a small formatting layer takes explicit arguments (week start, currency, calendar) that default from that locale.
+`harness-demos-locale` runs **locale-protocol 0.2.0** from GHCR ([cl-stack#1083](https://github.com/egao1980/cl-stack/issues/1083), [locale-protocol#2](https://github.com/egao1980/locale-protocol/issues/2)). The setting: a web service picks a response locale from the request header or the process environment, and a small formatting layer takes explicit arguments (week start, currency, calendar) that default from that locale.
 
 Every result with a known answer is checked, and the last line counts the mismatches. Code: [`src/demo.lisp`](src/demo.lisp). [`demo-output.txt`](demo-output.txt) is one run.
 
@@ -23,6 +23,7 @@ Pure Lisp, no network after the package is installed. A run takes under a second
 4. **Negotiation.** `Accept-Language` headers against the service's locales: RFC 4647 Lookup, then basic filtering (`en` picks `en-US`), `*`, junk entries dropped, `:default`.
 5. **Locale parameters.** The demo defines `:week-start` (`-u-fw-`), `:currency` (`-u-cu-`) and `:calendar` (`-u-ca-`, default `:gregory`), with `locale-default` methods as the data. `describe-week` takes explicit keyword arguments that default from the locale; the source of each value is shown (the locale that answered, `:extension`, `:default`, `:override`). `with-locale-parameters` overrides one value in a scope, a nested `with-locale` drops it.
 6. **Failures.** `malformed-locale-tag` with the position of a repeated variant; `use-value` for a bad `?lang=` value; `missing-locale-parameter` (`:currency` for `ja`) with `use-value`; an unregistered key is `unknown-locale-parameter`.
+7. **Text encoding and line end** (0.2.0). `codeset-encoding` maps POSIX codesets (`eucJP`, `SJIS`, `CP1251`) to IANA / Java keywords. `parse-posix-locale` keeps the codeset as `:encoding`; `os-locale` takes it from `LC_ALL` > `LC_CTYPE` > `LANG` whatever the category and adds `:line-end` (`platform-line-end`). `C` / `POSIX` / no codeset give UTF-8. `with-locale-parameters` sets both explicitly. An unknown codeset signals `unknown-codeset`: `use-value` supplies an encoding, `continue` keeps the tag and falls back to UTF-8. An OS locale carries these overrides, so section 3 compares `locale-tag`.
 
 ## Issues found
 
