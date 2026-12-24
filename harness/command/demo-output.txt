@@ -1,0 +1,104 @@
+
+== 1. One declaration per operation ==
+external     label          effect       groups   shortcut offline arguments
+rename-item  Rename item    WRITE        (edit)   F2       queue   item, name
+delete-item  Delete item    DESTRUCTIVE  (edit)   Delete   block   item
+move-item    Move item      WRITE        (edit)   -        queue   item, position
+search       Search         READ         (view)   Ctrl+F   queue   query, limit?, mode?
+group EDIT includes VIEW: its own commands first, then VIEW's.
+find by external name: "search" -> SEARCH-ITEMS
+an argument's schema: ((INTEGER 1 100) :DEFAULT 20), default 20
+
+== 2. Enabled and disabled by one rule ==
+editing, one selected:
+  rename-item  PERMIT  
+  delete-item  ASK     Deleting cannot be undone
+  move-item    PERMIT  
+  search       PERMIT  
+editing, none selected:
+  rename-item  FORBID  Select an item first
+  delete-item  FORBID  Select an item first
+  move-item    FORBID  Select an item first
+  search       PERMIT  
+read-only:
+  rename-item  FORBID  The list is read-only
+  delete-item  FORBID  The list is read-only
+  move-item    FORBID  The list is read-only
+  search       PERMIT  
+
+Why is rename-item greyed out when the list is read-only? The policy's own text:
+    Decision: forbid.
+    Deciding layer: can-edit.
+    Deciding rule: read-only (forbid) on resource "*".
+    Condition: (mode read-only).
+    Feedback: The list is read-only
+An argument is a fact too: (argument "item" 2) reaches the policy with
+  (DELETE-ITEM :ITEM 2)
+  -> ASK
+The facts rename-item's rule reads (ask again only when one changes): ("effect" "mode" "selected-count")
+A palette for "editing, none selected" (forbidden ones left out): search
+The same, read commands only: search
+
+== 3. A command line, parsed and unparsed ==
+"rename-item 2 \"Rye bread\""          -> (RENAME-ITEM :ITEM 2 :NAME "Rye bread")
+                                          complete, unparsed: rename-item :item 2 :name "Rye bread"
+"rename-item :name \"Rye bread\" :item \"2\"" -> (RENAME-ITEM :ITEM 2 :NAME "Rye bread")
+                                          complete, unparsed: rename-item :item 2 :name "Rye bread"
+"(search bread :mode exact)"           -> (SEARCH-ITEMS :QUERY "bread" :MODE :EXACT)
+                                          complete, unparsed: search :query "bread" :mode :exact
+"SEARCH eggs 5"                        -> (SEARCH-ITEMS :QUERY "eggs" :LIMIT 5)
+                                          complete, unparsed: search :query "eggs" :limit 5
+"rename-item 2"                        -> (RENAME-ITEM :ITEM 2)
+                                          pending, unparsed: rename-item :item 2
+"delete-item"                          -> (DELETE-ITEM)
+                                          pending, unparsed: delete-item
+Lines that are refused:
+  "rename-item 2 \"a\" \"b\""        -> INVOCATION-PARSE-ERROR: Cannot parse "rename-item 2 \"a\" \"b\"" as an invocation: more positional values than the command rename-item has arguments
+  "rename-item #.(delete-file \"x\")" -> INVOCATION-PARSE-ERROR: Cannot parse "rename-item #.(delete-file \"x\")" as an invocation: the text cannot be read: Unsafe S-expression syntax :READ-EVAL: refused read-eval
+  "frobnicate 1"                     -> UNKNOWN-COMMAND: There is no command named "frobnicate".
+  "rename-item :colour red"          -> UNKNOWN-ARGUMENT: "COLOUR" is not an argument of the command RENAME-ITEM.
+  "rename-item two"                  -> INVALID-ARGUMENT: "two" does not fit the argument :ITEM of the command RENAME-ITEM: expected INTEGER.
+
+== 4. A pending invocation, filled argument by argument ==
+start: (RENAME-ITEM)
+  wants item (The item to rename): "two" does not fit, ask again
+  wants item (The item to rename): "2" fits -> (RENAME-ITEM :ITEM 2)
+  wants name (The new name): "" does not fit, ask again
+  wants name (The new name): "Rye bread" fits -> (RENAME-ITEM :ITEM 2 :NAME "Rye bread")
+complete: T; the value is plain data, any view or agent could have supplied each step.
+
+== 5. Running, with conditions and restarts ==
+  a complete invocation
+    => (:RENAMED 2 "Rye bread")
+  defaults reach the function
+    => ("Rye bread" "Eggs")
+  incomplete; the handler supplies the rest (SUPPLY-ARGUMENTS)
+    signalled COMMAND-INCOMPLETE: The invocation (RENAME-ITEM :ITEM 1) is incomplete: missing :NAME.
+    missing: name
+    => (:RENAMED 1 "Oat milk")
+  a bad value; the handler gives another (USE-VALUE, checked again)
+    signalled INVALID-ARGUMENT: "one" does not fit the argument :ITEM of the command RENAME-ITEM: expected INTEGER.
+    => (:RENAMED 1 "Whole milk")
+  destructive: the policy asks; the handler approves (APPROVE)
+    signalled COMMAND-NEEDS-APPROVAL: The command DELETE-ITEM needs approval: Deleting cannot be undone.
+    reason: Deleting cannot be undone
+    => (:DELETED 3)
+  destructive: the handler denies (DENY)
+    signalled COMMAND-NEEDS-APPROVAL: The command DELETE-ITEM needs approval: Deleting cannot be undone.
+    => COMMAND-UNAVAILABLE: The command DELETE-ITEM is not available: Deleting cannot be undone.
+  forbidden by the rule: no restart, the reason is in the condition
+    signalled COMMAND-UNAVAILABLE: The command RENAME-ITEM is not available: The list is read-only.
+    => COMMAND-UNAVAILABLE: The command RENAME-ITEM is not available: The list is read-only.
+  no function: the program was meant to handle the message itself
+    signalled COMMAND-NOT-RUNNABLE: The command MOVE-ITEM has no function to run.
+    => COMMAND-NOT-RUNNABLE: The command MOVE-ITEM has no function to run.
+the list now: ((1 . "Whole milk") (2 . "Rye bread"))
+
+== 6. Declarations are data: a command added and removed at run time ==
+added archive-item (an argument named COUNT defines no function: CL:COUNT untouched)
+generation 16 -> 17; the edit group now holds: rename-item, delete-item, move-item, archive-item, search
+run from text: (:ARCHIVED 2 :COPIES 1)
+a refused declaration: Invalid declaration of BROKEN: The argument :A is declared twice.
+removed; generation 18; find-command now: NIL
+
+done
