@@ -1,0 +1,35 @@
+# ui-backend-webview U1 demo: the gallery in real windows
+
+`harness-demos-ui-webview` shows the ui-protocol gallery in real windows through **ui-backend-webview 0.1.0** (slice U1) and drives it as an agent would, by key path. It takes a screenshot of a window and then shows what happens on a machine with no WebView2 runtime. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "U1 contract".
+
+Every value printed comes from the run. The self-checks compare each window's tree with a headless run of the same program after every step, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) and [`screenshot.png`](screenshot.png) are from the last run: Windows 11, SBCL 2.6.11, with the published ui-backend-webview 0.1.0 and cl-stack-webview 0.12.0.1 (and ui-protocol 0.5.0), resolved by `cl-repo`.
+
+![The form program in its window, filled in by the agent](screenshot.png)
+
+## Run
+
+It needs Windows with the WebView2 runtime (part of Windows 11), a desktop session, SBCL and `cl-repo`. A run takes about ten seconds. Windows open and close by themselves; leave them alone.
+
+```bash
+cd harness/ui-webview
+cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require :asdf)' \
+  --eval '(asdf:load-system :harness-demos-ui-webview)' \
+  --eval '(harness-demos-ui-webview:run-demo)' > demo-output.txt 2>&1
+```
+
+The forms use keywords, not strings, so the same line works through `cl-repo.cmd`. `run-demo` rewrites `screenshot.png`; `:screenshot` names another file. It returns true when no section stopped and no check failed.
+
+## What each section shows
+
+1. **The gallery in real windows.**
+   - Each of the seven programs opens in a `:helper` window (the default mode: the window is its own process), and the form once more in an `:in-process` window. The demo waits until the window has loaded the page, then takes the program's `gallery-agent-script` with `ui-act`.
+   - What an agent cannot do, such as a resize or a dropped file, is reported with `webview-inject`.
+   - The first step of the counter clicks a disabled button. `ui-act` refuses it, and the demo takes the `skip-action` restart. That refusal is part of the script.
+   - The windows program ignores `:close` on its main window, so its tree is still there after the last step. The demo closes the window.
+   - The clock runs in real time here. The demo waits until it shows what the headless clock shows after the same number of virtual seconds.
+2. **A screenshot.** `ui-capture` returns an image-protocol image of the whole window, which the demo encodes as a PNG. The size is in physical pixels, so it depends on the display's scale.
+3. **No WebView2 runtime.**
+   - `:runtime-directory` points at an empty directory. `run-ui` signals `webview-mode-unavailable` with reason `:runtime-missing` before any window opens. The transcript prints the report, with the directory's name replaced, and the restarts.
+   - `use-browser` lets the run go on in `:browser` mode. With `:open nil` no browser starts, and the run still takes a click.
+
+Every run is stopped on every exit, errors included: its window closes, its helper process ends and its server goes down.
