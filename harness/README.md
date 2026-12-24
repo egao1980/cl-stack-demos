@@ -109,7 +109,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`io-socket-server/`](io-socket-server/) | Socket listeners, TLS accept and read deadlines and UDP. | [README](io-socket-server/README.md) |
 | [`io-socket-lisps/`](io-socket-lisps/) | Sockets on SBCL, CCL, ECL and ABCL, with a cross-Lisp matrix. | [README](io-socket-lisps/README.md) |
 | [`unix-sockets/`](unix-sockets/) | Unix-domain sockets and TLS stream details. | [README](unix-sockets/README.md) |
-| [`dns/`](dns/) | DNS lookups against a small local zone. | [README](dns/README.md) |
+| [`dns/`](dns/) | DNS lookups against a small local zone; record types in one form and the privacy policy (dns-protocol 0.5.0). | [README](dns/README.md) |
 | [`private-dns/`](private-dns/) | DNS over HTTPS and DNS over TLS on loopback. | [README](private-dns/README.md) |
 | [`mime-multipart/`](mime-multipart/) | Nested MIME messages and browser form uploads. | [README](mime-multipart/README.md) |
 | [`s3-minio/`](s3-minio/) | S3 object storage against a live MinIO server. | [README](s3-minio/README.md) |

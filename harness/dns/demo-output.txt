@@ -1,4 +1,4 @@
-dns-protocol 0.2.0, dns-backend-stub 0.1.1, io-socket 0.8.1 on SBCL 2.6.11
+dns-protocol 0.5.0, dns-backend-stub 0.2.0, io-socket 0.12.2 on SBCL 2.6.11
 dnspython 2.9.2 through uv run --with dnspython
 
 ==============================================================================
@@ -431,13 +431,13 @@ dnspython 2.9.2 through uv run --with dnspython
   9 octets of garbage, then the real answer.
   (resolve "host.demo.test" :a) → 192.0.2.10  (0.00 s)
   queries the servers saw:
-    spoof UDP host.demo.test A  +edns  → sent: id 57264 (forged A 203.0.113.66), 9 octets of garbage, then id 34282 (NOERROR, 1 answer)
+    spoof UDP host.demo.test A  +edns  → sent: id 3956 (forged A 203.0.113.66), 9 octets of garbage, then id 21806 (NOERROR, 1 answer)
   [ok] the forged 203.0.113.66 and the garbage are dropped; the real answer is used
 
 -- with only the forged reply (no real one), the query times out
   → DNS-TIMEOUT: DNS query for host.demo.test A timed out after 0.3 s  (0.3 s)
   queries the servers saw:
-    spoof UDP host.demo.test A  +edns  → sent: id 44313 (forged A 203.0.113.66), 9 octets of garbage
+    spoof UDP host.demo.test A  +edns  → sent: id 36861 (forged A 203.0.113.66), 9 octets of garbage
   [ok] a wrong-id reply is never taken
 
 ==============================================================================
@@ -530,7 +530,73 @@ dnspython 2.9.2 through uv run --with dnspython
   [ok]   DNS-FORMAT-ERROR with an offset
 
 ==============================================================================
-== 13. Live queries
+== 13. A record type in one form: DEFINE-RECORD-TYPE (0.5.0)
+==============================================================================
+  (define-record-type uri-record 256 (priority :u16) (weight :u16) (target :octets))
+  make-record 256 → URI-RECORD
+  record-text:     _http._tcp.demo.test. 300 IN TYPE256 10 1 "https://demo.test/"
+  dnspython rdata: 10 1 "https://demo.test/"
+  [ok] the wire form decodes back to a URI-RECORD with the same fields
+  [ok] dnspython reads our octets as the same URI rdata
+
+-- a value that does not fit its field is an error, not cut to width
+  (:SRV :PRIORITY 1 :WEIGHT 1 :PORT 70000 :TARGET "sip.demo.test") → DNS-SYNTAX-ERROR: DNS error: SRV record x.demo.test: port 70000 is not an integer from 0 to 65535
+  [ok] SRV: DNS-SYNTAX-ERROR
+  (:MX :PREFERENCE -1 :EXCHANGE "mail.demo.test") → DNS-SYNTAX-ERROR: DNS error: MX record x.demo.test: preference -1 is not an integer from 0 to 65535
+  [ok] MX: DNS-SYNTAX-ERROR
+  (:A :ADDRESS "2001:db8::1") → DNS-SYNTAX-ERROR: DNS error: A record x.demo.test: address #<IP-PROTOCOL:IPV6-ADDRESS {80061C18E3}> is not an IPv4 address
+  [ok] A: DNS-SYNTAX-ERROR
+  (:TXT :DATA NIL) → DNS-SYNTAX-ERROR: DNS error: TXT record x.demo.test: data NIL is not one or more character-strings of at most 255 octets
+  [ok] TXT: DNS-SYNTAX-ERROR
+  (256 :PRIORITY 1 :WEIGHT 1) → DNS-SYNTAX-ERROR: DNS error: TYPE256 record x.demo.test has no target
+  [ok] 256: DNS-SYNTAX-ERROR
+
+==============================================================================
+== 14. Privacy downgrades decided by one policy (0.5.0)
+==============================================================================
+
+-- strict (the default): ns1's certificate fails, ns2 is asked
+  → ("192.0.2.10")
+  queries the servers saw:
+    ns2  UDP host.demo.test A  +edns  → NOERROR, 1 answer
+  [ok] ns1 never gets the query unauthenticated; ns2 answers
+
+-- strict, every certificate fails: DNS-NO-NAMESERVERS says why, USE-VALUE answers
+  handler: DNS-NO-NAMESERVERS: No name server could answer for host.demo.test A: DNS transport error with ns1: certificate is not for this name (simulated)
+    refused by rule ("strict-privacy"); restarts (USE-VALUE DNS-PROTOCOL:RETRY) → (use-value <cached A>)
+    | Decision: forbid.
+    | Deciding layer: dns-privacy.
+    | Deciding rule: strict-privacy (forbid) on resource "#<ZONE-SERVER {800D530343}>".
+    | Condition: (privacy strict).
+    | Feedback: Strict privacy (RFC 8310 §5): the server is authenticated or the query fails; nothing goes out in clear.
+  [ok] the refusal names the strict-privacy rule, the cached record comes back
+
+-- :privacy :opportunistic: the same server again, unauthenticated, with a warning
+  warning: DNS privacy downgrade: encrypted without authenticating the server for #<ZONE-SERVER {800D530343}> after: DNS transport error with ns1: certificate is not for this name (simulated)
+    | Decision: permit.
+    | Deciding layer: dns-privacy.
+    | Deciding rule: opportunistic-unauthenticated (permit) on resource "#<ZONE-SERVER {800D530343}>".
+    | Condition: (privacy opportunistic).
+  → ("192.0.2.10")
+  queries the servers saw:
+    ns1  UDP host.demo.test A  +edns  → NOERROR, 1 answer
+  [ok] permitted by opportunistic-unauthenticated; the answer comes back
+
+-- :opportunistic with a :fallback: every server dead, the plain resolver answers
+  downgrades: ((:CLEARTEXT "opportunistic-cleartext")) → ("192.0.2.10")
+  queries the servers saw:
+    ns2  UDP host.demo.test A  +edns  → NOERROR, 1 answer
+  [ok] cleartext through the fallback, by rule opportunistic-cleartext
+
+-- (setf (resolver-privacy r) :strict) on that resolver: the fallback is refused now
+  → DNS-NO-NAMESERVERS: No name server could answer for host.demo.test A: DNS transport error with 127.0.0.1:64182: IO-SOCKET-ERROR: Socket error 61: recvfrom failed: Connection refused
+    refusals: ("strict-privacy")
+  queries the servers saw:
+    (none)
+  [ok] strict wins at query time: nothing sent in clear
+
+==============================================================================
+== 15. Live queries
 ==============================================================================
   dns-backend-stub's live test (tests/live-test.lisp) resolves example.com,
   gmail.com MX, an XMPP SRV and 8.8.8.8's PTR through /etc/resolv.conf. It runs
@@ -538,5 +604,5 @@ dnspython 2.9.2 through uv run --with dnspython
   stays on 127.0.0.1 and does not run it.
 
 ==============================================================================
-59 checks, 0 failed
+71 checks, 0 failed
 known bugs shown: none
