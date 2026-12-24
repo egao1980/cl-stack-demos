@@ -1,8 +1,8 @@
 # ui-backend-iup demo: the gallery in native windows
 
-`harness-demos-ui-iup` runs **ui-backend-iup 0.1.0**, the ui-protocol 0.3.0 backend on IUP 4 native widgets (Win32, Cocoa, GTK 3), with its binding **cl-stack-iup 4.0.0.1**. Every program of `ui-protocol/gallery` opens in a real native window and is driven from a second thread by key path. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "IUP binding and backend rules (U2)" and "Agent access".
+`harness-demos-ui-iup` runs **ui-backend-iup 0.1.0**, the ui-protocol backend on IUP 4 native widgets (Win32, Cocoa, GTK 3), with its binding **cl-stack-iup 4.0.0.2**. Every program of `ui-protocol/gallery` opens in a real native window and is driven from a second thread by key path. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "IUP binding and backend rules (U2)" and "Agent access".
 
-Every value printed comes from the run. The self-checks compare it with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run. Its first line says where the two systems came from and on which system it ran.
+Every value printed comes from the run. The self-checks compare it with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run. After the `cl-repo` and SBCL banner, its first lines say where the systems came from, their versions and on which system it ran: the last capture is from the published packages on Windows 11, with ui-protocol 0.5.0. This repository's CI does not run the harness demos; the demo is run by hand.
 
 **The windows are real.** The demo opens seven small windows, one after the other, and a tray icon for the `windows` program. They are shown with `:show :inactive`, so they do not take the keyboard focus from whoever is using the desktop. The demo closes each one itself, and a run takes about twenty seconds. It needs a display (on Linux, GTK 3 and an X server).
 

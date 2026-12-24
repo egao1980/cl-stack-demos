@@ -1,5 +1,13 @@
-Captured from unpublished git checkouts of ui-backend-iup and cl-stack-iup, on Windows 11 (10.0.26300).
-ui-backend-iup 0.1.0, cl-stack-iup 4.0.0.1 (IUP 4.0.0, windows-amd64), ui-protocol 0.3.0 (ui-protocol/headless, ui-protocol/gallery)
+; cl-repo: dependencies from cl-repo.lock (47 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+Captured from the installed packages, on Windows 11 (10.0.26300).
+ui-backend-iup 0.1.0, cl-stack-iup 4.0.0.2 (IUP 4.0.0, windows-amd64), ui-protocol 0.5.0 (ui-protocol/headless, ui-protocol/gallery)
 (SBCL 2.6.11)
 
 == 1. The ui-protocol gallery in native windows ==
@@ -168,7 +176,7 @@ gallery on IUP: 7 of 7 programs, 46 of 46 steps
 (iup-platform)
   => "windows-amd64"
 (iup-library-path)
-  => <cl-stack-iup>/lib/windows-amd64/iup.dll
+  => <cl-stack-iup>/native/iup.dll
 
 An empty directory has no library:
 (load-iup-library :directory "<tmp>/harness-demos-ui-iup-empty/")
@@ -185,7 +193,7 @@ An empty directory has no library:
 
 A handler answers USE-VALUE with the real library file:
 (handler-bind ((iup-library-not-found … (use-value real))) (load-iup-library :directory empty))
-  => "<cl-stack-iup>/lib/windows-amd64/iup.dll"
+  => "<cl-stack-iup>/native/iup.dll"
   restarts offered: (USE-VALUE CL-STACK-IUP:RETRY CONTINUE)
 
 RETRY searches again (still empty, so the second time the handler picks USE-VALUE):
