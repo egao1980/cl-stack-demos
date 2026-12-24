@@ -2,7 +2,7 @@
 
 `harness-demos-ui-webview` shows the ui-protocol gallery in real windows through **ui-backend-webview 0.1.0** (slice U1) and drives it as an agent would, by key path. It takes a screenshot of a window and then shows what happens on a machine with no WebView2 runtime. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "U1 contract".
 
-Every value printed comes from the run. The self-checks compare each window's tree with a headless run of the same program after every step, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) and [`screenshot.png`](screenshot.png) are from the last run: Windows 11, SBCL 2.6.11, with ui-backend-webview 0.1.0 and cl-stack-webview 0.12.0.1 loaded from local checkouts before they were published.
+Every value printed comes from the run. The self-checks compare each window's tree with a headless run of the same program after every step, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) and [`screenshot.png`](screenshot.png) are from the last run: Windows 11, SBCL 2.6.11, with the published ui-backend-webview 0.1.0 and cl-stack-webview 0.12.0.1 (and ui-protocol 0.5.0), resolved by `cl-repo`.
 
 ![The form program in its window, filled in by the agent](screenshot.png)
 
