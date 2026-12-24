@@ -1,0 +1,87 @@
+### SBCL 2.6.11, Windows 11: cl-repo run, packages from GHCR
+
+io-socket 0.13.0, cl-stack-ssl 3.5.9.22, SBCL 2.6.11 on Win32
+
+== 1. tls-accept and a verifying client
+   transport on this Lisp: descriptor
+   negotiated: TLSv1.3, TLS_AES_256_GCM_SHA384
+   [ok] the client verified the certificate and holds a tls-stream
+   [ok] "one" -> "echo: one"
+   [ok] "two" -> "echo: two"
+   [ok] "three" -> "echo: three"
+   [ok] the server echoed 3 lines and read a clean end of file
+
+== 2. One TLS connection, a reader thread and a writer thread
+   [ok] the writer sent 2097152 octets and close_notify
+   [ok] the reader read to a clean end of file
+   [ok] the reader got all 2097152 octets back, unchanged
+   the reader already had part of the echo when the writer finished
+   [ok] the server saw the same count
+   [ok] a write after close_notify: tls-error
+
+== 3. A peer that ends without close_notify: tls-ragged-eof-error, CONTINUE
+   [ok] the line before the cut arrives
+   [ok] :strict-eof t: read-byte signals tls-ragged-eof-error
+   [ok] it is a tls-io-error and an io-socket-error
+   [ok] the handler invoked CONTINUE: the read returns end of file
+   [ok] so does the next read, with no second signal
+   [ok] tls-stream-ragged-eof-p
+   [ok] the client finished
+
+== 4. A silent peer: io-read-timeout, extend-deadline, and the stream lives on
+   [ok] read-byte with :read-timeout 0.5: io-read-timeout
+   [ok] the condition names the tls-stream
+   [ok] extend-deadline 0.5, twice: it took 1.5 s
+   [ok] after the timeout the same stream reads "late, but here"
+   [ok] the server read end of file
+
+== 5. TLS over a Windows named pipe (no descriptor on any Lisp)
+   [ok] a pipe has no descriptor
+   [ok] "through the pipe" -> "echo: through the pipe"
+   [ok] the server used memory BIOs and read a clean end of file
+
+========================================================================
+25 checks, 0 failed
+
+### Miser fork d43e4d2, Windows 11: io-protocol checkout at 0.13.0, other systems from GHCR
+
+io-socket 0.13.0, cl-stack-ssl 3.5.9.22, Miser dev on Windows
+
+== 1. tls-accept and a verifying client
+   transport on this Lisp: memory BIOs
+   negotiated: TLSv1.3, TLS_AES_256_GCM_SHA384
+   [ok] the client verified the certificate and holds a tls-stream
+   [ok] "one" -> "echo: one"
+   [ok] "two" -> "echo: two"
+   [ok] "three" -> "echo: three"
+   [ok] the server echoed 3 lines and read a clean end of file
+
+== 2. One TLS connection, a reader thread and a writer thread
+   [ok] the writer sent 2097152 octets and close_notify
+   [ok] the reader read to a clean end of file
+   [ok] the reader got all 2097152 octets back, unchanged
+   the reader already had part of the echo when the writer finished
+   [ok] the server saw the same count
+   [ok] a write after close_notify: tls-error
+
+== 3. A peer that ends without close_notify: tls-ragged-eof-error, CONTINUE
+   [ok] the line before the cut arrives
+   [ok] :strict-eof t: read-byte signals tls-ragged-eof-error
+   [ok] it is a tls-io-error and an io-socket-error
+   [ok] the handler invoked CONTINUE: the read returns end of file
+   [ok] so does the next read, with no second signal
+   [ok] tls-stream-ragged-eof-p
+   [ok] the client finished
+
+== 4. A silent peer: io-read-timeout, extend-deadline, and the stream lives on
+   [ok] read-byte with :read-timeout 0.5: io-read-timeout
+   [ok] the condition names the tls-stream
+   [ok] extend-deadline 0.5, twice: it took 1.5 s
+   [ok] after the timeout the same stream reads "late, but here"
+   [ok] the server read end of file
+
+== 5. TLS over a Windows named pipe (no descriptor on any Lisp)
+   skipped: named pipes are SBCL on Windows only
+
+========================================================================
+22 checks, 0 failed
