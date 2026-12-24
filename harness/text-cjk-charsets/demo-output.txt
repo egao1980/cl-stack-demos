@@ -1,0 +1,79 @@
+# SBCL 2.6.11, published encoding-protocol 0.18.0 / mime-protocol 0.6.0 (2026-12-24)
+encoding-protocol 0.18.0, mime-protocol 0.6.0
+
+1. Charsets load on first use (auto-load off: the LOAD-CHARSET-SYSTEM restart)
+    condition: Unknown encoding :CP932: defined by a system that is not loaded (load the ASDF system "encoding-protocol/iso-2022-jp")
+    restarts: LOAD-CHARSET-SYSTEM, USE-VALUE, CONTINUE, ABORT, ABORT, EXIT
+  "cp932" before its system is loaded, restart LOAD-CHARSET-SYSTEM
+    => 87 40
+
+2. One encoding per Python codec
+  find-encoding "Shift_JIS"
+    => SHIFT-JIS
+  find-encoding "sjis"
+    => SHIFT-JIS
+  find-encoding "windows-31j"
+    => CP932
+  find-encoding "MS932"
+    => CP932
+  find-encoding "EUC-JP"
+    => EUC-JP
+  find-encoding "ujis"
+    => EUC-JP
+  find-encoding "GB2312"
+    => GB2312
+  find-encoding "EUC-CN"
+    => GB2312
+  find-encoding "GBK"
+    => GBK
+  find-encoding "cp936"
+    => GBK
+
+3. Octets equal Python's (encode, then decode 81 60)
+  U+301C :shift-jis
+    => 81 60
+  U+FF5E :shift-jis
+    => ENCODING-TRANSCODE-ERROR
+  U+FF5E :cp932
+    => 81 60
+  U+2460 :shift-jis
+    => ENCODING-TRANSCODE-ERROR
+  U+2460 :cp932
+    => 87 40
+  U+FF71 :shift-jis
+    => B1
+  U+FF71 :euc-jp
+    => 8E B1
+  U+65E5 U+672C :euc-jp
+    => C6 FC CB DC
+  U+00E9 :euc-jp
+    => 8F AB B1
+  U+4E2D U+6587 :gb2312
+    => D6 D0 CE C4
+  U+6E2C :gb2312
+    => ENCODING-TRANSCODE-ERROR
+  U+6E2C :gbk
+    => 9C 79
+  81 60 as :shift-jis (Python: U+301C)
+    => U+301C
+  81 60 as :cp932 (Python: U+FF5E)
+    => U+FF5E
+
+4. Mail labels: mime-protocol reads shift_jis as CP932, gb2312 as GBK
+  (mime:charset-superset :shift-jis)
+    => CP932
+  (mime:charset-superset :gb2312)
+    => GBK
+  =?shift_jis?q?=87=40=81=60?=
+    => U+2460 U+FF5E
+  =?gb2312?q?=9C=79?=
+    => U+6E2C
+
+5. Failure path: strict Shift_JIS refuses U+2460, the caller falls back to CP932
+    condition: Transcode error (:SHIFT-JIS): cannot encode '①' (U+2460) at index 1
+  encode U+65E5 U+2460 as :shift-jis, on ENCODING-TRANSCODE-ERROR use :cp932
+    => 93 FA 87 40
+  decode a truncated EUC-JP JIS X 0212 sequence (8F AB)
+    => ENCODING-TRANSCODE-ERROR
+
+mismatches: 0
