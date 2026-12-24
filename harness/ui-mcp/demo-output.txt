@@ -1,0 +1,69 @@
+lisp-mcp 0.25.0, ui-protocol 0.4.0, mcp-protocol 0.9.0
+  app: common-lisp SBCL 2.6.11, pid 56204, context COMMON-LISP-USER (spawned)
+
+== 1. ui-list, ui-tree, ui-find ==
+  ui-list
+    counter  "Counter"  headless-backend  running  act
+    todo  "Todo"  headless-backend  running  act
+    clock  "Clock"  headless-backend  running  read
+    readonly  "Counter"  headless-backend  running  read
+    guarded  "Counter"  headless-backend  running  policy
+  ui-tree {run: counter}
+    window "Counter" [main]
+      text "Count: 0" [main count]
+      button "+" [main inc]
+      button "-" [main dec] (disabled)
+  ui-tree {run: counter, path: [main, inc], verbose: true}
+    (:role :button :name "+" :class ui-protocol:button :path ("main" "inc") :actions (:click :focus))
+  ui-find {run: counter, role: button, name: +}
+    ["main","inc"]  button "+"
+  ui-tree with five live runs and no run argument
+    Which run? Pass run: one of counter, todo, clock, readonly, guarded
+
+== 2. ui-act, ui-wait ==
+  ui-act {run: counter, path: [main, inc], action: click}
+    click ["main","inc"] in counter: 2 ops
+    changed: ["main","count"] ["main","dec"]
+    text "Count: 1" [main count]
+    button "-" [main dec]
+  the clock reads 0; ui-wait {run: clock, role: text, name: 2, timeout: 30}
+    ["main","ticks"]  text "2"
+  ui-wait {run: clock, name: never, timeout: 1}
+    ui-wait timed out after 1 s: no node with name "never" in clock
+
+== 3. lisp-ui://counter/tree after a commit made in the image ==
+    window "Counter" [main]
+      text "Count: 2" [main count]
+      button "+" [main inc]
+      button "-" [main dec]
+
+== 4. Refusals: the run's policy decides, the tool reports ==
+  a read-only run (the default): ui-act click on +
+    Not actionable: click ["main","inc"] in readonly: denied
+    Decision: forbid.
+    Deciding layer: ui-agent-access-read.
+    No rule decided; the layer's default agent-access-read-only (forbid) applies.
+  a policy that asks before +: the server asks the person (an MCP input request)
+    click ["main","inc"] in guarded was declined by the person asked. Nothing was done
+  the person was asked: lisp-mcp wants to click ["main","inc"] in the UI run guarded, and the run's policy asks first. Allow it?
+  and said: decline
+  the same call, and the person says: accept
+    click ["main","inc"] in guarded: 2 ops
+    changed: ["main","count"] ["main","dec"]
+    text "Count: 1" [main count]
+    button "-" [main dec]
+  the same policy forbids -: nobody is asked
+    Not actionable: click ["main","dec"] in guarded: denied
+    Decision: forbid.
+    Deciding layer: counter-agent.
+    Deciding rule: never-dec (forbid) on resource "main/dec".
+    Resource pattern: "main/dec".
+  two todo items that read the same; the first is removed, then acted on again
+    ["main","items",1,"remove"]  button "Remove milk"
+    ["main","items",2,"remove"]  button "Remove milk"
+  tool error: Not actionable: click ["main","items",1,"remove"] in todo: missing
+  find-again: ui-find {name: Remove milk} -> ["main","items",2,"remove"]
+    click ["main","items",2,"remove"] in todo: 2 ops
+    closed: ["main","items",2]
+
+20 checks, 0 failed
