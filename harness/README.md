@@ -127,8 +127,8 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`cache-ttl/`](cache-ttl/) | Expiry, atomic updates, and memoization in memory and with the Redis serializer. | [README](cache-ttl/README.md) |
 | [`value-records/`](value-records/) | Immutable value records and flat vectors, on a million notes. | [README](value-records/README.md) |
 | [`serdes/`](serdes/) | Backend errors translated in place, with the backend's restarts still reachable. | [README](serdes/README.md) |
-| [`json/`](json/) | Choose the first or last JSON value, or reject duplicate names on both backends; foreign errors translated with restarts kept, `json-protocol/http` bodies, hash-table keys in code point order; symbols, characters, structures and objects written alike on every backend through `json-value`. | [README](json/README.md) |
 | [`json-path/`](json-path/) | RFC 9535 JSONPath queries over decoded JSON: selectors, normalized paths, the five standard functions, null against false, a syntax error recovered with the caller's `use-value`. | [README](json-path/README.md) |
+| [`json/`](json/) | Choose the first or last JSON value, or reject duplicate names on both backends; foreign errors translated with restarts kept, `json-protocol/http` bodies, hash-table keys in code point order; symbols, characters, structures and objects written alike on every backend through `json-value`; complex numbers through a caller's `json-complex-value` method. | [README](json/README.md) |
 | [`json-schema/`](json-schema/) | JSON Schema validation for every draft from 04 to 2020-12. | [README](json-schema/README.md) |
 | [`proto-schema/`](proto-schema/) | Protocol Buffers `.proto` files read as schema classes. | [README](proto-schema/README.md) |
 | [`xml/`](xml/) | Keep a doctype without fetching the external DTD. | [README](xml/README.md) |

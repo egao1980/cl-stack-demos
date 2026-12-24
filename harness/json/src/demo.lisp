@@ -30,4 +30,5 @@ outside the mapping (0.14.0)."
   (show-http-codec)
   (show-mapping)
   (show-no-mapping)
+  (show-complex-method)
   t)
