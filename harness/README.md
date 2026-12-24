@@ -1,0 +1,244 @@
+# Harness demos
+
+Each folder here is a small [`cl-repo`](https://github.com/egao1980/cl-repository) project. It loads the published cl-stack packages from GHCR, runs a set of demos, and saves what they print in `demo-output.txt` (home and temp paths are replaced with `~` and `<tmp>`).
+
+The demos show that each feature works on the packages people actually install. They also find bugs: anything a demo trips over is filed on the repo that owns it and left visible in the output, so nobody works around it in the demo. Most of them grew out of the coding-agent harness work (plan: cl-workspace `docs/HARNESS-PLAN.md`).
+
+There are about a hundred projects, one per feature area, and a few screen recordings.
+
+## Run one project
+
+You need SBCL through Roswell and the `cl-repo` client. The [cl-stack QUICKSTART](https://github.com/egao1980/cl-stack/blob/main/docs/QUICKSTART.md) sets both up. From the project's folder:
+
+```bash
+cd harness/data
+cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
+  --eval '(asdf:load-system "harness-demos-data")' \
+  --eval '(harness-demos-data:run-demos)' > demo-output.txt 2>&1
+```
+
+Swap `data` for the folder you want. Packages come from GHCR through `cl-repo`, and `--no-userinit` keeps your own `~/.sbclrc` out of the run.
+
+Some projects need more. Without it, they skip that step and print why.
+
+- **`uv`** for the Python side of `zip-interop`, `office-files` and `python-data-report` (which downloads about 50 MB once).
+- **A local model server** for the live-model steps in `agent`, `code`, `image`, `isolation` and `supervisor`. Without one they use scripted mocks or skip. See [LIVE-MODELS.md](LIVE-MODELS.md).
+- **Chrome** for `browser`, `canvas-csp`, the browser page in `repl` and the PDF in `python-data-report`.
+- **MinIO** in Docker for `s3-minio`: run its `scripts/run.sh`, which starts MinIO and cleans up after.
+- **valkey-server or redis-server** for `redis`.
+- **`jj`** for `fs` and for `code` Demo j.
+- **`git`** 2.43 or later for `fs`, and 2.56 or later for `code`.
+- **Setup scripts:** `cl-repo` needs its `scripts/setup.sh` first, and `unkernel` needs Node 24 or later plus a one-time `setup.sh` from its backend package.
+- **`zed-sample`** runs with `./rehearse.sh` instead of the command above. `micro`, `terminal-sample` and `mcp-terminal` are recordings with their own scripts.
+
+Each project's README says what it needs.
+
+## Model settings
+
+These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MODELS.md).
+
+| Variable | What it does |
+|----------|--------------|
+| `HARNESS_DEMOS_MODEL` | The exact model id to use. Unset, each project picks one from the server's list. |
+| `HARNESS_DEMOS_BASE_URL` | Any OpenAI-compatible `/v1` server. Default: LM Studio on `http://127.0.0.1:1234/v1`. |
+| `HARNESS_DEMOS_API_KEY` | The key for that server. Unset, `LM_API_TOKEN` is used. It is never printed. |
+| `HARNESS_DEMOS_MODE` | The sampling preset: `thinking` (default) or `instruct`. |
+
+## Projects
+
+### Coding agent
+
+| Project | What it shows | README |
+|---------|---------------|--------|
+| [`code/`](code/) | The `cl-stack-code` agent end to end: headless runs, interactive mode, plan mode, checkpoints, the Lisp image, the SDK. | [README](code/README.md) |
+| [`agent/`](agent/) | Agent building blocks: saved approvals, the file and shell tools, terminal widgets and prompt caching. | [README](agent/README.md) |
+| [`agent-root/`](agent-root/) | File tools that stay beneath their root: a symlink swapped in after the path check is refused; a write's `:check` sees the resolved path; an in-root link retargeted after the permission check fails with `path-changed-error`. | [README](agent-root/README.md) |
+| [`plan/`](plan/) | Plan mode headless, against a scripted model server. | [README](plan/README.md) |
+| [`image/`](image/) | lisp-mcp's tools inside an agent: spawned Lisp images, observe mode, background debuggers and a seeded bug fixed. | [README](image/README.md) |
+| [`code-index/`](code-index/) | The lisp-mcp code index over a generated tree of forty repositories. | [README](code-index/README.md) |
+| [`lisp-mcp-readtables/`](lisp-mcp-readtables/) | lisp-mcp on a file in other readtables' syntax (`in-readtable`, `#w`, `#?"…"`, `[a, b]`): outlined, checked and edited, its regions kept byte for byte. | [README](lisp-mcp-readtables/README.md) |
+| [`supervisor/`](supervisor/) | The process supervisor: units, restarts with backoff, logs, search, and an agent fixing a failure from logs. | [README](supervisor/README.md) |
+| [`isolation/`](isolation/) | Copy-on-write clones and sandboxed commands, shell tools and plan mode, with a live model meeting the sandbox. | [README](isolation/README.md) |
+| [`unkernel/`](unkernel/) | Commands confined in Linux compiled to wasm under Node. | [README](unkernel/README.md) |
+| [`eval/`](eval/) | Terminal-Bench style tasks run with three agents and scored. | [README](eval/README.md) |
+| [`micro/`](micro/) | cl-stack-micro: a model whose replies are Lisp run in a live image fixes a batch in place. WAT mode (0.10.0): replies in annotated WebAssembly text, a divide-by-zero trap fixed by redefinition and `(restart-frame 0)`, the session saved as `session.wasm`, resumed, and run by Node. 0.11.0: `--wat --replay` of `session.wat` after a `kill -9`, GC results printed as `struct.new`. | [README](micro/README.md) |
+| [`acp/`](acp/) | A Lisp agent driving the Zed editor over ACP. | [README](acp/README.md) |
+| [`sample/`](sample/) | cl-stack-code, from the workspace launcher, fixing a bug in a fresh clone of cl-stack-sample. | [README](sample/README.md) |
+| [`zed-sample/`](zed-sample/) | The Zed demo rehearsed headless: cl-stack-code over ACP fixes a bug in cl-stack-sample. | [README](zed-sample/README.md) |
+| [`terminal-sample/`](terminal-sample/) | Screen recording: cl-stack-code in iTerm2 fixes a seeded bug in cl-stack-sample. | [README](terminal-sample/README.md) |
+| [`mcp-terminal/`](mcp-terminal/) | Screen recording: cl-stack-code finds the breaking commit through a git MCP server. | [README](mcp-terminal/README.md) |
+| [`code-resilience/`](code-resilience/) | cl-stack-code headless when the model server is slow or fails: retries and typed errors. | [README](code-resilience/README.md) |
+| [`code-mcp-requests/`](code-mcp-requests/) | An MCP server asking cl-stack-code for sampling and input, and tools loaded on demand. | [README](code-mcp-requests/README.md) |
+
+### LLMs and MCP
+
+| Project | What it shows | README |
+|---------|---------------|--------|
+| [`llm-timeouts/`](llm-timeouts/) | Request, stream-idle and connect timeouts on the OpenAI and Anthropic backends. | [README](llm-timeouts/README.md) |
+| [`llm-live-stream/`](llm-live-stream/) | An LLM answer streamed as it arrives instead of after the whole body. | [README](llm-live-stream/README.md) |
+| [`llama-grammar/`](llama-grammar/) | Grammar-constrained generation with llama.cpp that does not abort. | [README](llama-grammar/README.md) |
+| [`mcp-host/`](mcp-host/) | An MCP host answering sampling and elicitation requests from a server. | [README](mcp-host/README.md) |
+| [`mcp-stdio-concurrent/`](mcp-stdio-concurrent/) | Several MCP requests in flight at once over stdio. | [README](mcp-stdio-concurrent/README.md) |
+| [`lisp-mcp-inspect/`](lisp-mcp-inspect/) | lisp-mcp inspector handles over stdio. | [README](lisp-mcp-inspect/README.md) |
+| [`lisp-mcp-shared/`](lisp-mcp-shared/) | One lisp-mcp HTTP server for every session: images per session, a reconnect that adopts its image, the Host / Origin / token guard, several server roots. | [README](lisp-mcp-shared/README.md) |
+| [`repl/`](repl/) | One REPL API over Lisp, Python, JavaScript, shells and PowerShell. | [README](repl/README.md) |
+| [`repl-concurrency/`](repl-concurrency/) | REPL calls from several threads on one connection. | [README](repl-concurrency/README.md) |
+| [`rpc-stdio-serve/`](rpc-stdio-serve/) | Serve concurrent requests and distinguish peer errors, timeouts and disconnects. | [README](rpc-stdio-serve/README.md) |
+
+### Web and network
+
+| Project | What it shows | README |
+|---------|---------------|--------|
+| [`http-codecs/`](http-codecs/) | Register an HTTP body codec, read an alias and override the decoder temporarily. | [README](http-codecs/README.md) |
+| [`http-facade/`](http-facade/) | The cl-stack-http facade, promises and optional HTTP systems. | [README](http-facade/README.md) |
+| [`http2-headers/`](http2-headers/) | Read repeated HTTP/2 fields in order and look up the last value. | [README](http2-headers/README.md) |
+| [`shared-loop/`](shared-loop/) | Many HTTP requests sharing one I/O loop. | [README](shared-loop/README.md) |
+| [`dexador-http/`](dexador-http/) | The Dexador HTTP backend: proxies, timeouts, request bodies and redirects. | [README](dexador-http/README.md) |
+| [`response-limits/`](response-limits/) | Response size limits on both HTTP client backends: endless heads, lying lengths, gzip bombs. | [README](response-limits/README.md) |
+| [`http-server-errors/`](http-server-errors/) | How each HTTP server backend reports response errors. | [README](http-server-errors/README.md) |
+| [`routes/`](routes/) | Named routes on an HTTP server, over real HTTP. | [README](routes/README.md) |
+| [`openapi-binding/`](openapi-binding/) | Requests checked and bound against an OpenAPI description. | [README](openapi-binding/README.md) |
+| [`middleware/`](middleware/) | The CORS middleware, checked against the Fetch Standard; the Host / Origin guard, also in AG-UI (`make-ag-ui-app`, ag-ui-backend-sse `serve-ag-ui`). | [README](middleware/README.md) |
+| [`a2a-callers/`](a2a-callers/) | A2A tasks per caller: a bearer token mapped to a name by `:authenticate`, `serve-a2a` and the JSON-RPC binding over loopback HTTP, and the gRPC binding (token as call metadata); alice, bob and an anonymous caller each see only their own tasks. | [README](a2a-callers/README.md) |
+| [`middleware-ops/`](middleware-ops/) | Metrics, health checks and rate limits as middleware. | [README](middleware-ops/README.md) |
+| [`canvas/`](canvas/) | Live htmx views served straight from the running image. | [README](canvas/README.md) |
+| [`canvas-csp/`](canvas-csp/) | Canvas pages and the security policy for styles, checked in headless Chrome. | [README](canvas-csp/README.md) |
+| [`canvas-wasm/`](canvas-wasm/) | Move a slider to redraw a chart in the browser, then replace its Wasm transform from a running Lisp REPL. | [README](canvas-wasm/README.md) |
+| [`css/`](css/) | A classless page styled by a stylesheet built in Lisp, with themes, scoping and unused-rule checks. | [README](css/README.md) |
+| [`browser/`](browser/) | Playwright-style jobs on a real headless Chrome. | [README](browser/README.md) |
+| [`io-socket-server/`](io-socket-server/) | Socket listeners, TLS accept and read deadlines and UDP. | [README](io-socket-server/README.md) |
+| [`io-socket-lisps/`](io-socket-lisps/) | Sockets on SBCL, CCL, ECL and ABCL, with a cross-Lisp matrix. | [README](io-socket-lisps/README.md) |
+| [`unix-sockets/`](unix-sockets/) | Unix-domain sockets and TLS stream details. | [README](unix-sockets/README.md) |
+| [`dns/`](dns/) | DNS lookups against a small local zone. | [README](dns/README.md) |
+| [`private-dns/`](private-dns/) | DNS over HTTPS and DNS over TLS on loopback. | [README](private-dns/README.md) |
+| [`mime-multipart/`](mime-multipart/) | Nested MIME messages and browser form uploads. | [README](mime-multipart/README.md) |
+| [`s3-minio/`](s3-minio/) | S3 object storage against a live MinIO server. | [README](s3-minio/README.md) |
+| [`s3-credentials/`](s3-credentials/) | SHA-1, TOTP and the AWS credential chain, with no AWS account. | [README](s3-credentials/README.md) |
+
+### Data and file formats
+
+| Project | What it shows | README |
+|---------|---------------|--------|
+| [`data/`](data/) | Diffs and merges, a revision history, SQL result keys, schemas and migrations. | [README](data/README.md) |
+| [`mysql/`](mysql/) | MySQL and MariaDB on a scratch server. | [README](mysql/README.md) |
+| [`mysql-offline/`](mysql-offline/) | MySQL logins and the ORM with no database server. | [README](mysql-offline/README.md) |
+| [`redis/`](redis/) | Redis and Valkey on a scratch server: hashes, sorted sets, streams, pub/sub. | [README](redis/README.md) |
+| [`services/`](services/) | Cache, Redis, mail, AMQP and Kafka jobs done with cl-stack packages. | [README](services/README.md) |
+| [`cache-ttl/`](cache-ttl/) | Expiry, atomic updates, and memoization in memory and with the Redis serializer. | [README](cache-ttl/README.md) |
+| [`value-records/`](value-records/) | Immutable value records and flat vectors, on a million notes. | [README](value-records/README.md) |
+| [`serdes/`](serdes/) | Backend errors translated in place, with the backend's restarts still reachable. | [README](serdes/README.md) |
+| [`json-path/`](json-path/) | RFC 9535 JSONPath queries over decoded JSON: selectors, normalized paths, the five standard functions, null against false, a syntax error recovered with the caller's `use-value`. | [README](json-path/README.md) |
+| [`json/`](json/) | Choose the first or last JSON value, or reject duplicate names on both backends; foreign errors translated with restarts kept, `json-protocol/http` bodies, hash-table keys in code point order; symbols, characters, structures and objects written alike on every backend through `json-value`; complex numbers through a caller's `json-complex-value` method. | [README](json/README.md) |
+| [`json-schema/`](json-schema/) | JSON Schema validation for every draft from 04 to 2020-12. | [README](json-schema/README.md) |
+| [`proto-schema/`](proto-schema/) | Protocol Buffers `.proto` files read as schema classes. | [README](proto-schema/README.md) |
+| [`yaml/`](yaml/) | Duplicate YAML keys first, last or an error with restarts; UTF-16 and UTF-32 input; unsupported values and a missing backend recovered with `use-value` / `store-value`; Core schema integers. | [README](yaml/README.md) |
+| [`xml/`](xml/) | Keep a doctype without fetching the external DTD. | [README](xml/README.md) |
+| [`xml-xpath/`](xml-xpath/) | XPath queries over a namespaced XML catalogue. | [README](xml-xpath/README.md) |
+| [`markdown-gfm/`](markdown-gfm/) | A GitHub-flavoured Markdown note parsed, written and parsed again. | [README](markdown-gfm/README.md) |
+| [`documents/`](documents/) | Text and data pulled out of PDF, Word, Excel, YAML, `.env` and image files. | [README](documents/README.md) |
+| [`office-files/`](office-files/) | One document written as Excel and Word files, read back by Python. | [README](office-files/README.md) |
+| [`pdf-render/`](pdf-render/) | PDF pages rendered to images. | [README](pdf-render/README.md) |
+| [`image-ops/`](image-ops/) | Image resizing and its backend hook. | [README](image-ops/README.md) |
+| [`zip-interop/`](zip-interop/) | Zip files written in Lisp and opened by Python's `zipfile`; junk after a bzip2 stream warned about, refused or ignored. | [README](zip-interop/README.md) |
+| [`template/`](template/) | Mustache templates: partials, block overrides, lambdas and errors. | [README](template/README.md) |
+| [`template/jinja/`](template/jinja/) | Jinja templates: inheritance, includes, imports, translations, the center filter, the per-render value budget, and operators that follow the template's syntax (Python's rules under Jinja, a front end with its own rule). | [README](template/jinja/README.md) |
+| [`template/html/`](template/html/) | HTML-aware Jinja templates, with markup and node output. | [README](template/html/README.md) |
+
+### Python interop
+
+| Project | What it shows | README |
+|---------|---------------|--------|
+| [`python-interop/`](python-interop/) | CPython running inside SBCL: calls both ways, shared numpy memory, asyncio, threads. | [README](python-interop/README.md) |
+| [`python-data-report/`](python-data-report/) | A data report from DuckDB through numpy to charts and a PDF, driven from Lisp. | [README](python-data-report/README.md) |
+
+### Security
+
+| Project | What it shows | README |
+|---------|---------------|--------|
+| [`x509/`](x509/) | Keys, a certificate authority, certificates, key files, a TLS listener and post-quantum keys. | [README](x509/README.md) |
+| [`rsa-oaep/`](rsa-oaep/) | RSA-OAEP encryption checked against PyCA and OpenSSL. | [README](rsa-oaep/README.md) |
+| [`jwk/`](jwk/) | JSON Web Keys from a JWKS imported, bad ones skipped through a restart, the RFC JWS examples verified; cl-stack-oauth2 ID tokens checked against a JWKS from a loopback endpoint (keys by kid and alg, rate-limited refetch, `use-cached-keys` restart). | [README](jwk/README.md) |
+| [`tls-handshake/`](tls-handshake/) | Loaded OpenSSL libraries, TLS client handshake, verified client streams and chain-only mode. | [README](tls-handshake/README.md) |
+| [`policy/`](policy/) | Layered agent permissions written as Datalog rules. | [README](policy/README.md) |
+| [`sexp-safe-read/`](sexp-safe-read/) | Read untrusted settings and successive stream messages with `safe-read-sexp`. | [README](sexp-safe-read/README.md) |
+| [`atomic/`](atomic/) | Publish a value with a ready flag and memory barriers. | [README](atomic/README.md) |
+| [`csv/`](csv/) | Round-trip escaped fields and distinguish blank lines from empty fields. | [README](csv/README.md) |
+| [`secrets/`](secrets/) | Try the OS fallback and explicit opt-out without logging secrets. | [README](secrets/README.md) |
+
+### Logic and verification
+
+| Project | What it shows | README |
+|---------|---------------|--------|
+| [`sat/`](sat/) | A SAT solver: cardinality rules, optimisation, cores, and two solvers compared. | [README](sat/README.md) |
+| [`sat-sessions/`](sat-sessions/) | Incremental SAT sessions that keep what they learnt. | [README](sat-sessions/README.md) |
+| [`sat-proofs/`](sat-proofs/) | SAT proofs written, checked, and refused by backends that cannot write them. | [README](sat-proofs/README.md) |
+| [`sat-certificates/`](sat-certificates/) | Optimal answers and cores from the solvers, checked by certificates. | [README](sat-certificates/README.md) |
+| [`logic/`](logic/) | Weak constraints in Datalog, solved through a SAT bridge. | [README](logic/README.md) |
+| [`logic-check-model/`](logic-check-model/) | An independent checker for Datalog models, proofs and why-nots. | [README](logic-check-model/README.md) |
+| [`optimize/`](optimize/) | An exact linear programme: optimum, duals, a checked certificate, and the core of an infeasible plan. | [README](optimize/README.md) |
+| [`quint-models/`](quint-models/) | Quint models of three libraries, with their traces replayed against the real code. | [README](quint-models/README.md) |
+| [`property/`](property/) | Property-based tests with shrinking. | [README](property/README.md) |
+
+### Music
+
+| Project | What it shows | README |
+|---------|---------------|--------|
+| [`music-theory/`](music-theory/) | Pitches, intervals, rhythm, keys, chord symbols and key detection. | [README](music-theory/README.md) |
+| [`midi/`](midi/) | Standard MIDI Files written and read, and scores to and from MIDI. | [README](midi/README.md) |
+| [`musicxml/`](musicxml/) | MusicXML scores read, split, written and archived. | [README](musicxml/README.md) |
+| [`score/`](score/) | The score model: positions, checks, edits, views and the score builder. | [README](score/README.md) |
+| [`score-parity/`](score-parity/) | One corpus of scores compared across formats. | [README](score-parity/README.md) |
+| [`engrave/`](engrave/) | Engraving engines, SVG pages, id maps, timemaps and the PDF path. | [README](engrave/README.md) |
+| [`audio/`](audio/) | Audio buffers, mixing, WAV files, resampling and MIDI rendered to sound. | [README](audio/README.md) |
+
+### Tooling and runtime
+
+| Project | What it shows | README |
+|---------|---------------|--------|
+| [`cl-repo/`](cl-repo/) | Compare client releases, check a requested SBCL heap and load a private set of packages in a fresh Lisp. | [README](cl-repo/README.md) |
+| [`cl-repo-init-bundle/`](cl-repo-init-bundle/) | `cl-repo init` and `cl-repo bundle`. | [README](cl-repo-init-bundle/README.md) |
+| [`imports/`](imports/) | Libraries ported from Python, installed from GHCR. | [README](imports/README.md) |
+| [`coverage/`](coverage/) | Test coverage reports from `cl-repo test --coverage`. | [README](coverage/README.md) |
+| [`mocks/`](mocks/) | Function and method mocks in tests. | [README](mocks/README.md) |
+| [`fixtures/`](fixtures/) | Named test fixtures with setup and teardown, per test, per suite or per system. | [README](fixtures/README.md) |
+| [`fs/`](fs/) | Files and processes: safe writes, snapshots, change journals, and git and jj backends. | [README](fs/README.md) |
+| [`event/`](event/) | Run deferred work and await promises without creating a loop by hand. | [README](event/README.md) |
+| [`executors/`](executors/) | Futures, timeouts, cancelling, parallel map and shutdown on thread pools. | [README](executors/README.md) |
+| [`concurrency/`](concurrency/) | Threads, locks, semaphores and condition variables on SBCL, CCL, ECL and ABCL. | [README](concurrency/README.md) |
+| [`task-groups/`](task-groups/) | Cancel tokens and task groups on the event loop. | [README](task-groups/README.md) |
+| [`signals-lisps/`](signals-lisps/) | Process signals on SBCL, ECL, CCL, ABCL and Miser. | [README](signals-lisps/README.md) |
+| [`child-signal/`](child-signal/) | Explicit signals to a child owned by the demo: `:signal`, `:tree t`, `:force` precedence, and their conditions and restarts. | [README](child-signal/README.md) |
+| [`runtime/`](runtime/) | Locate the SBCL runtime and verify a fresh child starts with the same version and a clean package state. | [README](runtime/README.md) |
+| [`exit-hooks-lisps/`](exit-hooks-lisps/) | Exit hooks and Ctrl-C as one condition on SBCL, ECL, CCL, ABCL and Miser. | [README](exit-hooks-lisps/README.md) |
+| [`command-lines/`](command-lines/) | Command strings to argv: POSIX and Windows grammars, and programs whose path holds a space. | [README](command-lines/README.md) |
+| [`sysinfo/`](sysinfo/) | CPU, memory, disk and process facts on a live Mac, checked against psutil. | [README](sysinfo/README.md) |
+| [`telemetry/`](telemetry/) | Metrics in Prometheus and OpenMetrics text. | [README](telemetry/README.md) |
+| [`telemetry-context/`](telemetry-context/) | Route scoped attributes to spans and metrics. | [README](telemetry-context/README.md) |
+| [`cli-completion/`](cli-completion/) | Shell completion scripts built from a command tree. | [README](cli-completion/README.md) |
+| [`tui-controls/`](tui-controls/) | Control characters kept off the terminal. | [README](tui-controls/README.md) |
+| [`tui-progress/`](tui-progress/) | Progress bars and tables with no terminal. | [README](tui-progress/README.md) |
+| [`ui-headless/`](ui-headless/) | The UI library's headless backend. | [README](ui-headless/README.md) |
+| [`wasm-assets/`](wasm-assets/) | Load bundled Wasm, compile WAT in Lisp, fetch from a local mirror, then run each module after an offline reload. | [README](wasm-assets/README.md) |
+| [`wasm/`](wasm/) | [Profile allocation by phase](wasm/#allocation-by-phase), [measure shared compact code](wasm/#shared-compact-code), [compare direct binary loading and validation](wasm/#direct-binary-loading-and-validation), [inspect compact instructions and compare live memory](wasm/#compact-instructions-and-direct-dispatch), [measure immutable plans and memory use](wasm/#constant-time-cache-replacement-and-immutable-plans), [compare Python routing across five configurations](wasm/#python-routing-benchmark), [run CPython in the Lisp Wasm engine](wasm/#cpython-on-the-lisp-wasm-engine), [measure direct plan indexing on mixed Brotli](wasm/#indexed-execution-plans), [reuse compiled regions across engines and saved images](wasm/#persistent-regions), [profile Brotli and nested loops](wasm/#profile-guided-regions), [measure adaptive caches](wasm/#adaptive-compilation), [measure direct calls](wasm/calls.lisp), [replace an inlined helper in a running loop](wasm/redefine-call.lisp), and [compare execution tiers](wasm/tiers.lisp) on numeric and memory loops with live frame edits, redefinition, precise fuel stops and a retried load after memory growth. WebAssembly text read into Lisp objects and printed back, comments kept, with recovery from errors; saved as `.wasm` (runs in Node) and loaded back with names and comments; validated, with bare expressions typed and functions redefined REPL-style; run on the Lisp interpreter (host imports, traps as conditions, use-value, fuel, the spec suite); debugged live: fix and continue (backtrace, locals, eval in frame, redefine, restart frame), retry an instruction, stepping, interrupt from another thread; a `repl-protocol` session in annotated WAT (repl-backend-wasm); a live session saved as a standard `.wasm` (snapshot) that loads back and runs under Node and Wasmtime; WebAssembly 3.0 (multi-memory, memory64, tail calls, typed function references, exceptions, SIMD, GC: rec groups, subtypes, packed fields, arrays, i31, casts, GC objects from Lisp, type identity across modules); REPL values for 3.0 results (v128, GC trees as `struct.new`, cycles, exceptions and host objects as `;;` comments); extended constants checked under Node and Wasmtime, annotations, quoted names, GC values checked from Lisp, a bound on `array.new`, and all 258 wg-3.0 spec files; WAT written as Lisp forms (a backquoted loop, the `#w` reader macro, forms printed back). | [README](wasm/README.md) |
+
+### Other
+
+| Project | What it shows | README |
+|---------|---------------|--------|
+| [`idna/`](idna/) | International domain names converted like ICU does. | [README](idna/README.md) |
+| [`cl-idna/`](cl-idna/) | International domain names with the latest Unicode data. | [README](cl-idna/README.md) |
+| [`unicode-cl-unicode/`](unicode-cl-unicode/) | Unicode data, emoji properties and opt-in IDNA checks on the portable backend. | [README](unicode-cl-unicode/README.md) |
+| [`unicode-tiers/`](unicode-tiers/) | Which Unicode backend a Lisp gets (ICU, its own tables, pure Lisp) and the three answering the same questions. | [README](unicode-tiers/README.md) |
+| [`buffer/`](buffer/) | Write and read a length-prefixed binary packet in memory. | [README](buffer/README.md) |
+| [`encoding/`](encoding/) | Round-trip a legacy ZIP entry name in CP437, compare Base64 line breaks, and read WebAssembly-style LEB128 integers. | [README](encoding/README.md) |
+| [`text-non-bmp/`](text-non-bmp/) | Characters past U+FFFF through every text encoding, on every Lisp. | [README](text-non-bmp/README.md) |
+| [`text-cjk-charsets/`](text-cjk-charsets/) | Japanese and Chinese charsets equal to Python's codecs; mail labels read as their supersets. | [README](text-cjk-charsets/README.md) |
+| [`mail-addr-spec/`](mail-addr-spec/) | Strict checks of e-mail addresses. | [README](mail-addr-spec/README.md) |
+| [`datetime-rfc3339/`](datetime-rfc3339/) | Gregorian date validation and recovery, strict internet timestamps, time zone suffixes and durations. | [README](datetime-rfc3339/README.md) |
+| [`cme-settlement/`](cme-settlement/) | CME trades booked for a trade date that has no settlement. | [README](cme-settlement/README.md) |
+
+## More
+
+- [PACKAGES.md](PACKAGES.md): each project's system and the packages it shows, with versions and issues.
+- [LIVE-MODELS.md](LIVE-MODELS.md): model settings, sampling presets, and how each model did on the live steps.
+- [FINDINGS.md](FINDINGS.md): Windows notes and the bugs these demos found.
