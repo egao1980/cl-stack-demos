@@ -1,6 +1,6 @@
 # Optimisation: an exact linear programme, strengths, and a layout session
 
-`harness-demos-optimize` is a tour of **optimize-protocol 0.2.0** on **optimize-backend-simplex 0.1.0** and **optimize-backend-cassowary 0.1.0**, from GHCR. Sections 1 to 6 are slice OP0 ([cl-stack#1065](https://github.com/egao1980/cl-stack/issues/1065)): one-shot solves, certificates and cores. Sections 7 to 10 are slice OP1 ([cl-stack#1081](https://github.com/egao1980/cl-stack/issues/1081)): strengths, `:lex` objectives and sessions. The brief is [cl-stack/docs/capabilities/optimize.md](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/optimize.md).
+`harness-demos-optimize` is a tour of **optimize-protocol 0.2.0** on **optimize-backend-simplex 0.1.1** and **optimize-backend-cassowary 0.1.0**, from GHCR. Sections 1 to 6 are slice OP0 ([cl-stack#1065](https://github.com/egao1980/cl-stack/issues/1065)): one-shot solves, certificates and cores. Sections 7 to 10 are slice OP1 ([cl-stack#1081](https://github.com/egao1980/cl-stack/issues/1081)): strengths, `:lex` objectives and sessions. The brief is [cl-stack/docs/capabilities/optimize.md](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/optimize.md).
 
 A problem is plain data: variables, linear constraints and an objective. `solve` returns a solution whose status is a value (`:optimal`, `:infeasible`, `:unbounded`, `:budget`). Arithmetic is exact: rationals in, rationals out. A constraint may have a strength (`:strong`, `:medium`, `:weak`, with a weight): it gives way when the required ones leave no room, and a level is never traded for a weaker one. A session is a problem that changes: constraints and variables come and go, values are suggested for edit variables, and each `update` returns what moved.
 
@@ -45,10 +45,10 @@ Section 10, a pointer move (one `suggest-value` and one `update`), 4 a move arou
 ```
                      constraints            | cassowary session (300 moves)   | simplex, re-solving
   panels  variables  req strong medium weak | first     ms/move  pivots/move | first     ms/move  moves  agree  times slower
-       3          6    7      1      2    3 | 0.148     0.007           0.13 | 0.161     0.152       20  yes            21
-      10         20   21      1      9   10 | 2.80      0.024           0.24 | 0.936     1.43        20  yes            58
-      30         60   61      1     29   30 | 79.3      0.097           0.31 | 13.8      21.2        20  yes           219
-     100        200  201      1     99  100 | 3279      1.46            1.01 | 476       505          8  yes           345
+       3          6    7      1      2    3 | 0.137     0.006           0.13 | 0.115     0.131       20  yes            22
+      10         20   21      1      9   10 | 2.76      0.023           0.24 | 0.882     1.53        20  yes            68
+      30         60   61      1     29   30 | 67.6      0.102           0.31 | 11.6      18.4        20  yes           181
+     100        200  201      1     99  100 | 3091      1.24            1.01 | 549       357          7  yes           286
 ```
 
 "first" is the first `update` of a fresh session, which solves the whole row. The simplex backend stayed under a second per move at every size, so no size was left out.
@@ -57,18 +57,18 @@ Section 10, a pointer move (one `suggest-value` and one `update`), 4 a move arou
 
 ```
   panels  required rows  update    core ids  core time
-       3              7  0.084            7  0.339
-      10             21  0.643           21  3.91
-      30             61  5.90            61  68.0
-     100            201  76.4           201  2289
+       3              7  0.060            7  0.196
+      10             21  0.413           21  2.36
+      30             61  3.71            61  45.8
+     100            201  48.2           201  1418
 ```
 
-A pointer move on a Cassowary session costs 1.5 ms at 100 panels and about one pivot, against half a second for a re-solve.
+A pointer move on a Cassowary session costs about 1.2 ms at 100 panels and one pivot, against about 0.4 s for a re-solve.
 
 ## Issues found
 
 - **[egao1980/optimize-backend-simplex#3](https://github.com/egao1980/optimize-backend-simplex/issues/3).** Solve time grows steeply with size: 60 variables by 80 constraints takes 5.4 s for 808 iterations. The demo stops at 60 x 80.
-- **The first `update` of a Cassowary session is slower than a from-scratch solve by the simplex backend**, and grows faster: 79 ms against 14 ms at 30 panels, 3.3 s against 0.5 s at 100 panels (776 pivots on a tableau of 400 rows by 1000 columns). Opening a window with a large layout pays this once. Reported to the coordinator of the OP1 lane; not filed from here.
-- **`session-infeasible-core` on the Cassowary backend takes 2.3 s at 100 panels.** The backend gives no Farkas certificate, so the protocol's default method starts from every row and drops them one by one. Reported with the above.
+- **[egao1980/optimize-backend-cassowary#1](https://github.com/egao1980/optimize-backend-cassowary/issues/1).** The first `update` of a Cassowary session is slower than a from-scratch solve by the simplex backend, and grows faster: 68 ms against 12 ms at 30 panels, 3.1 s against 0.5 s at 100 panels (776 pivots on a tableau of 400 rows by 1000 columns). Opening a window with a large layout pays this once.
+- **[egao1980/optimize-backend-cassowary#2](https://github.com/egao1980/optimize-backend-cassowary/issues/2).** `session-infeasible-core` on the Cassowary backend takes 1.4 s at 100 panels in this run (2.3 s in an earlier one). The backend gives no Farkas certificate, so the protocol's default method starts from every row and drops them one by one.
 
 No step was worked around.
