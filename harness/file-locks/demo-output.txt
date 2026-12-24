@@ -1,0 +1,242 @@
+; cl-repo: cl-repo.lock is not current (harness-demos-file-locks.asd changed); resolving
+; cl-repo: wrote cl-repo.lock (23 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/package.lisp" (written 24 DEC 2026 01:13:36 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/package-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.002
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/conditions.lisp" (written 24 DEC 2026 01:13:36 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/conditions-tmpAAURSO1.fasl
+; compilation finished in 0:00:00.015
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/utf8.lisp" (written 24 DEC 2026 01:13:36 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/utf8-tmp5GEXGEG5.fasl
+; compilation finished in 0:00:00.007
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/protocol.lisp" (written 24 DEC 2026 01:13:36 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/protocol-tmpAR3FSGEY.fasl
+; compilation finished in 0:00:00.016
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/path.lisp" (written 24 DEC 2026 01:13:36 PM):
+
+; file: /Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/path.lisp
+; in: DEFUN %PATHNAME-DRIVE-LETTER
+;     (CHAR-UPCASE CL-STACK-PATHLIB::D)
+; 
+; note: deleting unreachable code
+
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/path-tmpJAIDFZTC.fasl
+; compilation finished in 0:00:00.025
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/hash.lisp" (written 24 DEC 2026 01:13:36 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/hash-tmp8V3J6PE9.fasl
+; compilation finished in 0:00:00.002
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/path-lock.lisp" (written 24 DEC 2026 01:13:36 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/path-lock-tmp9V47YWQF.fasl
+; compilation finished in 0:00:00.004
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/registry.lisp" (written 24 DEC 2026 01:13:36 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/registry-tmp9BN22RMA.fasl
+; compilation finished in 0:00:00.003
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/ignore.lisp" (written 24 DEC 2026 01:13:36 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/ignore-tmp1CXFJSK9.fasl
+; compilation finished in 0:00:00.034
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/walk.lisp" (written 24 DEC 2026 01:13:36 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/walk-tmpX4BRKI0R.fasl
+; compilation finished in 0:00:00.018
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/local.lisp" (written 24 DEC 2026 01:13:36 PM):
+
+; file: /Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/local.lisp
+; in: DEFMETHOD FS-READABLE-P (LOCAL-FILESYSTEM T)
+;     (HANDLER-CASE
+;      (WITH-OPEN-FILE
+;          (CL-STACK-PATHLIB::S
+;           (CL-STACK-PATHLIB:FS-PARSE CL-STACK-PATHLIB::FS PATHNAME) :DIRECTION
+;           :INPUT :IF-DOES-NOT-EXIST NIL)
+;        (AND CL-STACK-PATHLIB::S T))
+;      (FILE-ERROR NIL NIL))
+; 
+; note: deleting unreachable code
+
+; in: DEFMETHOD FS-WRITABLE-P (LOCAL-FILESYSTEM T)
+;     (CL-STACK-PATHLIB::%WRITABLE-BY-PROBE CL-STACK-PATHLIB::FS
+;      CL-STACK-PATHLIB::PN)
+; 
+; note: deleting unreachable code
+
+; in: DEFMETHOD FS-EXECUTABLE-P (LOCAL-FILESYSTEM T)
+;     (HANDLER-CASE
+;      (LET ((CL-STACK-PATHLIB::MODE (SB-POSIX:STAT-MODE #)))
+;        (PLUSP (LOGAND CL-STACK-PATHLIB::MODE SB-POSIX:S-IXUSR)))
+;      (SB-POSIX:SYSCALL-ERROR NIL NIL))
+; 
+; note: deleting unreachable code
+
+; in: DEFUN %POSIX-ENTRIES
+;     (SB-POSIX:DIRENT-NAME CL-STACK-PATHLIB::ENT)
+; --> BLOCK CAST 
+; ==>
+;   (SB-ALIEN-INTERNALS:%CAST (SLOT STRUCT 'SB-POSIX::NAME)
+;                             '#<ALIEN-TYPE C-STRING>)
+; 
+; note: doing SAP to pointer coercion (cost 20)
+
+; in: DEFMETHOD FS-MKDIR (LOCAL-FILESYSTEM T)
+;     (ENSURE-DIRECTORIES-EXIST CL-STACK-PATHLIB::DIR)
+; 
+; note: deleting unreachable code
+
+; in: DEFMETHOD FS-CREATE-EXCLUSIVE (LOCAL-FILESYSTEM T T)
+;     (ENSURE-DIRECTORIES-EXIST
+;      (CL-STACK-PATHLIB::%ENSURE-DIRECTORY-PATHNAME PATHNAME))
+; 
+; note: deleting unreachable code
+
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/local-tmpQ371UGST.fasl
+; compilation finished in 0:00:00.071
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/memory.lisp" (written 24 DEC 2026 01:13:36 PM):
+
+; file: /Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/memory.lisp
+; in: DEFUN %MEM-DIR-KEY
+;     (IF (OR (STRING= CL-STACK-PATHLIB::KEY "/")
+;             (CHAR= (CHAR CL-STACK-PATHLIB::KEY (1- #)) #\/))
+;         CL-STACK-PATHLIB::KEY
+;         CL-STACK-PATHLIB::KEY)
+; ==>
+;   CL-STACK-PATHLIB::KEY
+; 
+; note: deleting unreachable code
+
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/memory-tmp2OWI3Q7U.fasl
+; compilation finished in 0:00:00.041
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/facade.lisp" (written 24 DEC 2026 01:13:36 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/facade-tmp9KKTJMYV.fasl
+; compilation finished in 0:00:00.054
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/zip.lisp" (written 24 DEC 2026 01:13:36 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/zip-tmpJU0JWO19.fasl
+; compilation finished in 0:00:00.021
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/os-file.lisp" (written 24 DEC 2026 01:13:36 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/os-file-tmpZX2WN8N4.fasl
+; compilation finished in 0:00:00.006
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/lock.lisp" (written 24 DEC 2026 01:13:36 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/lock-tmpOU81XRV0.fasl
+; compilation finished in 0:00:00.011
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/mmap.lisp" (written 24 DEC 2026 01:13:36 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/mmap-tmpY2ML9CFA.fasl
+; compilation finished in 0:00:00.018
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/extensions.lisp" (written 24 DEC 2026 01:13:36 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/extensions-tmpX2JYJDQE.fasl
+; compilation finished in 0:00:00.034
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/beneath.lisp" (written 24 DEC 2026 01:13:36 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/beneath-tmpOPCILR65.fasl
+; compilation finished in 0:00:00.017
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/local-beneath.lisp" (written 24 DEC 2026 01:13:36 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/local-beneath-tmpRV9F8A9A.fasl
+; compilation finished in 0:00:00.037
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/snapshot.lisp" (written 24 DEC 2026 01:13:36 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/snapshot-tmpK2ZAJT4I.fasl
+; compilation finished in 0:00:00.050
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/journal.lisp" (written 24 DEC 2026 01:13:36 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/journal-tmpUX5S4ADN.fasl
+; compilation finished in 0:00:00.011
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/clone.lisp" (written 24 DEC 2026 01:13:36 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/clone-tmp10401X32.fasl
+; compilation finished in 0:00:00.023
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/area.lisp" (written 24 DEC 2026 01:13:36 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-pathlib/0.25.0/src/area-tmpZ7CBRM0G.fasl
+; compilation finished in 0:00:00.029
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/process-backend-uiop/0.6.0/src/package.lisp" (written 24 DEC 2026 11:50:40 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/process-backend-uiop/0.6.0/src/package-tmp9OZEQ0G2.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/process-backend-uiop/0.6.0/src/handle.lisp" (written 24 DEC 2026 11:50:40 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/process-backend-uiop/0.6.0/src/handle-tmpB2JTL1W9.fasl
+; compilation finished in 0:00:00.001
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/process-backend-uiop/0.6.0/src/sbcl-unix.lisp" (written 24 DEC 2026 11:50:40 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/process-backend-uiop/0.6.0/src/sbcl-unix-tmpP3BI68WQ.fasl
+; compilation finished in 0:00:00.006
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/process-backend-uiop/0.6.0/src/portable.lisp" (written 24 DEC 2026 11:50:40 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/process-backend-uiop/0.6.0/src/portable-tmpQDARA81Z.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/process-backend-uiop/0.6.0/src/backend.lisp" (written 24 DEC 2026 11:50:40 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/process-backend-uiop/0.6.0/src/backend-tmpYEMMM7SE.fasl
+; compilation finished in 0:00:00.061
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-ts-locks-mmap/harness/file-locks/src/package.lisp" (written 24 DEC 2026 01:13:27 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-ts-locks-mmap/harness/file-locks/src/package-tmp73HU0RPK.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-ts-locks-mmap/harness/file-locks/src/demo.lisp" (written 24 DEC 2026 01:14:10 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-ts-locks-mmap/harness/file-locks/src/demo-tmpIO5N7K88.fasl
+; compilation finished in 0:00:00.006
+; 
+; compilation unit finished
+;   printed 8 notes
+
+-- exclusive lock, a second lock times out, the RETRY restart takes it
+   first lock mode: :EXCLUSIVE
+   held-p: T
+   lock file created, size: 0
+   shared :timeout 0 signals: CL-STACK-PATHLIB:FILE-LOCK-TIMEOUT
+     is a path-error: T
+     mode slot: :SHARED
+     timeout slot: 0
+   handler: release the first lock, invoke RETRY
+   after RETRY: second lock held-p: T
+   first lock held-p: NIL
+   unlock-file second: T
+   unlock-file second again: NIL
+
+-- shared locks coexist; with-file-lock releases on a non-local exit
+   two shared locks held: (T T)
+   after return-from, held-p: NIL
+
+-- another process (python3 fcntl.flock) holds the lock
+   child says: "locked"
+   lock-file :timeout 0 while the child holds it: CL-STACK-PATHLIB:FILE-LOCK-TIMEOUT
+   lock-file :timeout 5 waited until the child exited: T
+   waited about 1.0 s (child sleeps 1.0 s)
+   child exit code: 0
+
+-- map-file :read with an unaligned offset
+   buffer-kind: :FOREIGN
+   bytes 7..13 as text: "mapped"
+   store into a :read mapping: BUFFER-PROTOCOL:BUFFER-READ-ONLY-ERROR
+
+-- map-file :write, sync-mapped-file, read-bytes sees it
+   file now: "HELLO, mapped world"
+   file size unchanged: 19
+
+-- refused: a range past the end, a missing file
+   range past the end: CL-STACK-PATHLIB:PATH-ERROR
+   missing file: CL-STACK-PATHLIB:PATH-NOT-FOUND
+
+Done.
