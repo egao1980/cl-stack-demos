@@ -4,3 +4,7 @@ Base64 after 64 columns: CRLF by default, LF for PEM
 LEB128 stream: E5 8E 26 40 80 80 80 80 80 80 80 80 80 7F
 Decoded: 624485, -64, -9223372036854775808
 Rejected: leb128-too-large at 1 (bits 32): unsigned LEB128 (32 bits): value out of range
+Write refused: Transcode error (:ISO-8859-1): cannot encode '€' (U+20AC) in :ISO-8859-1
+Restart: use-value "EUR"
+Wire: 45 48 4C 4F 20 63 61 66 E9 2E 65 78 61 6D 70 6C 65 0D 0A 53 75 62 6A 65 63 74 3A 20 35 20 45 55 52 0D 0A
+Read: "EHLO café.example", byte 53, "ubject: 5 EUR" (:ISO-8859-1)

@@ -43,4 +43,5 @@
       (stack-encoding:leb128-too-large (c)
         (assert (= 1 (stack-encoding:leb128-decode-error-position c)))
         (format t "~&Rejected: ~A~%" c))))
+  (demo-text-stream)
   t)
