@@ -40,6 +40,4 @@ That command is also how `demo-output.txt` is captured again. It needs SBCL and 
 
 The demo drops the log-protocol records of the agent actions, since two runs take each step. [`ui-agent/`](../ui-agent/) prints them.
 
-## Known failure in this output
-
-The `unlabelled` program has no script, so its run is stopped right after its window appears. `run-ui` then ends with `ui-backend-error` in `backend-commit` (cause: a memory fault at address 0), and the output says `6 of 7 programs` and the demo exits with 1. The window is closed and IUP is closed all the same. It is a bug in ui-backend-iup 0.1.0: a `ui-stop` from another thread that arrives while the first commit is still showing the window. The demo does not work around it.
+The `unlabelled` program has no script, so its run is stopped right after its window appears: a `ui-stop` from another thread while the first commit is still showing the window. An early build of the backend crashed there; the demo found it, and it was fixed before 0.1.0.

@@ -159,16 +159,10 @@ window "Form" [main]
   native dialog [main] CLIENTSIZE = "115x135"
   native text [main search] VALUE = ""
   native label [main canvas] ACTIVE = "YES"
-CORRUPTION WARNING in SBCL pid 1272434796:
-Memory fault at 0000000000000000 (pc=00007ff852675cd4, fp=00000000005febc8, sp=00000000005feb00)34796
-The integrity of this image is possibly compromised.
-Continuing with fingers crossed.
-  !! MISMATCH RUN-UI of unlabelled ended with an error: got "ui-backend-error in UI-PROTOCOL:BACKEND-COMMIT, cause: Unhandled memory fault at #x0.", expected NIL
   unlabelled: 1 of 1 steps equal to the headless twin, gallery-checks 1 of 1
   after the script the run was live; now stopped, IUP closed
 
-gallery on IUP: 6 of 7 programs, 46 of 46 steps
-  !! MISMATCH programs passed: got 6, expected 7
+gallery on IUP: 7 of 7 programs, 46 of 46 steps
 
 == 2. A failure path: the native library is missing (IUP-LIBRARY-NOT-FOUND) ==
 (iup-platform)
@@ -214,4 +208,4 @@ The library loaded at ASDF load is still the one in use:
   report: ui-protocol: :CAPTURE at ("main") is not actionable: unsupported
 
 == Summary ==
-105 checks, 2 mismatches, sections stopped: NIL
+105 checks, 0 mismatches, sections stopped: NIL
