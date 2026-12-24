@@ -16,7 +16,15 @@
         (format t "  strict decoding rejected the repeated name color~%")))))
 
 (defun run-demos ()
-  "Compare explicit policies and a dynamically bound strict default."
+  "Compare explicit policies and a dynamically bound strict default, then the
+json-protocol 0.7-0.9 error, HTTP codec and key order behaviour."
   (show-duplicates "Jzon" (json-backend-jzon:make-jzon-backend))
   (show-duplicates "Yason" (json-backend-yason:make-yason-backend))
+  (dolist (backend (list (cons "Jzon" (json-backend-jzon:make-jzon-backend))
+                         (cons "Yason" (json-backend-yason:make-yason-backend))))
+    (show-restart (car backend) (cdr backend))
+    (show-programming-error (car backend) (cdr backend))
+    (show-non-finite (car backend) (cdr backend))
+    (show-key-order (car backend) (cdr backend)))
+  (show-http-codec)
   t)
