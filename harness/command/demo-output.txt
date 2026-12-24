@@ -1,3 +1,4 @@
+; cl-repo: dependencies from cl-repo.lock (20 packages)
 
 == 1. One declaration per operation ==
 external     label          effect       groups   shortcut offline arguments
@@ -96,9 +97,9 @@ the list now: ((1 . "Whole milk") (2 . "Rye bread"))
 
 == 6. Declarations are data: a command added and removed at run time ==
 added archive-item (an argument named COUNT defines no function: CL:COUNT untouched)
-generation 16 -> 17; the edit group now holds: rename-item, delete-item, move-item, archive-item, search
+generation 6 -> 7; the edit group now holds: rename-item, delete-item, move-item, archive-item, search
 run from text: (:ARCHIVED 2 :COPIES 1)
 a refused declaration: Invalid declaration of BROKEN: The argument :A is declared twice.
-removed; generation 18; find-command now: NIL
+removed; generation 8; find-command now: NIL
 
 done
