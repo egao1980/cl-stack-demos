@@ -1,7 +1,7 @@
-;;;; cli-protocol 0.3.0 shell completion (cli-protocol#14): a static script
-;;;; from the command tree, sourced in a real bash. Every result with a
-;;;; known answer is checked: RUN-DEMOS returns NIL when one differs or a
-;;;; section stops on an error.
+;;;; cli-protocol 0.5.0 shell completion (cli-protocol#14) and typed
+;;;; conditions (cli-protocol#25): a static script from the command tree,
+;;;; sourced in a real bash. Every result with a known answer is checked:
+;;;; RUN-DEMOS returns NIL when one differs or a section stops on an error.
 
 (in-package #:harness-demos-cli-completion)
 
@@ -216,10 +216,23 @@
     (check free (quote ("todo.md")) "free args"))
   (handler-case
       (progn (cli:parse app '("export" "--format" "docx") :styles '(:posix))
-             (check :no-error :cli-error "docx refused"))
-    (cli:cli-error (e)
+        (check :no-error :cli-invalid-choice "docx refused"))
+    (cli:cli-invalid-choice (e)
       (out "  parse export --format docx        -> ~(~a~): ~a~%" (type-of e) e)
-      (check t t "docx refused"))))
+      (out "    value ~s, choices ~s, option --~a~%"
+           (cli:cli-invalid-choice-value e) (cli:cli-invalid-choice-choices e)
+           (cli:cli-option-long (cli:cli-invalid-choice-option e)))
+      (check (cli:cli-invalid-choice-value e) "docx" "value slot")
+      (check (cli:cli-invalid-choice-choices e) '("html" "pdf" "epub") "choices slot")
+      (check (typep e 'cli:cli-parse-error) t "a cli-parse-error")))
+  (let ((opts (handler-bind ((cli:cli-invalid-choice
+                               (lambda (c)
+                                 (out "    handler: ~s -> (use-value \"html\")~%"
+                                      (cli:cli-invalid-choice-value c))
+                                 (use-value "html"))))
+                (cli:parse app '("export" "--format" "docx") :styles '(:posix)))))
+    (out "  with the use-value restart          -> :format ~s~%" (cli:get-option opts :format))
+    (check (cli:get-option opts :format) "html" "use-value replaces the choice")))
 
 (defun section-restart (app)
   (handler-case (cli:emit-completion app :tcsh)
@@ -233,22 +246,42 @@
          (car (last (lines script))))
     (check (string= script (cli:emit-completion app :bash)) t "use-value gives bash")))
 
+(defun section-exit (app)
+  (let ((result (handler-case
+                    (handler-case (let ((*standard-output* (make-broadcast-stream)))
+                                    (cli:run app :argv '("--help") :styles '(:posix)))
+                      (error (e) (list :caught-by-error-clause e)))
+                  (cli:cli-exit (e) e))))
+    (out "  run notes --help inside (handler-case ... (error ...)) -> ~(~a~), code ~d~%"
+         (type-of result) (cli:cli-exit-code result))
+    (check (typep result 'cli:cli-help-requested) t "help passes an error clause")
+    (check (typep result 'error) nil "cli-exit is not an error"))
+  (handler-case (cli:make-option :name "count" :kind :integr)
+    (type-error (e)
+      (out "  make-option :kind :integr -> ~(~a~): ~s is not a cli:option-kind~%" (type-of e)
+           (type-error-datum e))
+      (check (type-error-datum e) :integr "unknown kind refused")))
+  (handler-case (let ((cli:*cli-backend* nil)) (cli:make-option :name "x"))
+    (cli:cli-no-backend (e)
+      (out "  no backend -> ~(~a~): ~a~%" (type-of e) e)
+      (check t t "no-backend condition"))))
+
 (defun run-demos ()
   (setf *checks* 0 *mismatches* 0 *failed-sections* '())
-  (out "cli-protocol 0.3.0 + cli-backend-clingon 0.3.0 (~a ~a, ~a): shell completion~%"
+  (out "cli-protocol 0.5.0 + cli-backend-clingon 0.5.0 (~a ~a, ~a): shell completion~%"
        (lisp-implementation-type) (lisp-implementation-version) (software-type))
   (let ((app (make-app)))
     (section "1. emit-completion: one tree, two shells" (section-emit app))
     (section "2. bash: the script sourced, COMPREPLY per command line" (section-bash app "bash"))
     (section "3. macOS /bin/bash 3.2 (no compopt)" (section-bash app "/bin/bash"))
     (section "4. zsh: syntax and compdef" (section-zsh app))
-    (section "5. The choice option at parse time" (section-parse app))
-    (section "6. Unknown shell: cli-usage-error, use-value restart" (section-restart app)))
+    (section "5. The choice option at parse time: cli-invalid-choice, use-value" (section-parse app))
+    (section "6. Unknown shell: cli-usage-error, use-value restart" (section-restart app))
+    (section "7. Clean exit is not an error; bad kinds and no backend" (section-exit app)))
   (banner "Parity")
   (out "  cli-protocol's own tests replay Click 8.5's completions for the same tree~%")
-  (out "  (tests/completion/click_reference.py, 23 cases): bash 21 of 23 agree; the~%")
-  (out "  2 are options Click hides once given, which static scripts still offer.~%")
-  (out "  pwsh 17 of 23 (PowerShell falls back to path completion).~%")
+  (out "  (tests/completion/click_reference.py, 23 cases): bash 23 of 23 agree.~%")
+  (out "  pwsh 19 of 23 (PowerShell falls back to path completion).~%")
   (out "~%~d checks, ~d mismatches~:[~;, sections stopped: ~:*~{~a~^; ~}~]~%"
        *checks* *mismatches* (reverse *failed-sections*))
   (and (zerop *mismatches*) (null *failed-sections*)))
