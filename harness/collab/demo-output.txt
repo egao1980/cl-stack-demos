@@ -51,6 +51,20 @@
   lane-m releases #2; open tasks: #2, #3
 
 ==============================================================================
+== 5. The same records in SQLite: restart, two store objects, one file
+==============================================================================
+  store A writes two hosts, lane-a, a reservation, a task and a message, then closes
+  store B opens the file: lanes lane-a, reservations 0.5.0, open tasks #1, cursor 1
+  schema version 1 (ensure-schema again => 1)
+  store C (linux) takes #1; store B sees it taken by lane-l
+  lane-l on C asks for 0.5.0: version-held: Version 0.5.0 of json-protocol is held by lane "lane-a".
+  ... with take-next-version => 0.6.0
+  lane-a's waiter on B wakes for C's report: ((:EVENT :TASK-DONE :TASK 1
+                                               :OUTCOME :PASS))
+  ... well inside its 10 s timeout: T
+  a file with schema 99: schema-version-mismatch: The database has collab schema version 99; this collab-backend-sql knows up to 1.
+
+==============================================================================
 == Summary
 ==============================================================================
-  25 checks, 0 mismatches, 0 failed sections
+  36 checks, 0 mismatches, 0 failed sections

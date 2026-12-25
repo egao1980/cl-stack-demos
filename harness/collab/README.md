@@ -1,8 +1,8 @@
 # Collab demo: lanes, version reservations, a board and a work queue
 
-`harness-demos-collab` is a tour of **collab-protocol 0.1.0** from GHCR ([collab-protocol#1](https://github.com/egao1980/collab-protocol/issues/1)): records for agents that share machines and repositories. It runs on the in-memory store with a clock driven by hand, so the output is the same on every run. The protocol keeps records only and never runs a task.
+`harness-demos-collab` is a tour of **collab-protocol 0.2.0** ([collab-protocol#1](https://github.com/egao1980/collab-protocol/issues/1)) and its SQLite store **collab-backend-sql 0.1.0** ([collab-backend-sql#1](https://github.com/egao1980/collab-backend-sql/issues/1)), both from GHCR: records for agents that share machines and repositories. Sections 1 to 4 run on the in-memory store, section 5 on a SQLite file in the temporary directory (removed at the end). The clock is driven by hand, so the output is the same on every run. The stores keep records only and never run a task.
 
-Every result with a known answer is checked (25 checks); the summary line reports mismatches. Everything is in [`src/demo.lisp`](src/demo.lisp). [`demo-output.txt`](demo-output.txt) is the last run, on macOS arm64 with SBCL 2.6.11 and collab-protocol 0.1.0 from GHCR.
+Every result with a known answer is checked (36 checks); the summary line reports mismatches. Sections 1 to 4 are in [`src/demo.lisp`](src/demo.lisp), section 5 in [`src/sql-store.lisp`](src/sql-store.lisp). [`demo-output.txt`](demo-output.txt) is the last run, on macOS arm64 with SBCL 2.6.11, collab-protocol 0.2.0 and collab-backend-sql 0.1.0 from GHCR.
 
 ## Run
 
@@ -13,7 +13,7 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
   --eval '(harness-demos-collab:run-demos)'
 ```
 
-No network after the packages are installed. A run takes under a second. `run-demos` returns `NIL` when a check fails or a section stops on an error.
+No network after the packages are installed. A run takes about a second. `run-demos` returns `NIL` when a check fails or a section stops on an error.
 
 ## What each section shows
 
@@ -21,3 +21,4 @@ No network after the packages are installed. A run takes under a second. `run-de
 2. **Version reservations.** `next-version` keeps the bump level. A second lane asking for a held version gets `version-held`; the `take-next-version` restart reserves the next free one. `mark-published` posts a board notice; asking for a published version gets `version-published`, and `use-value` reserves another. A bad version string is a `type-error`.
 3. **Board.** Topics and cursors, read with a topic filter. A long-poll `wait-messages` in another thread: a post on another topic does not wake it, the matching post does. A timeout returns `NIL`. A message carrying a function is refused (`type-error`, nothing posted).
 4. **Work queue.** Tasks with needs; a host takes the oldest task its offers fit. Taking a taken task signals `task-already-taken`; the `take-next-task` restart gives the next fitting task. Only the taker may report (`task-not-held`). A report posts a notice to the asker's lane; a release puts the task back to open.
+5. **SQLite store.** Store A writes hosts, a lane, a reservation, a task and a message, then closes. Store B opens the same file and finds them all. Store C, a second object on the file, takes the task and B sees it taken. C's lane asks for the version A's lane holds: `version-held`, then `take-next-version` gives 0.6.0. A `wait-messages` on B wakes for the report made through C. A file with a newer schema is refused with `schema-version-mismatch`.
