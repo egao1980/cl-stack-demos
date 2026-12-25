@@ -1,10 +1,12 @@
 (in-package #:harness-demos-collab-mcp)
 
-;;; collab-mcp 0.1.0 (collab-mcp#1): one MCP tool, collab, with an op
+;;; collab-mcp 0.3.0 (collab-mcp#1, #5, #6): one MCP tool, collab, with an op
 ;;; argument, served over streamable HTTP with a bearer token per machine.
 ;;; Two clients, mac and win, share lanes, version reservations, a board and
 ;;; a work queue on one memory store. The store clock is fixed, so the output
 ;;; is the same on every run. The server keeps records and never runs a task.
+;;; Section 8 runs the command line as a launcher script would: serve --db on
+;;; a SQLite file, call OP key=value, SIGTERM, serve again on the same file.
 
 (defvar *checks* '() "(claim . ok) of every CHECK, newest first.")
 (defvar *server* nil)
@@ -132,6 +134,22 @@
     (check "every mac lane idle: restart window open (win's working lane does not count)"
            (eq t (jget gap "idle")))))
 
+(defun section-items (mac)
+  (banner "3b. One lane, two queue items (0.3.0): release one, keep the other")
+  (ok-call mac "announce" "lane" "lane-q" "host" "mac" "repo" "collab-mcp" "item" "collab-mcp#3")
+  (ok-call mac "announce" "lane" "lane-q" "host" "mac" "repo" "collab-protocol" "item" "collab-protocol#11")
+  (let ((items (field-of "item" (jget (ok-call mac "who" "host" "mac" "repo" "collab-protocol") "announcements"))))
+    (say "lane-q announced twice -> records for ~{~A~^, ~}"
+         (field-of "item" (remove "lane-q" (coerce (jget (ok-call mac "list" "host" "mac") "announcements") 'list)
+                                  :key (lambda (a) (jget a "lane")) :test-not #'equal)))
+    (check "the second item does not replace the first" (equal '("collab-protocol#11") items)))
+  (ok-call mac "release" "lane" "lane-q" "item" "collab-mcp#3")
+  (let ((left (field-of "item" (remove "lane-q" (coerce (jget (ok-call mac "list" "host" "mac") "announcements") 'list)
+                                       :key (lambda (a) (jget a "lane")) :test-not #'equal))))
+    (say "release lane-q item collab-mcp#3 -> lane-q keeps ~{~A~^, ~}" left)
+    (check "releasing one item keeps the lane's other claim" (equal '("collab-protocol#11") left)))
+  (ok-call mac "release" "lane" "lane-q"))
+
 (defun section-versions (mac win)
   (banner "4. Version reservations: a refusal, then next: true")
   (let ((r (ok-call mac "reserve" "repo" "collab-mcp" "version" "0.2.0" "lane" "lane-a")))
@@ -225,6 +243,83 @@
          (string-right-trim '(#\Newline) (get-output-stream-string out)))
     (check "status is 3 once it is down" (eql 3 code))))
 
+;;; 8. The command line as a launcher runs it
+
+(defun run-main (args)
+  "COLLAB-MCP:MAIN on ARGS. → (values status stdout stderr), each output trimmed."
+  (let* ((out (make-string-output-stream))
+         (err (make-string-output-stream))
+         (code (let ((*standard-output* out) (*error-output* err)) (cm:main args))))
+    (values code
+            (string-trim '(#\Newline) (get-output-stream-string out))
+            (string-trim '(#\Newline) (get-output-stream-string err)))))
+
+(defun serve-in-thread (dir db)
+  "`collab-mcp serve --db DB` in a thread of this image, as launchd runs it.
+→ the thread, once /health answers."
+  (let ((thread (concurrency-protocol:make-thread
+                 (lambda ()
+                   (cm:main (list "serve" "--db" (namestring db) "--port" "0"
+                                  "--state-dir" (namestring dir)
+                                  "--log" (namestring (merge-pathnames "server.log" dir)))))
+                 :name "collab-mcp serve")))
+    (loop repeat 100
+          until (eq :up (getf (cm:server-status :state-dir dir) :state))
+          do (sleep 0.1))
+    thread))
+
+(defun term-and-join (thread)
+  "SIGTERM to this process, as `launchctl bootout` sends it. → serve's exit status."
+  (process-protocol:run (list "kill" "-TERM" (princ-to-string (sysinfo-protocol:current-pid))))
+  (concurrency-protocol:join-thread thread))
+
+(defun call (dir op &rest pairs)
+  (run-main (list* "call" op "--state-dir" (namestring dir) pairs)))
+
+(defun section-serve-db ()
+  (banner "8. serve --db and call (0.2.0): records in SQLite, one call per command")
+  (let* ((dir (uiop:ensure-directory-pathname (merge-pathnames "serve/" *dir*)))
+         (db (merge-pathnames "collab.sqlite" *dir*))
+         (thread (serve-in-thread dir db)))
+    (say "serve --db <tmp>/collab.sqlite --port 0 --state-dir <tmp>/serve/ -> ~(~A~)"
+         (getf (cm:server-status :state-dir dir) :state))
+    (multiple-value-bind (code out) (call dir "announce" "lane=cli-1" "host=mac" "repo=demo" "item=demo#1")
+      (say "call announce lane=cli-1 item=demo#1 -> ~D, ~A" code
+           (if (search "\"item\":\"demo#1\"" out) "announcement for demo#1" out))
+      (check "call prints the result and exits 0" (eql 0 code)))
+    (multiple-value-bind (code out) (call dir "reserve" "repo=demo" "version=1.0.0" "lane=cli-1")
+      (say "call reserve demo 1.0.0 lane=cli-1 -> ~D~:[~;, reserved~]" code (search "\"1.0.0\"" out)))
+    (multiple-value-bind (code out) (call dir "reserve" "repo=demo" "version=1.0.0" "lane=cli-2")
+      (say "call reserve demo 1.0.0 lane=cli-2 -> ~D, ~A" code
+           (if (search "\"error\":\"version-held\"" out) "{\"error\":\"version-held\",…} on stdout" out))
+      (check "a refused call exits 4 with the tool error's JSON" (and (eql 4 code) (search "version-held" out))))
+    (multiple-value-bind (code out) (call dir "reserve" "repo=demo" "version=1.0.0" "lane=cli-2" "next:=true")
+      (say "call reserve ... next:=true -> ~D~:[~;, got 2.0.0~]" code (search "\"2.0.0\"" out))
+      (check "key:=json passes JSON: next true takes the next version" (and (eql 0 code) (search "\"2.0.0\"" out))))
+    (multiple-value-bind (code out err) (run-main (list "stop" "--state-dir" (namestring dir)))
+      (declare (ignore out))
+      (say "main stop from the server's own process -> ~D: ~A" code
+           (let ((at (search " on http" err)) (to (search ", but" err)))
+             (if (and at to) (concatenate 'string (subseq err 0 at) (subseq err to)) err)))
+      (check "stop will not signal its own process: exit 1, state kept"
+             (and (eql 1 code) (eq :up (getf (cm:server-status :state-dir dir) :state)))))
+    (let ((code (term-and-join thread)))
+      (say "SIGTERM -> serve returned ~D; status ~(~A~)" code (getf (cm:server-status :state-dir dir) :state))
+      (check "serve stops on SIGTERM and returns 0" (eql 0 code)))
+    (multiple-value-bind (code out err) (call dir "list")
+      (say "call list with nothing running -> ~D, stdout ~:[empty~;~:*~S~], stderr names the state dir: ~:[no~;yes~]"
+           code (if (string= out "") nil out) (search "no server recorded" err))
+      (check "no server: exit 3, nothing on stdout (callers ignore 3)" (and (eql 3 code) (string= out ""))))
+    (let ((thread (serve-in-thread dir db)))
+      (multiple-value-bind (code out) (call dir "list" "repo=demo")
+        (say "serve again on the same file; call list repo=demo -> ~D, ~A" code
+             (if (search "\"lane\":\"cli-1\"" out) "cli-1 on demo#1 is still there" out))
+        (check "announcements survive a restart in the --db file" (search "\"lane\":\"cli-1\"" out)))
+      (multiple-value-bind (code out) (call dir "reserve" "repo=demo" "version=1.0.0" "lane=cli-3")
+        (say "call reserve demo 1.0.0 lane=cli-3 -> ~D~:[~;, still version-held~]" code (search "version-held" out))
+        (check "reservations survive too" (and (eql 4 code) (search "version-held" out))))
+      (term-and-join thread))))
+
 (defun run-demos ()
   "Run every section; T when every check passed."
   (setf *checks* '())
@@ -243,11 +338,11 @@
              (let ((mac (connect "tok-mac-not-a-secret"))
                    (win (connect "tok-win-not-a-secret")))
                (section-hello mac win)
-               (section-lanes mac win)
+               (progn (section-lanes mac win) (section-items mac))
                (section-versions mac win)
                (section-board mac win)
                (section-failures mac)))
-           (section-cli)
+           (progn (section-cli) (section-serve-db))
            (setf stopped t))
       (when (and *server* (not stopped)) (cm:stop-server *server*))
       (uiop:delete-directory-tree *dir* :validate t :if-does-not-exist :ignore))

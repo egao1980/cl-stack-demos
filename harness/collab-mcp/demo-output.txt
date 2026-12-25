@@ -1,4 +1,4 @@
-; cl-repo: dependencies from cl-repo.lock (102 packages)
+; cl-repo: dependencies from cl-repo.lock (110 packages)
 This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
 More information about SBCL is available at <http://www.sbcl.org/>.
 
@@ -6,10 +6,199 @@ SBCL is free software, provided as is, with absolutely no warranty.
 It is mostly in the public domain; some portions are provided under
 BSD-style licenses.  See the CREDITS and COPYING files in the
 distribution for more information.
+WARNING: redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-ERROR>
+WARNING: redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-WARNING>
+WARNING: redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-INTERFACE-ERROR>
+WARNING:
+   redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-UNIMPLEMENTED-ERROR>
+WARNING: redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-DATABASE-ERROR>
+WARNING: redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-DATA-ERROR>
+WARNING:
+   redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-OPERATIONAL-ERROR>
+WARNING: redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-INTEGRITY-ERROR>
+WARNING: redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-INTERNAL-ERROR>
+WARNING:
+   redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-PROGRAMMING-ERROR>
+WARNING:
+   redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-NOTSUPPORTED-ERROR>
+WARNING:
+   redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-ALREADY-COMMITED-ERROR>
+WARNING:
+   redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-ALREADY-ROLLED-BACK-ERROR>
+WARNING: redefining DEFTYPE type to be a class: DBI.DRIVER:<DBI-DRIVER>
+WARNING: redefining DEFTYPE type to be a class: DBI.DRIVER:<DBI-CONNECTION>
+WARNING: redefining DEFTYPE type to be a class: DBI.DRIVER:<DBI-QUERY>
+WARNING:
+   bare references to struct types are deprecated. Please use (:POINTER
+                                                               (:STRUCT
+                                                                SQLITE3)) or (:STRUCT
+                                                                              SQLITE3) instead.
+WARNING:
+   bare references to struct types are deprecated. Please use (:POINTER
+                                                               (:STRUCT
+                                                                SQLITE3-STMT)) or (:STRUCT
+                                                                                   SQLITE3-STMT) instead.
+WARNING: redefining DEFTYPE type to be a class: DBD.SQLITE3:<DBD-SQLITE3>
+WARNING:
+   redefining DEFTYPE type to be a class: DBD.SQLITE3:<DBD-SQLITE3-CONNECTION>
+WARNING: redefining DEFTYPE type to be a class: DBD.SQLITE3:<DBD-SQLITE3-QUERY>
 ;;; Computing Hangul syllable names
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-server-backend-async/0.1.1/src/backend-async/package.lisp" (written 25 DEC 2026 12:41:28 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-server-backend-async/0.1.1/src/backend-async/package-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.001
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-server-backend-async/0.1.1/src/backend-async/response.lisp" (written 25 DEC 2026 12:41:28 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-server-backend-async/0.1.1/src/backend-async/response-tmpAAURSO1.fasl
+; compilation finished in 0:00:00.021
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-server-backend-async/0.1.1/src/backend-async/request.lisp" (written 25 DEC 2026 12:41:28 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-server-backend-async/0.1.1/src/backend-async/request-tmp5GEXGEG5.fasl
+; compilation finished in 0:00:00.005
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-server-backend-async/0.1.1/src/backend-async/connection.lisp" (written 25 DEC 2026 12:41:28 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-server-backend-async/0.1.1/src/backend-async/connection-tmpAR3FSGEY.fasl
+; compilation finished in 0:00:00.009
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-server-backend-async/0.1.1/src/backend-async/backend.lisp" (written 25 DEC 2026 12:41:28 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-server-backend-async/0.1.1/src/backend-async/backend-tmpJAIDFZTC.fasl
+; compilation finished in 0:00:00.016
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/mcp-backend-streamable-http/0.8.1/src/package.lisp" (written 25 DEC 2026 02:59:27 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/mcp-backend-streamable-http/0.8.1/src/package-tmp8V3J6PE9.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/mcp-backend-streamable-http/0.8.1/src/backend.lisp" (written 25 DEC 2026 02:59:27 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/mcp-backend-streamable-http/0.8.1/src/backend-tmp9V47YWQF.fasl
+; compilation finished in 0:00:00.082
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/package.lisp" (written 25 DEC 2026 09:43:59 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/package-tmp1CXFJSK9.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/conditions.lisp" (written 25 DEC 2026 09:43:59 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/conditions-tmpX4BRKI0R.fasl
+; compilation finished in 0:00:00.003
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/soft-load.lisp" (written 25 DEC 2026 09:43:59 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/soft-load-tmpQ371UGST.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/pool.lisp" (written 25 DEC 2026 09:43:59 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/pool-tmp2OWI3Q7U.fasl
+; compilation finished in 0:00:00.012
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/socket.lisp" (written 25 DEC 2026 09:43:59 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/socket-tmp9KKTJMYV.fasl
+; compilation finished in 0:00:00.038
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/socks.lisp" (written 25 DEC 2026 09:43:59 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/socks-tmpJU0JWO19.fasl
+; compilation finished in 0:00:00.007
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/async-body-stream.lisp" (written 25 DEC 2026 09:43:59 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/async-body-stream-tmpZX2WN8N4.fasl
+; compilation finished in 0:00:00.011
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/http1.lisp" (written 25 DEC 2026 09:43:59 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/http1-tmpOU81XRV0.fasl
+; compilation finished in 0:00:00.045
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/http2.lisp" (written 25 DEC 2026 09:43:59 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/http2-tmpY2ML9CFA.fasl
+; compilation finished in 0:00:00.024
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/redirect.lisp" (written 25 DEC 2026 09:43:59 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/redirect-tmpX2JYJDQE.fasl
+; compilation finished in 0:00:00.004
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/route.lisp" (written 25 DEC 2026 09:43:59 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/route-tmpOPCILR65.fasl
+; compilation finished in 0:00:00.005
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/tls.lisp" (written 25 DEC 2026 09:43:59 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/tls-tmpRV9F8A9A.fasl
+; compilation finished in 0:00:00.036
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/h2-mux.lisp" (written 25 DEC 2026 09:43:59 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/h2-mux-tmpK2ZAJT4I.fasl
+; compilation finished in 0:00:00.027
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/backend.lisp" (written 25 DEC 2026 09:43:59 AM):
+
+; file: /Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/backend.lisp
+; in: DEFMETHOD SEND-ASYNC (ASYNC-BACKEND T T)
+;     (HTTP-BACKEND-ASYNC::KEEP-ALIVE-TIMEOUT HTTP-BACKEND-ASYNC::HDRS)
+; 
+; note: deleting unreachable code
+
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/backend-tmpUX5S4ADN.fasl
+; compilation finished in 0:00:00.179
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/io-group.lisp" (written 25 DEC 2026 09:43:59 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/io-group-tmp10401X32.fasl
+; compilation finished in 0:00:00.093
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/websocket.lisp" (written 25 DEC 2026 09:43:59 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/websocket-tmpZ7CBRM0G.fasl
+; compilation finished in 0:00:00.060
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/sync.lisp" (written 25 DEC 2026 09:43:59 AM):
+
+; file: /Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/sync.lisp
+; in: DEFMETHOD SEND (ASYNC-BACKEND T T)
+;     (RETURN-FROM HTTP-PROTOCOL:SEND (ERROR HTTP-BACKEND-ASYNC::E))
+; 
+; note: deleting unreachable code
+
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/sync-tmp9OZEQ0G2.fasl
+; compilation finished in 0:00:00.008
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.3.0/src/package.lisp" (written 25 DEC 2026 04:44:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.3.0/src/package-tmpB2JTL1W9.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.3.0/src/conditions.lisp" (written 25 DEC 2026 04:44:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.3.0/src/conditions-tmpP3BI68WQ.fasl
+; compilation finished in 0:00:00.003
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.3.0/src/wire.lisp" (written 25 DEC 2026 04:44:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.3.0/src/wire-tmpQDARA81Z.fasl
+; compilation finished in 0:00:00.007
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.3.0/src/ops.lisp" (written 25 DEC 2026 04:44:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.3.0/src/ops-tmpYEMMM7SE.fasl
+; compilation finished in 0:00:00.018
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.3.0/src/tool.lisp" (written 25 DEC 2026 04:44:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.3.0/src/tool-tmp73HU0RPK.fasl
+; compilation finished in 0:00:00.004
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.3.0/src/tokens.lisp" (written 25 DEC 2026 04:44:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.3.0/src/tokens-tmpIO5N7K88.fasl
+; compilation finished in 0:00:00.008
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.3.0/src/server.lisp" (written 25 DEC 2026 04:44:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.3.0/src/server-tmpCM21U60Z.fasl
+; compilation finished in 0:00:00.011
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.3.0/src/cli.lisp" (written 25 DEC 2026 04:44:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.3.0/src/cli-tmp9DT7SEFG.fasl
+; compilation finished in 0:00:00.014
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-focus/harness/collab-mcp/src/package.lisp" (written 25 DEC 2026 05:00:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-focus/harness/collab-mcp/src/package-tmp8065ESJT.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-focus/harness/collab-mcp/src/demo.lisp" (written 25 DEC 2026 05:02:33 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-focus/harness/collab-mcp/src/demo-tmp7S8Z6FGF.fasl
+; compilation finished in 0:00:00.021
+; 
+; compilation unit finished
+;   printed 2 notes
 
 ========================================================================
-== collab-mcp 0.1.0: the collab tool over MCP, two machines
+== collab-mcp 0.3.0: the collab tool over MCP, two machines
 ========================================================================
 
 ========================================================================
@@ -22,7 +211,7 @@ distribution for more information.
                                        ("tok-win-not-a-secret" . "win"))
   start-server: http://127.0.0.1:PORT/mcp (port picked by the OS)
   ok   loopback by default
-  server-status -> :state :UP :version "0.1.0"
+  server-status -> :state :UP :version "0.3.0"
   ok   status finds it up through /health
 
 ========================================================================
@@ -30,7 +219,7 @@ distribution for more information.
 ========================================================================
   ops -> 20 ops: ops hello announce heartbeat release list who reserve release-version published repo-created post read wait task-post task-take task-result task-release task-list gap
   ok   one tool, 20 ops
-  mac hello -> principal "mac", server collab-mcp 0.1.0
+  mac hello -> principal "mac", server collab-mcp 0.3.0
   win hello -> principal "win"
   ok   each machine is its token's principal
 
@@ -43,6 +232,14 @@ distribution for more information.
   ok   a working lane keeps the host busy
   after heartbeat lane-a idle: gap mac -> idle T
   ok   every mac lane idle: restart window open (win's working lane does not count)
+
+========================================================================
+== 3b. One lane, two queue items (0.3.0): release one, keep the other
+========================================================================
+  lane-q announced twice -> records for collab-mcp#3, collab-protocol#11
+  ok   the second item does not replace the first
+  release lane-q item collab-mcp#3 -> lane-q keeps collab-protocol#11
+  ok   releasing one item keeps the lane's other claim
 
 ========================================================================
 == 4. Version reservations: a refusal, then next: true
@@ -72,7 +269,7 @@ distribution for more information.
 ========================================================================
   op reserv -> tool error "unknown-op"; text lists the ops: T
   ok   an unknown op is a tool error that names every op
-  release lnae: lane-a -> "bad-arguments": op release: unknown argument lnae; release takes lane
+  release lnae: lane-a -> "bad-arguments": op release: unknown argument lnae; release takes lane, item
   ok   a misspelt argument is refused, nothing released
   no token: signalled MCP-PROTOCOL:MCP-ERROR: HTTP 401 Authorization: Bearer <token> required [-32603]
   handler: invoke USE-TOKEN with the win token
@@ -82,7 +279,7 @@ distribution for more information.
 ========================================================================
 == 7. Command line: status, a usage error, status after stop
 ========================================================================
-  main status -> 0: collab-mcp 0.1.0: up on http://127.0.0.1:PORT/mcp, pid PID
+  main status -> 0: collab-mcp 0.3.0: up on http://127.0.0.1:PORT/mcp, pid PID
   ok   status is 0 while it is up
   main restart -> 2, stderr: collab-mcp: unknown command restart
   ok   an unknown command is usage error 2
@@ -90,5 +287,27 @@ distribution for more information.
   ok   status is 3 once it is down
 
 ========================================================================
-== 22 checks, 0 failed
+== 8. serve --db and call (0.2.0): records in SQLite, one call per command
+========================================================================
+  serve --db <tmp>/collab.sqlite --port 0 --state-dir <tmp>/serve/ -> up
+  call announce lane=cli-1 item=demo#1 -> 0, announcement for demo#1
+  ok   call prints the result and exits 0
+  call reserve demo 1.0.0 lane=cli-1 -> 0, reserved
+  call reserve demo 1.0.0 lane=cli-2 -> 4, {"error":"version-held",…} on stdout
+  ok   a refused call exits 4 with the tool error's JSON
+  call reserve ... next:=true -> 0, got 2.0.0
+  ok   key:=json passes JSON: next true takes the next version
+  main stop from the server's own process -> 1: collab-mcp: up, but the recorded pid is this process; not stopped
+  ok   stop will not signal its own process: exit 1, state kept
+  SIGTERM -> serve returned 0; status down
+  ok   serve stops on SIGTERM and returns 0
+  call list with nothing running -> 3, stdout empty, stderr names the state dir: yes
+  ok   no server: exit 3, nothing on stdout (callers ignore 3)
+  serve again on the same file; call list repo=demo -> 0, cli-1 on demo#1 is still there
+  ok   announcements survive a restart in the --db file
+  call reserve demo 1.0.0 lane=cli-3 -> 4, still version-held
+  ok   reservations survive too
+
+========================================================================
+== 32 checks, 0 failed
 ========================================================================
