@@ -113,7 +113,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`a2a-retry/`](a2a-retry/) | A2A restarts: `retry` around a transport backend but not the in-memory agent, `with-auto-retry` bounded by a retry policy (attempts, delay, which errors), and a handler's error kept on the failed task in blocking, streaming and background mode. | [README](a2a-retry/README.md) |
 | [`a2a-wire/`](a2a-wire/) | A2A wire types (0.8.0): text, file and data parts as three classes on an unchanged wire, data parts holding `false` / `null`, pre-1.0 field names, a caller's `encode-part` method, and a part with two kinds rejected as -32602 with `use-value` to recover. | [README](a2a-wire/README.md) |
 | [`middleware-ops/`](middleware-ops/) | Metrics, health checks and rate limits as middleware. | [README](middleware-ops/README.md) |
-| [`canvas/`](canvas/) | Live htmx views served straight from the running image. | [README](canvas/README.md) |
+| [`canvas/`](canvas/) | Live htmx views served straight from the running image; the default theme as data: tokens, states answered by Datalog, the generated token CSS, a derived theme, the JSON form. | [README](canvas/README.md) |
 | [`htmx-context/`](htmx-context/) | Two htmx apps over one handler table, each with its own `:context`, read by every handler kind including SSE streams. | [README](htmx-context/README.md) |
 | [`canvas-csp/`](canvas-csp/) | Canvas pages and the security policy for styles, checked in headless Chrome. | [README](canvas-csp/README.md) |
 | [`canvas-wasm/`](canvas-wasm/) | Move a slider to redraw a chart in the browser, then replace its Wasm transform from a running Lisp REPL. | [README](canvas-wasm/README.md) |

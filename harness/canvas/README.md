@@ -2,7 +2,7 @@
 
 `harness-demos-canvas` is the canvas demo (H4h). It uses **canvas-protocol 0.2.2**, **canvas-backend-svg 0.1.0**, **rpc-backend-htmx 0.3.0** (with `rpc-backend-htmx/canvas`), **engels 0.2.1**, **html-protocol 0.1.2**, **mime-protocol 0.3.1** and **secrets-protocol 0.1.3**, all from GHCR. A canvas is a plain CL function in the running image: keyword arguments arrive as request strings and it returns a canvas-protocol tree. No page exists on disk. The image renders every request from its current state.
 
-Everything is in [`src/demo.lisp`](src/demo.lisp). [`demo-output.txt`](demo-output.txt) is the output of the last run (canvas-protocol 0.10.0, rpc-backend-htmx 0.8.0), on Windows x86-64 with SBCL 2.6.11: what `run-demos` prints, without the compiler's and the image's messages. Section 5 shows the key chords, above ASCII too (`"ctrl+É"`, `"meta+中"`), and the refused ones. [`dashboard.html`](dashboard.html) is the frozen dashboard, and [`dashboard.png`](dashboard.png) is a headless Chrome screenshot of it. [`diagram.html`](diagram.html) is the frozen engine-SVG page from section 6, with its screenshot [`diagram.png`](diagram.png).
+Everything is in [`src/demo.lisp`](src/demo.lisp). [`demo-output.txt`](demo-output.txt) is the output of the last run (canvas-protocol 0.11.0, rpc-backend-htmx 0.8.0), on Windows x86-64 with SBCL 2.6.11: what `run-demos` prints, without the compiler's and the image's messages. Section 5 shows the key chords, above ASCII too (`"ctrl+É"`, `"meta+中"`), and the refused ones. Section 9 shows the default theme as data (canvas-protocol 0.11.0). [`dashboard.html`](dashboard.html) is the frozen dashboard, and [`dashboard.png`](dashboard.png) is a headless Chrome screenshot of it. [`diagram.html`](diagram.html) is the frozen engine-SVG page from section 6, with its screenshot [`diagram.png`](diagram.png).
 
 ## Run
 
@@ -68,7 +68,15 @@ The server needs no wrapper of its own. `make-canvas-htmx-transport` sends the b
 
    The run also copies everything it prints and checks that neither the bootstrap token nor any session secret it was given (one per gated app: sections 1, 2, 5, 7 and 8) appears in that copy.
 
-The run ends with a self-check line for sections 5–8 and the output scan (44 checks, all `T`; `header-link-no-page` checks that the header link carries no `page=`). Section 4 keeps its own check line.
+9. **The default theme as data** (canvas-protocol 0.11.0, [canvas-protocol#49](https://github.com/egao1980/canvas-protocol/issues/49)). The look of the default sheet is a Lisp object, `canvas:*default-theme*`, that a drawn backend can read without parsing CSS. The demo itself still serves the `:engels` theme; this section reads the default one.
+   - **Tokens.** 54 typed tokens with a light and a dark value. The section prints ten of them with their kind, custom property and CSS text (`pad-button insets --pad-button 3px 12px`), then some as Lisp values (`theme-value`: radius `8`, pad-button `(3 12 3 12)`, disabled-opacity `9/20`).
+   - **States and styles.** The states, weakest first, the masks, and `component-style` for a button, a hovered button, a primary button that is pressed and hovered (the variant keeps its accent), a disabled one under the pointer (`:disabled` masks `:hover`, so only the opacity is added), a focused invalid field and a selected row. The answer comes from the theme's logic-protocol program: the same question is put to `theme-style-program` with `theme-style-assumptions`, and `(:live ?state)` returns `disabled` and `normal`.
+   - **Generated CSS.** `theme-token-css` is the two token rules of `canvas.css`. The committed file contains that text, and `(theme-stylesheet *default-theme*)` is the committed file byte for byte.
+   - **A consumer's theme.** `derive-theme` replaces the accent (both schemes) and the radius. With that theme bound to `*canvas-theme*`, `canvas.css` and its `asset-sha256` change, and a frozen page carries `--accent:#b3261e`.
+   - **JSON.** `theme-json` (9013 characters, `"format":"canvas-theme","version":1`) read back with `parse-theme-json` writes the same JSON and the same token rules.
+   - **Refused.** A misspelt token signals `canvas-unknown-token` (here the `use-value` restart supplies the accent). A bad token name or value is a `type-error`. A token that would change its kind, a state the theme lacks and a document of another format are each a `canvas-theme-error`.
+
+The run ends with a self-check line for sections 5–9 and the output scan (56 checks, all `T`; `header-link-no-page` checks that the header link carries no `page=`). Section 4 keeps its own check line.
 
 ## Rough edges found
 

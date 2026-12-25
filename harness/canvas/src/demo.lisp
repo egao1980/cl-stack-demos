@@ -750,6 +750,126 @@ keyword. FIND-SYMBOL only: making them interns nothing."
               (length replies) (sort (remove-duplicates (mapcar #'rh:htmx-reply-status replies)) #'<)
               (check :csp-every-reply (every (lambda (r) (equal (csp-headers r) (list rh:+default-csp+))) replies))))))
 
+;;; ---- canvas-protocol 0.11.0: the default theme as data ----------------
+;;;
+;;; The look of the default sheet is a Lisp object: typed tokens for the
+;;; light and the dark scheme, states, and style facts a Datalog program
+;;; answers. The token rules of canvas.css are generated from it. A drawn
+;;; backend reads the same values; a non-Lisp end reads the JSON.
+
+(defun token-line (theme name)
+  "One line about THEME's token NAME: kind, custom property, both schemes."
+  (let ((token (canvas:find-theme-token theme name)))
+    (format nil "~(~15a ~12a~) ~18a light ~a~@[ | dark ~a~]"
+            name (canvas:theme-token-kind token) (canvas:theme-token-css-name token)
+            (canvas:theme-css-value theme name)
+            (let ((dark (canvas:theme-css-value theme name :scheme :dark)))
+              (unless (string= dark (canvas:theme-css-value theme name)) dark)))))
+
+(defun style-line (theme component &rest keys &key states (variant :base))
+  "COMPONENT's style in THEME as property=token (value) pairs."
+  (format nil "~(~a~@[/~a~]~) ~:[()~;~:*~(~s~)~] →~{ ~(~a~)=~(~a~) (~a)~}"
+          component (unless (eq variant :base) variant) states
+          (loop for (property token) on (apply #'canvas:component-style theme component keys) by #'cddr
+                collect property collect token collect (canvas:theme-css-value theme token))))
+
+(defun demo-theme ()
+  (banner "9. The default theme as data (canvas-protocol 0.11.0): tokens, states, Datalog, generated CSS, JSON")
+  (let* ((theme canvas:*default-theme*)
+         (committed (let ((canvas:*canvas-theme* :placeholder)) (canvas:asset-bytes "canvas.css")))
+         (committed-text (let ((canvas:*canvas-theme* :placeholder)) (canvas:canvas-stylesheet)))
+         (token-css (canvas:theme-token-css theme)))
+    (format t "theme ~s: ~d tokens, ~d style facts, components ~(~a~)~%states, weakest first: ~(~a~)~%masks: ~(~a~)~%"
+            (canvas:theme-name theme) (length (canvas:theme-tokens theme)) (length (canvas:theme-styles theme))
+            (canvas:theme-components theme) (canvas:theme-states theme) (canvas:theme-masks theme))
+    (check :theme-counts (and (= 54 (length (canvas:theme-tokens theme))) (= 89 (length (canvas:theme-styles theme)))))
+    (format t "~%tokens (kind, custom property, CSS text):~%~{  ~a~%~}"
+            (loop for name in '(:accent :fg :surface :radius :pad-button :weight-medium :transition :tracking-header :font :shadow)
+                  collect (token-line theme name)))
+    (format t "as Lisp values: radius ~s, pad-button ~s, disabled-opacity ~s, accent ~s (dark ~s), transition ~s s~%"
+            (canvas:theme-value theme :radius) (canvas:theme-value theme :pad-button)
+            (canvas:theme-value theme :disabled-opacity)
+            (canvas:theme-color-hex (canvas:theme-value theme :accent))
+            (canvas:theme-color-hex (canvas:theme-value theme :accent :scheme :dark))
+            (canvas:theme-value theme :transition))
+    ;; States are data; the choice of token is a Datalog query.
+    (format t "~%component styles (property=token (light value)):~%~{  ~a~%~}"
+            (list (style-line theme :button)
+                  (style-line theme :button :states '(:hover))
+                  (style-line theme :button :variant :primary :states '(:pressed :hover))
+                  (style-line theme :button :variant :primary :states '(:hover :disabled))
+                  (style-line theme :field :states '(:focused :invalid))
+                  (style-line theme :table-row :states '(:selected :hover))))
+    (let* ((assume (canvas:theme-style-assumptions theme :button :variant :primary :states '(:hover :disabled)))
+           (program (canvas:theme-style-program theme))
+           (live (sort (loop for answer in (logic-protocol:query program '(:live ?state) :assume assume)
+                             collect (cdr (first answer)))
+                       #'string<)))
+      (format t "the same question to the theme's logic program (~a):~%  assume ~(~s~)~%  (:live ?state) → ~(~a~)   ; :disabled masks :hover~%"
+              (type-of program) assume live)
+      (check :theme-mask (equal live '(:disabled :normal)))
+      (check :theme-variant-wins
+             (eq :accent (getf (canvas:component-style theme :button :variant :primary :states '(:hover)) :background))))
+    ;; canvas.css: the token rules are generated, the committed file is the theme's sheet.
+    (format t "~%generated token rules: ~d chars, ~d lines~%  ~a~%"
+            (length token-css) (count #\Newline token-css) (clip token-css 260))
+    (format t "the committed canvas.css holds exactly that text: ~s; the theme's sheet is the committed file, byte for byte: ~s~%"
+            (check :theme-token-css-in-file (and (search token-css committed-text) t))
+            (check :theme-sheet-is-file (equalp committed (canvas:theme-stylesheet theme))))
+    ;; A consumer's theme: derive, bind, serve.
+    (let* ((brand (canvas:derive-theme theme :name :brand
+                                             :tokens (list (canvas:make-theme-token :accent :color
+                                                                                    (canvas:parse-theme-color "#b3261e")
+                                                                                    (canvas:parse-theme-color "#f2b8b5"))
+                                                           (canvas:make-theme-token :radius :length 2))))
+           (served (let ((canvas:*canvas-theme* brand)) (canvas:asset-bytes "canvas.css")))
+           (sum (let ((canvas:*canvas-theme* brand)) (canvas:asset-sha256 "canvas.css")))
+           (default-sum (let ((canvas:*canvas-theme* theme)) (canvas:asset-sha256 "canvas.css")))
+           (file-sum (let ((canvas:*canvas-theme* :placeholder)) (canvas:asset-sha256 "canvas.css")))
+           (frozen (let ((canvas:*canvas-theme* brand))
+                     (canvas:freeze (lambda () (canvas:submit-button "Save")) :title "brand"))))
+      (format t "~%derived theme ~s: accent ~a / ~a, radius ~a; the default still has ~a~%"
+              (canvas:theme-name brand) (canvas:theme-css-value brand :accent)
+              (canvas:theme-css-value brand :accent :scheme :dark) (canvas:theme-css-value brand :radius)
+              (canvas:theme-css-value theme :accent))
+      (format t "bound to *canvas-theme*: canvas.css is ~d octets (the default ~d), sha256 ~a… (the default ~a…)~%the checksum follows the sheet that is served, so a server's ETag changes with the theme: ~s~%"
+              (length served) (length committed) (subseq sum 0 12) (subseq default-sum 0 12)
+              (check :theme-served-sum (and (string/= sum default-sum) (string= default-sum file-sum))))
+      (format t "a frozen page in that theme carries --accent:#b3261e: ~s, and not the default's: ~s~%"
+              (check :theme-frozen-brand (and (search "--accent:#b3261e" frozen) t))
+              (check :theme-frozen-not-default (not (search "--accent:#3d63dd" frozen)))))
+    ;; The serialised form for ends that are not Lisp.
+    (let* ((json (canvas:theme-json theme))
+           (back (canvas:parse-theme-json json)))
+      (format t "~%theme-json: ~d chars~%  ~a~%read back and written again gives the same text: ~s; the read theme writes the same token rules: ~s~%"
+              (length json) (clip json 330)
+              (check :theme-json-round-trip (string= json (canvas:theme-json back)))
+              (check :theme-json-same-css (string= token-css (canvas:theme-token-css back)))))
+    ;; What is refused.
+    (format t "~%refused:~%")
+    (handler-bind ((canvas:canvas-unknown-token
+                     (lambda (c)
+                       (format t "  (theme-value theme :acent) → ~a: ~a~%    restart use-value with the accent → "
+                               (type-of c) c)
+                       (check :theme-unknown-token (eq :acent (canvas:canvas-unknown-token-name c)))
+                       (use-value (canvas:theme-value theme :accent) c))))
+      (format t "~a~%" (canvas:theme-color-hex (canvas:theme-value theme :acent))))
+    (flet ((refusal (label thunk type)
+             (let ((c (nth-value 1 (ignore-errors (funcall thunk)))))
+               (format t "  ~a → ~a~%" label (and c (type-of c)))
+               (check :theme-refusals (typep c type)))))
+      (refusal "(make-theme-token :|a b| :length 3)"
+               (lambda () (canvas:make-theme-token :|a b| :length 3)) 'type-error)
+      (refusal "(make-theme-token :gap :length \"4px\")"
+               (lambda () (canvas:make-theme-token :gap :length "4px")) 'type-error)
+      (refusal "(derive-theme theme :tokens (list <accent as a :length>))"
+               (lambda () (canvas:derive-theme theme :tokens (list (canvas:make-theme-token :accent :length 3))))
+               'canvas:canvas-theme-error)
+      (refusal "(component-style theme :button :states '(:glowing))"
+               (lambda () (canvas:component-style theme :button :states '(:glowing))) 'canvas:canvas-theme-error)
+      (refusal "(parse-theme-json \"{\\\"format\\\":\\\"other\\\"}\")"
+               (lambda () (canvas:parse-theme-json "{\"format\":\"other\"}")) 'canvas:canvas-theme-error))))
+
 (defun run-demos (&key (port 18467) (dir (uiop:getcwd)))
   (setf http-backend-async:*event-backend-maker* #'event-backend-libuv:make-libuv-backend
         canvas:*canvas-theme* :engels)
@@ -775,7 +895,8 @@ keyword. FIND-SYMBOL only: making them interns nothing."
       (demo-keys token)
       (demo-svg dir)
       (demo-upload token)
-      (demo-hardening token))
+      (demo-hardening token)
+      (demo-theme))
     (let ((output (get-output-stream-string printed)))
       (format t "~&~%secrets of this run: the token and ~d session cookies; any of them in the output above: ~s~%"
               (1- (length *secrets*))
@@ -785,6 +906,6 @@ keyword. FIND-SYMBOL only: making them interns nothing."
             for cell = (assoc k checks)
             do (if cell (setf (cdr cell) (and (cdr cell) v)) (push (cons k v) checks)))
       (setf checks (nreverse checks))
-      (format t "~&~%self-check (sections 5-8): ~{~(~a~) ~s~^, ~}~%all ~d true: ~s~%"
+      (format t "~&~%self-check (sections 5-9): ~{~(~a~) ~s~^, ~}~%all ~d true: ~s~%"
               (loop for (k . v) in checks collect k collect v) (length checks) (every #'cdr checks)))
     t))
