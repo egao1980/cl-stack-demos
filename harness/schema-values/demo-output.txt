@@ -1,0 +1,58 @@
+; cl-repo: dependencies from cl-repo.lock (2 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-schema-contracts/harness/schema-values/src/demo.lisp" (written 25 DEC 2026 06:21:33 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-schema-contracts/harness/schema-values/src/demo-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.011
+schema-protocol 0.6.0: validate-value / value-valid-p
+
+1. Values that fit come back, coerced on request
+  (validate-value '(integer 1 64) "8" :coerce t)
+    => 8
+  [ok] --jobs 8 coerces to the integer 8
+  (validate-value '(member :debug :info :warn) "warn" :coerce t)
+    => :WARN
+  [ok] --level warn coerces to :WARN
+  [ok] --email ada@example.com passes :format :email
+  [ok] without :coerce the string "8" is not an integer
+
+2. Values that do not fit: every issue, paths relative to the value
+  --jobs 100
+    => ((NIL "expected (INTEGER 1 64)" 100))
+  [ok] out of range: one issue, path NIL
+  --name x (min-length 3, max-length 16, letters only)
+    => ((NIL "string length must be in [3, 16]" "x"))
+  [ok] too short: one message for both bounds
+  --tags ("ok" 7 "fine" :no)
+    => (((1) "expected STRING" 7) ((3) "expected STRING" :NO))
+  [ok] each bad element carries its index
+  --ports (1), min-length 2
+    => ((NIL "sequence length must be >= 2" (1)))
+  [ok] lengths bound the list, not the elements
+
+3. A schema type gives an instance; its issues name the field
+  (validate-value 'endpoint {host: db, port: 5432})
+    => #<HARNESS-DEMOS-SCHEMA-VALUES::ENDPOINT {80063C7D93}>
+  [ok] an ENDPOINT instance
+  {host: "", port: 0}
+    => ((("host") "string length must be >= 1" "")
+        (("port") "expected (INTEGER 1 65535)" 0))
+  [ok] two issues, at ("host") and ("port")
+
+4. Failure paths: an unknown type, and the use-value restart
+  unknown type => SCHEMA-UNKNOWN-TYPE: Unknown type HARNESS-DEMOS-SCHEMA-VALUES::NO-SUCH-OPTION-TYPE
+  [ok] a SCHEMA-UNKNOWN-TYPE, not a validation error
+  [ok] value-valid-p lets the unknown type through too
+  --jobs zero: Schema validation failed
+  $: expected (INTEGER 1 64)
+
+    -> use-value 4
+  [ok] use-value returns the fallback 4
+
+13 checks, 0 mismatches
