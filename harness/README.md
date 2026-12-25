@@ -232,6 +232,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`signals-lisps/`](signals-lisps/) | Process signals on SBCL, ECL, CCL, ABCL and Miser. | [README](signals-lisps/README.md) |
 | [`child-signal/`](child-signal/) | Explicit signals to a child owned by the demo: `:signal`, `:tree t`, `:force` precedence, and their conditions and restarts. | [README](child-signal/README.md) |
 | [`runtime/`](runtime/) | Locate the SBCL runtime and verify a fresh child starts with the same version and a clean package state; process-protocol 0.15.0 `environment` as a child's base environment, a bad entry refused; 0.16.0 `use-lisp-runtime` in a saved executable, a relative runtime refused. | [README](runtime/README.md) |
+| [`process-encoding/`](process-encoding/) | Text pipes decoded with the locale's encoding (process-protocol 0.17.0 `default-external-format`): EUC-JP, Shift_JIS, windows-1251 and KOI8-R children, an unknown codeset fixed with `use-value`. | [README](process-encoding/README.md) |
 | [`exit-hooks-lisps/`](exit-hooks-lisps/) | Exit hooks and Ctrl-C as one condition on SBCL, ECL, CCL, ABCL and Miser. | [README](exit-hooks-lisps/README.md) |
 | [`command-lines/`](command-lines/) | Command strings to argv: POSIX and Windows grammars, and programs whose path holds a space. | [README](command-lines/README.md) |
 | [`sysinfo/`](sysinfo/) | CPU, memory, disk and process facts on a live Mac, checked against psutil. | [README](sysinfo/README.md) |
