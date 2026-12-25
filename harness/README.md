@@ -245,6 +245,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`cli-completion/`](cli-completion/) | Shell completion scripts built from a command tree; dynamic completion (callbacks at TAB time, bash calling the program back); typed CLI conditions with restarts. A shell defined outside cli-protocol on the exported completion model. | [README](cli-completion/README.md) |
 | [`tui-controls/`](tui-controls/) | Control characters kept off the terminal. | [README](tui-controls/README.md) |
 | [`tui-progress/`](tui-progress/) | Progress bars and tables with no terminal. | [README](tui-progress/README.md) |
+| [`ui-hello-world/`](ui-hello-world/) | Start here: a greeter of about 100 lines that runs unchanged on the headless, terminal, web page and native backends; its decisions and the layout it gets on each backend are Datalog rules. | [README](ui-hello-world/README.md) |
 | [`ui-headless/`](ui-headless/) | The UI library's headless backend. | [README](ui-headless/README.md) |
 | [`ui-agent/`](ui-agent/) | An agent reads and drives a UI by key path, under a policy. | [README](ui-agent/README.md) |
 | [`ui-app/`](ui-app/) | One ticket desk on the headless, terminal, web page and native backends: one view tree whose `choose` places are decided by Datalog over each backend's facts, the same session recorded on each, and an agent (scripted, then Claude) working under a policy. | [README](ui-app/README.md) |
