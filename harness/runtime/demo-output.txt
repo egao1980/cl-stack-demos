@@ -1,2 +1,5 @@
 [ok] SBCL 2.6.11 has a runtime home
 [ok] Clean child reported 2.6.11 without loading the demo
+[ok] environment: 63 NAME=VALUE entries, PATH among them
+[ok] child built from (environment) + DEMO_TOKEN sees "from-the-parent"
+[ok] bad entry refused: process error: bad :env entry "NO_EQUALS_SIGN" — want (name . value) or "NAME=VALUE" (process-error)
