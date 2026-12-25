@@ -119,7 +119,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`canvas-wasm/`](canvas-wasm/) | Move a slider to redraw a chart in the browser, then replace its Wasm transform from a running Lisp REPL. | [README](canvas-wasm/README.md) |
 | [`css/`](css/) | A classless page styled by a stylesheet built in Lisp, with themes, scoping and unused-rule checks. | [README](css/README.md) |
 | [`browser/`](browser/) | Playwright-style jobs on a real headless Chrome. | [README](browser/README.md) |
-| [`io-socket-server/`](io-socket-server/) | Socket listeners, TLS accept and read deadlines and UDP. | [README](io-socket-server/README.md) |
+| [`io-socket-server/`](io-socket-server/) | Socket listeners, TLS accept and read deadlines, UDP, peer address of a stream. | [README](io-socket-server/README.md) |
 | [`io-socket-lisps/`](io-socket-lisps/) | Sockets on SBCL, CCL, ECL and ABCL, with a cross-Lisp matrix. | [README](io-socket-lisps/README.md) |
 | [`io-socket-tls-lisps/`](io-socket-tls-lisps/) | The same TLS server and client on SBCL and on Miser, whose sockets have no descriptor (io-socket 0.13.0). | [README](io-socket-tls-lisps/README.md) |
 | [`unix-sockets/`](unix-sockets/) | Unix-domain sockets and TLS stream details. | [README](unix-sockets/README.md) |

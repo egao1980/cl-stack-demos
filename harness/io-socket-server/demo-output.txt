@@ -1,29 +1,29 @@
-io-socket 0.12.0, io-protocol 0.3.2, cl-stack-ssl 3.5.9.20, process-protocol 0.11.0, SBCL 2.6.11 on Darwin
+io-socket 0.14.0, io-protocol 0.3.3, cl-stack-ssl 3.5.9.24, process-protocol 0.17.0, SBCL 2.6.11 on Darwin
 
 ========================================================================
 == Demo 1: with-listener + socket-accept serve an echo protocol to 4 client threads
 ========================================================================
-  listener SOCKET-LISTENER, host 127.0.0.1, port 51798 (port 0 → picked by the OS)
+  listener SOCKET-LISTENER, host 127.0.0.1, port 53562 (port 0 → picked by the OS)
   [ok] open-listener-p inside with-listener
 
 -- server side: one handler thread per accepted deadline-stream
-  conn 1  DEADLINE-STREAM from peer port 51799  served 3 lines
-  conn 2  DEADLINE-STREAM from peer port 51800  served 3 lines
-  conn 3  DEADLINE-STREAM from peer port 51801  served 3 lines
-  conn 4  DEADLINE-STREAM from peer port 51802  served 3 lines
+  conn 1  DEADLINE-STREAM from peer port 53563  served 3 lines
+  conn 2  DEADLINE-STREAM from peer port 53564  served 3 lines
+  conn 3  DEADLINE-STREAM from peer port 53565  served 3 lines
+  conn 4  DEADLINE-STREAM from peer port 53566  served 3 lines
 
 -- client side: each thread's replies
-  client 1 (port 51799): "echo: client 1 line 1", "echo: client 1 line 2", "echo: client 1 line 3"
-  client 2 (port 51800): "echo: client 2 line 1", "echo: client 2 line 2", "echo: client 2 line 3"
-  client 3 (port 51801): "echo: client 3 line 1", "echo: client 3 line 2", "echo: client 3 line 3"
-  client 4 (port 51802): "echo: client 4 line 1", "echo: client 4 line 2", "echo: client 4 line 3"
+  client 1 (port 53563): "echo: client 1 line 1", "echo: client 1 line 2", "echo: client 1 line 3"
+  client 2 (port 53564): "echo: client 2 line 1", "echo: client 2 line 2", "echo: client 2 line 3"
+  client 3 (port 53565): "echo: client 3 line 1", "echo: client 3 line 2", "echo: client 3 line 3"
+  client 4 (port 53566): "echo: client 4 line 1", "echo: client 4 line 2", "echo: client 4 line 3"
   [ok] every client got 3 replies, each "echo: <its line>"
   [ok] the server saw the same 4 client ports
   [ok] with-listener closed the listener on exit (open-listener-p → NIL)
-  printed after exit: #<SOCKET-LISTENER closed {8003885DF3}>
+  printed after exit: #<SOCKET-LISTENER closed {8005362963}>
 
 -- an accepted connection whose client stays silent: its read-timeout
-  read-byte on the accepted stream (read-timeout 0.5) → IO-SOCKET:IO-READ-TIMEOUT: IO timeout: no progress on read within 0.500 s (#<DEADLINE-STREAM open fd 5 {800741FE53}>) after 0.51 s
+  read-byte on the accepted stream (read-timeout 0.5) → IO-SOCKET:IO-READ-TIMEOUT: IO timeout: no progress on read within 0.500 s (#<DEADLINE-STREAM open fd 5 {8007D3FD33}>) after 0.51 s
   [ok] IO-READ-TIMEOUT, operation :READ, 0.5 s
 
 ========================================================================
@@ -32,7 +32,7 @@ io-socket 0.12.0, io-protocol 0.3.2, cl-stack-ssl 3.5.9.20, process-protocol 0.1
 
 -- no client, (socket-accept l :timeout 0.3)
   → IO-SOCKET:IO-ACCEPT-TIMEOUT: IO timeout: no progress on accept within 0.300 s
-  after 0.304 s; operation :ACCEPT, seconds 0.3
+  after 0.300 s; operation :ACCEPT, seconds 0.3
   [ok] IO-ACCEPT-TIMEOUT is an IO-TIMEOUT, an io-protocol IO-ERROR and a STREAM-ERROR
   [ok] it came after about 0.3 s
 
@@ -44,7 +44,7 @@ io-socket 0.12.0, io-protocol 0.3.2, cl-stack-ssl 3.5.9.20, process-protocol 0.1
   [ok] late client finished
 
 -- with-io-deadline 0.4 around an accept with no timeout of its own
-  → IO-SOCKET:IO-ACCEPT-TIMEOUT: IO timeout: no progress on accept within 0.400 s after 0.409 s
+  → IO-SOCKET:IO-ACCEPT-TIMEOUT: IO timeout: no progress on accept within 0.400 s after 0.408 s
   [ok] IO-ACCEPT-TIMEOUT with seconds 0.4
 
 -- extend-deadline outside a timeout
@@ -70,7 +70,7 @@ io-socket 0.12.0, io-protocol 0.3.2, cl-stack-ssl 3.5.9.20, process-protocol 0.1
   [ok] all three returned NIL
 
 -- a connection accepted before close-listener stays open
-  listener closed: #<SOCKET-LISTENER closed {80075F3C13}>
+  listener closed: #<SOCKET-LISTENER closed {8007ED88D3}>
   client reply after the close: "echo: still here"
   [ok] the accepted connection still echoes
 
@@ -119,7 +119,7 @@ io-socket 0.12.0, io-protocol 0.3.2, cl-stack-ssl 3.5.9.20, process-protocol 0.1
   [ok] the listener is still open
 
 -- a client that connects and never says hello: handshake-timeout 0.5
-  tls-accept → IO-SOCKET:IO-TIMEOUT: IO timeout: no progress on wait within 0.500 s after 0.50 s
+  tls-accept → IO-SOCKET:IO-TIMEOUT: IO timeout: no progress on wait within 0.500 s after 0.51 s
   [ok] IO-TIMEOUT (operation :WAIT) after about 0.5 s
 
 -- and the same listener still serves a good client
@@ -131,7 +131,7 @@ io-socket 0.12.0, io-protocol 0.3.2, cl-stack-ssl 3.5.9.20, process-protocol 0.1
 ========================================================================
 
 -- listen on 127.0.0.1
-  bound to 127.0.0.1 (4 octets) port 51893
+  bound to 127.0.0.1 (4 octets) port 53587
   peer address 127.0.0.1
   client reply ("echo: via 127.0.0.1")
   [ok] 127.0.0.1 round trip, address length 4
@@ -139,30 +139,30 @@ io-socket 0.12.0, io-protocol 0.3.2, cl-stack-ssl 3.5.9.20, process-protocol 0.1
   [ok] 127.0.0.1 acceptor woken
 
 -- listen on ::1
-  bound to ::1 (16 octets) port 51897
+  bound to ::1 (16 octets) port 53591
   peer address ::1
   client reply ("echo: via ::1")
   [ok] ::1 round trip, address length 16
-  close-listener woke a blocked acceptor in 1 ms → (:RETURNED NIL)
+  close-listener woke a blocked acceptor in 2 ms → (:RETURNED NIL)
   [ok] ::1 acceptor woken
 
 ========================================================================
 == Demo 6: UDP round trip, truncated datagrams, start/end
 ========================================================================
-  a = #<UDP-SOCKET #(127 0 0 1) port 49748 {8005B35DD3}>
-  b = #<UDP-SOCKET #(127 0 0 1) port 61622 {8005B35F93}>
+  a = #<UDP-SOCKET #(127 0 0 1) port 54692 {8009D40B23}>
+  b = #<UDP-SOCKET #(127 0 0 1) port 51038 {8009D40CE3}>
 
 -- a sends "ping" to b; b answers "pong" to the sender's host and port
   udp-send → 4
-  b: udp-receive → count 4, from 127.0.0.1 port 49748, size 4: "ping"
+  b: udp-receive → count 4, from 127.0.0.1 port 54692, size 4: "ping"
   [ok] b got "ping" from a's port
-  a: udp-receive → count 4, from 127.0.0.1 port 61622, size 4: "pong"
+  a: udp-receive → count 4, from 127.0.0.1 port 51038, size 4: "pong"
   [ok] a got "pong"
 
 -- a 100-octet datagram into a 16-octet buffer (SIZE > COUNT)
   count 16, size 100, buffer (0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15)
   [ok] truncation reported: count 16, size 100
-  the next receive → count 4, from 127.0.0.1 port 49748, size 4: "next"
+  the next receive → count 4, from 127.0.0.1 port 54692, size 4: "next"
   [ok] the rest of the cut datagram is gone; the next one arrives whole
 
 -- udp-receive into BUFFER[4,12) of a 16-octet buffer
@@ -178,20 +178,20 @@ io-socket 0.12.0, io-protocol 0.3.2, cl-stack-ssl 3.5.9.20, process-protocol 0.1
 ========================================================================
 
 -- a connects to b
-  a = #<UDP-SOCKET #(127 0 0 1) port 60869 connected {8005BBAA83}>, udp-socket-connected-p T
+  a = #<UDP-SOCKET #(127 0 0 1) port 55375 connected {8006FE7773}>, udp-socket-connected-p T
   udp-send with no host → 16
-  b → count 16, from 127.0.0.1 port 60869, size 16: "to b, no address"
+  b → count 16, from 127.0.0.1 port 55375, size 16: "to b, no address"
 
 -- only the connected peer's datagrams reach a
-  a, 1st receive → count 6, from 127.0.0.1 port 63114, size 6: "from b"
+  a, 1st receive → count 6, from 127.0.0.1 port 52352, size 6: "from b"
   [ok] a got b's datagram
-  a, 2nd receive → IO-SOCKET:IO-READ-TIMEOUT: IO timeout: no progress on read within 0.300 s after 0.30 s
+  a, 2nd receive → IO-SOCKET:IO-READ-TIMEOUT: IO timeout: no progress on read within 0.300 s after 0.31 s
   [ok] c's datagram was dropped; IO-READ-TIMEOUT after the 0.3 s read-timeout
 
 -- b answers after 1.0 s; a's handler extends 0.5 s per timeout
   timeout #1 at 0.31 s → (extend-deadline 0.5 e)
-  timeout #2 at 0.81 s → (extend-deadline 0.5 e)
-  at 1.01 s → count 4, from 127.0.0.1 port 63114, size 4: "late"
+  timeout #2 at 0.82 s → (extend-deadline 0.5 e)
+  at 1.01 s → count 4, from 127.0.0.1 port 52352, size 4: "late"
   [ok] extended twice, then the datagram
 
 -- udp-send on an unconnected socket without host/port
@@ -210,8 +210,8 @@ io-socket 0.12.0, io-protocol 0.3.2, cl-stack-ssl 3.5.9.20, process-protocol 0.1
 -- an unconnected socket, receive with no timeout
   after 0.3 s the receiver is running
   udp-close → T
-  receive returned (:RETURNED NIL) after 2 ms
-  [ok] woken (2 ms; doc: within milliseconds)
+  receive returned (:RETURNED NIL) after 1 ms
+  [ok] woken (1 ms; doc: within milliseconds)
   udp-receive after close → NIL
   udp-send after close → IO-SOCKET:IO-SOCKET-ERROR: Socket error: UDP socket is closed
   udp-socket-open-p → NIL; udp-close again → T
@@ -219,8 +219,8 @@ io-socket 0.12.0, io-protocol 0.3.2, cl-stack-ssl 3.5.9.20, process-protocol 0.1
 -- a connected socket, receive with no timeout
   after 0.3 s the receiver is running
   udp-close → T
-  receive returned (:RETURNED NIL) after 1 ms
-  [ok] woken (1 ms; doc: within 0.5 s outside Linux)
+  receive returned (:RETURNED NIL) after 2 ms
+  [ok] woken (2 ms; doc: within 0.5 s outside Linux)
   udp-receive after close → NIL
   udp-send after close → IO-SOCKET:IO-SOCKET-ERROR: Socket error: UDP socket is closed
   udp-socket-open-p → NIL; udp-close again → T
@@ -230,19 +230,19 @@ io-socket 0.12.0, io-protocol 0.3.2, cl-stack-ssl 3.5.9.20, process-protocol 0.1
 ========================================================================
 
 -- IPv4 group 239.255.42.99 on interface 127.0.0.1, loop on, ttl 1
-  joined 239.255.42.99 on interface "127.0.0.1"; receiver port 54867
-  group member → count 12, from 127.0.0.1 port 61177, size 12: "to the group"
+  joined 239.255.42.99 on interface "127.0.0.1"; receiver port 57662
+  group member → count 12, from 127.0.0.1 port 57512, size 12: "to the group"
   [ok] 239.255.42.99 group datagram looped back
   udp-leave-group → NIL
 
 -- IPv6 group ff02::4242:1 on interface 1 (loopback), loop on, hops 1
-  joined ff02::4242:1 on interface 1; receiver port 54691
-  group member → count 12, from ::1 port 53347, size 12: "to the group"
+  joined ff02::4242:1 on interface 1; receiver port 50382
+  group member → count 12, from ::1 port 50940, size 12: "to the group"
   [ok] ff02::4242:1 group datagram looped back
   udp-leave-group → NIL
 
 -- IPv6 UDP round trip on ::1
-  b → count 7, from ::1 port 54034, size 7: "over v6"
+  b → count 7, from ::1 port 57278, size 7: "over v6"
   [ok] v6 datagram from ::1
 
 -- an IPv4 socket asked to send to an IPv6 address
@@ -277,16 +277,44 @@ io-socket 0.12.0, io-protocol 0.3.2, cl-stack-ssl 3.5.9.20, process-protocol 0.1
   [ok] Python verified the certificate and got the echo
 
 -- Python UDP peer ↔ Lisp UDP socket
-  lisp: udp-receive → count 17, from 127.0.0.1 port 54936, size 17: "hello from python"
-  lisp: udp-receive → count 20, from 127.0.0.1 port 54936, size 20: "echo: ping from lisp"
+  lisp: udp-receive → count 17, from 127.0.0.1 port 57568, size 17: "hello from python"
+  lisp: udp-receive → count 20, from 127.0.0.1 port 57568, size 20: "echo: ping from lisp"
   [ok] Python echoed the Lisp datagram
-  lisp: udp-receive of Python's 100-octet datagram into 16 octets → count 16, size 100, from port 54936
+  lisp: udp-receive of Python's 100-octet datagram into 16 octets → count 16, size 100, from port 57568
         octets (0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15)
-  | python udp  sent 'hello from python' from port 54936
-  | python udp  got 'ping from lisp' from lisp port 57625
+  | python udp  sent 'hello from python' from port 57568
+  | python udp  got 'ping from lisp' from lisp port 63930
   | python udp  recvmsg(16) of lisp's 100-octet datagram: 16 octets, MSG_TRUNC=True
   | python udp  sent a 100-octet datagram (octets 0..99)
   [ok] both sides see the cut: Lisp size 100 > count 16, Python MSG_TRUNC=True
 
 ========================================================================
-51 checks, 0 failed
+== Demo 11: deadline-stream-peer-host / -port (io-socket 0.14.0)
+========================================================================
+
+-- TCP over IPv4 and IPv6
+  server side: accepted peer host #(127 0 0 1) = 127.0.0.1, port 53603
+  client side: connected peer 127.0.0.1 port 53602 (listener port 53602)
+  [ok] 127.0.0.1: accepted peer = the client, text "127.0.0.1"
+  [ok] 127.0.0.1: connected peer = the listener
+  after close: 127.0.0.1 port 53603
+  [ok] 127.0.0.1: still answered after close
+  server side: accepted peer host #(0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1) = ::1, port 53606
+  client side: connected peer ::1 port 53605 (listener port 53605)
+  [ok] ::1: accepted peer = the client, text "::1"
+  [ok] ::1: connected peer = the listener
+  after close: ::1 port 53606
+  [ok] ::1: still answered after close
+
+-- Unix-domain socket: no IP peer
+  <tmp>/peer.sock: accepted peer host NIL port NIL
+  [ok] Unix-domain stream: peer host and port NIL
+
+-- failure path: not a deadline-stream → type-error, store-value restart
+  signalled SIMPLE-TYPE-ERROR: The value of STREAM is #<USOCKET:STREAM-USOCKET {80070D6893}>, which is not of type IO-SOCKET:DEADLINE-STREAM.
+  restarts: store-value, continue, abort, abort, exit
+  after store-value with the accepted stream → 127.0.0.1
+  [ok] the usocket is refused with a type-error; store-value gives the peer
+
+========================================================================
+59 checks, 0 failed

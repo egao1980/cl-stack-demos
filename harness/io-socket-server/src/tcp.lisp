@@ -21,7 +21,7 @@ GUARD NIL: errors pass to the caller's handlers."
     (values (nreverse lines) nil)))
 
 (defun peer-port (stream)
-  (usocket:get-peer-port (ios:deadline-stream-socket stream)))
+  (ios:deadline-stream-peer-port stream))
 
 (defun local-port (stream)
   (usocket:get-local-port (ios:deadline-stream-socket stream)))
@@ -452,7 +452,7 @@ CA-FILE and the name localhost. → a TLS-STREAM."
                      (client (spawn "client" (lambda () (echo-client host port (list (format nil "via ~a" host))))))
                      (s (ios:socket-accept l :timeout 5 :read-timeout 5)))
                 (note "bound to ~a (~d octets) port ~d" (address-string addr) (length addr) port)
-                (note "peer address ~a" (address-string (usocket:get-peer-address (ios:deadline-stream-socket s))))
+                (note "peer address ~a" (address-string (ios:deadline-stream-peer-host s)))
                 (unwind-protect (echo-session s) (close s))
                 (let ((r (join-within client 5)))
                   (note "client reply ~s" (second r))
