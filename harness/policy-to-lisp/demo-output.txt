@@ -3,37 +3,49 @@
 == 1. The policy and its generated function
   6 rules, 256 contexts in the universe
 (DEFUN TRUST-DECISION (CONTEXT)
-  (LET ((FACTS
-         (MAPCAR
-          (LAMBDA (FACT)
-            (MAPCAR
-             (LAMBDA (X)
-               (COND ((RATIONALP X) X) ((FLOATP X) (RATIONAL X)) (T (STRING-DOWNCASE (STRING X)))))
-             FACT))
-          CONTEXT)))
-    (DECLARE (IGNORABLE FACTS))
-    (FLET ((COMPARES (OP PREFIX N)
-             (SOME
-              (LAMBDA (FACT)
-                (LET ((X (CAR (LAST FACT))))
-                  (AND (= (LENGTH FACT) (1+ (LENGTH PREFIX))) (EQUAL PREFIX (BUTLAST FACT))
-                       (RATIONALP X) (FUNCALL OP X N))))
-              FACTS)))
-      (DECLARE (IGNORABLE (FUNCTION COMPARES)))
-      (COND
-       ((COMPARES #'< '(#A((8) BASE-CHAR . "key-bits") #A((3) BASE-CHAR . "rsa")) 2048)
-        (VALUES :FORBID "weak-key"))
-       ((MEMBER '(#A((4) BASE-CHAR . "user") #A((4) BASE-CHAR . "deny")) FACTS :TEST #'EQUAL)
-        (VALUES :FORBID "user-deny"))
-       ((MEMBER '(#A((4) BASE-CHAR . "user") #A((5) BASE-CHAR . "trust")) FACTS :TEST #'EQUAL)
-        (VALUES :PERMIT "user-trust"))
-       ((MEMBER '(#A((5) BASE-CHAR . "admin") #A((4) BASE-CHAR . "deny")) FACTS :TEST #'EQUAL)
-        (VALUES :FORBID "admin-deny"))
-       ((MEMBER '(#A((5) BASE-CHAR . "admin") #A((5) BASE-CHAR . "trust")) FACTS :TEST #'EQUAL)
-        (VALUES :PERMIT "admin-trust"))
-       ((MEMBER '(#A((6) BASE-CHAR . "anchor")) FACTS :TEST #'EQUAL)
-        (VALUES :PERMIT "system-anchor"))
-       (T (VALUES :FORBID "not-an-anchor"))))))
+  (FLET ((PROPER-LIST-P (X)
+           (AND (LISTP X) (HANDLER-CASE (LIST-LENGTH X) (TYPE-ERROR NIL NIL)) T))
+         (CONSTANT-SYMBOL-P (X)
+           (AND X (SYMBOLP X)
+                (OR (KEYWORDP X)
+                    (LET ((N (SYMBOL-NAME X)))
+                      (NOT (AND (> (LENGTH N) 1) (STRING= N "?" :END1 1)))))))
+         (FINITE-REAL-P (X)
+           (OR (RATIONALP X)
+               (AND (FLOATP X) (<= (- MOST-POSITIVE-LONG-FLOAT) X MOST-POSITIVE-LONG-FLOAT)))))
+    (UNLESS (PROPER-LIST-P CONTEXT) (ERROR "~S: the context must be a list of facts" CONTEXT))
+    (LET ((FACTS
+           (MAPCAR
+            (LAMBDA (FACT)
+              (UNLESS
+                  (AND (CONSP FACT) (PROPER-LIST-P FACT)
+                       (OR (STRINGP (FIRST FACT)) (CONSTANT-SYMBOL-P (FIRST FACT)))
+                       (EVERY (LAMBDA (X) (OR (STRINGP X) (FINITE-REAL-P X) (CONSTANT-SYMBOL-P X)))
+                              (REST FACT)))
+                (ERROR "~S: a context fact is a ground atom (REL ARG...) of names and numbers"
+                       FACT))
+              (MAPCAR
+               (LAMBDA (X)
+                 (COND ((RATIONALP X) X) ((FLOATP X) (RATIONAL X))
+                       (T (STRING-DOWNCASE (STRING X)))))
+               FACT))
+            CONTEXT)))
+      (DECLARE (IGNORABLE FACTS))
+      (FLET ((COMPARES (OP PREFIX N)
+               (SOME
+                (LAMBDA (FACT)
+                  (LET ((X (CAR (LAST FACT))))
+                    (AND (= (LENGTH FACT) (1+ (LENGTH PREFIX))) (EQUAL PREFIX (BUTLAST FACT))
+                         (RATIONALP X) (FUNCALL OP X N))))
+                FACTS)))
+        (DECLARE (IGNORABLE (FUNCTION COMPARES)))
+        (COND ((COMPARES #'< '("key-bits" "rsa") 2048) (VALUES :FORBID "weak-key"))
+              ((MEMBER '("user" "deny") FACTS :TEST #'EQUAL) (VALUES :FORBID "user-deny"))
+              ((MEMBER '("user" "trust") FACTS :TEST #'EQUAL) (VALUES :PERMIT "user-trust"))
+              ((MEMBER '("admin" "deny") FACTS :TEST #'EQUAL) (VALUES :FORBID "admin-deny"))
+              ((MEMBER '("admin" "trust") FACTS :TEST #'EQUAL) (VALUES :PERMIT "admin-trust"))
+              ((MEMBER '("anchor") FACTS :TEST #'EQUAL) (VALUES :PERMIT "system-anchor"))
+              (T (VALUES :FORBID "not-an-anchor")))))))
 
 == 2. Committed as a file, read back, loaded
   wrote generated/trust-decision.lisp
@@ -68,11 +80,38 @@
   bad FUNCTION-NAME: SIMPLE-TYPE-ERROR, datum :TRUST
 
 == 6. Cost of one decision
-  generated defun: 0.121 µs
-  evaluate-policy: 98.7 µs
+  generated defun: 0.190 µs
+  evaluate-policy: 100.4 µs
+
+== 7. The relations a policy reads (policy-relations, 0.8.0)
+  (policy-relations trust): ("admin" "anchor" "key-bits" "user")
+    system-anchor   ("anchor")
+    admin-trust     ("admin")
+    admin-deny      ("admin")
+    user-trust      ("user")
+    user-deny       ("user")
+    weak-key        ("key-bits")
+  named default not-an-anchor: NIL
+  with the org layer: ("admin" "anchor" "key-bits" "revoked" "user")
+  facts outside ("admin" "anchor" "key-bits" "user") ((SESSION-ID 42) (HOSTNAME "example.com") (RETRIES 3)) change 0 of 256 decisions
+  ((ANCHOR) (KEY-BITS RSA 4096)) -> (:PERMIT "system-anchor"); with (user deny), a watched relation -> (:FORBID "user-deny")
+  (policy-relations 42): POLICY:POLICY-ERROR
+  (policy-relations "trust-settings"): POLICY:POLICY-ERROR
+  (policy-rule-relations "user-deny"): SIMPLE-TYPE-ERROR
+
+== 8. A bad fact is refused by both (policy-protocol#26, 0.8.0)
+  ((USER NIL))
+    evaluate-policy: POLICY:POLICY-REQUEST-ERROR: Invalid policy request (USER NIL): a context fact is a ground atom (REL ARG...) of names and numbers
+    generated defun: SIMPLE-ERROR: (USER NIL): a context fact is a ground atom (REL ARG...) of names and numbers
+  ((ANCHOR) (KEY-BITS RSA #\x))
+    evaluate-policy: POLICY:POLICY-REQUEST-ERROR: Invalid policy request (KEY-BITS RSA #\x): a context fact is a ground atom (REL ARG...) of names and numbers
+    generated defun: SIMPLE-ERROR: (KEY-BITS RSA #\x): a context fact is a ground atom (REL ARG...) of names and numbers
+  ((?WHO TRUST))
+    evaluate-policy: POLICY:POLICY-REQUEST-ERROR: Invalid policy request (?WHO TRUST): a context fact is a ground atom (REL ARG...) of names and numbers
+    generated defun: SIMPLE-ERROR: (?WHO TRUST): a context fact is a ground atom (REL ARG...) of names and numbers
 
 
-== 7. A bare SBCL: only the generated file
+== 9. A bare SBCL: only the generated file
   packages ASDF, POLICY-PROTOCOL, LOGIC-PROTOCOL: (NIL NIL NIL)
   ((user deny) (anchor) (admin trust))   → :FORBID "user-deny"
   ((anchor) (key-bits rsa 1024))         → :FORBID "weak-key"

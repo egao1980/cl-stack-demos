@@ -3,7 +3,7 @@
 
 (load (merge-pathnames "../generated/trust-decision.lisp" *load-truename*))
 
-(format t "~%== 7. A bare SBCL: only the generated file~%")
+(format t "~%== 9. A bare SBCL: only the generated file~%")
 (format t "  packages ASDF, POLICY-PROTOCOL, LOGIC-PROTOCOL: ~s~%"
         (mapcar #'find-package '("ASDF" "POLICY-PROTOCOL" "LOGIC-PROTOCOL")))
 (dolist (context '(((user deny) (anchor) (admin trust))
