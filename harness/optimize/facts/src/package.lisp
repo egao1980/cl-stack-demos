@@ -1,0 +1,10 @@
+(defpackage #:harness-demos-optimize-facts
+  (:use #:cl)
+  (:local-nicknames (#:logic #:logic-protocol)
+                    (#:bridge #:logic-protocol/optimize)
+                    (#:datalog #:logic-backend-datalog)
+                    (#:optimize #:optimize-protocol)
+                    (#:acceptance #:optimize-protocol/acceptance)
+                    (#:simplex #:optimize-backend-simplex)
+                    (#:cassowary #:optimize-backend-cassowary))
+  (:export #:run-demos))

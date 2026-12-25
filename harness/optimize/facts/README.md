@@ -1,0 +1,54 @@
+# Optimisation from facts: a layout stated as Datalog rules, re-solved by fact deltas, explained when it cannot hold
+
+`harness-demos-optimize-facts` runs **logic-protocol/optimize**, the system that **logic-protocol 0.9.0** adds (slice OP4, [cl-stack#1135](https://github.com/egao1980/cl-stack/issues/1135)), on **logic-backend-datalog 0.8.1**, **optimize-protocol 0.5.0**, **optimize-backend-cassowary 0.1.0** and **optimize-backend-simplex 0.2.0**. The contract is in [cl-stack/docs/capabilities/optimize.md](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/optimize.md), section "OP4 contract".
+
+An optimization problem is three relations in a logic program's model: `(:variable N K)`, `(:row F K REL RHS [LEVEL [WEIGHT]])` and `(:term F K N J C)`. Rules derive them from the application's facts, so which constraints hold now is whatever the rules derive now. A fact session keeps an optimize-protocol session in step with the program: facts go in, the delta of the model becomes a list of changes to the session, the session solves again and returns the values that moved. When the required rows cannot hold, the core is explained with the program's own proofs, down to application facts and rules.
+
+It is its own system in its own directory, like [`../highs/`](../highs/) and [`../osqp/`](../osqp/). Every number comes from the run, and 90 results are compared with their expected values; only the times of section 8 differ between runs. The code is in [`src/demo.lisp`](src/demo.lisp).
+
+**[`demo-output.txt`](demo-output.txt) is, for now, from a run against the unpublished checkout of logic-protocol 0.9.0** (its first line says so): a live image with the checkout first on the source registry and the other four systems from GHCR. It is replaced by a fresh-process run when 0.9.0 is published.
+
+## Run
+
+```bash
+cd harness/optimize/facts
+cl-repo run -- ros +Q run -- --non-interactive --eval '(require :asdf)' \
+  --eval '(asdf:load-system :harness-demos-optimize-facts)' \
+  --eval '(uiop:quit (if (harness-demos-optimize-facts:run-demos) 0 1))' > demo-output.txt 2>&1
+```
+
+It needs Roswell with SBCL and `cl-repo`, and logic-protocol 0.9.0 on the registry. On Windows the launcher is `cl-repo.cmd`: put the three forms in a file and pass it with `--load` in place of the `--eval` options. A run takes about 15 seconds, 12 of them the irreducible core of 500 panels in section 8; `cl-repo` resolving the dependencies comes on top of that.
+
+The `harness-demos` workflow does not run this project, for the reason given in [`../highs/README.md`](../highs/README.md).
+
+## What each section shows
+
+1. **A layout stated as rules.** 17 application facts: three panels, which are visible, their minimum widths, the window's width, a mode, and a preferred width with a weight per mode and panel. 8 rules derive the problem: a width per shown panel, a minimum per panel, one row that fills the window, and a `:weak` preference per panel in the current mode. A variable and a row are named by a pair of constants (`width sidebar`, `min-width sidebar`), so one rule states a constraint for every panel. `problem-facts` prints the 19 derived facts: 3 variables, 7 rows (3 soft) and 9 terms.
+2. **A fact session.** `make-fact-session` on the Cassowary backend reads and checks the vocabulary and does not solve. `update-facts` with no facts solves: editor 500, preview 180, sidebar 220 in a window of 900. `fact-session-problem` is printed as the optimize-protocol problem it is. `variable-symbol`, `variable-key`, `row-symbol` and `row-key` map pairs to the bridge's uninterned symbols and back, and `name-facts` gives the same map as facts.
+3. **Fact deltas.** Four steps through `update-facts`, each printing the changes made to the session, the values that moved and the status. Hiding the preview (one fact retracted) removes its variable and its two rows and rebuilds the row `fill window`; the rows of the other panels are not in the list, because untouched rows are not rebuilt. Resizing the window (one fact retracted, one asserted) rebuilds one row. Showing the preview again brings its rows back under the symbols they had. Changing the mode replaces two soft rows and leaves the editor's, which prefers the same width in both modes. After the four deltas `fact-session-facts` is `equal` to `problem-facts`.
+4. **An impossible layout.** The window shrinks to 600 against minimum widths of 650. The status is `:infeasible`, no condition is signalled, and the last values stay. `explain-core` gives the irreducible core, four rows, and `core-explanation-text` prints each row with the application facts under its proof. `core-explanation-base-facts` names 10 of the 17 application facts and `core-explanation-rules` 5 of the 8 rules: no mode and no preference is among them. One of the named facts, `(visible preview)`, is retracted and the session recovers without being rebuilt.
+5. **Integer and Boolean variables.** Which optional panels fit a side strip of 400, and how many buttons: `:boolean` and `:integer` variables from facts, the integer's bounds as rows, and an `:objective` argument built from a query of the same program with each variable written as its pair. On the simplex backend the answer is the minimap and the terminal, worth 13; the demo tries all 25 choices that fit and finds the next best worth 12. A fact delta raises the budget to 500 and the choice changes to the outline, the terminal and one button, worth 16. The Cassowary backend refuses the same facts with `optimize-unsupported` (missing `:integer`).
+6. **Acceptance.** `optimize-protocol/acceptance:judge` with `:facts (name-facts fs)` and one criteria rule that speaks of a pair: the editor is `:cramped` when the measured value of the variable named `width editor` is below a limit. An editor of at least 300 is accepted; at least 400 is refused, and the explanation prints the measured width and the name fact that tied it to the pair.
+7. **A wrong fact, and the answer as facts.** A second `:variable` fact for the editor: `logic-optimize-error` with the reason `:conflicting-variable` and both facts. Not handled, the session is as it was, and `synchronize` has nothing to change once the fact is retracted. Then a row whose right-hand side is not a number, with its term, handled with the restart `continue`: two conditions (`:malformed-fact`, then `:unknown-row` for the term that lost its row), and the session goes on with the good facts. The row is put right in the program and `synchronize` adds it. Last, `value-facts` are asserted into a second program whose own rules read them (`roomy`, `tight`).
+8. **Measured.** The rules of section 1 over 10, 100 and 500 panels on the Cassowary backend: `make-fact-session`, the first solve, a one-fact delta, the narrowing that makes the layout infeasible, and `explain-core` with and without `:minimal`.
+
+## Measured
+
+SBCL 2.6.11, Windows, x86-64, other work running beside it, from the committed output. One run each, wall-clock.
+
+```
+  panels  facts  vocabulary  make         first        delta        narrow       any core     core          core rows  base facts
+      10     42          61  0.2 ms       0.1 ms       0.2 ms       0.1 ms       0.4 ms       0.7 ms               10          28
+     100    402         601  1.7 ms       2.8 ms       1.2 ms       2.4 ms       4.3 ms       147.8 ms            100         298
+     500   2002        3001  12.5 ms      73.1 ms      7.7 ms       43.1 ms      40.5 ms      11834.1 ms          500        1498
+```
+
+A one-fact delta at 500 panels, which removes a variable and two rows and rebuilds a row of 499 terms, takes 8 ms and its solve is included. `make-fact-session` over 3001 derived facts takes 12 ms. The irreducible core takes 12 s at 500 panels where a core that need not be irreducible takes 40 ms, and here the two are the same 500 rows.
+
+## What the demo found
+
+- **The irreducible core is cubic in the size of the core.** `(explain-core fs)` takes 0.15 s for a core of 100 rows and 11.8 s for 500. The time is in `(optimize-protocol:session-infeasible-core session :minimal t)` on the Cassowary backend, not in the proofs: `(explain-core fs :minimal nil)` takes 40 ms at 500 panels. Section 8 prints both.
+- **After `continue`, a repair by delta leaves the dependents out.** The term left out with its malformed row is still in the program. A repair of the row through `update-facts` carries only the row in its delta, so the session gets a row with no terms (`0 <= 210`), without a condition. The contract says so (`synchronize` offers the left-out facts again), and section 7 repairs with `logic-protocol:update` and `synchronize`.
+- **A session gives values, not a solution.** `judge` takes a solution, so the answer of a fact session is judged by solving `fact-session-problem` once more with `solve`. Section 6 does that on the simplex backend and checks that the two answers agree, which holds because the optimum is unique.
+
+No step was worked around.
