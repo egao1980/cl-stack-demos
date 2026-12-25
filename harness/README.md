@@ -93,6 +93,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`http-codecs/`](http-codecs/) | Register an HTTP body codec, read an alias and override the decoder temporarily. | [README](http-codecs/README.md) |
 | [`http-facade/`](http-facade/) | The cl-stack-http facade, promises and optional HTTP systems. | [README](http-facade/README.md) |
 | [`http-client-policy/`](http-client-policy/) | http-protocol 0.11.0: URL userinfo as Basic auth, CR LF refused, Cache-Control freshness, cancel tokens, h2c, closing clients. | [README](http-client-policy/README.md) |
+| [`http-wire/`](http-wire/) | http-protocol 0.12.0 server wire codec: pipelined requests, chunked and length bodies, refused heads with their status, a chunked response with a trailer. | [README](http-wire/README.md) |
 | [`http2-headers/`](http2-headers/) | Read repeated HTTP/2 fields in order and look up the last value. | [README](http2-headers/README.md) |
 | [`shared-loop/`](shared-loop/) | Many HTTP requests sharing one I/O loop. | [README](shared-loop/README.md) |
 | [`dexador-http/`](dexador-http/) | The Dexador HTTP backend: proxies, timeouts, request bodies and redirects. | [README](dexador-http/README.md) |
