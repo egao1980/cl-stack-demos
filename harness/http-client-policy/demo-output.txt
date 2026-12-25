@@ -1,0 +1,19 @@
+1. URL userinfo becomes Basic auth
+   sent http://127.0.0.1:8080/inbox
+   Authorization: Basic YWxpY2U6czpjcmV0
+2. A header value with CR LF is refused before any backend
+   HTTP-PROTOCOL-ERROR: header x-note: the value holds CR, LF or NUL
+   check-request-head on a clean head => T
+3. Cache-Control and freshness
+   directives (("public") ("max-age" . "300") ("no-cache" . "set-cookie"))
+   fresh for 180 more seconds
+   no-store => 0
+4. A cancel token on a backend that cannot honour it
+   UNSUPPORTED-OPERATION: Unsupported HTTP operation :CANCEL-TOKEN — backend memory does not take a cancel token
+   restart SEND-WITHOUT-TOKEN
+   backend supports tokens: NIL; sent without it => 200
+5. h2c policy and closing a client
+   :HTTP/2 on http:// => prior knowledge T
+   :AUTO on http:// => prior knowledge NIL
+   :HTTP/2 on https:// => prior knowledge NIL
+   http:with-client closed its client (1 close)
