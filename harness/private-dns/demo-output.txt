@@ -1,4 +1,4 @@
-dns-protocol 0.11.0, dns-backend-doh 0.3.0, dns-backend-dot 0.4.0, http-backend-async 0.7.8,
+dns-protocol 0.11.1, dns-backend-doh 0.3.0, dns-backend-dot 0.4.0, http-backend-async 0.7.8,
 http-server-protocol 0.9.0, http-server-backend-hunchentoot 0.6.4, http-server-backend-http2 0.8.2,
 io-socket 0.13.0, crypto-protocol 0.11.0 on SBCL 2.6.11
 
@@ -12,25 +12,25 @@ io-socket 0.13.0, crypto-protocol 0.11.0 on SBCL 2.6.11
     rogue.pem      dns.test again, signed by #<CERTIFICATE CN=rogue CA,O=private-dns demo>
 
 -- SPKI pins (base64 SHA-256 of the public key, RFC 7469 form)
-  (doh:spki-pin server.pem) → ZGvJWX/bIy7Xp6olGm3da+SGsV8AVUdYL7VSm9eboIU=
+  (doh:spki-pin server.pem) → t/uJ8N0yKBHux02uJrLD39VTvYcBAnT8HotZuKU2daI=
   openssl x509 -pubkey | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64
-                         → ZGvJWX/bIy7Xp6olGm3da+SGsV8AVUdYL7VSm9eboIU=
+                         → t/uJ8N0yKBHux02uJrLD39VTvYcBAnT8HotZuKU2daI=
   [ok] spki-pin matches the openssl CLI
   [ok] dns-backend-dot:spki-pin gives the same pin
-  (doh:spki-pin rogue.pem)  → 0S2QFadYWDh5SDm8SeHz4GPofboTyzUxBYOXO/ZWgd8=  (another key)
+  (doh:spki-pin rogue.pem)  → CP+BTgCUmF+zmwg0/BeBPPA0RzZFrTbBOUFFq8twQI4=  (another key)
 
 -- servers (all on 127.0.0.1; the URL host dns.test is only in SNI, the certificate check and Host)
-  DoH  Hunchentoot      https://dns.test:54532/dns-query  (open)
-                        https://dns.test:54532/private/dns-query  (wants Bearer token)
-                        https://dns.test:54532/not-dns  (answers text/html)
-  DoH  Hunchentoot mTLS https://dns.test:54533/dns-query  (client certificate optional)
-                        https://dns.test:54533/mtls/dns-query  (:client-cert :required)
-  DoH  Hunchentoot mTLS https://dns.test:54534/dns-query  (the whole listener needs one)
-  DoH  HTTP/2 backend   https://dns.test:54535/dns-query, /private/dns-query, /mtls/dns-query (client certificate optional)
-  DoH  rogue            https://dns.test:54536/dns-query  (rogue.pem)
-  DoT  io-socket tls-accept: dot :54537, dot-pipe :54538 (holds 3, answers newest first),
-       dot-mute :54539 (never answers), dot-close :54540 (closes after each answer), dot-rogue :54541
-  plain UDP DNS         127.0.0.1:55877 (the cleartext fallback)
+  DoH  Hunchentoot      https://dns.test:56050/dns-query  (open)
+                        https://dns.test:56050/private/dns-query  (wants Bearer token)
+                        https://dns.test:56050/not-dns  (answers text/html)
+  DoH  Hunchentoot mTLS https://dns.test:56051/dns-query  (client certificate optional)
+                        https://dns.test:56051/mtls/dns-query  (:client-cert :required)
+  DoH  Hunchentoot mTLS https://dns.test:56052/dns-query  (the whole listener needs one)
+  DoH  HTTP/2 backend   https://dns.test:56053/dns-query, /private/dns-query, /mtls/dns-query (client certificate optional)
+  DoH  rogue            https://dns.test:56054/dns-query  (rogue.pem)
+  DoT  io-socket tls-accept: dot :56055, dot-pipe :56056 (holds 3, answers newest first),
+       dot-mute :56057 (never answers), dot-close :56058 (closes after each answer), dot-rogue :56059
+  plain UDP DNS         127.0.0.1:60812 (the cleartext fallback)
   plain UDP DNS         127.0.0.1:53 could not be bound here; only the other trap runs
 
 -- the zone corp.test (every server answers from it; DoH / DoT answers padded to 468-octet blocks)
@@ -40,8 +40,8 @@ io-socket 0.13.0, crypto-protocol 0.11.0 on SBCL 2.6.11
 ==============================================================================
 == 2. A private DoH resolver: bootstrap address, bearer token, SPKI pin
 ==============================================================================
-  (make-doh-resolver '(("https://dns.test:54532/private/dns-query"
-                        :addresses ("127.0.0.1") :token "…" :pins ("ZGvJWX/bIy7Xp6olGm3da+SGsV8AVUdYL7VSm9eboIU=")))
+  (make-doh-resolver '(("https://dns.test:56050/private/dns-query"
+                        :addresses ("127.0.0.1") :token "…" :pins ("t/uJ8N0yKBHux02uJrLD39VTvYcBAnT8HotZuKU2daI=")))
                      :ca-file "<tmp>/ca.pem")
 WARNING:
    Content-Encoding :SNAPPY unavailable (backend "http-encoding-snappy" not loaded); omitting from Accept-Encoding
@@ -60,13 +60,13 @@ WARNING:
   (resolver-query r (make-query "nas.corp.test" :a :id 4242)) → id 4242, (10.0.0.8)
   [ok] the caller's id comes back
   the servers saw:
-    doh      HTTP/1.1 POST /private/dns-query intranet.corp.test A, 128 octets (padding 77), id 0, client port 54542, auth Bearer <the token>
-    doh      HTTP/1.1 POST /private/dns-query intranet.corp.test AAAA, 128 octets (padding 77), id 0, client port 54542, auth Bearer <the token>
-    doh      HTTP/1.1 POST /private/dns-query wiki.corp.test A, 128 octets (padding 81), id 0, client port 54542, auth Bearer <the token>
-    doh      HTTP/1.1 POST /private/dns-query corp.test MX, 128 octets (padding 86), id 0, client port 54542, auth Bearer <the token>
-    doh      HTTP/1.1 POST /private/dns-query corp.test TXT, 128 octets (padding 86), id 0, client port 54542, auth Bearer <the token>
-    doh      HTTP/1.1 POST /private/dns-query nope.corp.test A, 128 octets (padding 81), id 0, client port 54542, auth Bearer <the token>
-    doh      HTTP/1.1 POST /private/dns-query nas.corp.test A, 128 octets (padding 82), id 0, client port 54542, auth Bearer <the token>
+    doh      HTTP/1.1 POST /private/dns-query intranet.corp.test A, 128 octets (padding 77), id 0, client port 56061, auth Bearer <the token>
+    doh      HTTP/1.1 POST /private/dns-query intranet.corp.test AAAA, 128 octets (padding 77), id 0, client port 56061, auth Bearer <the token>
+    doh      HTTP/1.1 POST /private/dns-query wiki.corp.test A, 128 octets (padding 81), id 0, client port 56061, auth Bearer <the token>
+    doh      HTTP/1.1 POST /private/dns-query corp.test MX, 128 octets (padding 86), id 0, client port 56061, auth Bearer <the token>
+    doh      HTTP/1.1 POST /private/dns-query corp.test TXT, 128 octets (padding 86), id 0, client port 56061, auth Bearer <the token>
+    doh      HTTP/1.1 POST /private/dns-query nope.corp.test A, 128 octets (padding 81), id 0, client port 56061, auth Bearer <the token>
+    doh      HTTP/1.1 POST /private/dns-query nas.corp.test A, 128 octets (padding 82), id 0, client port 56061, auth Bearer <the token>
   [ok] every query went out with id 0 (RFC 8484 §4.1)
   [ok] every query is a multiple of 128 octets (padding)
   [ok] every request carried the token
@@ -91,9 +91,9 @@ WARNING:
   [ok] mail.corp.test A = 10.0.0.25
   a padded 128-octet query is 171 base64url characters in the URL: AAABAAABAAAAAAABBG1haWwEY29ycAR0ZXN0AAAB…
   the servers saw:
-    doh      HTTP/1.1 POST /dns-query mail.corp.test A, 128 octets (padding 81), id 0, client port 54543, auth none
-    doh      HTTP/1.1 GET /dns-query mail.corp.test A, 128 octets (padding 81), id 0, client port 54544, auth none
-    doh      HTTP/1.1 GET /dns-query mail.corp.test A, 128 octets (padding 81), id 0, client port 54545, auth none
+    doh      HTTP/1.1 POST /dns-query mail.corp.test A, 128 octets (padding 81), id 0, client port 56062, auth none
+    doh      HTTP/1.1 GET /dns-query mail.corp.test A, 128 octets (padding 81), id 0, client port 56063, auth none
+    doh      HTTP/1.1 GET /dns-query mail.corp.test A, 128 octets (padding 81), id 0, client port 56064, auth none
   [ok] the server saw POST, GET, GET
   [ok] the same 128-octet query both ways
 
@@ -109,9 +109,9 @@ WARNING:
   (resolve "printer.corp.test" :A) → 10.0.0.7
   [ok] printer.corp.test A = 10.0.0.7
   the servers saw:
-    doh      HTTP/1.1 POST /dns-query printer.corp.test A, 128 octets (padding 78), id 0, client port 54546, auth none
-    doh      HTTP/1.1 POST /dns-query printer.corp.test A, 128 octets (padding 78), id 0, client port 54546, auth none
-    doh      HTTP/1.1 POST /dns-query printer.corp.test A, 128 octets (padding 78), id 0, client port 54546, auth none
+    doh      HTTP/1.1 POST /dns-query printer.corp.test A, 128 octets (padding 78), id 0, client port 56065, auth none
+    doh      HTTP/1.1 POST /dns-query printer.corp.test A, 128 octets (padding 78), id 0, client port 56065, auth none
+    doh      HTTP/1.1 POST /dns-query printer.corp.test A, 128 octets (padding 78), id 0, client port 56065, auth none
   [ok] HTTP/1.1, three requests on one connection
 
 -- :http-version :auto against the HTTP/2 backend (ALPN h2), :method :get
@@ -122,9 +122,9 @@ WARNING:
   (resolve "printer.corp.test" :A) → 10.0.0.7
   [ok] printer.corp.test A = 10.0.0.7
   the servers saw:
-    doh-h2   HTTP/2 GET /dns-query printer.corp.test A, 128 octets (padding 78), id 0, client port 54547, auth none
-    doh-h2   HTTP/2 GET /dns-query printer.corp.test A, 128 octets (padding 78), id 0, client port 54547, auth none
-    doh-h2   HTTP/2 GET /dns-query printer.corp.test A, 128 octets (padding 78), id 0, client port 54547, auth none
+    doh-h2   HTTP/2 GET /dns-query printer.corp.test A, 128 octets (padding 78), id 0, client port 56066, auth none
+    doh-h2   HTTP/2 GET /dns-query printer.corp.test A, 128 octets (padding 78), id 0, client port 56066, auth none
+    doh-h2   HTTP/2 GET /dns-query printer.corp.test A, 128 octets (padding 78), id 0, client port 56066, auth none
   [ok] HTTP/2 chosen by ALPN
   HTTP/2 server log: 1 connection for the three requests
   [ok] three HTTP/2 streams on one connection
@@ -133,54 +133,54 @@ WARNING:
   (resolve "nas.corp.test" :A) → 10.0.0.8
   [ok] nas.corp.test A = 10.0.0.8
   the servers saw:
-    doh-h2   HTTP/2 GET /private/dns-query nas.corp.test A, 128 octets (padding 82), id 0, client port 54548, auth Bearer <the token>
+    doh-h2   HTTP/2 GET /private/dns-query nas.corp.test A, 128 octets (padding 82), id 0, client port 56067, auth Bearer <the token>
 
 -- POST over HTTP/2 (the default method)
   (resolve "nas.corp.test" :a) → 10.0.0.8
   [ok] POST over HTTP/2: the HTTP/2 server backend reads the request body (http-server-protocol#41 fixed)
   the servers saw:
-    doh-h2   HTTP/2 POST /dns-query nas.corp.test A, 128 octets (padding 82), id 0, client port 54549, auth none
+    doh-h2   HTTP/2 POST /dns-query nas.corp.test A, 128 octets (padding 82), id 0, client port 56068, auth none
 
 ==============================================================================
 == 5. No token: HTTP 401, conditions and restarts
 ==============================================================================
 
 -- no :token: dns-exchange-failed (a notice), then dns-no-nameservers
-  notice: dns-http-error: DNS over HTTPS to #<DOH-SERVER https://dns.test:54532/private/dns-query via 127.0.0.1>: HTTP 401, content type "text/plain"
+  notice: dns-http-error: DNS over HTTPS to #<DOH-SERVER https://dns.test:56050/private/dns-query via 127.0.0.1>: HTTP 401, content type "text/plain"
     status 401, restarts here: try-next-server, retry-exchange, use-value, retry, continue, abort, exit
-  → dns-no-nameservers: No name server could answer for intranet.corp.test A: DNS over HTTPS to #<DOH-SERVER https://dns.test:54532/private/dns-query via 127.0.0.1>: HTTP 401, content type "text/plain"
-      #<DOH-SERVER https://dns.test:54532/private/dns-query via 127.0.0.1>: dns-http-error: DNS over HTTPS to #<DOH-SERVER https://dns.test:54532/private/dns-query via 127.0.0.1>: HTTP 401, content type "text/plain"
+  → dns-no-nameservers: No name server could answer for intranet.corp.test A: DNS over HTTPS to #<DOH-SERVER https://dns.test:56050/private/dns-query via 127.0.0.1>: HTTP 401, content type "text/plain"
+      #<DOH-SERVER https://dns.test:56050/private/dns-query via 127.0.0.1>: dns-http-error: DNS over HTTPS to #<DOH-SERVER https://dns.test:56050/private/dns-query via 127.0.0.1>: HTTP 401, content type "text/plain"
   [ok] dns-http-error with status 401
   the servers saw:
-    doh      HTTP/1.1 POST /private/dns-query intranet.corp.test A, 128 octets (padding 77), id 0, client port 54550, auth none
+    doh      HTTP/1.1 POST /private/dns-query intranet.corp.test A, 128 octets (padding 77), id 0, client port 56069, auth none
 
 -- a handler adds the token and invokes RETRY
   handler: 401 → (setf resolver-servers) with :token, (invoke-restart 'retry)
   (resolve "intranet.corp.test" :A) → 10.0.0.10
   [ok] intranet.corp.test A = 10.0.0.10
   the servers saw:
-    doh      HTTP/1.1 POST /private/dns-query intranet.corp.test A, 128 octets (padding 77), id 0, client port 54551, auth none
-    doh      HTTP/1.1 POST /private/dns-query intranet.corp.test A, 128 octets (padding 77), id 0, client port 54551, auth Bearer <the token>
+    doh      HTTP/1.1 POST /private/dns-query intranet.corp.test A, 128 octets (padding 77), id 0, client port 56070, auth none
+    doh      HTTP/1.1 POST /private/dns-query intranet.corp.test A, 128 octets (padding 77), id 0, client port 56070, auth Bearer <the token>
   [ok] first request without a token, the retry with it
 
 -- two servers: a handler invokes TRY-NEXT-SERVER on the 401
-  handler: dns-http-error: DNS over HTTPS to #<DOH-SERVER https://dns.test:54532/private/dns-query via 127.0.0.1>: HTTP 401, content type "text/plain" → (invoke-restart 'try-next-server)
+  handler: dns-http-error: DNS over HTTPS to #<DOH-SERVER https://dns.test:56050/private/dns-query via 127.0.0.1>: HTTP 401, content type "text/plain" → (invoke-restart 'try-next-server)
   (resolve "intranet.corp.test" :A) → 10.0.0.10
   [ok] intranet.corp.test A = 10.0.0.10
   the servers saw:
-    doh      HTTP/1.1 POST /private/dns-query intranet.corp.test A, 128 octets (padding 77), id 0, client port 54552, auth none
-    doh      HTTP/1.1 POST /dns-query intranet.corp.test A, 128 octets (padding 77), id 0, client port 54552, auth none
+    doh      HTTP/1.1 POST /private/dns-query intranet.corp.test A, 128 octets (padding 77), id 0, client port 56071, auth none
+    doh      HTTP/1.1 POST /dns-query intranet.corp.test A, 128 octets (padding 77), id 0, client port 56071, auth none
 
 -- USE-VALUE: the caller supplies an answer when every server failed
   handler: DNS-NO-NAMESERVERS → (use-value <a last-known record>)
   (resolve "intranet.corp.test" :a) → (10.0.0.10) (TTL 0)
   [ok] use-value gave the last-known record
   the servers saw:
-    doh      HTTP/1.1 POST /private/dns-query intranet.corp.test A, 128 octets (padding 77), id 0, client port 54553, auth none
+    doh      HTTP/1.1 POST /private/dns-query intranet.corp.test A, 128 octets (padding 77), id 0, client port 56072, auth none
 
 -- a route that answers text/html
-  → dns-no-nameservers: No name server could answer for intranet.corp.test A: DNS over HTTPS to #<DOH-SERVER https://dns.test:54532/not-dns via 127.0.0.1>: HTTP 200, content type "text/html": the body is not application/dns-message
-      #<DOH-SERVER https://dns.test:54532/not-dns via 127.0.0.1>: dns-http-error: DNS over HTTPS to #<DOH-SERVER https://dns.test:54532/not-dns via 127.0.0.1>: HTTP 200, content type "text/html": the body is not application/dns-message
+  → dns-no-nameservers: No name server could answer for intranet.corp.test A: DNS over HTTPS to #<DOH-SERVER https://dns.test:56050/not-dns via 127.0.0.1>: HTTP 200, content type "text/html": the body is not application/dns-message
+      #<DOH-SERVER https://dns.test:56050/not-dns via 127.0.0.1>: dns-http-error: DNS over HTTPS to #<DOH-SERVER https://dns.test:56050/not-dns via 127.0.0.1>: HTTP 200, content type "text/html": the body is not application/dns-message
   [ok] dns-http-error naming the content type
 
 ==============================================================================
@@ -194,10 +194,10 @@ WARNING:
   (resolve "nas.corp.test" :A) → 10.0.0.8
   [ok] nas.corp.test A = 10.0.0.8
   the servers saw:
-    doh-mtls HTTP/1.1 POST /dns-query nas.corp.test A, 128 octets (padding 82), id 0, client port 54555, auth none
+    doh-mtls HTTP/1.1 POST /dns-query nas.corp.test A, 128 octets (padding 82), id 0, client port 56074, auth none
   [ok] Hunchentoot: the open route answers without a client certificate
-  → dns-no-nameservers: No name server could answer for nas.corp.test A: DNS over HTTPS to #<DOH-SERVER https://dns.test:54533/mtls/dns-query via 127.0.0.1>: HTTP 403, content type "application/problem+json"
-      #<DOH-SERVER https://dns.test:54533/mtls/dns-query via 127.0.0.1>: dns-http-error: DNS over HTTPS to #<DOH-SERVER https://dns.test:54533/mtls/dns-query via 127.0.0.1>: HTTP 403, content type "application/problem+json"
+  → dns-no-nameservers: No name server could answer for nas.corp.test A: DNS over HTTPS to #<DOH-SERVER https://dns.test:56051/mtls/dns-query via 127.0.0.1>: HTTP 403, content type "application/problem+json"
+      #<DOH-SERVER https://dns.test:56051/mtls/dns-query via 127.0.0.1>: dns-http-error: DNS over HTTPS to #<DOH-SERVER https://dns.test:56051/mtls/dns-query via 127.0.0.1>: HTTP 403, content type "application/problem+json"
   [ok] Hunchentoot: /mtls/dns-query answers 403
   the servers saw:
     (nothing)
@@ -207,17 +207,17 @@ WARNING:
   (resolve "nas.corp.test" :A) → 10.0.0.8
   [ok] nas.corp.test A = 10.0.0.8
   the servers saw:
-    doh-mtls HTTP/1.1 POST /mtls/dns-query nas.corp.test A, 128 octets (padding 82), id 0, client port 54557, auth none, client cert verified
+    doh-mtls HTTP/1.1 POST /mtls/dns-query nas.corp.test A, 128 octets (padding 82), id 0, client port 56076, auth none, client cert verified
   [ok] Hunchentoot: /mtls/dns-query answers; the app sees a verified client certificate
 
 -- HTTP/2, without :certificate
   (resolve "nas.corp.test" :A) → 10.0.0.8
   [ok] nas.corp.test A = 10.0.0.8
   the servers saw:
-    doh-h2   HTTP/2 POST /dns-query nas.corp.test A, 128 octets (padding 82), id 0, client port 54558, auth none
+    doh-h2   HTTP/2 POST /dns-query nas.corp.test A, 128 octets (padding 82), id 0, client port 56077, auth none
   [ok] HTTP/2: the open route answers without a client certificate
-  → dns-no-nameservers: No name server could answer for nas.corp.test A: DNS over HTTPS to #<DOH-SERVER https://dns.test:54535/mtls/dns-query via 127.0.0.1>: HTTP 403, content type "application/problem+json"
-      #<DOH-SERVER https://dns.test:54535/mtls/dns-query via 127.0.0.1>: dns-http-error: DNS over HTTPS to #<DOH-SERVER https://dns.test:54535/mtls/dns-query via 127.0.0.1>: HTTP 403, content type "application/problem+json"
+  → dns-no-nameservers: No name server could answer for nas.corp.test A: DNS over HTTPS to #<DOH-SERVER https://dns.test:56053/mtls/dns-query via 127.0.0.1>: HTTP 403, content type "application/problem+json"
+      #<DOH-SERVER https://dns.test:56053/mtls/dns-query via 127.0.0.1>: dns-http-error: DNS over HTTPS to #<DOH-SERVER https://dns.test:56053/mtls/dns-query via 127.0.0.1>: HTTP 403, content type "application/problem+json"
   [ok] HTTP/2: /mtls/dns-query answers 403
   the servers saw:
     (nothing)
@@ -227,12 +227,12 @@ WARNING:
   (resolve "nas.corp.test" :A) → 10.0.0.8
   [ok] nas.corp.test A = 10.0.0.8
   the servers saw:
-    doh-h2   HTTP/2 POST /mtls/dns-query nas.corp.test A, 128 octets (padding 82), id 0, client port 54560, auth none, client cert verified
+    doh-h2   HTTP/2 POST /mtls/dns-query nas.corp.test A, 128 octets (padding 82), id 0, client port 56079, auth none, client cert verified
   [ok] HTTP/2: /mtls/dns-query answers; the app sees a verified client certificate
 
 -- the whole listener (:ssl-client-ca alone: :ssl-client-verify :required)
-  → dns-no-nameservers: No name server could answer for nas.corp.test A: DNS transport error with #<DOH-SERVER https://dns.test:54534/dns-query via 127.0.0.1>: TLS error: SSL_read failed: return 0, SSL_get_error 1 (SSL) error:0A00045C:SSL routines::tlsv13 alert certificate required (TLS error: SSL_read failed: return 0, SSL_get_error 1 (SSL) error:0A00045C:SSL routines::tlsv13 alert certificate required)
-      #<DOH-SERVER https://dns.test:54534/dns-query via 127.0.0.1>: dns-tls-error: DNS transport error with #<DOH-SERVER https://dns.test:54534/dns-query via 127.0.0.1>: TLS error: SSL_read failed: return 0, SSL_get_error 1 (SSL) error:0A00045C:SSL routines::tlsv13 alert certificate required (TLS error: SSL_read failed: return 0, SSL_get_error 1 (SSL) error:0A00045C:SSL routines::tlsv13 alert certificate required)
+  → dns-no-nameservers: No name server could answer for nas.corp.test A: DNS transport error with #<DOH-SERVER https://dns.test:56052/dns-query via 127.0.0.1>: TLS error: SSL_read failed: return 0, SSL_get_error 1 (SSL) error:0A00045C:SSL routines::tlsv13 alert certificate required (TLS error: SSL_read failed: return 0, SSL_get_error 1 (SSL) error:0A00045C:SSL routines::tlsv13 alert certificate required)
+      #<DOH-SERVER https://dns.test:56052/dns-query via 127.0.0.1>: dns-tls-error: DNS transport error with #<DOH-SERVER https://dns.test:56052/dns-query via 127.0.0.1>: TLS error: SSL_read failed: return 0, SSL_get_error 1 (SSL) error:0A00045C:SSL routines::tlsv13 alert certificate required (TLS error: SSL_read failed: return 0, SSL_get_error 1 (SSL) error:0A00045C:SSL routines::tlsv13 alert certificate required)
   [ok] no certificate: the handshake fails (dns-transport-error)
   the servers saw:
     (nothing)
@@ -240,7 +240,7 @@ WARNING:
   (resolve "nas.corp.test" :A) → 10.0.0.8
   [ok] nas.corp.test A = 10.0.0.8
   the servers saw:
-    mtls-all HTTP/1.1 POST /dns-query nas.corp.test A, 128 octets (padding 82), id 0, client port 54562, auth none, client cert verified
+    mtls-all HTTP/1.1 POST /dns-query nas.corp.test A, 128 octets (padding 82), id 0, client port 56081, auth none, client cert verified
   [ok] with client.pem: one request, over mutual TLS
 
 ==============================================================================
@@ -248,8 +248,8 @@ WARNING:
 ==============================================================================
 
 -- DoH, :pins (<rogue.pem's pin>)
-  → dns-no-nameservers: No name server could answer for intranet.corp.test A: TLS key of #<DOH-SERVER https://dns.test:54532/dns-query via 127.0.0.1> does not match its pins: got ZGvJWX/bIy7Xp6olGm3da+SGsV8AVUdYL7VSm9eboIU=, want one of 0S2QFadYWDh5SDm8SeHz4GPofboTyzUxBYOXO/ZWgd8=
-      #<DOH-SERVER https://dns.test:54532/dns-query via 127.0.0.1>: dns-tls-pin-error: TLS key of #<DOH-SERVER https://dns.test:54532/dns-query via 127.0.0.1> does not match its pins: got ZGvJWX/bIy7Xp6olGm3da+SGsV8AVUdYL7VSm9eboIU=, want one of 0S2QFadYWDh5SDm8SeHz4GPofboTyzUxBYOXO/ZWgd8=
+  → dns-no-nameservers: No name server could answer for intranet.corp.test A: TLS key of #<DOH-SERVER https://dns.test:56050/dns-query via 127.0.0.1> does not match its pins: got t/uJ8N0yKBHux02uJrLD39VTvYcBAnT8HotZuKU2daI=, want one of CP+BTgCUmF+zmwg0/BeBPPA0RzZFrTbBOUFFq8twQI4=
+      #<DOH-SERVER https://dns.test:56050/dns-query via 127.0.0.1>: dns-tls-pin-error: TLS key of #<DOH-SERVER https://dns.test:56050/dns-query via 127.0.0.1> does not match its pins: got t/uJ8N0yKBHux02uJrLD39VTvYcBAnT8HotZuKU2daI=, want one of CP+BTgCUmF+zmwg0/BeBPPA0RzZFrTbBOUFFq8twQI4=
   [ok] wrong pin: dns-tls-pin-error
   [ok] wrong pin: nothing sent
   [ok] the error names the server's real pin
@@ -259,28 +259,28 @@ WARNING:
   [ok] intranet.corp.test A = 10.0.0.10
 
 -- DoH, https://wrong.test:PORT/… dialled at the same 127.0.0.1 server
-  → dns-no-nameservers: No name server could answer for intranet.corp.test A: DNS transport error with #<DOH-SERVER https://wrong.test:54532/dns-query via 127.0.0.1>: TLS verify failed for wrong.test: TLS peer verification failed for wrong.test: the certificate does not name wrong.test (TLS verify failed for wrong.test: TLS peer verification failed for wrong.test: the certificate does not name wrong.test)
-      #<DOH-SERVER https://wrong.test:54532/dns-query via 127.0.0.1>: dns-tls-authentication-error: DNS transport error with #<DOH-SERVER https://wrong.test:54532/dns-query via 127.0.0.1>: TLS verify failed for wrong.test: TLS peer verification failed for wrong.test: the certificate does not name wrong.test (TLS verify failed for wrong.test: TLS peer verification failed for wrong.test: the certificate does not name wrong.test)
+  → dns-no-nameservers: No name server could answer for intranet.corp.test A: DNS transport error with #<DOH-SERVER https://wrong.test:56050/dns-query via 127.0.0.1>: TLS verify failed for wrong.test: TLS peer verification failed for wrong.test: the certificate does not name wrong.test (TLS verify failed for wrong.test: TLS peer verification failed for wrong.test: the certificate does not name wrong.test)
+      #<DOH-SERVER https://wrong.test:56050/dns-query via 127.0.0.1>: dns-tls-authentication-error: DNS transport error with #<DOH-SERVER https://wrong.test:56050/dns-query via 127.0.0.1>: TLS verify failed for wrong.test: TLS peer verification failed for wrong.test: the certificate does not name wrong.test (TLS verify failed for wrong.test: TLS peer verification failed for wrong.test: the certificate does not name wrong.test)
   [ok] wrong host name: dns-tls-authentication-error
   [ok] wrong host name: nothing sent
 
 -- DoH, the rogue server (dns.test, signed by another CA)
-  → dns-no-nameservers: No name server could answer for intranet.corp.test A: DNS transport error with #<DOH-SERVER https://dns.test:54536/dns-query via 127.0.0.1>: TLS verify failed for dns.test: TLS peer verification failed for dns.test: unable to get local issuer certificate (X509 error 20) (TLS verify failed for dns.test: TLS peer verification failed for dns.test: unable to get local issuer certificate (X509 error 20))
-      #<DOH-SERVER https://dns.test:54536/dns-query via 127.0.0.1>: dns-tls-authentication-error: DNS transport error with #<DOH-SERVER https://dns.test:54536/dns-query via 127.0.0.1>: TLS verify failed for dns.test: TLS peer verification failed for dns.test: unable to get local issuer certificate (X509 error 20) (TLS verify failed for dns.test: TLS peer verification failed for dns.test: unable to get local issuer certificate (X509 error 20))
+  → dns-no-nameservers: No name server could answer for intranet.corp.test A: DNS transport error with #<DOH-SERVER https://dns.test:56054/dns-query via 127.0.0.1>: TLS verify failed for dns.test: TLS peer verification failed for dns.test: unable to get local issuer certificate (X509 error 20) (TLS verify failed for dns.test: TLS peer verification failed for dns.test: unable to get local issuer certificate (X509 error 20))
+      #<DOH-SERVER https://dns.test:56054/dns-query via 127.0.0.1>: dns-tls-authentication-error: DNS transport error with #<DOH-SERVER https://dns.test:56054/dns-query via 127.0.0.1>: TLS verify failed for dns.test: TLS peer verification failed for dns.test: unable to get local issuer certificate (X509 error 20) (TLS verify failed for dns.test: TLS peer verification failed for dns.test: unable to get local issuer certificate (X509 error 20))
   [ok] untrusted CA: dns-tls-authentication-error
   [ok] untrusted CA: nothing sent
 
 -- DoT, the same three
-  → dns-no-nameservers: No name server could answer for intranet.corp.test A: TLS key of #<DOT-SERVER dns.test:54537 via 127.0.0.1> does not match its pins: got ZGvJWX/bIy7Xp6olGm3da+SGsV8AVUdYL7VSm9eboIU=, want one of 0S2QFadYWDh5SDm8SeHz4GPofboTyzUxBYOXO/ZWgd8=
-      #<DOT-SERVER dns.test:54537 via 127.0.0.1>: dns-tls-pin-error: TLS key of #<DOT-SERVER dns.test:54537 via 127.0.0.1> does not match its pins: got ZGvJWX/bIy7Xp6olGm3da+SGsV8AVUdYL7VSm9eboIU=, want one of 0S2QFadYWDh5SDm8SeHz4GPofboTyzUxBYOXO/ZWgd8=
+  → dns-no-nameservers: No name server could answer for intranet.corp.test A: TLS key of #<DOT-SERVER dns.test:56055 via 127.0.0.1> does not match its pins: got t/uJ8N0yKBHux02uJrLD39VTvYcBAnT8HotZuKU2daI=, want one of CP+BTgCUmF+zmwg0/BeBPPA0RzZFrTbBOUFFq8twQI4=
+      #<DOT-SERVER dns.test:56055 via 127.0.0.1>: dns-tls-pin-error: TLS key of #<DOT-SERVER dns.test:56055 via 127.0.0.1> does not match its pins: got t/uJ8N0yKBHux02uJrLD39VTvYcBAnT8HotZuKU2daI=, want one of CP+BTgCUmF+zmwg0/BeBPPA0RzZFrTbBOUFFq8twQI4=
   [ok] DoT wrong pin: dns-tls-pin-error
   [ok] DoT wrong pin: nothing sent
-  → dns-no-nameservers: No name server could answer for intranet.corp.test A: DNS transport error with #<DOT-SERVER wrong.test:54537 via 127.0.0.1>: certificate is not for this name (TLS peer verification failed for wrong.test: the certificate does not name wrong.test)
-      #<DOT-SERVER wrong.test:54537 via 127.0.0.1>: dns-tls-authentication-error: DNS transport error with #<DOT-SERVER wrong.test:54537 via 127.0.0.1>: certificate is not for this name (TLS peer verification failed for wrong.test: the certificate does not name wrong.test)
+  → dns-no-nameservers: No name server could answer for intranet.corp.test A: DNS transport error with #<DOT-SERVER wrong.test:56055 via 127.0.0.1>: certificate is not for this name (TLS peer verification failed for wrong.test: the certificate does not name wrong.test)
+      #<DOT-SERVER wrong.test:56055 via 127.0.0.1>: dns-tls-authentication-error: DNS transport error with #<DOT-SERVER wrong.test:56055 via 127.0.0.1>: certificate is not for this name (TLS peer verification failed for wrong.test: the certificate does not name wrong.test)
   [ok] DoT wrong host name: dns-tls-authentication-error
   [ok] DoT wrong host name: nothing sent
-  → dns-no-nameservers: No name server could answer for intranet.corp.test A: DNS transport error with #<DOT-SERVER dns.test:54541 via 127.0.0.1>: certificate not trusted (TLS peer verification failed for dns.test: unable to get local issuer certificate (X509 error 20))
-      #<DOT-SERVER dns.test:54541 via 127.0.0.1>: dns-tls-authentication-error: DNS transport error with #<DOT-SERVER dns.test:54541 via 127.0.0.1>: certificate not trusted (TLS peer verification failed for dns.test: unable to get local issuer certificate (X509 error 20))
+  → dns-no-nameservers: No name server could answer for intranet.corp.test A: DNS transport error with #<DOT-SERVER dns.test:56059 via 127.0.0.1>: certificate not trusted (TLS peer verification failed for dns.test: unable to get local issuer certificate (X509 error 20))
+      #<DOT-SERVER dns.test:56059 via 127.0.0.1>: dns-tls-authentication-error: DNS transport error with #<DOT-SERVER dns.test:56059 via 127.0.0.1>: certificate not trusted (TLS peer verification failed for dns.test: unable to get local issuer certificate (X509 error 20))
   [ok] DoT untrusted CA: dns-tls-authentication-error
   [ok] DoT untrusted CA: nothing sent
 
@@ -299,22 +299,22 @@ WARNING:
 
 -- on the wire: DoH POST and DoT, default :padding 128
   the servers saw:
-    doh      HTTP/1.1 POST /dns-query nas.corp.test A, 128 octets (padding 82), id 0, client port 54570, auth none
-    doh      HTTP/1.1 POST /dns-query intranet.corp.test A, 128 octets (padding 77), id 0, client port 54570, auth none
-    doh      HTTP/1.1 POST /dns-query a-rather-long-label-for-padding-0123456789.corp.test A, 128 octets (padding 43), id 0, client port 54570, auth none
-    doh      HTTP/1.1 POST /dns-query xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy.corp.test A, 256 octets (padding 102), id 0, client port 54570, auth none
-    dot      DoT nas.corp.test A, 128 octets (padding 82), id 37713, connection #3
-    dot      DoT intranet.corp.test A, 128 octets (padding 77), id 12339, connection #3
-    dot      DoT a-rather-long-label-for-padding-0123456789.corp.test A, 128 octets (padding 43), id 27349, connection #3
-    dot      DoT xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy.corp.test A, 256 octets (padding 102), id 27587, connection #3
+    doh      HTTP/1.1 POST /dns-query nas.corp.test A, 128 octets (padding 82), id 0, client port 56089, auth none
+    doh      HTTP/1.1 POST /dns-query intranet.corp.test A, 128 octets (padding 77), id 0, client port 56089, auth none
+    doh      HTTP/1.1 POST /dns-query a-rather-long-label-for-padding-0123456789.corp.test A, 128 octets (padding 43), id 0, client port 56089, auth none
+    doh      HTTP/1.1 POST /dns-query xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy.corp.test A, 256 octets (padding 102), id 0, client port 56089, auth none
+    dot      DoT nas.corp.test A, 128 octets (padding 82), id 58235, connection #3
+    dot      DoT intranet.corp.test A, 128 octets (padding 77), id 59559, connection #3
+    dot      DoT a-rather-long-label-for-padding-0123456789.corp.test A, 128 octets (padding 43), id 34263, connection #3
+    dot      DoT xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy.corp.test A, 256 octets (padding 102), id 19984, connection #3
   [ok] every query on the wire is 128 or 256 octets
 
 -- :padding nil: the bare sizes
   the servers saw:
-    doh      HTTP/1.1 POST /dns-query nas.corp.test A, 42 octets, id 0, client port 54572, auth none
-    doh      HTTP/1.1 POST /dns-query intranet.corp.test A, 47 octets, id 0, client port 54572, auth none
-    doh      HTTP/1.1 POST /dns-query a-rather-long-label-for-padding-0123456789.corp.test A, 81 octets, id 0, client port 54572, auth none
-    doh      HTTP/1.1 POST /dns-query xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy.corp.test A, 150 octets, id 0, client port 54572, auth none
+    doh      HTTP/1.1 POST /dns-query nas.corp.test A, 42 octets, id 0, client port 56091, auth none
+    doh      HTTP/1.1 POST /dns-query intranet.corp.test A, 47 octets, id 0, client port 56091, auth none
+    doh      HTTP/1.1 POST /dns-query a-rather-long-label-for-padding-0123456789.corp.test A, 81 octets, id 0, client port 56091, auth none
+    doh      HTTP/1.1 POST /dns-query xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy.corp.test A, 150 octets, id 0, client port 56091, auth none
   [ok] no padding option
 
 ==============================================================================
@@ -331,10 +331,10 @@ WARNING:
   (resolve "nope.corp.test" :a) → dns-name-error: No such domain: nope.corp.test
   [ok] NXDOMAIN over DoT is dns-name-error
   the servers saw:
-    dot      DoT intranet.corp.test A, 128 octets (padding 77), id 50691, connection #4
-    dot      DoT intranet.corp.test AAAA, 128 octets (padding 77), id 27635, connection #4
-    dot      DoT corp.test MX, 128 octets (padding 86), id 39362, connection #4
-    dot      DoT nope.corp.test A, 128 octets (padding 81), id 61600, connection #4
+    dot      DoT intranet.corp.test A, 128 octets (padding 77), id 6306, connection #4
+    dot      DoT intranet.corp.test AAAA, 128 octets (padding 77), id 63048, connection #4
+    dot      DoT corp.test MX, 128 octets (padding 86), id 61672, connection #4
+    dot      DoT nope.corp.test A, 128 octets (padding 81), id 58405, connection #4
   [ok] four queries, one new TLS connection
 
 -- query-pipelined: three queries before reading any answer
@@ -344,9 +344,9 @@ WARNING:
   response id 3: (10.0.0.8)
   [ok] answers came newest first, matched back by id: 1 2 3 in order
   the servers saw:
-    dot-pipe DoT intranet.corp.test A, 128 octets (padding 77), id 59657, connection #1
-    dot-pipe DoT mail.corp.test A, 128 octets (padding 81), id 64697, connection #1
-    dot-pipe DoT nas.corp.test A, 128 octets (padding 82), id 39618, connection #1
+    dot-pipe DoT intranet.corp.test A, 128 octets (padding 77), id 25081, connection #1
+    dot-pipe DoT mail.corp.test A, 128 octets (padding 81), id 11195, connection #1
+    dot-pipe DoT nas.corp.test A, 128 octets (padding 82), id 55550, connection #1
   [ok] one connection for the pipeline
 
 -- 8 threads resolving through one resolver
@@ -363,9 +363,9 @@ WARNING:
   (resolve "mail.corp.test" :A) → 10.0.0.25
   [ok] mail.corp.test A = 10.0.0.25
   the servers saw:
-    dot-close DoT mail.corp.test A, 128 octets (padding 81), id 49326, connection #1
-    dot-close DoT mail.corp.test A, 128 octets (padding 81), id 25965, connection #2
-    dot-close DoT mail.corp.test A, 128 octets (padding 81), id 48595, connection #3
+    dot-close DoT mail.corp.test A, 128 octets (padding 81), id 5972, connection #1
+    dot-close DoT mail.corp.test A, 128 octets (padding 81), id 8251, connection #2
+    dot-close DoT mail.corp.test A, 128 octets (padding 81), id 55026, connection #3
   [ok] three queries, three connections (each closed by the server)
 
 ==============================================================================
@@ -373,19 +373,19 @@ WARNING:
 ==============================================================================
 
 -- DoH: a closed port first, then the live server
-  notice: #<DOH-SERVER https://dns.test:54579/dns-query via 127.0.0.1> failed: dns-transport-error: DNS transport error with #<DOH-SERVER https://dns.test:54579/dns-query via 127.0.0.1>: connect failed: errno 61 (connect failed: errno 61)
+  notice: #<DOH-SERVER https://dns.test:56098/dns-query via 127.0.0.1> failed: dns-transport-error: DNS transport error with #<DOH-SERVER https://dns.test:56098/dns-query via 127.0.0.1>: connect failed: errno 61 (connect failed: errno 61)
   → (10.0.0.8) in 0.00 s
   [ok] answered by the second server
   the servers saw:
-    doh      HTTP/1.1 POST /dns-query nas.corp.test A, 128 octets (padding 82), id 0, client port 54581, auth none
+    doh      HTTP/1.1 POST /dns-query nas.corp.test A, 128 octets (padding 82), id 0, client port 56100, auth none
 
 -- DoT: a server that never answers (:timeout 1), then the live one
-  notice: #<DOT-SERVER dns.test:54539 via 127.0.0.1> failed: dns-timeout: DNS query timed out
+  notice: #<DOT-SERVER dns.test:56057 via 127.0.0.1> failed: dns-timeout: DNS query timed out
   → (10.0.0.8) in 1.01 s
   [ok] answered by the second server after one 1 s timeout
   the servers saw:
-    dot-mute DoT nas.corp.test A, 128 octets (padding 82), id 28637, connection #1
-    dot      DoT nas.corp.test A, 128 octets (padding 82), id 15224, connection #6
+    dot-mute DoT nas.corp.test A, 128 octets (padding 82), id 45100, connection #1
+    dot      DoT nas.corp.test A, 128 octets (padding 82), id 49497, connection #6
   [ok] dot-mute saw the query, dot answered it
 
 ==============================================================================
@@ -401,43 +401,43 @@ WARNING:
   [ok] dns-error
 
 -- strict mode, the rogue server: an error, nothing sent anywhere
-  → dns-no-nameservers: No name server could answer for intranet.corp.test A: DNS transport error with #<DOH-SERVER https://dns.test:54536/dns-query via 127.0.0.1>: TLS verify failed for dns.test: TLS peer verification failed for dns.test: unable to get local issuer certificate (X509 error 20) (TLS verify failed for dns.test: TLS peer verification failed for dns.test: unable to get local issuer certificate (X509 error 20))
-      #<DOH-SERVER https://dns.test:54536/dns-query via 127.0.0.1>: dns-tls-authentication-error: DNS transport error with #<DOH-SERVER https://dns.test:54536/dns-query via 127.0.0.1>: TLS verify failed for dns.test: TLS peer verification failed for dns.test: unable to get local issuer certificate (X509 error 20) (TLS verify failed for dns.test: TLS peer verification failed for dns.test: unable to get local issuer certificate (X509 error 20))
+  → dns-no-nameservers: No name server could answer for intranet.corp.test A: DNS transport error with #<DOH-SERVER https://dns.test:56054/dns-query via 127.0.0.1>: TLS verify failed for dns.test: TLS peer verification failed for dns.test: unable to get local issuer certificate (X509 error 20) (TLS verify failed for dns.test: TLS peer verification failed for dns.test: unable to get local issuer certificate (X509 error 20))
+      #<DOH-SERVER https://dns.test:56054/dns-query via 127.0.0.1>: dns-tls-authentication-error: DNS transport error with #<DOH-SERVER https://dns.test:56054/dns-query via 127.0.0.1>: TLS verify failed for dns.test: TLS peer verification failed for dns.test: unable to get local issuer certificate (X509 error 20) (TLS verify failed for dns.test: TLS peer verification failed for dns.test: unable to get local issuer certificate (X509 error 20))
   [ok] dns-no-nameservers
   the servers saw:
     (nothing)
   [ok] the rogue server and both plain listeners saw nothing
 
 -- :privacy :opportunistic, the rogue server: encrypted, not authenticated
-  warning: DNS privacy downgrade: encrypted without authenticating the server for #<DOH-SERVER https://dns.test:54536/dns-query via 127.0.0.1> after: DNS transport error with #<DOH-SERVER https://dns.test:54536/dns-query via 127.0.0.1>: TLS verify failed for dns.test: TLS peer verification failed for dns.test: unable to get local issuer certificate (X509 error 20) (TLS verify failed for dns.test: TLS peer verification failed for dns.test: unable to get local issuer certificate (X509 error 20))
+  warning: DNS privacy downgrade: encrypted without authenticating the server for #<DOH-SERVER https://dns.test:56054/dns-query via 127.0.0.1> after: DNS transport error with #<DOH-SERVER https://dns.test:56054/dns-query via 127.0.0.1>: TLS verify failed for dns.test: TLS peer verification failed for dns.test: unable to get local issuer certificate (X509 error 20) (TLS verify failed for dns.test: TLS peer verification failed for dns.test: unable to get local issuer certificate (X509 error 20))
   → (10.0.0.10)
   [ok] one :unauthenticated downgrade, then the answer
   the servers saw:
-    rogue    HTTP/1.1 POST /dns-query intranet.corp.test A, 128 octets (padding 77), id 0, client port 54586, auth none
+    rogue    HTTP/1.1 POST /dns-query intranet.corp.test A, 128 octets (padding 77), id 0, client port 56105, auth none
   [ok] the rogue server got the query over HTTPS
 
 -- :privacy :opportunistic :fallback <plain stub resolver>, every DoH server dead
-  warning: DNS privacy downgrade: plain DNS through the fallback resolver after: No name server could answer for intranet.corp.test A: DNS transport error with #<DOH-SERVER https://dns.test:54587/dns-query via 127.0.0.1>: connect failed: errno 61 (connect failed: errno 61)
+  warning: DNS privacy downgrade: plain DNS through the fallback resolver after: No name server could answer for intranet.corp.test A: DNS transport error with #<DOH-SERVER https://dns.test:56106/dns-query via 127.0.0.1>: connect failed: errno 61 (connect failed: errno 61)
   → (10.0.0.10)
   [ok] one :cleartext downgrade, answered by the plain server
   the servers saw:
-    plain    UDP (cleartext) intranet.corp.test A, 47 octets, id 24930, from port 64020
+    plain    UDP (cleartext) intranet.corp.test A, 47 octets, id 28860, from port 62752
   [ok] the plain listener saw exactly this one query, unpadded
 
 -- DoT, the same: strict refuses the rogue, opportunistic warns and goes on
-  strict → dns-no-nameservers: No name server could answer for mail.corp.test A: DNS transport error with #<DOT-SERVER dns.test:54541 via 127.0.0.1>: certificate not trusted (TLS peer verification failed for dns.test: unable to get local issuer certificate (X509 error 20))
+  strict → dns-no-nameservers: No name server could answer for mail.corp.test A: DNS transport error with #<DOT-SERVER dns.test:56059 via 127.0.0.1>: certificate not trusted (TLS peer verification failed for dns.test: unable to get local issuer certificate (X509 error 20))
   [ok] strict DoT: dns-no-nameservers
-  warning: DNS privacy downgrade: encrypted without authenticating the server for #<DOT-SERVER dns.test:54541 via 127.0.0.1> after: DNS transport error with #<DOT-SERVER dns.test:54541 via 127.0.0.1>: certificate not trusted (TLS peer verification failed for dns.test: unable to get local issuer certificate (X509 error 20))
+  warning: DNS privacy downgrade: encrypted without authenticating the server for #<DOT-SERVER dns.test:56059 via 127.0.0.1> after: DNS transport error with #<DOT-SERVER dns.test:56059 via 127.0.0.1>: certificate not trusted (TLS peer verification failed for dns.test: unable to get local issuer certificate (X509 error 20))
   opportunistic → (10.0.0.25)
   [ok] opportunistic DoT: :unauthenticated, then the answer
   the servers saw:
-    dot-rogue DoT mail.corp.test A, 128 octets (padding 81), id 13044, connection #4
+    dot-rogue DoT mail.corp.test A, 128 octets (padding 81), id 12496, connection #4
 
 -- a warning nobody handles goes to *error-output* (here: into this output)
-WARNING: DNS privacy downgrade: encrypted without authenticating the server for #<DOH-SERVER https://dns.test:54536/dns-query via 127.0.0.1> after: DNS transport error with #<DOH-SERVER https://dns.test:54536/dns-query via 127.0.0.1>: TLS verify failed for dns.test: TLS peer verification failed for dns.test: unable to get local issuer certificate (X509 error 20) (TLS verify failed for dns.test: TLS peer verification failed for dns.test: unable to get local issuer certificate (X509 error 20))
+WARNING: DNS privacy downgrade: encrypted without authenticating the server for #<DOH-SERVER https://dns.test:56054/dns-query via 127.0.0.1> after: DNS transport error with #<DOH-SERVER https://dns.test:56054/dns-query via 127.0.0.1>: TLS verify failed for dns.test: TLS peer verification failed for dns.test: unable to get local issuer certificate (X509 error 20) (TLS verify failed for dns.test: TLS peer verification failed for dns.test: unable to get local issuer certificate (X509 error 20))
   → (10.0.0.8)
   the servers saw:
-    rogue    HTTP/1.1 POST /dns-query nas.corp.test A, 128 octets (padding 82), id 0, client port 54593, auth none
+    rogue    HTTP/1.1 POST /dns-query nas.corp.test A, 128 octets (padding 82), id 0, client port 56112, auth none
 
 ==============================================================================
 == 12. dnspython against the same servers, and our client against dnspython
@@ -468,24 +468,24 @@ WARNING: DNS privacy downgrade: encrypted without authenticating the server for 
   dnspython DoT intranet.corp.test A → NOERROR 10.0.0.10 (query 128 octets)
   [ok] dnspython's DoT client gets the same answer
   the servers saw:
-    doh      HTTP/1.1 POST /dns-query intranet.corp.test A, 128 octets (padding 77), id 39991, client port 54595, auth none
-    doh      HTTP/1.1 GET /dns-query intranet.corp.test A, 128 octets (padding 77), id 32002, client port 54596, auth none
-    doh-h2   HTTP/2 GET /dns-query intranet.corp.test A, 128 octets (padding 77), id 27787, client port 54597, auth none
-    doh      HTTP/1.1 POST /dns-query intranet.corp.test A, 128 octets (padding 77), id 0, client port 54598, auth none
-    doh      HTTP/1.1 POST /dns-query intranet.corp.test AAAA, 128 octets (padding 77), id 47220, client port 54599, auth none
-    doh      HTTP/1.1 GET /dns-query intranet.corp.test AAAA, 128 octets (padding 77), id 18988, client port 54600, auth none
-    doh-h2   HTTP/2 GET /dns-query intranet.corp.test AAAA, 128 octets (padding 77), id 54733, client port 54601, auth none
-    doh      HTTP/1.1 POST /dns-query intranet.corp.test AAAA, 128 octets (padding 77), id 0, client port 54602, auth none
-    doh      HTTP/1.1 POST /dns-query corp.test MX, 128 octets (padding 86), id 41673, client port 54603, auth none
-    doh      HTTP/1.1 GET /dns-query corp.test MX, 128 octets (padding 86), id 5275, client port 54604, auth none
-    doh-h2   HTTP/2 GET /dns-query corp.test MX, 128 octets (padding 86), id 29560, client port 54605, auth none
-    doh      HTTP/1.1 POST /dns-query corp.test MX, 128 octets (padding 86), id 0, client port 54606, auth none
-    doh      HTTP/1.1 POST /dns-query nope.corp.test A, 128 octets (padding 81), id 5581, client port 54607, auth none
-    doh      HTTP/1.1 GET /dns-query nope.corp.test A, 128 octets (padding 81), id 59137, client port 54608, auth none
-    doh-h2   HTTP/2 GET /dns-query nope.corp.test A, 128 octets (padding 81), id 15053, client port 54609, auth none
-    doh      HTTP/1.1 POST /dns-query nope.corp.test A, 128 octets (padding 81), id 0, client port 54610, auth none
-    doh-h2   HTTP/2 POST /dns-query intranet.corp.test A, 128 octets (padding 77), id 46324, client port 54611, auth none
-    dot      DoT intranet.corp.test A, 128 octets (padding 77), id 28828, connection #7
+    doh      HTTP/1.1 POST /dns-query intranet.corp.test A, 128 octets (padding 77), id 10721, client port 56113, auth none
+    doh      HTTP/1.1 GET /dns-query intranet.corp.test A, 128 octets (padding 77), id 36788, client port 56114, auth none
+    doh-h2   HTTP/2 GET /dns-query intranet.corp.test A, 128 octets (padding 77), id 1946, client port 56115, auth none
+    doh      HTTP/1.1 POST /dns-query intranet.corp.test A, 128 octets (padding 77), id 0, client port 56116, auth none
+    doh      HTTP/1.1 POST /dns-query intranet.corp.test AAAA, 128 octets (padding 77), id 38879, client port 56117, auth none
+    doh      HTTP/1.1 GET /dns-query intranet.corp.test AAAA, 128 octets (padding 77), id 47415, client port 56118, auth none
+    doh-h2   HTTP/2 GET /dns-query intranet.corp.test AAAA, 128 octets (padding 77), id 56879, client port 56119, auth none
+    doh      HTTP/1.1 POST /dns-query intranet.corp.test AAAA, 128 octets (padding 77), id 0, client port 56120, auth none
+    doh      HTTP/1.1 POST /dns-query corp.test MX, 128 octets (padding 86), id 26060, client port 56121, auth none
+    doh      HTTP/1.1 GET /dns-query corp.test MX, 128 octets (padding 86), id 57958, client port 56122, auth none
+    doh-h2   HTTP/2 GET /dns-query corp.test MX, 128 octets (padding 86), id 12068, client port 56123, auth none
+    doh      HTTP/1.1 POST /dns-query corp.test MX, 128 octets (padding 86), id 0, client port 56124, auth none
+    doh      HTTP/1.1 POST /dns-query nope.corp.test A, 128 octets (padding 81), id 3895, client port 56125, auth none
+    doh      HTTP/1.1 GET /dns-query nope.corp.test A, 128 octets (padding 81), id 31414, client port 56126, auth none
+    doh-h2   HTTP/2 GET /dns-query nope.corp.test A, 128 octets (padding 81), id 37646, client port 56127, auth none
+    doh      HTTP/1.1 POST /dns-query nope.corp.test A, 128 octets (padding 81), id 0, client port 56128, auth none
+    doh-h2   HTTP/2 POST /dns-query intranet.corp.test A, 128 octets (padding 77), id 45638, client port 56129, auth none
+    dot      DoT intranet.corp.test A, 128 octets (padding 77), id 4660, connection #7
   [ok] every dnspython query on the wire is 128 octets (pad=128, like ours)
 
 -- our DoT client against a dnspython DoT server (python/privdns.py dotserver)
@@ -505,47 +505,127 @@ WARNING: DNS privacy downgrade: encrypted without authenticating the server for 
   the open DoH route's port and hint 127.0.0.1; server.pem names dns.test and IP 127.0.0.1.
 
 -- (discover-designated-resolvers plain "127.0.0.1")
-  doh https://dns.test:54532/dns-query{?dns}, mode :verified, addresses 127.0.0.1
+  doh https://dns.test:56050/dns-query{?dns}, mode :verified, addresses 127.0.0.1
   [ok] one DoH designation, verified
 
 -- (make-designated-resolver d :privacy :opportunistic :ca-file … :timeout 3)
-  → DOH-RESOLVER: https://dns.test:54532/dns-query{?dns} via 127.0.0.1, certificate must list 127.0.0.1, privacy :strict
+  → DOH-RESOLVER: https://dns.test:56050/dns-query{?dns} via 127.0.0.1, certificate must list 127.0.0.1, privacy :strict
   [ok] verified designation: privacy :strict whatever the caller asked
   (resolve "intranet.corp.test" :A) → 10.0.0.10
   [ok] intranet.corp.test A = (10.0.0.10)
   the servers saw:
-    doh      HTTP/1.1 POST /dns-query intranet.corp.test A, 128 octets (padding 77), id 0, client port 54615, auth none
+    doh      HTTP/1.1 POST /dns-query intranet.corp.test A, 128 octets (padding 77), id 0, client port 56133, auth none
   [ok] answered over DoH by the open route, chain + name + IP checked
 
 -- make-ddr-resolver: discovery, then DoH
   (resolve "nas.corp.test" :A) → 10.0.0.8
-  designation #<DOH-DESIGNATION dns.test:54532 verified {80074C16F3}>
+  designation #<DOH-DESIGNATION dns.test:56050 verified {800D894643}>
   the servers saw:
-    doh      HTTP/1.1 POST /dns-query nas.corp.test A, 128 octets (padding 82), id 0, client port 54616, auth none
+    doh      HTTP/1.1 POST /dns-query nas.corp.test A, 128 octets (padding 82), id 0, client port 56134, auth none
   [ok] one SVCB query to the plain resolver, then the A query over DoH
 
 -- the certificate does not list the plain resolver's IP: refused, nothing sent
   The caller knows its plain resolver as 192.0.2.1, an IP server.pem does not name.
-  → dns-no-nameservers: No name server could answer for intranet.corp.test A: DNS transport error with #<DOH-SERVER https://dns.test:54532/dns-query{?dns} via 127.0.0.1>: certificate does not list 192.0.2.1
-      #<DOH-SERVER https://dns.test:54532/dns-query{?dns} via 127.0.0.1>: dns-tls-authentication-error: DNS transport error with #<DOH-SERVER https://dns.test:54532/dns-query{?dns} via 127.0.0.1>: certificate does not list 192.0.2.1
+  → dns-no-nameservers: No name server could answer for intranet.corp.test A: DNS transport error with #<DOH-SERVER https://dns.test:56050/dns-query{?dns} via 127.0.0.1>: certificate does not list 192.0.2.1
+      #<DOH-SERVER https://dns.test:56050/dns-query{?dns} via 127.0.0.1>: dns-tls-authentication-error: DNS transport error with #<DOH-SERVER https://dns.test:56050/dns-query{?dns} via 127.0.0.1>: certificate does not list 192.0.2.1
   restarts use-value retry continue abort abort exit; the handler answers with use-value
   the servers saw:
     (nothing)
   [ok] dns-tls-authentication-error, use-value answered (), the DoH server saw nothing
 
 -- opportunistic: a private plain resolver, same IP only
-  → DOH-RESOLVER: https://dns.test:54532/dns-query{?dns} via 192.168.1.1, certificate must list 192.168.1.1, privacy :opportunistic
+  → DOH-RESOLVER: https://dns.test:56050/dns-query{?dns} via 192.168.1.1, certificate must list 192.168.1.1, privacy :opportunistic
   (not queried: nothing listens on 192.168.1.1 here; a failed check would go on
    over HTTPS with a dns-privacy-downgrade warning)
   [ok] opportunistic: dial 192.168.1.1 only, privacy :opportunistic
 
 ==============================================================================
-== 14. Live queries
+== 14. The answer cache on each backend; exchange restarts (dns-protocol 0.9.0)
+==============================================================================
+  Every dns-resolver has an answer cache slot (dns-protocol 0.7.0); the backends take
+  :cache t (a fresh dns-cache) or a dns-cache to share.
+
+-- stub (plain UDP) with :cache t: the same question twice
+  (resolve "nas.corp.test" :A) → 10.0.0.8
+  [ok] nas.corp.test A = 10.0.0.8
+  (resolve "nas.corp.test" :A) → 10.0.0.8
+  [ok] nas.corp.test A = 10.0.0.8
+  the servers saw:
+    plain    UDP (cleartext) nas.corp.test A, 42 octets, id 22861, from port 49365
+  (dns-cache-hits c) → 1, (dns-cache-misses c) → 1, (dns-cache-size c) → 1
+  [ok] stub (plain UDP): one query on the wire, the second answer from the cache (hits 1)
+
+-- DoH with :cache t: the same question twice
+  (resolve "nas.corp.test" :A) → 10.0.0.8
+  [ok] nas.corp.test A = 10.0.0.8
+  (resolve "nas.corp.test" :A) → 10.0.0.8
+  [ok] nas.corp.test A = 10.0.0.8
+  the servers saw:
+    doh      HTTP/1.1 POST /dns-query nas.corp.test A, 128 octets (padding 82), id 0, client port 56136, auth none
+  (dns-cache-hits c) → 1, (dns-cache-misses c) → 1, (dns-cache-size c) → 1
+  [ok] DoH: one query on the wire, the second answer from the cache (hits 1)
+
+-- DoT with :cache t: the same question twice
+  (resolve "nas.corp.test" :A) → 10.0.0.8
+  [ok] nas.corp.test A = 10.0.0.8
+  (resolve "nas.corp.test" :A) → 10.0.0.8
+  [ok] nas.corp.test A = 10.0.0.8
+  the servers saw:
+    dot      DoT nas.corp.test A, 128 octets (padding 82), id 28083, connection #8
+  (dns-cache-hits c) → 1, (dns-cache-misses c) → 1, (dns-cache-size c) → 1
+  [ok] DoT: one query on the wire, the second answer from the cache (hits 1)
+
+-- one dns-cache shared by a DoH and a DoT resolver
+  (resolve "intranet.corp.test" :A) → 10.0.0.10
+  [ok] intranet.corp.test A = 10.0.0.10
+  (resolve "intranet.corp.test" :A) → 10.0.0.10
+  [ok] intranet.corp.test A = 10.0.0.10
+  the servers saw:
+    doh      HTTP/1.1 POST /dns-query intranet.corp.test A, 128 octets (padding 77), id 0, client port 56138, auth none
+  [ok] DoH asked once, DoT answered from the shared cache
+
+-- retry-exchange: the handler asks the silent DoT server again, then moves on
+  Servers (dot-mute dot), :timeout 0.5, :lifetime 4. Each failed exchange is a
+  dns-exchange-failed notice with attempt, time left and three restarts.
+  notice: dns-timeout: DNS query timed out, attempt 1, more than 3 s left
+  handler → (invoke-restart 'retry-exchange)
+  notice: dns-timeout: DNS query timed out, attempt 1, more than 3 s left
+  handler → (invoke-restart 'retry-exchange)
+  notice: dns-timeout: DNS query timed out, attempt 1, less than 3 s left
+  handler → (invoke-restart 'try-next-server)
+  (resolve "nas.corp.test" :A) → 10.0.0.8
+  [ok] nas.corp.test A = 10.0.0.8
+  restarts offered: try-next-server retry-exchange use-value retry continue abort exit
+  the servers saw:
+    dot-mute DoT nas.corp.test A, 128 octets (padding 82), id 31701, connection #2
+    dot-mute DoT nas.corp.test A, 128 octets (padding 82), id 51438, connection #3
+    dot-mute DoT nas.corp.test A, 128 octets (padding 82), id 23937, connection #4
+    dot      DoT nas.corp.test A, 128 octets (padding 82), id 41298, connection #9
+  [ok] dot-mute asked three times (two retry-exchange), then dot answered
+  [ok] retry-exchange, try-next-server and use-value offered
+
+-- use-value on the notice: the handler gives this server's response itself
+  handler: DNS-TIMEOUT → (use-value <a DNS-MESSAGE with 10.0.0.99>)
+  (resolve "nas.corp.test" :A) → 10.0.0.99
+  [ok] nas.corp.test A = 10.0.0.99
+  the servers saw:
+    dot-mute DoT nas.corp.test A, 128 octets (padding 82), id 53979, connection #5
+
+-- response-matches-query-p, rcode-text, opcode-text
+  same id and question (name case aside) → T
+  another id → NIL; with :check-id nil → T
+  another question → NIL
+  [ok] only the matching response matches
+  (rcode-text :servfail) → "SERVFAIL", (rcode-text 23) → "RCODE23", (opcode-text 0) → "QUERY", (opcode-text 5) → "UPDATE"
+  [ok] rcode-text / opcode-text
+
+==============================================================================
+== 15. Live queries
 ==============================================================================
   Both backends have tests/live-test.lisp: Cloudflare and Quad9 over DoH (POST and GET)
   and DoT. They run only with DNS_LIVE_TESTS=1 (cl-repo test with that variable set);
   this demo stays on 127.0.0.1 and does not run them.
 
 ==============================================================================
-115 checks, 0 failed
+133 checks, 0 failed
 known bugs shown: none
