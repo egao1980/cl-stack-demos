@@ -1,14 +1,4 @@
-This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
-More information about SBCL is available at <http://www.sbcl.org/>.
-
-SBCL is free software, provided as is, with absolutely no warranty.
-It is mostly in the public domain; some portions are provided under
-BSD-style licenses.  See the CREDITS and COPYING files in the
-distribution for more information.
-WARNING: redefining CONSUME-ITEM (#<BUILT-IN-CLASS COMMON-LISP:SYMBOL> #<SB-PCL:SYSTEM-CLASS COMMON-LISP:T>) in DEFMETHOD
-WARNING: redefining IRONCLAD:BLOCK-LENGTH in DEFGENERIC
-;;; Computing Hangul syllable names
-canvas-protocol 0.8.1, rpc-backend-htmx 0.7.1, theme :ENGELS, chart backend CANVAS-BACKEND-SVG:SVG-BACKEND, htmx 2.0.11 + sse 2.2.4
+canvas-protocol 0.10.0, rpc-backend-htmx 0.8.0, theme :ENGELS, chart backend CANVAS-BACKEND-SVG:SVG-BACKEND, htmx 2.0.11 + sse 2.2.4
 token: 43 chars (printed as <token>)
 
 ========================================================================
@@ -102,7 +92,6 @@ wrote dashboard.html: 24200 chars, deterministic: T
                                                                         (getf r
                                                                               :tests)))
                                                     :color "#D55E00")))))
-WARNING: redefining HARNESS-DEMOS-CANVAS::TEST-CHART in DEFUN
 before: <div id="chart"><figure data-chart="bar"><svg id="chart-asse
 after:  <div id="chart"><figure data-chart="scatter"><svg id="chart-
 bar before: T, scatter after: T, color="#D55E00" after: T
@@ -119,9 +108,14 @@ key-chord spells a binding the way canvas-keys.js reports the key press:
   "control+alt+delete"   → "Ctrl+Alt+Delete"
   "space"                → "Space"
   "Plus"                 → "Plus"
+  "ctrl+É"               → "Ctrl+é"
+  "shift+alt+Ж"          → "Alt+Shift+ж"
+  "meta+中"               → "Meta+中"
   "Shift+/"              → refused: Canvas error: invalid key chord "Shift+/": with Shift the browser reports the shifted character
   "Ctrl++"               → refused: Canvas error: invalid key chord "Ctrl++" (want modifiers and one key, joined with +)
   "Hyper+x"              → refused: Canvas error: invalid key chord "Hyper+x": unknown or repeated modifier "Hyper"
+  "Shift+中"              → refused: Canvas error: invalid key chord "Shift+中": with Shift the browser reports the shifted character
+  "Ctrl+éé"              → refused: Canvas error: invalid key chord "Ctrl+éé" (want modifiers and one key, joined with +)
 
 the editor as served: the <section> holds the bindings, the queue and the target
   <section id="editor" aria-label="Grid editor" hx-post="/canvas/HARNESS-DEMOS-CANVAS::GRID-KEY" hx-target="#grid" hx-swap="outerHTML" hx-trigger="canvas:key" hx-sync="this:queue all" data-canvas-keys="ArrowUp ArrowDown ArrowLeft ArrowRight Backspace a b c d e f g h i j k l m n o p q r s t u v w x y z"><table id="grid" role="grid" aria-label="4 by 4 cells"><tbody><tr><td aria-selected="true"><mark>·</mark></td><td>·</td><td>·</td><td>·</td></tr><tr><td>·</td><td>·</td><td>·</td><td>·</td></tr><tr><td>·</td><td>·</td><td>·</td><td>·</td></tr><tr><td>·</td><td>·</td><td>·</td><td>·</td></tr></tbody></table><p id="status" role="status">Row 1, column 1 · 0 of 16 cells set</p><ol id="log" aria-label="Key log"></ol></section>
@@ -137,7 +131,7 @@ the same GET through a transport made without :page-keys (the page 0.1.0 served)
   <script src="/canvas-assets/htmx-ext-sse.min.js"></script>
   = the keyed page without that one <script>: T
 GET dashboard (not in page-keys) → canvas-keys.js in it: NIL; byte-identical to the page without :page-keys: T
-GET the asset canvas-keys.js → 200 text/javascript; charset=utf-8, 3628 bytes, from 'self'
+GET the asset canvas-keys.js → 200 text/javascript; charset=utf-8, 4019 bytes, from 'self'
 
 three key presses, as htmx sends them after canvas-keys.js fires canvas:key on #editor:
 POST GRID-KEY key=ArrowRight (HX-Request: true, HX-Trigger: editor, HX-Target: grid) → 200
@@ -277,16 +271,16 @@ the form (a file input inside → enctype="multipart/form-data", which htmx send
 
 the request htmx-client sends (:post :multipart; text fields first, then one raw part per file, no base64):
   POST /canvas/HARNESS-DEMOS-CANVAS::UPLOAD-IMAGES
-  Content-Type: multipart/form-data; boundary=----cl-stack-5a5f4677bbb54e326718a4caf6e2e6fb
+  Content-Type: multipart/form-data; boundary=----cl-stack-55eda03036aea7e2a5be510ad5d563e5
   Content-Length: 2496
-    ------cl-stack-5a5f4677bbb54e326718a4caf6e2e6fb\r\n
+    ------cl-stack-55eda03036aea7e2a5be510ad5d563e5\r\n
     Content-Disposition: form-data; name="images"; filename="../../chart.png"\r\n
     Content-Type: image/png\r\n
     \r\n
     \x89PNG\r\n
     \x1A\n
     \x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1F\x15\xC4\x89\x00\x00\x00\rIDATx\xDAcd`\xF8_\x0F\x00\x02\x87\x01\x80\xEBG\xBA\x92\x00\x00\x00\x00IEND\xAEB`\x82\r\n
-    ------cl-stack-5a5f4677bbb54e326718a4caf6e2e6fb\r\n
+    ------cl-stack-55eda03036aea7e2a5be510ad5d563e5\r\n
     Content-Disposition: form-data; name="images"; filename="pipeline.svg"\r\n
     Content-Type: image/svg+xml\r\n
     \r\n
@@ -360,13 +354,13 @@ GET DASHBOARD?sort=tests (:SORT exists, but DASHBOARD takes nothing) → 400
   <p role="alert">htmx error 400: Unknown param sort</p>
 
 the param cap and the KEYWORD package (max-params 1000, the default):
-KEYWORD package: 5492 symbols
+KEYWORD package: 5848 symbols
 GET DASHBOARD with 1000 random names → 400
-  <p role="alert">htmx error 400: Unknown param 2xjzw1j7jm</p>
+  <p role="alert">htmx error 400: Unknown param hyah32ifuw</p>
 GET DASHBOARD with 1001 random names → 413
   <p role="alert">htmx error 413: Too many request params</p>
 10 GETs of 1000 random names each (10000 distinct names, none of them a keyword) → 400 400 400 400 400 400 400 400 400 400
-KEYWORD package after those 12 requests (12001 names): 5492 symbols, unchanged: T
+KEYWORD package after those 12 requests (12001 names): 5848 symbols, unchanged: T
 
 Content-Security-Policy (the canvas transport sends +default-csp+ unless told otherwise):
 GET DASHBOARD, no HX-Request (a full page) → 200
