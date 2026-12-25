@@ -1,41 +1,37 @@
 (in-package #:harness-demos-io-socket-tls-lisps)
 
 ;;; io-socket 0.13.0 (io-protocol#72): TLS-STREAM and TLS-ACCEPT on every Lisp.
-;;; The same code runs where a socket has an OS descriptor (SBCL) and where it
-;;; has none (Miser, CCL, ECL; Windows named pipes).
+;;; io-socket 0.15.0 (io-protocol#78): the client side in one call,
+;;; TLS-CONNECT / WRAP-TLS-CLIENT. The same code runs where a socket has an OS
+;;; descriptor (SBCL) and where it has none (Miser, CCL, ECL; Windows named pipes).
 
 (defun transport-name (raw)
   "How the TLS-STREAM over RAW moves its ciphertext."
   (if (ios:deadline-stream-fd raw) "descriptor" "memory BIOs"))
 
+(defmacro trusting-demo-certificate (&body body)
+  "BODY with cl+ssl's global context trusting the demo certificate."
+  `(cl+ssl:with-global-context
+       ((cl+ssl:make-context :verify-location *certificate*
+                             :verify-mode cl+ssl:+ssl-verify-peer+)
+        :auto-free-p t)
+     ,@body))
+
 (defun client-tls (raw)
   "The client handshake on RAW, verifying the server against the demo
-certificate and the name localhost. → a TLS-STREAM that owns RAW. cl+ssl gets
-RAW's descriptor where there is one, else RAW itself (its Lisp BIO, inside
-WITH-TLS-IO); WRAP-TLS takes either."
-  (let ((fd (ios:deadline-stream-fd raw))
-        (ok nil))
-    (unwind-protect
-         (prog1 (cl+ssl:with-global-context
-                    ((cl+ssl:make-context :verify-location *certificate*
-                                          :verify-mode cl+ssl:+ssl-verify-peer+)
-                     :auto-free-p t)
-                  (ios:wrap-tls
-                   (ios:with-io-deadline (10)
-                     (if fd
-                         (cl+ssl:make-ssl-client-stream fd :hostname "localhost"
-                                                           :verify :required)
-                         (ios:with-tls-io
-                           (cl+ssl:make-ssl-client-stream raw :unwrap-stream-p nil
-                                                              :hostname "localhost"
-                                                              :verify :required))))
-                   raw))
-           (setf ok t))
-      (unless ok (close raw :abort t)))))
+certificate and the name localhost. → a TLS-STREAM that owns RAW.
+WRAP-TLS-CLIENT picks the transport (descriptor or memory BIOs) itself."
+  (trusting-demo-certificate
+   (ios:wrap-tls-client raw :hostname "localhost" :verify :required
+                            :handshake-timeout 10)))
 
 (defun connect-tls (port &rest keys)
-  (client-tls (apply #'ios:socket-connect "127.0.0.1" port
-                     (append keys '(:connect-timeout 5 :read-timeout 5 :write-timeout 5)))))
+  "TLS-CONNECT to 127.0.0.1:PORT, verifying the name localhost."
+  (trusting-demo-certificate
+   (apply #'ios:tls-connect "127.0.0.1" port
+          (append keys '(:connect-timeout 5 :read-timeout 5 :write-timeout 5
+                         :hostname "localhost" :verify :required
+                         :handshake-timeout 10)))))
 
 (defun accept-tls (listener &rest keys)
   "TLS-ACCEPT with the demo certificate: the server side needs no per-Lisp code."
@@ -54,7 +50,7 @@ WITH-TLS-IO); WRAP-TLS takes either."
 ;;; ------------------------------------------------------------------------
 
 (defun demo-1 ()
-  (section "1. tls-accept and a verifying client")
+  (section "1. tls-accept and tls-connect, verifying")
   (ios:with-listener (l "127.0.0.1" 0)
     (let* ((server (spawn "demo-1 server"
                           (lambda ()
@@ -263,6 +259,71 @@ WITH-TLS-IO); WRAP-TLS takes either."
              (close tls :abort t)))
       (ios:close-listener l))))
 
+(defun demo-6 ()
+  (section "6. Client handshake failures: tls-handshake-error, io-timeout")
+  ;; a plain-text server: not TLS
+  (ios:with-listener (l "127.0.0.1" 0)
+    (let* ((server (spawn "demo-6 plain server"
+                          (lambda ()
+                            (let ((raw (ios:socket-accept l :timeout 5 :read-timeout 5
+                                                            :write-timeout 5)))
+                              (unwind-protect
+                                   (progn (send-line "HELLO, plain text here" raw)
+                                     ;; the client's ClientHello, then its close
+                                     (loop while (read-byte raw nil nil))
+                                     :eof)
+                                (close raw))))))
+           (r (handler-case (connect-tls (ios:socket-listener-port l))
+                (error (e) e))))
+      (check (format nil "a server that does not speak TLS: ~a" (condition-name r))
+             (typep r 'ios:tls-handshake-error))
+      (check "it is a tls-error and an io-socket-error, the cl+ssl condition as its cause"
+             (and (typep r 'ios:tls-error) (typep r 'ios:io-socket-error)
+                  (typep (ios:io-socket-error-cause r) 'condition)))
+      (note "cause: ~a" (condition-name (ios:io-socket-error-cause r)))
+      (check "the client closed the socket: the server read end of file"
+             (eq :eof (join-within server 5)))))
+  ;; a TLS server whose certificate the client does not trust
+  (ios:with-listener (l "127.0.0.1" 0)
+    (let* ((server (spawn "demo-6 untrusted server"
+                          (lambda ()
+                            (handler-case
+                                ;; TLS 1.3: the server's side is done before the client checks the
+                                ;; certificate; the client's refusal arrives as an alert
+                                (let ((tls (accept-tls l)))
+                                  (unwind-protect (read-byte tls nil :eof)
+                                    (close tls :abort t)))
+                              (error (e) e)))))
+           (r (handler-case
+                  (ios:tls-connect "127.0.0.1" (ios:socket-listener-port l)
+                                   :connect-timeout 5 :read-timeout 5 :write-timeout 5
+                                   :hostname "localhost" :verify :required)
+                (error (e) e))))
+      (check (format nil ":verify :required, an untrusted certificate: ~a" (condition-name r))
+             (typep r 'ios:tls-handshake-error))
+      (note "cause: ~a" (ios:io-socket-error-cause r))
+      (let ((s (join-within server 5)))
+        (check (format nil "the server reads no data, it gets ~a" (condition-name s))
+               (or (eq s :eof) (typep s 'ios:io-socket-error))))))
+  ;; a peer that accepts the TCP connection and says nothing
+  (ios:with-listener (l "127.0.0.1" 0)
+    (let* ((release (bt2:make-semaphore))
+           (server (spawn "demo-6 silent server"
+                          (lambda ()
+                            (let ((raw (ios:socket-accept l :timeout 5)))
+                              (bt2:wait-on-semaphore release :timeout 10)
+                              (close raw)
+                              :done))))
+           (start (now))
+           (r (handler-case (connect-tls (ios:socket-listener-port l) :handshake-timeout 0.5)
+                (error (e) e)))
+           (seconds (float (- (now) start))))
+      (bt2:signal-semaphore release)
+      (check (format nil ":handshake-timeout 0.5, a silent server: ~a after ~,1f s"
+                     (condition-name r) seconds)
+             (and (typep r 'ios:io-timeout) (< seconds 3)))
+      (check "the server finished" (eq :done (join-within server 5))))))
+
 ;;; ------------------------------------------------------------------------
 
 (defun version-of (name)
@@ -275,7 +336,7 @@ WITH-TLS-IO); WRAP-TLS takes either."
             (lisp-implementation-type) (lisp-implementation-version) (software-type))
     (call-with-certificate
      (lambda ()
-       (dolist (demo '(demo-1 demo-2 demo-3 demo-4 demo-5))
+       (dolist (demo '(demo-1 demo-2 demo-3 demo-4 demo-5 demo-6))
          (handler-case (funcall demo)
            (error (e)
              (check (format nil "~a ran to the end" demo) nil)

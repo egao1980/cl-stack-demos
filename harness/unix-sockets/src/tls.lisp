@@ -16,19 +16,13 @@
 (defun tls-unix-client (path)
   "unix-connect to PATH, then TLS that verifies *CERT* for the name localhost.
 → a TLS-STREAM."
-  (let ((raw (ios:unix-connect path :connect-timeout 5 :read-timeout 5 :write-timeout 5))
-        (ok nil))
-    (unwind-protect
-         (prog1 (cl+ssl:with-global-context ((cl+ssl:make-context :verify-location *cert*
-                                                                  :verify-mode cl+ssl:+ssl-verify-peer+)
-                                             :auto-free-p t)
-                  (ios:wrap-tls (ios:with-io-deadline (5)
-                                  (cl+ssl:make-ssl-client-stream (ios:deadline-stream-fd raw)
-                                                                 :hostname "localhost"
-                                                                 :verify :required))
-                                raw))
-           (setf ok t))
-      (unless ok (close raw :abort t)))))
+  (let ((raw (ios:unix-connect path :connect-timeout 5 :read-timeout 5 :write-timeout 5)))
+    ;; WRAP-TLS-CLIENT closes RAW when the handshake fails
+    (cl+ssl:with-global-context ((cl+ssl:make-context :verify-location *cert*
+                                                      :verify-mode cl+ssl:+ssl-verify-peer+)
+                                 :auto-free-p t)
+      (ios:wrap-tls-client raw :hostname "localhost" :verify :required
+                               :handshake-timeout 5))))
 
 (defun info-string (info)
   (if info

@@ -246,19 +246,12 @@ GUARD NIL: errors pass to the caller's handlers."
 (defun tls-client-stream (port ca-file)
   "Connect and make a TLS client stream that verifies the server against
 CA-FILE and the name localhost. → a TLS-STREAM."
-  (let ((raw (ios:socket-connect "127.0.0.1" port :connect-timeout 5 :read-timeout 5 :write-timeout 5))
-        (ok nil))
-    (unwind-protect
-         (prog1 (cl+ssl:with-global-context ((cl+ssl:make-context :verify-location ca-file
-                                                                  :verify-mode cl+ssl:+ssl-verify-peer+)
-                                             :auto-free-p t)
-                  (ios:wrap-tls (ios:with-io-deadline (5)
-                                  (cl+ssl:make-ssl-client-stream (ios:deadline-stream-fd raw)
-                                                                 :hostname "localhost"
-                                                                 :verify :required))
-                                raw))
-           (setf ok t))
-      (unless ok (close raw :abort t)))))
+  (cl+ssl:with-global-context ((cl+ssl:make-context :verify-location ca-file
+                                                    :verify-mode cl+ssl:+ssl-verify-peer+)
+                               :auto-free-p t)
+    (ios:tls-connect "127.0.0.1" port :connect-timeout 5 :read-timeout 5 :write-timeout 5
+                                      :hostname "localhost" :verify :required
+                                      :handshake-timeout 5)))
 
 (defun ssl-summary (thing)
   "A condition's type and its OpenSSL reason (no handle addresses)."

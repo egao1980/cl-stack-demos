@@ -1,4 +1,36 @@
-io-socket 0.8.0, io-protocol 0.2.0, cl-stack-ssl 3.5.9.9, process-protocol 0.4.2, SBCL 2.6.11 on Darwin 27.2.0
+; cl-repo: wrote cl-repo.lock (27 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-io-contracts/harness/unix-sockets/src/package.lisp" (written 25 DEC 2026 05:51:32 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-io-contracts/harness/unix-sockets/src/package-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.001
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-io-contracts/harness/unix-sockets/src/support.lisp" (written 25 DEC 2026 05:51:32 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-io-contracts/harness/unix-sockets/src/support-tmpAAURSO1.fasl
+; compilation finished in 0:00:00.012
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-io-contracts/harness/unix-sockets/src/unix.lisp" (written 25 DEC 2026 05:51:32 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-io-contracts/harness/unix-sockets/src/unix-tmp5GEXGEG5.fasl
+; compilation finished in 0:00:00.042
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-io-contracts/harness/unix-sockets/src/tls.lisp" (written 25 DEC 2026 05:55:38 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-io-contracts/harness/unix-sockets/src/tls-tmpAR3FSGEY.fasl
+; compilation finished in 0:00:00.004
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-io-contracts/harness/unix-sockets/src/python.lisp" (written 25 DEC 2026 05:51:32 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-io-contracts/harness/unix-sockets/src/python-tmpJAIDFZTC.fasl
+; compilation finished in 0:00:00.009
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-io-contracts/harness/unix-sockets/src/demo.lisp" (written 25 DEC 2026 05:51:32 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-io-contracts/harness/unix-sockets/src/demo-tmp8V3J6PE9.fasl
+; compilation finished in 0:00:00.001
+io-socket 0.15.0, io-protocol 0.3.3, cl-stack-ssl 3.5.9.24, process-protocol 0.17.0, SBCL 2.6.11 on Darwin 27.2.0
   socket files go in <tmp>/ = a fresh directory under /tmp (macOS sun_path: 104 octets)
 
 ========================================================================
@@ -7,7 +39,7 @@ io-socket 0.8.0, io-protocol 0.2.0, cl-stack-ssl 3.5.9.9, process-protocol 0.4.2
   this shell's umask: 0022
 
 -- (with-unix-listener (l "<tmp>/echo.sock" :mode #o600) ...)
-  listener SOCKET-LISTENER
+  listener UNIX-LISTENER
   socket-listener-path "<tmp>/echo.sock", socket-listener-port NIL, socket-listener-host NIL
   socket file: <tmp>/echo.sock  kind :SOCKET, mode #o600  (stat: srw------- nikolaimatiushev:wheel Socket)
   [ok] the file is a socket with mode #o600 (srw-------)
@@ -34,25 +66,23 @@ io-socket 0.8.0, io-protocol 0.2.0, cl-stack-ssl 3.5.9.9, process-protocol 0.4.2
 ========================================================================
 == Demo 2: socket-peer-credentials (macOS: getpeereid + LOCAL_PEERPID)
 ========================================================================
-  this SBCL: pid 34809, uid 501 (id -u), gid 20 (id -g)
+  this SBCL: pid 76002, uid 501 (id -u), gid 20 (id -g)
 
 -- a client thread in this process
-  server side, (socket-peer-credentials accepted) → :pid 34809 :uid 501 :gid 20
-  client side, (socket-peer-credentials client) → :pid 34809 :uid 501 :gid 20
+  server side, (socket-peer-credentials accepted) → :pid 76002 :uid 501 :gid 20
+  client side, (socket-peer-credentials client) → :pid 76002 :uid 501 :gid 20
   [ok] both views: pid, uid and gid of this SBCL
 
 -- a child process: (proc:launch '("nc" "-U" path))
-  proc:pid of the child → 34912
-  (socket-peer-credentials accepted) → :pid 34912 :uid 501 :gid 20
+  proc:pid of the child → 76082
+  (socket-peer-credentials accepted) → :pid 76082 :uid 501 :gid 20
   [ok] the peer pid is the nc child's, not this SBCL's
   [ok] same uid and gid (same user)
   nc exit code 0, its stdout: "hello nc, from the Lisp listener"
 
 -- edge cases
-  on a TCP deadline-stream → (:UID 0 :GID 0)
-  KNOWN BUG io-protocol#35: the docstring promises IO-SOCKET-ERROR for a stream
-  that is not a Unix-domain socket. macOS getpeereid(2) answers 0 with uid 0 / gid 0
-  on TCP (root!), and LOCAL_PEERPID's ENOPROTOOPT just drops :pid.
+  on a TCP deadline-stream → IO-SOCKET:IO-SOCKET-ERROR: Socket error: peer credentials: not a Unix-domain socket
+  [ok] TCP: IO-SOCKET-ERROR (io-protocol#35 fixed)
   on a closed stream → IO-SOCKET:IO-SOCKET-ERROR: Socket error: stream is closed
   [ok] closed stream: an error
 
@@ -65,20 +95,20 @@ io-socket 0.8.0, io-protocol 0.2.0, cl-stack-ssl 3.5.9.9, process-protocol 0.4.2
   [ok] IO-ACCEPT-TIMEOUT, an IO-TIMEOUT
 
 -- read-timeout 0.3; the server writes after 0.8 s; handler-bind calls (extend-deadline 0.3 c)
-  timeout at 309 ms: IO timeout: no progress on read within 0.300 s (#<DEADLINE-STREAM open fd 4 {8006F00223}>) → (extend-deadline 0.3 c)
-  timeout at 615 ms: IO timeout: no progress on read within 0.300 s (#<DEADLINE-STREAM open fd 4 {8006F00223}>) → (extend-deadline 0.3 c)
+  timeout at 309 ms: IO timeout: no progress on read within 0.300 s (#<DEADLINE-STREAM open fd 4 {8006E302D3}>) → (extend-deadline 0.3 c)
+  timeout at 618 ms: IO timeout: no progress on read within 0.300 s (#<DEADLINE-STREAM open fd 4 {8006E302D3}>) → (extend-deadline 0.3 c)
   read-byte → 42 at 810 ms after 2 extensions
   [ok] two extensions, then the octet
 
 -- the same read with no handler
-  → IO-SOCKET:IO-READ-TIMEOUT: IO timeout: no progress on read within 0.300 s (#<DEADLINE-STREAM open fd 4 {8006F00223}>) after 308 ms
+  → IO-SOCKET:IO-READ-TIMEOUT: IO timeout: no progress on read within 0.300 s (#<DEADLINE-STREAM open fd 4 {8006E302D3}>) after 304 ms
   io-timeout-operation :READ, io-timeout-seconds 0.3
   [ok] IO-READ-TIMEOUT after about 0.3 s
 
 -- with-io-deadline 0.4 around a read whose stream has read-timeout 10
-  inside: *io-deadline* → 3438022 (an absolute tick), io-deadline-remaining → 0.400 s
+  inside: *io-deadline* → 4599660 (an absolute tick), io-deadline-remaining → 0.400 s
   outside: *io-deadline* → NIL
-  → IO-SOCKET:IO-READ-TIMEOUT: IO timeout: no progress on read within 0.400 s (#<DEADLINE-STREAM open fd 4 {8006FE01D3}>) after 409 ms
+  → IO-SOCKET:IO-READ-TIMEOUT: IO timeout: no progress on read within 0.400 s (#<DEADLINE-STREAM open fd 4 {8006F101E3}>) after 408 ms
   [ok] the deadline wins over the longer read-timeout (about 0.4 s)
 
 -- handler-bind outside with-io-deadline 0.3 extends it; the server writes at 0.5 s
@@ -86,15 +116,15 @@ io-socket 0.8.0, io-protocol 0.2.0, cl-stack-ssl 3.5.9.9, process-protocol 0.4.2
   [ok] read 7 after one extension
 
 -- write-timeout 0.3; the server never reads
-  → IO-SOCKET:IO-WRITE-TIMEOUT: IO timeout: no progress on write within 0.300 s (#<DEADLINE-STREAM open fd 4 {80071101D3}>) after 303 ms; 8 KiB in 1 KiB writes went into the socket buffers first
+  → IO-SOCKET:IO-WRITE-TIMEOUT: IO timeout: no progress on write within 0.300 s (#<DEADLINE-STREAM open fd 4 {8006FE01E3}>) after 302 ms; 8 KiB in 1 KiB writes went into the socket buffers first
   [ok] IO-WRITE-TIMEOUT once the buffers are full
 
 -- the same, but the server starts reading at 1.0 s; the handler extends the write
-  4 MiB write → :WRITTEN after 1029 ms, 2 extensions; the reader got 4194304 octets
+  4 MiB write → :WRITTEN after 1016 ms, 2 extensions; the reader got 4194304 octets
   [ok] the write finished after extend-deadline
 
 -- unix-connect :connect-timeout with a full backlog (backlog 1, nobody accepts)
-  connect 1 → DEADLINE-STREAM after 3 ms
+  connect 1 → DEADLINE-STREAM after 4 ms
   connect 2 → IO-SOCKET:IO-SOCKET-ERROR: Socket error 61: connect to "<tmp>/full.sock" failed: Socket error in "connect": ECONNREFUSED (Connection refused) after 0 ms
   connect 3 → IO-SOCKET:IO-SOCKET-ERROR: Socket error 61: connect to "<tmp>/full.sock" failed: Socket error in "connect": ECONNREFUSED (Connection refused) after 0 ms
   connect 4 → IO-SOCKET:IO-SOCKET-ERROR: Socket error 61: connect to "<tmp>/full.sock" failed: Socket error in "connect": ECONNREFUSED (Connection refused) after 0 ms
@@ -119,7 +149,7 @@ io-socket 0.8.0, io-protocol 0.2.0, cl-stack-ssl 3.5.9.9, process-protocol 0.4.2
 
 -- (unix-listen path), :unlink-stale t is the default
   after: <tmp>/app.sock  kind :SOCKET, mode #o600  (stat: srw------- nikolaimatiushev:wheel Socket)
-  inode 87209765 → 87209766
+  inode 216658907 → 216658908
   [ok] the stale file was replaced by a new socket file
   echo through the new listener → ("echo: after the stale file")
 
@@ -180,7 +210,7 @@ io-socket 0.8.0, io-protocol 0.2.0, cl-stack-ssl 3.5.9.9, process-protocol 0.4.2
       io-socket-error-code 2 (No such file or directory), cause SOCKET-ERROR
 
 -- someone else's file at the path: close-listener leaves it
-  listener A's file was unlinked, listener B made a new one (inode 87209777)
+  listener A's file was unlinked, listener B made a new one (inode 216658915)
   after (close-listener A): <tmp>/close.sock  kind :SOCKET, mode #o755  (stat: srwxr-xr-x nikolaimatiushev:wheel Socket)
   [ok] B's file is still there (close-listener checks the inode it made)
   [ok] B still serves
@@ -189,13 +219,13 @@ io-socket 0.8.0, io-protocol 0.2.0, cl-stack-ssl 3.5.9.9, process-protocol 0.4.2
 ========================================================================
 == Demo 6: tls-accept over a Unix socket; tls-stream-info
 ========================================================================
-  openssl OpenSSL 4.1.0 23 Oct 2026 (Library: OpenSSL 4.1.0 23 Oct 2026)
+  openssl OpenSSL 4.1.1 1 Dec 2026 (Library: OpenSSL 4.1.1 1 Dec 2026)
   made <tmp>/server.crt (subject=CN=localhost) and <tmp>/server.key
 
 -- a Lisp client: unix-connect, cl+ssl verifying the certificate for localhost, wrap-tls
   tls-accept on the Unix listener → TLS-STREAM
   server (tls-stream-info s) → (:VERSION "TLSv1.3" :CIPHER "TLS_AES_256_GCM_SHA384" :GROUP "X25519MLKEM768")
-  peer credentials through (tls-stream-raw s) → :pid 34809 :uid 501 :gid 20
+  peer credentials through (tls-stream-raw s) → :pid 76002 :uid 501 :gid 20
   server read ("hello over TLS over AF_UNIX"), then end of file
   server (tls-stream-info s) after close → NIL
   client (tls-stream-info tls) → TLSv1.3 TLS_AES_256_GCM_SHA384 X25519MLKEM768
@@ -215,7 +245,7 @@ io-socket 0.8.0, io-protocol 0.2.0, cl-stack-ssl 3.5.9.9, process-protocol 0.4.2
 ========================================================================
 == Demo 7: 64 concurrent clients × 25 lines on one Unix listener
 ========================================================================
-  64 clients, 64 handler threads, 1600 lines served in 20 ms (81276 round trips/s)
+  64 clients, 64 handler threads, 1600 lines served in 29 ms (55448 round trips/s)
   client results: 64 ok, 0 wrong, 0 errors
   [ok] every client got its 25 echoes
   [ok] the server counted every line
@@ -226,9 +256,9 @@ io-socket 0.8.0, io-protocol 0.2.0, cl-stack-ssl 3.5.9.9, process-protocol 0.4.2
   uv run --no-project --python 3.15 python → 0 3.15.2 OpenSSL 3.5.9 29 Sep 2026
 
 -- Python socket.AF_UNIX client → Lisp with-unix-listener (echo, peer credentials)
-  Lisp: (socket-peer-credentials accepted) → :pid 35082 :uid 501 :gid 20
+  Lisp: (socket-peer-credentials accepted) → :pid 76246 :uid 501 :gid 20
   Lisp served ("hello from python" "zwei" "три")
-  | python pid 35082 (parent 35080); LOCAL_PEERPID of the listener: 34809
+  | python pid 76246 (parent 76245); LOCAL_PEERPID of the listener: 76002
   | python sent 'hello from python'   got 'echo: hello from python'
   | python sent 'zwei'                got 'echo: zwei'
   | python sent 'три'                 got 'echo: три'
@@ -237,12 +267,12 @@ io-socket 0.8.0, io-protocol 0.2.0, cl-stack-ssl 3.5.9.9, process-protocol 0.4.2
   [ok] Python got "echo: <line>" for its 3 lines (UTF-8 included)
 
 -- Lisp unix-connect → Python multiprocessing.connection.Listener(family='AF_UNIX')
-  | listening pid 35084
-  Lisp: (socket-peer-credentials client) → :pid 35084 :uid 501 :gid 20
+  | listening pid 76249
+  Lisp: (socket-peer-credentials client) → :pid 76249 :uid 501 :gid 20
   Lisp write-frame "hello lisp" → read-frame "HELLO LISP"
   Lisp write-frame "unix-domain frames" → read-frame "UNIX-DOMAIN FRAMES"
   Lisp write-frame "ещё раз" → read-frame "ещё раз"
-  | python accepted; LOCAL_PEERPID of the client: 34809
+  | python accepted; LOCAL_PEERPID of the client: 76002
   | python recv_bytes 'hello lisp'             → send_bytes 'HELLO LISP'
   | python recv_bytes 'unix-domain frames'     → send_bytes 'UNIX-DOMAIN FRAMES'
   | python recv_bytes 'ещё раз'                → send_bytes 'ещё раз'
@@ -254,7 +284,7 @@ io-socket 0.8.0, io-protocol 0.2.0, cl-stack-ssl 3.5.9.9, process-protocol 0.4.2
 
 -- Python multiprocessing.connection.Client → Lisp with-unix-listener (frames, one of 70000 octets)
   Lisp read frames of 9, 14, 70000 octets and sent each back through string-upcase (Unicode)
-  | python pid 35087 connected
+  | python pid 76252 connected
   | python send_bytes      9 octets → recv_bytes 'FRAME ONE'
   | python send_bytes     14 octets → recv_bytes 'ТРИ (THREE)'
   | python send_bytes  70000 octets → recv_bytes "<70000 octets, all b'X'>"
@@ -270,7 +300,7 @@ io-socket 0.8.0, io-protocol 0.2.0, cl-stack-ssl 3.5.9.9, process-protocol 0.4.2
   [ok] Python got the echo
 
 -- Lisp TLS client over unix-connect → Python ssl server on AF_UNIX
-  | listening pid 35095
+  | listening pid 76260
   Lisp client (tls-stream-info tls) → (:VERSION "TLSv1.3" :CIPHER "TLS_AES_256_GCM_SHA384" :GROUP "X25519MLKEM768")
   Lisp client got "python echo: hello from the Lisp client"
   | python server: TLSv1.3 TLS_AES_256_GCM_SHA384 group X25519MLKEM768
@@ -279,4 +309,4 @@ io-socket 0.8.0, io-protocol 0.2.0, cl-stack-ssl 3.5.9.9, process-protocol 0.4.2
   [ok] the Python server echoed
 
 ========================================================================
-51 checks, 0 failed
+52 checks, 0 failed
