@@ -1,5 +1,5 @@
-; cl-repo run, compression-protocol 0.12.0 + compression-backend-chipz 0.6.0 from GHCR (load and compile lines dropped)
-compression-protocol 0.12.0 (SBCL 2.6.11, Darwin): zip deflate + dates, read by CPython zipfile; trailing data
+; cl-repo run, compression-protocol 0.14.0 + compression-backend-chipz 0.6.2 from GHCR (load and compile lines dropped)
+compression-protocol 0.14.0 (SBCL 2.6.11, Darwin): zip deflate + dates, read by CPython zipfile; trailing data; tar modes + dates
 
 ==============================================================================
 == 1. One set of entries, stored and deflated
@@ -84,5 +84,31 @@ WARNING: 25 octets of trailing data at offset 52, after the last bzip2 stream
   f) a second stream that starts and is cut short is still an error
      -> compression-error: compression error (:BZIP2): corrupt bzip2 data: Unexpected EOF
 
+==============================================================================
+== 5. Tar modes and dates (compression-protocol 0.14.0)
+==============================================================================
+  write-archive-bytes … :format :tar.gz :date 2026-12-25 09:30:00 UTC; bin/run.sh has its own :date.
+  README.txt and share/ give no :mode: 0644 for a file, 0755 for a directory.
+
+    entry          mode   archive-entry-date (UTC)
+    bin/run.sh     0755   2025-01-02 03:04:05
+    etc/app.conf   0644   2026-12-25 09:30:00
+    README.txt     0644   2026-12-25 09:30:00
+    private/       0700   2026-12-25 09:30:00
+    share/         0755   2026-12-25 09:30:00
+
+  Two writes of the same entries are equal: T
+
+  CPython 3.15.2, tarfile.open("demo.tar.gz"):
+    bin/run.sh     mode 0755  mtime 1735787045
+    etc/app.conf   mode 0644  mtime 1798191000
+    README.txt     mode 0644  mtime 1798191000
+    private        mode 0700  mtime 1798191000  dir
+    share          mode 0755  mtime 1798191000  dir
+
+  Out of range: an archive-error, nothing written
+    :mode #o10000000 -> archive-error: compression error: tar entry a: mode 2097152 is not an integer in [0, #o7777777]
+    :date 1969-12-31 -> archive-error: compression error: tar entry a: date 2208902400 is not a universal time from 1970 on
+
 Parity (compression-protocol tests): 5 of 5 entries agree with zipfile both ways.
-97 checks, 0 mismatches
+130 checks, 0 mismatches
