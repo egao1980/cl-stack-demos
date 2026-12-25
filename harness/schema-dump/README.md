@@ -1,0 +1,31 @@
+# schema-dump: type-directed `dump` and `dump-field`
+
+`harness-demos-schema-dump` shows **schema-protocol 0.4.1** from GHCR:
+
+- [schema-protocol#34](https://github.com/egao1980/schema-protocol/issues/34) (0.4.0): a `list` / `(list X)` slot dumps as a vector, so JSON gets an array, and NIL gives `[]` (0.3.x gave a Lisp list, and `false` for NIL). The new generic function `dump-field (schema-name slot-name value)` is called once per written slot; `eql` methods shape the wire, `call-next-method` gives the default.
+- [schema-protocol#39](https://github.com/egao1980/schema-protocol/issues/39) (0.4.1): `parse` takes those vectors back into list slots without `:coerce`, so `(parse 'x (dump obj))` works again.
+
+Every result with a known answer is checked (14 checks). The code is in [`src/demo.lisp`](src/demo.lisp). [`demo-output.txt`](demo-output.txt) is the output of the last run, on macOS arm64 with SBCL 2.6.11 (compile output cut).
+
+## Run
+
+```bash
+cd harness/schema-dump
+cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
+  --eval '(asdf:load-system "harness-demos-schema-dump")' \
+  --eval '(uiop:quit (if (harness-demos-schema-dump:run-demos) 0 1))'
+```
+
+No network after the packages are installed. Exit 1 when a check fails.
+
+## What each section shows
+
+1. **List slots as arrays.** A `ticket` with `(list string)`, `list`, `(list mark)`, `(vector integer)` and `t` slots. Lists become vectors, NIL becomes `#()`, nested schema objects become tables, the alist in the `t` slot stays an alist. The JSON (jzon backend) has `"watchers":[]`. `:as :plist` carries the same values.
+2. **`dump-field` methods.** On `account`: the `role` keyword dumps as `"team_admin"`; a second method calls the default and trims strings.
+3. **Round trip.** `parse` of the dumped table gives lists back, nested `mark` included; a JSON array decoded by jzon goes into a `(list string)` slot.
+4. **Failure path.** A string for a `(list string)` slot: `schema-validation-error` with its issue path and message. A `validate-field` check on `id` calls `schema-fail`; `handler-bind` takes the `use-value` restart with `"T-42"`.
+
+## Issues found
+
+- [schema-protocol#39](https://github.com/egao1980/schema-protocol/issues/39): 0.4.0 `parse` refused its own dump output for list slots. Fixed in 0.4.1.
+- [schema-protocol#41](https://github.com/egao1980/schema-protocol/issues/41): `validate-field` sees each element of a sequence slot, never the whole list, so section 4 checks a scalar slot.
