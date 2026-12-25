@@ -6,7 +6,7 @@ An optimization problem is three relations in a logic program's model: `(:variab
 
 It is its own system in its own directory, like [`../highs/`](../highs/) and [`../osqp/`](../osqp/). Every number comes from the run, and 106 results are compared with their expected values; only the times of section 8 differ between runs. The code is in [`src/demo.lisp`](src/demo.lisp).
 
-[`demo-output.txt`](demo-output.txt) is from a fresh process on the published versions: all five systems from GHCR through `cl-repo`, logic-protocol 0.9.0 among them.
+[`demo-output.txt`](demo-output.txt) is from a fresh process on the published versions: all five systems from GHCR through `cl-repo`, logic-protocol 0.9.0, optimize-protocol 0.6.0 and optimize-backend-simplex 0.3.0 among them.
 
 ## Run
 
@@ -17,7 +17,7 @@ cl-repo run -- ros +Q run -- --non-interactive --eval '(require :asdf)' \
   --eval '(uiop:quit (if (harness-demos-optimize-facts:run-demos) 0 1))' > demo-output.txt 2>&1
 ```
 
-It needs Roswell with SBCL and `cl-repo`, and logic-protocol 0.9.0 on the registry. On Windows the launcher is `cl-repo.cmd`: put the three forms in a file and pass it with `--load` in place of the `--eval` options. The command took 69 seconds in the committed run, with `cl-repo` starting and the systems loading included; 11 of them are the irreducible core of 500 panels in section 8.
+It needs Roswell with SBCL and `cl-repo`, and logic-protocol 0.9.0 on the registry. On Windows the launcher is `cl-repo.cmd`: put the three forms in a file and pass it with `--load` in place of the `--eval` options. The command took 70 seconds in the committed run, with `cl-repo` starting and the systems loading included; 12 of them are the irreducible core of 500 panels in section 8.
 
 The `harness-demos` workflow does not run this project, for the reason given in [`../highs/README.md`](../highs/README.md).
 
@@ -40,15 +40,15 @@ SBCL 2.6.11, Windows, x86-64, other work running beside it, from the committed o
 ```
   panels  facts  vocabulary  make         first        delta        narrow       any core     core          core rows  base facts
       10     42          61  0.2 ms       0.1 ms       0.2 ms       0.1 ms       0.4 ms       0.7 ms               10          28
-     100    402         601  1.7 ms       2.7 ms       1.2 ms       2.3 ms       4.4 ms       119.0 ms            100         298
-     500   2002        3001  9.6 ms       70.3 ms      11.5 ms      37.2 ms      31.0 ms      11180.7 ms          500        1498
+     100    402         601  1.7 ms       2.8 ms       1.2 ms       2.4 ms       4.1 ms       125.8 ms            100         298
+     500   2002        3001  9.5 ms       75.1 ms      13.2 ms      38.6 ms      31.8 ms      11827.9 ms          500        1498
 ```
 
-A one-fact delta at 500 panels, which removes a variable and two rows and rebuilds a row of 499 terms, takes 12 ms and its solve is included. `make-fact-session` over 3001 derived facts takes 10 ms. The irreducible core takes 11 s at 500 panels where a core that need not be irreducible takes 31 ms, and here the two are the same 500 rows.
+A one-fact delta at 500 panels, which removes a variable and two rows and rebuilds a row of 499 terms, takes 13 ms and its solve is included. `make-fact-session` over 3001 derived facts takes 10 ms. The irreducible core takes 12 s at 500 panels where a core that need not be irreducible takes 32 ms, and here the two are the same 500 rows.
 
 ## What the demo found
 
-- **The irreducible core is cubic in the size of the core.** `(explain-core fs)` takes 0.12 s for a core of 100 rows and 11.2 s for 500. The time is in `(optimize-protocol:session-infeasible-core session :minimal t)` on the Cassowary backend, not in the proofs: `(explain-core fs :minimal nil)` takes 31 ms at 500 panels. Section 8 prints both. Not fixed by logic-protocol 0.9.0 as published: its faster `explain-core` is in the proofs, and the minimal core is optimize-protocol 0.5.0 and optimize-backend-cassowary 0.1.0, the versions of the first run.
+- **The irreducible core is cubic in the size of the core.** `(explain-core fs)` takes 0.13 s for a core of 100 rows and 11.8 s for 500. The time is in `(optimize-protocol:session-infeasible-core session :minimal t)` on the Cassowary backend, not in the proofs: `(explain-core fs :minimal nil)` takes 32 ms at 500 panels. Section 8 prints both. Not fixed by logic-protocol 0.9.0 as published: its faster `explain-core` is in the proofs, and the minimal core is the work of optimize-protocol and optimize-backend-cassowary 0.1.0. The same with optimize-protocol 0.6.0 as with 0.5.0, the version of the first run.
 - **After `continue`, a repair by delta leaves the dependents out.** The term left out with its malformed row is still in the program. A repair of the row through `update-facts` carries only the row in its delta, so the session gets a row with no terms (`0 <= 210`), without a condition. The contract says so (`synchronize` offers the left-out facts again), and section 7 repairs with `logic-protocol:update` and `synchronize`. The same in 0.9.0 as published.
 - **A session gives values, not a solution.** `judge` takes a solution, so the answer of a fact session is judged by solving `fact-session-problem` once more with `solve`. Section 6 does that on the simplex backend and checks that the two answers agree, which holds because the optimum is unique. The same in 0.9.0 as published.
 
