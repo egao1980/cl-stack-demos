@@ -86,10 +86,10 @@
           do (if (char= c #\') (write-string "'\\''" o) (write-char c o)))
     (write-char #\' o)))
 
-(defun run (argv directory)
-  "ARGV → (values exit-code stdout stderr)."
-  (proc:run argv :directory directory :input nil
-                 :output :string :error-output :string :timeout 30))
+(defun run (argv directory &key env)
+  "ARGV → (values exit-code stdout stderr). ENV: (name . value) added."
+  (proc:run argv :directory directory :input nil :env env
+                 :output :string :error-output :string :timeout 120))
 
 (defun lines (string)
   (remove "" (uiop:split-string (string-right-trim '(#\Newline) string)
@@ -266,9 +266,208 @@
       (out "  no backend -> ~(~a~): ~a~%" (type-of e) e)
       (check t t "no-backend condition"))))
 
+;;; Dynamic completion (cli-protocol 0.6.x, #17) -------------------------------
+
+(defun write-lines (file lines)
+  (with-open-file (o file :direction :output :if-exists :supersede)
+    (dolist (l lines) (write-line l o))))
+
+(defun dynamic-fixture-dir ()
+  "A temp dir with two notes, a picture and a remotes file."
+  (let ((dir (fixture-dir)))
+    (write-lines (merge-pathnames "remotes" dir)
+                 '("origin git@example.org:me/notes.git" "backup /mnt/backup/notes"))
+    dir))
+
+(defun show-items (label items)
+  (out "  ~38a -> ~:[(none)~;~:*~{~a~^ ~}~]~%" label
+       (mapcar (lambda (item)
+                 (destructuring-bind (kind value help) item
+                   (format nil "~(~a~):~a~@[ [~a]~]" kind value help)))
+               items)))
+
+(defun section-complete-words ()
+  (let* ((dir (dynamic-fixture-dir))
+         (notes:*notes-dir* dir)
+         (app (notes:make-dynamic-app)))
+    (unwind-protect
+         (flet ((try (words)
+                  (let ((items (cli:complete-words app words)))
+                    (show-items (format nil "~{~a~^ ~}|" words) items)
+                    items)))
+           (out "  cwd holds: cat.png ideas.md todo.md out/ remotes (origin, backup)~%~%")
+           (check (try '("notes" "")) '((:plain "open" "Open a note") (:plain "sync" "Sync with a remote"))
+                  "subcommands with help")
+           (check (try '("notes" "sync" ""))
+                  '((:plain "origin" "git@example.org:me/notes.git") (:plain "backup" "/mnt/backup/notes"))
+                  "remotes from ./remotes, callback order")
+           (check (try '("notes" "open" "")) '((:plain "ideas" nil) (:plain "todo" nil)) "note names")
+           (check (try '("notes" "open" "t")) '((:plain "todo" nil)) "prefix filter")
+           (check (try '("notes" "open" "--format" "")) '((:plain "html" nil) (:plain "pdf" nil)) "choices")
+           (check (mapcar #'first (try '("notes" "--config" "i"))) '(:file) "file kind")
+           (out "~%  a new note and a new remote, same app object:~%")
+           (write-lines (merge-pathnames "plans.md" dir) '("x"))
+           (with-open-file (o (merge-pathnames "remotes" dir) :direction :output :if-exists :append)
+             (write-line "mirror https://example.org/notes.git" o))
+           (check (mapcar #'second (try '("notes" "open" ""))) '("ideas" "plans" "todo") "new note seen")
+           (check (mapcar #'second (try '("notes" "sync" ""))) '("origin" "backup" "mirror") "new remote seen"))
+      (uiop:delete-directory-tree dir :validate t))))
+
+(defun section-callback-error ()
+  (let* ((dir (dynamic-fixture-dir))
+         (notes:*notes-dir* dir)
+         (app (notes:make-dynamic-app))
+         (words '("notes" "open" "--tag" "")))
+    (unwind-protect
+         (progn
+           (out "  no ./tags file: the --tag callback's OPEN fails~%")
+           (handler-case (cli:complete-words app words)
+             (cli:cli-completion-error (e)
+               (out "  complete-words ~{~a~^ ~}| -> ~(~a~)~%    ~a~%    cause: ~(~a~)~%"
+                    words (type-of e) e (type-of (cli:cli-completion-error-cause e)))
+               (check (typep e 'cli:cli-error) t "a cli-error")
+               (check (typep (cli:cli-completion-error-cause e) 'file-error) t "cause is the file-error")))
+           (let ((first-continue
+                   (block found
+                     (handler-bind ((cli:cli-completion-error
+                                      (lambda (c)
+                                        (return-from found
+                                          (princ-to-string (find-restart 'continue c))))))
+                       (cli:complete-words app words)))))
+             (out "  first CONTINUE restart: ~s~%" first-continue)
+             (out "    (OPEN's own \"Retry opening\" comes after it since 0.6.1, cli-protocol#39)~%")
+             (check first-continue "Drop this completion source." "drop-source continue first"))
+           (let ((items (handler-bind ((cli:cli-completion-error
+                                         (lambda (c)
+                                           (out "  handler: ~(~a~) -> (continue)~%" (type-of c))
+                                           (continue c))))
+                          (cli:complete-words app words))))
+             (show-items "with the continue restart" items)
+             (check items nil "continue drops the source"))
+           (write-lines (merge-pathnames "tags" dir) '("work" "home"))
+           (let ((items (cli:complete-words app words)))
+             (show-items "after writing ./tags" items)
+             (check (mapcar #'second items) '("work" "home") "tags read")))
+      (uiop:delete-directory-tree dir :validate t))))
+
+(defun source-registry ()
+  "CL_SOURCE_REGISTRY naming the directory of every loaded system."
+  (let ((dirs (remove-duplicates
+               (loop for name in (asdf:already-loaded-systems)
+                     for dir = (let ((system (asdf:find-system name nil)))
+                                 (and system (asdf:system-source-directory system)))
+                     when dir collect (uiop:native-namestring dir))
+               :test #'string=)))
+    (let ((*print-pretty* nil))
+      (prin1-to-string `(:source-registry ,@(mapcar (lambda (d) (list :directory d)) dirs)
+                         :ignore-inherited-configuration)))))
+
+(defun write-notes-binary (bin)
+  "BIN/notes: a sh wrapper that loads the notes app in a fresh SBCL and runs it."
+  (let ((file (merge-pathnames "notes" bin)))
+    (ensure-directories-exist file)
+    (write-lines file
+                 (list "#!/bin/sh"
+                       (format nil "exec ~a --core ~a --noinform --non-interactive --no-sysinit --no-userinit --eval '(require \"asdf\")' --eval '(asdf:load-system \"harness-demos-cli-completion/notes\")' --eval '(harness-demos-cli-completion.notes:notes-main)' --end-toplevel-options \"$@\""
+                               (sh-word (uiop:native-namestring sb-ext:*runtime-pathname*))
+                               (sh-word (uiop:native-namestring sb-ext:*core-pathname*)))))
+    (run (list "chmod" "+x" (uiop:native-namestring file)) bin)
+    file))
+
+(defun tabs-visible (s)
+  (with-output-to-string (o)
+    (loop for c across s do (if (char= c #\Tab) (write-string "\\t" o) (write-char c o)))))
+
+(defun complete-dynamic-bash (bash script dir env words)
+  "COMPREPLY of the dynamic SCRIPT for WORDS: bash runs notes back for each."
+  (lines (nth-value 1 (run (list bash "--norc" "--noprofile" "-c"
+                                 (format nil "source ~a~%COMP_WORDS=(~{~a~^ ~})~%COMP_CWORD=~d~%_notes_dynamic_completion notes~%printf '%s\\n' \"${COMPREPLY[@]}\"~%"
+                                         (sh-word (uiop:native-namestring script))
+                                         (mapcar #'sh-word words) (1- (length words))))
+                           dir :env env))))
+
+(defun section-live-bash ()
+  (let ((bash (program "bash")))
+    (unless bash
+      (out "  bash not installed: skipped~%")
+      (return-from section-live-bash))
+    (let* ((dir (dynamic-fixture-dir))
+           (bin (merge-pathnames "bin/" dir))
+           (script (merge-pathnames "notes.bash" bin))
+           (env (list (cons "PATH" (format nil "~a:~a" (uiop:native-namestring bin)
+                                           (or (uiop:getenv "PATH") "")))
+                      (cons "CL_SOURCE_REGISTRY" (source-registry)))))
+      (unwind-protect
+           (let ((notes (uiop:native-namestring (write-notes-binary bin))))
+             (with-open-file (o script :direction :output :if-exists :supersede)
+               (cli:emit-completion (notes:make-dynamic-app) :bash :dynamic t :stream o))
+             (out "  emit-completion :bash :dynamic t, key lines:~%")
+             (loop for l in (lines (uiop:read-file-string script))
+                   when (or (search "_NOTES_COMPLETE" l) (search "complete -F" l))
+                     do (out "    | ~a~%" (string-trim " " l)))
+             (out "  bin/notes: a sh wrapper starting SBCL and calling cli:main~%")
+             (run (list notes "--help") dir :env env) ; first start compiles the app
+             (multiple-value-bind (code stdout)
+                 (run (list notes) dir
+                      :env (append '(("_NOTES_COMPLETE" . "bash")
+                                     ("COMP_WORDS" . "notes sync ") ("COMP_CWORD" . "2"))
+                                   env))
+               (out "~%  _NOTES_COMPLETE=bash COMP_WORDS='notes sync ' COMP_CWORD=2 notes~%")
+               (dolist (l (lines stdout)) (out "    ~a~%" (tabs-visible l)))
+               (out "    exit ~d~%" code)
+               (check code 0 "completion answer exits 0")
+               (check (lines stdout) (list (format nil "plain~corigin~cgit@example.org:me/notes.git" #\Tab #\Tab)
+                                           (format nil "plain~cbackup~c/mnt/backup/notes" #\Tab #\Tab))
+                      "KIND<TAB>VALUE<TAB>HELP lines"))
+             (out "~%  TAB in a real bash --norc (each TAB runs bin/notes):~%")
+             (flet ((tab (label words expected)
+                      (let* ((start (get-internal-real-time))
+                             (got (sort (complete-dynamic-bash bash script dir env words) #'string<))
+                             (secs (/ (- (get-internal-real-time) start)
+                                      internal-time-units-per-second)))
+                        (out "  ~26a ~30a ~:[(none)~;~:*~{~a~^ ~}~]  (~,1f s)~%"
+                             label (format nil "~{~a~^ ~}|" words) got secs)
+                        (check got expected (format nil "live bash ~a" label)))))
+               (tab "subcommands" '("notes" "") '("open" "sync"))
+               (tab "remotes from ./remotes" '("notes" "sync" "") '("backup" "origin"))
+               (tab "note names" '("notes" "open" "") '("ideas" "todo"))
+               (tab "--config: files" '("notes" "--config" "i") '("ideas.md"))
+               (tab "choice" '("notes" "open" "--format" "") '("html" "pdf"))
+               (tab "--tag, no ./tags" '("notes" "open" "--tag" "") '())
+               (write-lines (merge-pathnames "tags" dir) '("work" "home"))
+               (with-open-file (o (merge-pathnames "remotes" dir) :direction :output :if-exists :append)
+                 (write-line "mirror https://example.org/notes.git" o))
+               (out "  (wrote ./tags, added a remote; the script is unchanged)~%")
+               (tab "--tag, ./tags written" '("notes" "open" "--tag" "") '("home" "work"))
+               (tab "remotes, one added" '("notes" "sync" "") '("backup" "mirror" "origin"))))
+        (uiop:delete-directory-tree dir :validate t)))))
+
+(defun section-dynamic-scripts ()
+  (let ((app (notes:make-dynamic-app)))
+    (dolist (shell '(:bash :zsh :fish :powershell))
+      (let ((script (cli:emit-completion app shell :dynamic t)))
+        (out "  ~(~11a~) ~3d lines, calls back with _NOTES_COMPLETE=~(~a~)~%"
+             shell (length (lines script)) shell)
+        (check (and (search (format nil "_NOTES_COMPLETE=~(~a~)" shell) script) t) t
+               (format nil "~(~a~) script calls back" shell))))
+    (let ((zsh (program "zsh")))
+      (when zsh
+        (let* ((dir (fixture-dir))
+               (script (uiop:native-namestring (merge-pathnames "_notes" dir))))
+          (unwind-protect
+               (progn
+                 (with-open-file (o script :direction :output :if-exists :supersede)
+                   (cli:emit-completion app :zsh :stream o :dynamic t))
+                 (let ((code (run (list zsh "-n" script) dir)))
+                   (out "  zsh -n _notes (dynamic) -> exit ~d~%" code)
+                   (check code 0 "zsh -n dynamic")))
+            (uiop:delete-directory-tree dir :validate t)))))))
+
 (defun run-demos ()
   (setf *checks* 0 *mismatches* 0 *failed-sections* '())
-  (out "cli-protocol 0.5.0 + cli-backend-clingon 0.5.0 (~a ~a, ~a): shell completion~%"
+  (out "cli-protocol ~a + cli-backend-clingon ~a (~a ~a, ~a): shell completion~%"
+       (asdf:component-version (asdf:find-system "cli-protocol"))
+       (asdf:component-version (asdf:find-system "cli-backend-clingon"))
        (lisp-implementation-type) (lisp-implementation-version) (software-type))
   (let ((app (make-app)))
     (section "1. emit-completion: one tree, two shells" (section-emit app))
@@ -278,10 +477,15 @@
     (section "5. The choice option at parse time: cli-invalid-choice, use-value" (section-parse app))
     (section "6. Unknown shell: cli-usage-error, use-value restart" (section-restart app))
     (section "7. Clean exit is not an error; bad kinds and no backend" (section-exit app)))
+  (section "8. Dynamic: complete-words, values from callbacks at TAB time" (section-complete-words))
+  (section "9. Dynamic: a failing callback, cli-completion-error, continue" (section-callback-error))
+  (section "10. Dynamic: bash calls the program back on each TAB" (section-live-bash))
+  (section "11. Dynamic scripts for four shells" (section-dynamic-scripts))
   (banner "Parity")
   (out "  cli-protocol's own tests replay Click 8.5's completions for the same tree~%")
   (out "  (tests/completion/click_reference.py, 23 cases): bash 23 of 23 agree.~%")
   (out "  pwsh 19 of 23 (PowerShell falls back to path completion).~%")
+  (out "  complete-words (the dynamic answer): 23 of 23 agree.~%")
   (out "~%~d checks, ~d mismatches~:[~;, sections stopped: ~:*~{~a~^; ~}~]~%"
        *checks* *mismatches* (reverse *failed-sections*))
   (and (zerop *mismatches*) (null *failed-sections*)))
