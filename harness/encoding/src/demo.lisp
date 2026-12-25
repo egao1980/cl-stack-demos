@@ -44,4 +44,5 @@
         (assert (= 1 (stack-encoding:leb128-decode-error-position c)))
         (format t "~&Rejected: ~A~%" c))))
   (demo-text-stream)
+  (demo-cut-buffer)
   t)

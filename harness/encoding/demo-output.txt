@@ -8,3 +8,23 @@ Write refused: Transcode error (:ISO-8859-1): cannot encode '€' (U+20AC) in :I
 Restart: use-value "EUR"
 Wire: 45 48 4C 4F 20 63 61 66 E9 2E 65 78 61 6D 70 6C 65 0D 0A 53 75 62 6A 65 63 74 3A 20 35 20 45 55 52 0D 0A
 Read: "EHLO café.example", byte 53, "ubject: 5 EUR" (:ISO-8859-1)
+Cut at 12 of 13 octets: "build: 完", 2 octets dropped
+UTF-16LE, 16 octets in reads of 3:
+  read 6F 00 6B -> "o", 1 held back
+  read 00 20 00 -> "k ", 0 held back
+  read 3C D8 B5 -> "", 3 held back
+  read DF 20 00 -> "🎵 ", 0 held back
+  read E5 65 2C -> "日", 1 held back
+  read 67 -> "本", 0 held back
+  joined: "ok 🎵 日本"
+SHIFT_JIS, 9 octets in reads of 3:
+  read 6F 6B 20 -> "ok ", 0 held back
+  read 93 FA 96 -> "日", 1 held back
+  read 7B 8C EA -> "本語", 0 held back
+  joined: "ok 日本語"
+UTF-8 with a stray #xFF:
+  read 6F 6B -> "ok", 0 held back
+  rejected: Transcode error (:UTF-8): Illegal :UTF-8 character starting at position 0.
+  read E6 97 -> "", 2 held back
+  read A5 -> "日", 0 held back
+  joined: "ok?日"
