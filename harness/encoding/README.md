@@ -22,7 +22,16 @@ octet: the write signals `encoding-transcode-error`, and the handler picks
 the `use-value` restart with `"EUR"`. Reading back, `read-line` turns CR LF
 into `#\Newline`, and `read-byte` takes one raw octet between two lines.
 
-Run from this directory with `encoding-protocol` 0.19.0 or later.
+The fifth example decodes output that arrives cut mid-character. A byte
+limit stops UTF-8 inside `了`: `incomplete-tail-length` counts 2 octets and
+`decode-octets … :incomplete :drop` returns the text before them. Then
+UTF-16LE (with a surrogate pair for `🎵`) and Shift_JIS arrive in reads of
+three octets; each read decodes with `:drop` and the held-back octets join
+the next read. A stray `#xFF` is no cut: `:drop` still signals
+`encoding-transcode-error`, and the handler replaces that read through the
+demo's `use-value` restart.
+
+Run from this directory with `encoding-protocol` 0.20.0 or later.
 
 ```sh
 cl-repo run -- sbcl --non-interactive --no-userinit \
