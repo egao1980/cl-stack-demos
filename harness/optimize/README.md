@@ -130,3 +130,7 @@ No step was worked around.
 ## On HiGHS
 
 [`highs/`](highs/) runs the same plan and the same generated problems on **optimize-backend-highs 0.1.0**, the native HiGHS solver (slice OP5a): answers in doubles turned into rationals and proved by `check-certificate`, solve times next to the exact simplex, a 15000-variable problem, an answer the checker refuses, and the missing native library with its restart. It is a separate system, so this tour needs no native library. See its [README](highs/README.md).
+
+## On OSQP
+
+[`osqp/`](osqp/) runs the quadratic side on **optimize-backend-osqp 0.1.0**, the native OSQP solver (slice OP5b): answers in doubles with a stated accuracy, judged by the acceptance criteria of optimize-protocol 0.4.0, the least-squares layout of section 15 up to 1000 panels next to the exact QP backend, linear problems next to HiGHS and the exact simplex, and `osqp-not-converged` with its restarts `continue` and `accept-answer`. It is a separate system too. See its [README](osqp/README.md).

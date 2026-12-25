@@ -1,0 +1,233 @@
+; cl-repo: dependencies from cl-repo.lock (14 packages)
+optimize-protocol 0.4.0, optimize-backend-osqp 0.1.0, cl-stack-osqp 1.0.0.0 (OSQP 1.0.0),
+optimize-backend-qp 0.1.0, optimize-backend-simplex 0.1.1, optimize-backend-highs 0.1.0 (SBCL 2.6.11)
+
+=== 1. A convex quadratic problem on OSQP: doubles, a stated accuracy, statistics ===
+
+The problem, as data:
+
+    (:problem :variables ((x :lower 0) (y :lower 0) (z :lower 0 :upper 1/2)) :constraints
+     ((:constraint edge (<= (+ x (* 2 y)) 4)) (:constraint level (= (+ x y z) 7/2))) :objective
+     (:minimize (+ (square (- x 3)) (square (- y 3)) (square z) (* x z))))
+
+  requirements (:LINEAR :QUADRATIC), capabilities of the backend (:LINEAR :QUADRATIC :DUALS)
+
+(solve problem :backend (make-instance 'osqp-backend)):
+
+  status     :OPTIMAL
+  values     x = 2.500000000, y = 0.750000000, z = 0.250000000
+  objective  6.000000000
+  duals      edge = -3.750000000, level = 3.000000000
+  solution-exact-p NIL, solution-accuracy 4722366482869645/4722366482869645213696 (1.0e-6)
+  statistics: status :SOLVED, polish :SUCCESS, 50 iterations in 1 run
+              primal residual 6.3e-16, dual residual 2.4e-15, duality gap 6.7e-15
+
+A value is the double OSQP gave, as the rational it is: x is
+  5629499534213121/2251799813685248
+The accuracy is the 1d-6 the backend was made with, also as a rational, and
+is relative to max(1, |number|).
+
+The exact backend optimize-backend-qp on the same problem:
+
+  values     x = 5/2, y = 3/4, z = 1/4
+  objective  6
+  duals      edge = -15/4, level = 3
+
+  largest difference of a value: below 1e-9, far inside the stated 1e-6:
+  OSQP polished the answer (polish :SUCCESS).
+
+=== 2. Good enough: the acceptance criteria judge the answer ===
+
+The answer of section 1 is not exact and carries no proof. Whether it will
+do is a question about the purpose, answered by optimize-protocol/acceptance:
+the facts of the answer, each number an interval of rationals as wide as the
+stated accuracy, and criteria in Datalog. Three of the 15 facts:
+
+    (:status :optimal)
+    (:accuracy 4722366482869645/4722366482869645213696)
+    (:at-most :row edge 4)
+
+(judge solution), the default criteria: there is an answer, and no row or
+bound lies wholly outside its limit.
+
+    accepted: status :optimal, accuracy 4722366482869645/4722366482869645213696
+      held (:answered)
+      held (not (:contradicted))
+      held (not (:unsure))
+      held (not (:coarse))
+
+The purpose of this run, as two more facts: a cost of at most 6.01, and an
+answer no coarser than 1/1000.
+
+    accepted: status :optimal, accuracy 4722366482869645/4722366482869645213696
+      held (:answered)
+      held (not (:contradicted))
+      held (not (:unsure))
+      held (not (:coarse))
+
+A stricter purpose, (:accuracy-limit 1/1000000000): the answer states 1e-6.
+
+    not accepted: status :optimal, accuracy 4722366482869645/4722366482869645213696
+      held (:answered)
+      held (not (:contradicted))
+      held (not (:unsure))
+      failed (not (:coarse))
+        (:accuracy 4722366482869645/4722366482869645213696)
+        (:accuracy-limit 1/1000000000)
+
+Another, (:strict :row): a row that only may hold is not good enough. The row
+`edge' is tight, so its limit 4 lies inside the interval of x + 2y.
+
+    not accepted: status :optimal, accuracy 4722366482869645/4722366482869645213696
+      held (:answered)
+      held (not (:contradicted))
+      failed (not (:unsure))
+        (:at-most :row edge 4)
+        (:measured :row edge 42535248012909459675947844428192420467/10633823966279326983230456482242756608 42535343717325156189895807429749632397/10633823966279326983230456482242756608)
+        (:strict :row)
+      held (not (:coarse))
+
+ACCEPT returns the solution or signals OPTIMIZE-NOT-ACCEPTED. With
+(:accuracy-limit 1/1000000000):
+
+  OPTIMIZE-NOT-ACCEPTED signalled; its report:
+    not accepted: status :optimal, accuracy 4722366482869645/4722366482869645213696
+      held (:answered)
+      held (not (:contradicted))
+      held (not (:unsure))
+      failed (not (:coarse))
+        (:accuracy 4722366482869645/4722366482869645213696)
+        (:accuracy-limit 1/1000000000)
+  restarts: CONTINUE, USE-VALUE, USE-BACKEND
+  the handler calls (USE-BACKEND qp-backend): solve again, exactly
+
+    accepted: status :optimal, accuracy 0
+      held (:answered)
+      held (not (:contradicted))
+      held (not (:unsure))
+      held (not (:coarse))
+
+  the answer returned: exact-p T, accuracy 0, values x = 5/2, y = 3/4, z = 1/4, objective 6
+
+=== 3. Least-squares layouts: OSQP and the exact QP backend ===
+
+N panels share a width. Each has a least width (a lower bound), the widths
+add up to the whole (the one required row), and each would like a width of
+its own: a weak wish with a weight, the weak level squared. With 3 panels:
+
+    (:problem :variables ((panel0 :lower 35) (panel1 :lower 55) (panel2 :lower 31)) :constraints
+     ((:constraint total (= (+ panel0 panel1 panel2) 247)) (:constraint wish0 (= panel0 191) :strength (:weak 4))
+      (:constraint wish1 (= panel1 244) :strength (:weak 4)) (:constraint wish2 (= panel2 209) :strength (:weak 3)))
+     :objective nil :violation :squared)
+
+  requirements (:LINEAR :STRENGTHS :QUADRATIC)
+
+Neither backend has :strengths: the protocol solves the problem by stages,
+the required rows first, then the weak level with what the first stage
+fixed. A staged answer states no accuracy and has no duals:
+
+  OSQP   panel0 = 71.900000000, panel1 = 124.900000000, panel2 = 50.200000000
+         exact-p NIL, accuracy NIL, duals NIL, OSQP-NOT-CONVERGED 0 times
+  exact  panel0 = 719/10, panel1 = 1249/10, panel2 = 251/5
+
+One SOLVE each, seed = panels. `difference' is the largest |OSQP - exact|
+relative to max(1, |exact|) over the widths, against the exact backend's
+answer and against the optimum worked out without a solver (LAYOUT-OPTIMUM).
+`row' is how far OSQP's widths are from adding up to the whole. A handler
+answers OSQP-NOT-CONVERGED with ACCEPT-ANSWER; `not conv.' counts the signals.
+
+  panels  rows  exact qp      OSQP        times faster  difference    to optimum    row         not conv.
+      25    26  3.1 ms        0.4 ms      7             8.9e-16       8.9e-16       2.2e-16     0
+      50    51  32.2 ms       0.9 ms      37            2.2e-15       2.2e-15       6.4e-16     0
+     100   101  741.3 ms      1.9 ms      399           1.2e-11       1.2e-11       8.2e-16     0
+     200   201  14397.4 ms    4.5 ms      3197          1.1e-11       1.1e-11       1.8e-16     0
+    1000  1001  not run       133.4 ms                                2.0e-11       3.9e-15     0
+
+OSQP-NOT-CONVERGED was signalled 0 times in these 5 solves.
+The exact backend is not run at 1000 panels: at 16 times a doubling it would
+take hours. OSQP's answer there is compared with the optimum worked out by
+hand, and is within 1/1000 of it, as at every size.
+
+=== 4. Linear problems: OSQP, HiGHS and the exact simplex ===
+
+A linear problem is a quadratic one without curvature, and OSQP takes it.
+The generated problems of the optimize tour, same seeds and sizes, on the
+exact simplex, on HiGHS (a simplex in doubles) and on OSQP (ADMM, a
+first-order method). `objective' is the difference from the exact optimum,
+relative to max(1, |optimum|). One run each.
+
+                          | time                                | objective              | OSQP
+  variables  constraints  | simplex      HiGHS       OSQP        | HiGHS       OSQP       | iterations  status   polish          accepted
+         10           10  | 5.2 ms       7.3 ms      3.7 ms      | 0           1.1e-17    |       5475  :SOLVED  :SUCCESS        yes
+         20           20  | 12.1 ms      0.9 ms      4.7 ms      | 9.0e-11     3.3e-17    |       2775  :SOLVED  :SUCCESS        yes
+         40           60  | 1280.4 ms    3.3 ms      70.4 ms     | 3.4e-12     1.6e-16    |      13625  :SOLVED  :SUCCESS        yes
+
+`accepted' is JUDGE with the facts of the accepted conformance suite: no
+coarser than 1/1000, and the interval of the objective holds the exact
+optimum. OSQP is a first-order method: it takes thousands of iterations on
+these problems, and its polishing step then lands on the vertex. Between
+the two float solvers HiGHS is the one made for linear problems; the exact
+simplex is the slow one from 40 variables on.
+
+=== 5. Failure paths: infeasible, unbounded, OSQP-NOT-CONVERGED and its restarts ===
+
+Infeasible: x + y <= 2 (a), x >= 2 (b), 2y >= 1 (c).
+
+  status :INFEASIBLE (the exact backend: :INFEASIBLE), values NIL, accuracy 1.0e-6
+  multipliers  a = 1.000000000, b = -1.000000000, c = -0.500000000
+  statistics: status :PRIMAL-INFEASIBLE, polish :NOT-PERFORMED, 75 iterations in 1 run
+              primal residual 3.3e-1, dual residual 4.8e-11, duality gap -4.5e+4
+
+  OSQP's certificate of primal infeasibility, divided by its largest entry:
+  a - b - c/2 reads x + y - x - y <= 2 - 2 - 1/2, that is 0 <= -1/2.
+
+Unbounded: minimise x + y^2 on x <= 3, y >= 0.
+
+  status :UNBOUNDED (the exact backend: :UNBOUNDED), accuracy 1.0e-6
+  point  x = 0, y = 0
+  ray    x = -1.000000000 (zeros are left out)
+  statistics: 2 runs, the last with status :SOLVED
+
+  OSQP reports a direction of descent without end; the backend then runs the
+  rows with a zero objective for a feasible point, so two runs.
+
+Not converged: the problem of section 1 with :settings '(:max-iter 5). The
+backend never returns an unconverged answer on its own: it signals
+OSQP-NOT-CONVERGED, an error, inside the restarts CONTINUE and ACCEPT-ANSWER.
+
+  OSQP-NOT-CONVERGED signalled; its report:
+    status :MAX-ITER-REACHED after 5 iterations, primal residual 5.2e+0, dual residual 3.2e+2
+  restarts: CONTINUE, ACCEPT-ANSWER
+  the handler calls (ACCEPT-ANSWER condition)
+
+  status :OPTIMAL, values x = 1.712028442, y = -0.293388007, z = -3.153751521
+  stated accuracy 1.1e+5: 100 times the largest of the residuals and the gap OSQP
+  measured. The answer says how little it is worth: y and z are below their
+  lower bound 0.
+
+  (judge solution), the default criteria. Intervals that wide contradict nothing:
+
+    accepted: status :optimal, accuracy 30077801290333025/274877906944
+
+  (judge solution :facts '((:accuracy-limit 1/1000))), a purpose that names an accuracy:
+
+    not accepted: status :optimal, accuracy 30077801290333025/274877906944
+      held (:answered)
+      held (not (:contradicted))
+      held (not (:unsure))
+      failed (not (:coarse))
+
+The same solve with a handler that calls (CONTINUE condition): OSQP runs on
+from where it stopped, 5 iterations more each time.
+
+  OSQP-NOT-CONVERGED signalled 9 times, each answered with CONTINUE
+  status :OPTIMAL, values x = 2.500000000, y = 0.750000000, z = 0.250000000
+  stated accuracy 1.0e-6
+  statistics: status :SOLVED, polish :SUCCESS, 50 iterations in 1 run
+              primal residual 6.3e-16, dual residual 2.4e-15, duality gap 6.7e-15
+
+=== Summary ===
+
+65 results checked against their expected values: 0 mismatched.
+Every section ran to the end.
+Polishing not needed - no active set detected at optimal point
