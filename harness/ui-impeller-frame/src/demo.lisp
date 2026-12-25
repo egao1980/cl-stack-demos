@@ -69,8 +69,8 @@
                         :red red :green green :blue blue :alpha 1.0
                         :color-space ffi:+impeller-color-space-srgb+))))
 
-(defun make-paragraph (width)
-  "*TEXT* in black, laid out at WIDTH. The caller releases it."
+(defun make-paragraph (width &key (text *text*) (font-size *font-size*))
+  "TEXT in black, laid out at WIDTH. The caller releases it."
   (impeller:with-impeller-handles
       ((typography :typography-context (ffi:impeller-typography-context-new))
        (style :paragraph-style (ffi:impeller-paragraph-style-new))
@@ -78,9 +78,9 @@
        (builder :paragraph-builder (ffi:impeller-paragraph-builder-new typography)))
     (set-paint-color paint 0.0 0.0 0.0)
     (ffi:impeller-paragraph-style-set-foreground style paint)
-    (ffi:impeller-paragraph-style-set-font-size style *font-size*)
+    (ffi:impeller-paragraph-style-set-font-size style font-size)
     (ffi:impeller-paragraph-builder-push-style builder style)
-    (cffi:with-foreign-string ((octets size) *text* :encoding :utf-8 :null-terminated-p nil)
+    (cffi:with-foreign-string ((octets size) text :encoding :utf-8 :null-terminated-p nil)
       (ffi:impeller-paragraph-builder-add-text builder octets size))
     (ffi:impeller-paragraph-builder-build-paragraph-new builder width)))
 

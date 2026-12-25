@@ -12,4 +12,5 @@
   :serial t
   :pathname "src"
   :components ((:file "package")
-               (:file "demo")))
+               (:file "demo")
+               (:file "record")))

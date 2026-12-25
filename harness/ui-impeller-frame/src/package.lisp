@@ -6,4 +6,4 @@
                     (#:ffi #:cl-stack-impeller.ffi)
                     (#:image #:stack-image)
                     (#:bt #:bordeaux-threads))
-  (:export #:run-demos #:main))
+  (:export #:run-demos #:main #:record))
