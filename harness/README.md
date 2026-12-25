@@ -112,7 +112,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`io-socket-lisps/`](io-socket-lisps/) | Sockets on SBCL, CCL, ECL and ABCL, with a cross-Lisp matrix. | [README](io-socket-lisps/README.md) |
 | [`io-socket-tls-lisps/`](io-socket-tls-lisps/) | The same TLS server and client on SBCL and on Miser, whose sockets have no descriptor (io-socket 0.13.0). | [README](io-socket-tls-lisps/README.md) |
 | [`unix-sockets/`](unix-sockets/) | Unix-domain sockets and TLS stream details. | [README](unix-sockets/README.md) |
-| [`dns/`](dns/) | DNS lookups against a small local zone; record types in one form and the privacy policy (dns-protocol 0.5.0); the answer cache (0.7.0); SVCB and HTTPS records (0.8.0); serve-stale, RFC 8767 (0.10.0). | [README](dns/README.md) |
+| [`dns/`](dns/) | DNS lookups against a small local zone; record types in one form and the privacy policy (dns-protocol 0.5.0); the answer cache (0.7.0); SVCB and HTTPS records (0.8.0); serve-stale, RFC 8767 (0.10.0); designated resolvers, RFC 9462 (0.11.0), over DoT with dns-backend-dot 0.4.0. | [README](dns/README.md) |
 | [`dns-system/`](dns-system/) | The OS resolver (dns-backend-system 0.1.0): getaddrinfo for A/AAAA, `res_nquery` for other types, NXDOMAIN with `use-value`, a timeout with `retry` through the seam. | [README](dns-system/README.md) |
 | [`private-dns/`](private-dns/) | DNS over HTTPS and DNS over TLS on loopback. | [README](private-dns/README.md) |
 | [`mime-multipart/`](mime-multipart/) | Nested MIME messages and browser form uploads. | [README](mime-multipart/README.md) |

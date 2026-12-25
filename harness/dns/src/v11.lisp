@@ -15,7 +15,7 @@ designation and three records DDR passes over."
    (make-record :svcb "_dns.resolver.arpa" :ttl 300 :priority 0 :target "ns1.demo.test")))
 
 (defun show-designation (d)
-  (note "~(~a~) ~a:~d alpn ~s~@[ url ~a~] → ~{~a~^ ~}, ~(~a~), priority ~d, TTL ~d"
+  (note "~(~a~) ~a:~d alpn ~s~@[ url ~a~] → ~:[no address (the name is resolved)~;~:*~{~a~^ ~}~], ~(~a~), priority ~d, TTL ~d"
         (designation-protocol d) (designation-target d) (designation-port d)
         (designation-alpn d) (designation-url d) (mapcar #'addr (designation-addresses d))
         (designation-mode d) (designation-priority d) (designation-ttl d)))
@@ -29,6 +29,13 @@ backend loaded), so the DDR-RESOLVER passes them over."
     (if (member (designation-protocol d) protocols)
         (resolver-for (list server))
         (apply #'make-designated-resolver d initargs))))
+
+(defun doh-only-maker (designation &rest keys)
+  "MAKE-DESIGNATED-RESOLVER for DoH designations only (dns-backend-doh is not
+loaded, so it signals DNS-DESIGNATION-UNSUPPORTED); DoT ones are refused the same way."
+  (if (eq :doh (designation-protocol designation))
+      (apply #'make-designated-resolver designation keys)
+      (error 'dns-designation-unsupported :designation designation)))
 
 (defun demo-ddr ()
   (banner "18. Designated resolvers (dns-protocol 0.11.0, RFC 9462)")
@@ -80,8 +87,9 @@ backend loaded), so the DDR-RESOLVER passes them over."
       (note "(make-designated-resolver doh) → ~a" (describe-condition e))
       (check "the condition names the designation"
              (and e (eq d (dns-designation-unsupported-designation e)))))
-    (section "make-ddr-resolver with no backend: dns-no-designation, restart use-plain-resolver")
-    (let* ((r (make-ddr-resolver plain "127.0.0.1"))
+    (section "make-ddr-resolver with no usable backend: dns-no-designation, restart use-plain-resolver")
+    (note "dns-backend-dot is loaded for section 19, so this MAKER leaves DoT designations out")
+    (let* ((r (make-ddr-resolver plain "127.0.0.1" :maker #'doh-only-maker))
            (answer
              (handler-bind ((dns-no-designation
                               (lambda (c)
@@ -96,8 +104,8 @@ backend loaded), so the DDR-RESOLVER passes them over."
              (and (equal '("192.0.2.10") (texts answer)) (= 1 (ddr-resolver-discoveries r))
                   (null (ddr-resolver-designation r)))))
     (section "a stand-in MAKER: queries go to the designated resolver, rediscovered after the TTL")
-    (note "No DoH / DoT server runs here, so the MAKER (until dns-backend-doh#7 /")
-    (note "dns-backend-dot#11) returns a stub resolver to ns2; the log shows who is asked.")
+    (note "No DoH server runs here and dot.demo.test:853 is a documentation address, so this")
+    (note "MAKER returns a stub resolver to ns2; the log shows who is asked. Section 19 has a real DoT one.")
     (let* ((*clock* 0)
            (r (make-ddr-resolver plain "127.0.0.1" :clock (lambda () *clock*)
                                                   :maker (stand-in-maker *ns2*))))

@@ -5,6 +5,10 @@
   :license "MIT"
   :depends-on ((:version "dns-protocol" "0.11.0")
                (:version "dns-backend-stub" "0.1.1")
+               (:version "dns-backend-dot" "0.4.0")
+               "io-socket/tls"
+               "crypto-protocol"
+               "crypto-backend-ironclad"
                "policy-protocol"
                "io-socket"
                "io-protocol"
@@ -22,4 +26,5 @@
                (:file "v07")
                (:file "v08")
                (:file "v10")
-               (:file "v11")))
+               (:file "v11")
+               (:file "v11-dot")))
