@@ -21,9 +21,23 @@ cd harness\ui-impeller-frame
 cl-repo.cmd run -- sbcl --non-interactive --no-userinit --eval "(require :asdf)" --eval "(asdf:load-system :harness-demos-ui-impeller-frame)" --eval "(harness-demos-ui-impeller-frame:main)" > demo-output.txt 2>&1
 ```
 
-The forms use keywords, not strings, so the line works through `cl-repo.cmd`. `main` returns normally when every check held and signals an error otherwise, so the exit code is 0 or 1. The run also writes `frame.png` in this folder again.
+These forms use keywords, not strings, so the line works through `cl-repo.cmd`. `main` returns normally when every check held and signals an error otherwise, so the exit code is 0 or 1. The run also writes `frame.png` in this folder again.
 
 Timings and versions change from run to run. The paragraph's height and its pixel count depend on the fonts of the system.
+
+## The video
+
+[`demo.mp4`](demo.mp4) is 12 seconds of animation, 400 by 300 pixels at 30 frames per second, every frame drawn by Impeller from SBCL. A red square crosses the window and back while it turns. Below it the same paragraph is laid out again for each frame, its width going from 380 to 120 pixels and back twice, so its lines break anew; the grey line marks where the width ends. The caption gives the frame's number, the width and the line count. A frame depends on its number only.
+
+`record` draws the frames into the same kind of owned framebuffer, with the window hidden, reads each one back and appends its pixels to a raw RGBA file (173 MB, so it goes to the temp directory). `ffmpeg` then makes the video. In PowerShell, in this folder:
+
+```powershell
+$raw = "$env:TEMP\ui-impeller-frame.rgba".Replace('\', '/')
+cl-repo.cmd run -- sbcl --non-interactive --no-userinit --eval "(require :asdf)" --eval "(asdf:load-system :harness-demos-ui-impeller-frame)" --eval "(harness-demos-ui-impeller-frame:record \`"$raw\`")"
+ffmpeg -y -f rawvideo -pixel_format rgba -video_size 400x300 -framerate 30 -i $raw -vcodec libx264 -pix_fmt yuv420p -crf 23 -movflags +faststart demo.mp4
+```
+
+The path is a string, so its quotes are escaped for PowerShell and for `cl-repo.cmd`. The text's look depends on the fonts of the system.
 
 ## What each section shows
 
