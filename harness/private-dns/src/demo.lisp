@@ -631,7 +631,8 @@
             (version-of "crypto-protocol") (lisp-implementation-type) (lisp-implementation-version))
     (unwind-protect
          (dolist (demo '(demo-setup demo-private-doh demo-post-get demo-http-versions demo-token demo-mtls
-                                    demo-authentication demo-padding demo-dot demo-failover demo-privacy demo-dnspython demo-ddr))
+                         demo-authentication demo-padding demo-dot demo-failover demo-privacy demo-dnspython demo-ddr
+                         demo-cache))
            (take-log)
            (handler-case (funcall demo)
              (error (e)
@@ -642,7 +643,7 @@
         (when (typep s 'dot-listener) (stop-dot s)))
       (stop-udp *plain*) (stop-udp *plain-53*)
       (uiop:delete-directory-tree *tmp* :validate t :if-does-not-exist :ignore))
-    (banner "14. Live queries")
+    (banner "15. Live queries")
     (note "Both backends have tests/live-test.lisp: Cloudflare and Quad9 over DoH (POST and GET)")
     (note "and DoT. They run only with DNS_LIVE_TESTS=1 (cl-repo test with that variable set);")
     (note "this demo stays on 127.0.0.1 and does not run them.")
