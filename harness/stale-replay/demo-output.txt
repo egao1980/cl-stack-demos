@@ -1,0 +1,34 @@
+http-protocol 0.10.2, http-backend-async 0.8.0, event-backend-libuv 0.2.14, SBCL 2.6.11
+
+========================================================================
+== A GET on a stale pooled connection is replayed on a fresh one (default)
+========================================================================
+  1. GET            => 200 "ok"
+  2. GET    (stale) => 200 "ok"
+     origin saw: GET /item HTTP/1.1, GET /item HTTP/1.1 (dropped), GET /item HTTP/1.1
+
+========================================================================
+== A POST is not replayed by default: the caller sees the failure
+========================================================================
+  1. GET            => 200 "ok"
+  2. POST   (stale) => HTTP-PROTOCOL:HTTP-INCOMPLETE-RESPONSE: incomplete HTTP response after 0 response octets
+     origin saw: GET /item HTTP/1.1, POST /item HTTP/1.1 (dropped)
+
+========================================================================
+== Opt in per client: :retry-stale-non-idempotent t
+========================================================================
+  1. GET            => 200 "ok"
+  2. POST   (stale) => 200 "ok"
+     origin saw: GET /item HTTP/1.1, POST /item HTTP/1.1 (dropped), POST /item HTTP/1.1
+
+========================================================================
+== Or for every client: http-backend-async:*retry-stale-non-idempotent*
+========================================================================
+  1. GET            => 200 "ok"
+  2. POST   (stale) => 200 "ok"
+     origin saw: GET /item HTTP/1.1, POST /item HTTP/1.1 (dropped), POST /item HTTP/1.1
+
+Only opt in where a repeated POST is harmless: the server may have
+acted on the first one before it closed the connection.
+
+done
