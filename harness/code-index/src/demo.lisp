@@ -1,7 +1,8 @@
 (in-package #:harness-demos-code-index)
 
-;;; lisp-mcp 0.18.0's code index (egao1980/lisp-mcp#91) on a generated root
-;;; of *REPOS* repositories: the tools called in process, timed cold and warm.
+;;; lisp-mcp's code index (egao1980/lisp-mcp#91, 0.18.0) on a generated root
+;;; of *REPOS* repositories: the tools called in process, timed cold and warm;
+;;; then the index kept on disk across restarts (#93, 0.29.0).
 
 (defparameter *repos* 40)
 (defparameter *files* 50)
@@ -73,6 +74,53 @@
   (let ((text (read-file root path)))
     (subseq text 0 (search "(defun helper" text))))
 
+(defun cache-file (dir)
+  "The one index file in DIR."
+  (first (uiop:directory-files dir)))
+
+(defun header-of (dir)
+  "The first form of DIR's index file, cut short."
+  (let ((line (first-line (uiop:read-file-string (cache-file dir)))))
+    (if (> (length line) 110) (format nil "~A…" (subseq line 0 110)) line)))
+
+(defun fresh-server (root &optional cache)
+  "A new server on ROOT, as after a restart; CACHE the --index-cache directory."
+  (setf *server* (if cache
+                     (lisp-mcp:make-lisp-mcp-server :root root :tools "code" :index-cache cache)
+                     (lisp-mcp:make-lisp-mcp-server :root root :tools "code"))))
+
+(defun index-cache-scene (root cache)
+  (banner "5. the index on disk (0.29.0, #93): a restarted server reads only what changed")
+  (fresh-server root)
+  (multiple-value-bind (ms text) (timed "source-find-definitions" "symbol" "repo-7:f3")
+    (row "restart, no index file: cold" ms (first-line text)))
+  (fresh-server root cache)
+  (multiple-value-bind (ms text) (timed "source-find-definitions" "symbol" "repo-7:f3")
+    (row "first run with --index-cache: cold" ms (first-line text)))
+  (format t "  index file ~A, ~D KB~%  ~A~%" (file-namestring (cache-file cache))
+          (round (with-open-file (in (cache-file cache)) (file-length in)) 1024) (header-of cache))
+  (fresh-server root cache)
+  (multiple-value-bind (ms text) (timed "source-find-definitions" "symbol" "repo-7:f3")
+    (row "restart, index file loaded" ms (first-line text)))
+  ;; a file changes while no server runs: the next one reads that file again
+  (write-file root "repo-12/src/f6.lisp"
+              (format nil "(in-package #:repo-12)~%~%(defun f6 (x)~%  (+ x 6))~%~%(defun added-later (x)~%  (list x))~%"))
+  (sleep 2)
+  (fresh-server root cache)
+  (multiple-value-bind (ms text) (timed "source-find-definitions" "symbol" "added-later" "package" "repo-12")
+    (row "restart after repo-12/src/f6.lisp changed" ms (first-line text)))
+  ;; failure path: an index file from another version is ignored, no error, and written again
+  (with-open-file (out (cache-file cache) :direction :output :if-exists :supersede)
+    (format out "(:lisp-mcp-index :version \"0.0.1\" :lisp \"other\")~%(:file #.(error \"never read\"))~%"))
+  (format t "  index file replaced by: ~A~%" (header-of cache))
+  (fresh-server root cache)
+  (multiple-value-bind (ms text error) (timed "source-find-definitions" "symbol" "repo-7:f3")
+    (row "restart on a stale index file: read again" ms (format nil "isError ~A: ~A" error (first-line text))))
+  (format t "  written again: ~A~%" (header-of cache))
+  (fresh-server root cache)
+  (multiple-value-bind (ms text) (timed "source-find-definitions" "symbol" "repo-7:f3")
+    (row "restart, index file loaded" ms (first-line text))))
+
 (defun scenes (root)
   (generate root)
   (format t "~D repositories, ~D Lisp files under <tmp>/~A~%"
@@ -142,10 +190,16 @@
 
 (defun run-demos ()
   "Run the scenes on a fresh root under the temporary directory, then delete it."
-  (let ((root (uiop:ensure-directory-pathname
-               (merge-pathnames (format nil "code-index-demo-~D/" (random 1000000 (make-random-state t)))
-                                (uiop:temporary-directory)))))
+  (let* ((n (random 1000000 (make-random-state t)))
+         (root (uiop:ensure-directory-pathname
+                (merge-pathnames (format nil "code-index-demo-~D/" n) (uiop:temporary-directory))))
+         (cache (uiop:ensure-directory-pathname
+                 (merge-pathnames (format nil "code-index-cache-~D/" n) (uiop:temporary-directory)))))
     (ensure-directories-exist root)
-    (setf root (truename root))
-    (unwind-protect (scenes root)
-      (uiop:delete-directory-tree root :validate t :if-does-not-exist :ignore))))
+    (ensure-directories-exist cache)
+    (setf root (truename root)
+          cache (truename cache))
+    (unwind-protect (progn (scenes root)
+                      (index-cache-scene root cache))
+      (uiop:delete-directory-tree root :validate t :if-does-not-exist :ignore)
+      (uiop:delete-directory-tree cache :validate t :if-does-not-exist :ignore))))
