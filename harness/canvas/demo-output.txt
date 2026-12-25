@@ -1,4 +1,4 @@
-canvas-protocol 0.10.0, rpc-backend-htmx 0.8.0, theme :ENGELS, chart backend CANVAS-BACKEND-SVG:SVG-BACKEND, htmx 2.0.11 + sse 2.2.4
+canvas-protocol 0.11.0, rpc-backend-htmx 0.8.0, theme :ENGELS, chart backend CANVAS-BACKEND-SVG:SVG-BACKEND, htmx 2.0.11 + sse 2.2.4
 token: 43 chars (printed as <token>)
 
 ========================================================================
@@ -92,6 +92,7 @@ wrote dashboard.html: 24200 chars, deterministic: T
                                                                         (getf r
                                                                               :tests)))
                                                     :color "#D55E00")))))
+WARNING: redefining HARNESS-DEMOS-CANVAS::TEST-CHART in DEFUN
 before: <div id="chart"><figure data-chart="bar"><svg id="chart-asse
 after:  <div id="chart"><figure data-chart="scatter"><svg id="chart-
 bar before: T, scatter after: T, color="#D55E00" after: T
@@ -271,16 +272,16 @@ the form (a file input inside → enctype="multipart/form-data", which htmx send
 
 the request htmx-client sends (:post :multipart; text fields first, then one raw part per file, no base64):
   POST /canvas/HARNESS-DEMOS-CANVAS::UPLOAD-IMAGES
-  Content-Type: multipart/form-data; boundary=----cl-stack-55eda03036aea7e2a5be510ad5d563e5
+  Content-Type: multipart/form-data; boundary=----cl-stack-9e286dea16271da8345d4eff81e6d5f6
   Content-Length: 2496
-    ------cl-stack-55eda03036aea7e2a5be510ad5d563e5\r\n
+    ------cl-stack-9e286dea16271da8345d4eff81e6d5f6\r\n
     Content-Disposition: form-data; name="images"; filename="../../chart.png"\r\n
     Content-Type: image/png\r\n
     \r\n
     \x89PNG\r\n
     \x1A\n
     \x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1F\x15\xC4\x89\x00\x00\x00\rIDATx\xDAcd`\xF8_\x0F\x00\x02\x87\x01\x80\xEBG\xBA\x92\x00\x00\x00\x00IEND\xAEB`\x82\r\n
-    ------cl-stack-55eda03036aea7e2a5be510ad5d563e5\r\n
+    ------cl-stack-9e286dea16271da8345d4eff81e6d5f6\r\n
     Content-Disposition: form-data; name="images"; filename="pipeline.svg"\r\n
     Content-Type: image/svg+xml\r\n
     \r\n
@@ -354,13 +355,13 @@ GET DASHBOARD?sort=tests (:SORT exists, but DASHBOARD takes nothing) → 400
   <p role="alert">htmx error 400: Unknown param sort</p>
 
 the param cap and the KEYWORD package (max-params 1000, the default):
-KEYWORD package: 5848 symbols
+KEYWORD package: 5934 symbols
 GET DASHBOARD with 1000 random names → 400
-  <p role="alert">htmx error 400: Unknown param hyah32ifuw</p>
+  <p role="alert">htmx error 400: Unknown param 304yf70xul</p>
 GET DASHBOARD with 1001 random names → 413
   <p role="alert">htmx error 413: Too many request params</p>
 10 GETs of 1000 random names each (10000 distinct names, none of them a keyword) → 400 400 400 400 400 400 400 400 400 400
-KEYWORD package after those 12 requests (12001 names): 5848 symbols, unchanged: T
+KEYWORD package after those 12 requests (12001 names): 5934 symbols, unchanged: T
 
 Content-Security-Policy (the canvas transport sends +default-csp+ unless told otherwise):
 GET DASHBOARD, no HX-Request (a full page) → 200
@@ -372,7 +373,60 @@ GET TICKER?n=2, Accept: text/event-stream → 200
   events (("row" . "<p>tick 1: policy-protocol ok</p>") ("row" . "<p>tick 2: rpc-backend-htmx ok</p>"))
 every reply of this section (26, statuses 200 303 400 403 413) has exactly one Content-Security-Policy, that one: T
 
+========================================================================
+== 9. The default theme as data (canvas-protocol 0.11.0): tokens, states, Datalog, generated CSS, JSON
+========================================================================
+theme :DEFAULT: 54 tokens, 89 style facts, components (button field checkbox table-header table-cell table-row tab tree-item card badge dialog toolbar-button link)
+states, weakest first: (normal read-only hover pressed selected focused invalid disabled)
+masks: ((disabled hover) (disabled pressed) (disabled focused))
+
+tokens (kind, custom property, CSS text):
+  accent          color        --accent           light #3d63dd | dark #8aa4ff
+  fg              color        --fg               light #18181b | dark #ededf0
+  surface         color        --surface          light #f7f7f8 | dark #18181c
+  radius          length       --radius           light 8px
+  pad-button      insets       --pad-button       light 3px 12px
+  weight-medium   weight       --weight-medium    light 500
+  transition      duration     --transition       light 0.12s
+  tracking-header em           --tracking-header  light 0.04em
+  font            font-family  --font             light system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif
+  shadow          shadow       --shadow           light 0 12px 32px rgba(24, 24, 27, 0.16), 0 2px 6px rgba(24, 24, 27, 0.08) | dark 0 16px 40px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.4)
+as Lisp values: radius 8, pad-button (3 12 3 12), disabled-opacity 9/20, accent "#3d63dd" (dark "#8aa4ff"), transition 3/25 s
+
+component styles (property=token (light value)):
+  button () → background=raised (#ffffff) border=line-strong (#cfcfd6) text=fg (#18181b) radius=radius-s (6px) height=control (28px) padding=pad-button (3px 12px) font-size=text (13px) weight=weight-medium (500)
+  button (:hover) → background=hover (#efeff1) border=line-strong (#cfcfd6) text=fg (#18181b) radius=radius-s (6px) height=control (28px) padding=pad-button (3px 12px) font-size=text (13px) weight=weight-medium (500)
+  button/primary (:pressed :hover) → background=accent (#3d63dd) border=accent (#3d63dd) text=accent-fg (#ffffff) radius=radius-s (6px) height=control (28px) padding=pad-button (3px 12px) font-size=text (13px) weight=weight-medium (500) brightness=primary-hover (1.08)
+  button/primary (:hover :disabled) → background=accent (#3d63dd) border=accent (#3d63dd) text=accent-fg (#ffffff) radius=radius-s (6px) height=control (28px) padding=pad-button (3px 12px) font-size=text (13px) weight=weight-medium (500) opacity=disabled-opacity (0.45)
+  field (:focused :invalid) → background=raised (#ffffff) border=error (#c9303a) text=fg (#18181b) radius=radius-s (6px) height=control (28px) padding=pad-field (3px 9px) font-size=text (13px) weight=weight (400) ring=accent-soft (#e8edfc) ring-width=focus-ring (3px)
+  table-row (:selected :hover) → background=accent-soft (#e8edfc)
+the same question to the theme's logic program (PROGRAM):
+  assume ((:component :button :primary) (:active :hover) (:active :disabled))
+  (:live ?state) → (disabled normal)   ; :disabled masks :hover
+
+generated token rules: 1536 chars, 2 lines
+  :root{color-scheme:light dark;--bg:#ffffff;--surface:#f7f7f8;--raised:#ffffff;--hover:#efeff1;--fg:#18181b;--muted:#6b6b76;--line:#e3e3e7;--line-strong:#cfcfd6;--stripe:#f7f7f8;--accent:#3d63dd;--accent-fg:#ffffff;--accent-soft:#e8edfc;--ok:#1f7a45;--warn:#966 … [1536 chars]
+the committed canvas.css holds exactly that text: T; the theme's sheet is the committed file, byte for byte: T
+
+derived theme :BRAND: accent #b3261e / #f2b8b5, radius 2px; the default still has #3d63dd
+bound to *canvas-theme*: canvas.css is 17189 octets (the default 17189), sha256 18e5d8dc0315… (the default ece9c38a6f2a…)
+the checksum follows the sheet that is served, so a server's ETag changes with the theme: T
+a frozen page in that theme carries --accent:#b3261e: T, and not the default's: T
+
+theme-json: 9013 chars
+  {"format":"canvas-theme","version":1,"name":"default","tokens":[{"name":"bg","kind":"color","light":{"hex":"#ffffff","alpha":1},"dark":{"hex":"#111114","alpha":1}},{"name":"surface","kind":"color","light":{"hex":"#f7f7f8","alpha":1},"dark":{"hex":"#18181c","alpha":1}},{"name":"raised","kind":"color","light":{"hex":"#ffffff","alp … [9013 chars]
+read back and written again gives the same text: T; the read theme writes the same token rules: T
+
+refused:
+  (theme-value theme :acent) → CANVAS-UNKNOWN-TOKEN: Canvas error: the theme has no token :ACENT
+    restart use-value with the accent → #3d63dd
+  (make-theme-token :|a b| :length 3) → SIMPLE-TYPE-ERROR
+  (make-theme-token :gap :length "4px") → TYPE-ERROR
+  (derive-theme theme :tokens (list <accent as a :length>)) → CANVAS-THEME-ERROR
+  (component-style theme :button :states '(:glowing)) → CANVAS-THEME-ERROR
+  (parse-theme-json "{\"format\":\"other\"}") → CANVAS-THEME-ERROR
+
 secrets of this run: the token and 5 session cookies; any of them in the output above: NIL
 
-self-check (sections 5-8): keys-bound T, queue-all T, editor-csp-clean T, keys-script T, plain-page-unchanged T, unlisted-unchanged T, oob-panels T, cell-set T, unbound-422 T, filter-refused T, unsafe-svg T, ids-camel-kept T, stripped T, round-trip T, page-csp-clean T, freeze-deterministic T, multipart-enctype T, upload-ok T, several-a-list T, octets-intact T, too-large-422 T, empty-missing T, accept-422 T, too-large T, wrong-type T, no-cookie-403 T, exchange-303 T, cookie-attributes T, session-not-token T, clean-url-200 T, reuse-403 T, token-as-cookie-403 T, zero-arg-200 T, header-link-no-page T, header-click-200 T, unknown-400 T, at-cap-400 T, over-cap-413 T, random-names-400 T, keywords-unchanged T, csp-page T, csp-sse T, csp-every-reply T, secrets-unprinted T
-all 44 true: T
+self-check (sections 5-9): keys-bound T, queue-all T, editor-csp-clean T, keys-script T, plain-page-unchanged T, unlisted-unchanged T, oob-panels T, cell-set T, unbound-422 T, filter-refused T, unsafe-svg T, ids-camel-kept T, stripped T, round-trip T, page-csp-clean T, freeze-deterministic T, multipart-enctype T, upload-ok T, several-a-list T, octets-intact T, too-large-422 T, empty-missing T, accept-422 T, too-large T, wrong-type T, no-cookie-403 T, exchange-303 T, cookie-attributes T, session-not-token T, clean-url-200 T, reuse-403 T, token-as-cookie-403 T, zero-arg-200 T, header-link-no-page T, header-click-200 T, unknown-400 T, at-cap-400 T, over-cap-413 T, random-names-400 T, keywords-unchanged T, csp-page T, csp-sse T, csp-every-reply T, theme-counts T, theme-mask T, theme-variant-wins T, theme-token-css-in-file T, theme-sheet-is-file T, theme-served-sum T, theme-frozen-brand T, theme-frozen-not-default T, theme-json-round-trip T, theme-json-same-css T, theme-unknown-token T, theme-refusals T, secrets-unprinted T
+all 56 true: T
