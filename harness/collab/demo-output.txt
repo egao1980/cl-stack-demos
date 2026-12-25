@@ -1,0 +1,56 @@
+==============================================================================
+== 1. Hosts and lanes: who works where
+==============================================================================
+  hosts: linux, mac
+  live lanes: lane-a, lane-b, lane-c
+  who has pid 4203 on mac? lane-b
+  who is in /w/lane-json/src on mac? lane-a
+  who works on json-protocol, any host? lane-a, lane-c
+  warning checkout-shared: Lane "lane-d" shares its checkout /w/lane-json/ with "lane-a".
+  lane-d is stored anyway: T
+  t=1400, after a 300 s lease: live lanes lane-a (lane-a beat at 1200)
+  heartbeat lane-b: lane-not-found: No live lane "lane-b": announce it again.
+  release-lane lane-a => T
+
+==============================================================================
+== 2. Version reservations: the one place the protocol refuses
+==============================================================================
+  next-version: 0.4.0 -> 0.5.0, 0.3.1 -> 0.3.2, 1.0.0 -> 2.0.0
+  lane-a reserves json-protocol 0.5.0
+  lane-b, no handler: version-held: Version 0.5.0 of json-protocol is held by lane "lane-a".
+  lane-b with take-next-version => json-protocol 0.6.0
+  mark-published 0.5.0 posts to (:REPO "json-protocol"): (:EVENT :PUBLISHED
+                                                          :REPO "json-protocol"
+                                                          :VERSION "0.5.0")
+  lane-c asks for 0.5.0: version-published: Version 0.5.0 of json-protocol is already published.
+  ... handler picks 0.5.1 with use-value
+  live reservations: 0.5.1@lane-c, 0.6.0@lane-b
+  version "v1": type-error ("v1" is not a version string)
+
+==============================================================================
+== 3. Message board: topics, cursors and a long-poll wait
+==============================================================================
+  lane on json-protocol reads 2 message(s), cursor 2
+    #1 :EVERYONE notice "main of cl-stack moved"
+    #2 (:REPO "json-protocol") question "who owns #12?"
+  waiter on (:lane "lane-b") wakes with: ("cl-repo 0.30 is out")
+  wait with nothing new, 0.2 s timeout => NIL, cursor 5
+  a message carrying a function: type-error, nothing posted (cursor 5)
+
+==============================================================================
+== 4. Work queue: tasks with needs, taken once, reported
+==============================================================================
+  fits-p (:os "linux") vs linux offers: T
+  lane-l on linux takes #1 "run cl-repo test on linux"
+  lane-m asks for #1: task-already-taken: Task 1 is already taken by lane "lane-l".
+  lane-m with take-next-task => #2 "bisect the macOS crash"
+  lane-m reports #1: task-not-held: Lane "lane-m" does not hold task 1 (taker: "lane-l").
+  lane-l reports #1 => done pass, log "66 of 66 pass"
+  the asker lane-a gets a board notice: (:EVENT :TASK-DONE :TASK 1 :OUTCOME
+                                         :PASS)
+  lane-m releases #2; open tasks: #2, #3
+
+==============================================================================
+== Summary
+==============================================================================
+  25 checks, 0 mismatches, 0 failed sections
