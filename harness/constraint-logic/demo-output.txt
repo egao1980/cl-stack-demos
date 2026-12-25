@@ -1,5 +1,5 @@
-; cl-repo: dependencies from cl-repo.lock (6 packages)
-constraint-logic-protocol 0.1.1, constraint-logic-backend-datalog 0.1.0 (SBCL 2.6.11)
+; cl-repo: dependencies from cl-repo.lock (11 packages)
+constraint-logic-protocol 0.2.0, constraint-logic-backend-datalog 0.2.0 (SBCL 2.6.11)
 logic-protocol 0.9.0, optimize-protocol 0.7.1, optimize-backend-simplex 0.4.0
 
 ==============================================================================
@@ -33,7 +33,7 @@ The facts. The last one is a constrained fact, a slot whose width is a range:
   (slot centre 900)
   (:constrained (slot drawer ?w) (>= ?w 180) (<= ?w 360))
 
-MAKE-PROGRAM on a datalog-backend, capabilities (:negation :builtins :explain), evaluates it:
+MAKE-PROGRAM on a datalog-backend, capabilities (:negation :builtins :explain :incremental), evaluates it:
   program-complete-p
     => t
   program-termination
@@ -417,7 +417,7 @@ With (let ((*constraint-logic-size-limit* 64)) ...) the stop comes sooner:
 == 8. Conditions and restarts
 ==============================================================================
 An unsafe rule: ?slot of the head is in no body atom and no constraint.
-  CONSTRAINT-LOGIC-SYNTAX-ERROR: constraint-logic-protocol: syntax error (:unsafe) in (rule (fits ?panel ?slot ?w) :- (panel ?panel ?lo ?pref) (:where (<= ?lo ?w) (<= ?w ?pref)))
+  CONSTRAINT-LOGIC-SYNTAX-ERROR: constraint-logic-protocol: syntax error (:unsafe) in (rule (fits ?panel ?slot . #1=(?w)) :- (panel ?panel ?lo . #2=(?pref)) (:where (<= ?lo . #1#) (<= ?w . #2#)))
     reason :unsafe
     form   (rule (fits ?panel ?slot ?w) :- (panel ?panel ?lo ?pref)
             (:where (<= ?lo ?w) (<= ?w ?pref)))
@@ -443,7 +443,7 @@ ASSERT-FACT of a slot that cannot be, at least 400 and at most 300 wide:
     form   (slot ghost ?w)
   the program is as it was: 8 base facts before, 8 after
 
-A write that is accepted evaluates the program again: the drawer may now
+A write that is accepted changes the answers: the drawer may now
 be up to 520 wide.
   (query program '(fits ?panel drawer ?w))
     => (:constrained (fits inspector drawer ?w) (>= ?w 240) (<= ?w 520))
@@ -457,6 +457,232 @@ A handler that calls USE-BACKEND supplies one, and the write goes on:
   signalled (constraint-logic-no-backend), then USE-BACKEND => a program on a datalog-backend, 7 facts for fits
 
 ==============================================================================
+== 9. UPDATE: one write, and the delta it causes
+==============================================================================
+The user drags the left slot from 320 to 450. The old width goes and the new
+one comes in one write, evaluated once, so no reader sees a layout without a
+left slot. The value is the delta: what changed in the model, base facts and
+derived facts. It is printed from DELTA-FORM:
+
+  (update program
+    :retract '((slot left 320))
+    :assert '((slot left 450)))
+    => (:removed ((:constrained (fits inspector left ?w) (>= ?w 240) (<= ?w 320))
+                  (:constrained (fits nav left ?w) (>= ?w 200) (<= ?w 320))
+                  (slot left 320))
+        :added   ((:constrained (fits inspector left ?w) (>= ?w 240) (<= ?w 450))
+                  (:constrained (fits main left ?w) (>= ?w 400) (<= ?w 450))
+                  (:constrained (fits nav left ?w) (>= ?w 200) (<= ?w 450))
+                  (slot left 450)))
+  17 facts before, 18 after; (apply-delta before delta) is the facts after => t
+
+Nav and the inspector keep the slot with a wider range, one fact removed and
+one added each; main, at least 400 wide, fits it for the first time. Nothing
+about the centre slot or the drawer is in the delta.
+
+PROGRAM-DELTA keeps the delta of the last write:
+  (length (delta-removed (program-delta program))), the same of delta-added
+    => (3 4)
+
+A write that changes no base fact has an empty delta:
+  (delta-empty-p (update program :assert '((slot left 450))))
+    => t
+
+==============================================================================
+== 10. A constrained base fact comes, widens, and goes
+==============================================================================
+A chat panel arrives. Its minimum width is not settled, 220 to 260, so the
+base fact is a constrained one:
+
+  (update program
+    :assert '((:constrained (panel chat ?lo 300) (>= ?lo 220) (<= ?lo 260))))
+    => (:removed ()
+        :added   ((:constrained (fits chat centre ?w) (>= ?w 220) (<= ?w 900))
+                  (:constrained (fits chat drawer ?w) (>= ?w 220) (<= ?w 360))
+                  (:constrained (fits chat left ?w) (>= ?w 220) (<= ?w 320))
+                  (:constrained (panel chat ?lo 300) (>= ?lo 220) (<= ?lo 260))))
+  17 facts before, 21 after; (apply-delta before delta) is the facts after => t
+
+Its designer now allows a minimum from 180. Nothing is retracted, but the new
+fact covers the old one, and a fact that widens is one removed and one added:
+
+  (update program
+    :assert '((:constrained (panel chat ?lo 300) (>= ?lo 180) (<= ?lo 260))))
+    => (:removed ((:constrained (fits chat centre ?w) (>= ?w 220) (<= ?w 900))
+                  (:constrained (fits chat drawer ?w) (>= ?w 220) (<= ?w 360))
+                  (:constrained (fits chat left ?w) (>= ?w 220) (<= ?w 320))
+                  (:constrained (panel chat ?lo 300) (>= ?lo 220) (<= ?lo 260)))
+        :added   ((:constrained (fits chat centre ?w) (>= ?w 180) (<= ?w 900))
+                  (:constrained (fits chat drawer ?w) (>= ?w 180) (<= ?w 360))
+                  (:constrained (fits chat left ?w) (>= ?w 180) (<= ?w 320))
+                  (:constrained (panel chat ?lo 300) (>= ?lo 180) (<= ?lo 260))))
+  21 facts before, 21 after; (apply-delta before delta) is the facts after => t
+
+That is taken back. The first range was covered, not forgotten: it is still a
+base fact, and it comes back with what it derives:
+
+  (update program
+    :retract '((:constrained (panel chat ?lo 300) (>= ?lo 180) (<= ?lo 260))))
+    => (:removed ((:constrained (fits chat centre ?w) (>= ?w 180) (<= ?w 900))
+                  (:constrained (fits chat drawer ?w) (>= ?w 180) (<= ?w 360))
+                  (:constrained (fits chat left ?w) (>= ?w 180) (<= ?w 320))
+                  (:constrained (panel chat ?lo 300) (>= ?lo 180) (<= ?lo 260)))
+        :added   ((:constrained (fits chat centre ?w) (>= ?w 220) (<= ?w 900))
+                  (:constrained (fits chat drawer ?w) (>= ?w 220) (<= ?w 360))
+                  (:constrained (fits chat left ?w) (>= ?w 220) (<= ?w 320))
+                  (:constrained (panel chat ?lo 300) (>= ?lo 220) (<= ?lo 260))))
+  21 facts before, 21 after; (apply-delta before delta) is the facts after => t
+
+And the panel leaves:
+
+  (update program
+    :retract '((:constrained (panel chat ?lo 300) (>= ?lo 220) (<= ?lo 260))))
+    => (:removed ((:constrained (fits chat centre ?w) (>= ?w 220) (<= ?w 900))
+                  (:constrained (fits chat drawer ?w) (>= ?w 220) (<= ?w 360))
+                  (:constrained (fits chat left ?w) (>= ?w 220) (<= ?w 320))
+                  (:constrained (panel chat ?lo 300) (>= ?lo 220) (<= ?lo 260)))
+        :added   ())
+  21 facts before, 17 after; (apply-delta before delta) is the facts after => t
+  the facts are those of the start => t
+
+==============================================================================
+== 11. The delta as data: a second program follows the first
+==============================================================================
+Another component, a view or an agent, wants the layout but not its rules. It
+has a program with no rules and no facts, and gets deltas as text, DELTA-FORM
+printed and read back:
+
+  (update mirror :assert added :retract removed)
+
+  after make-program, whose delta is the whole model:
+    17 added, 0 removed; the mirror has 17 facts, the program's => t
+  the left slot goes from 320 to 450:
+    4 added, 3 removed; the mirror has 18 facts, the program's => t
+  chat arrives, and main and the inspector no longer stand together:
+    4 added, 2 removed; the mirror has 20 facts, the program's => t
+
+The second one, as the mirror reads it:
+
+  (:added
+   ((:constrained (fits inspector left ?w) (>= ?w 240) (<= ?w 450))
+    (:constrained (fits main left ?w) (>= ?w 400) (<= ?w 450))
+    (:constrained (fits nav left ?w) (>= ?w 200) (<= ?w 450)) (slot left 450))
+   :removed
+   ((:constrained (fits inspector left ?w) (>= ?w 240) (<= ?w 320))
+    (:constrained (fits nav left ?w) (>= ?w 200) (<= ?w 320)) (slot left 320)))
+
+The mirror answers as the program does, with no rule in it:
+  (query mirror '(fits ?panel left ?w))
+    => (:constrained (fits chat left ?w) (>= ?w 220) (<= ?w 450))
+    => (:constrained (fits inspector left ?w) (>= ?w 240) (<= ?w 450))
+    => (:constrained (fits main left ?w) (>= ?w 400) (<= ?w 450))
+    => (:constrained (fits nav left ?w) (>= ?w 200) (<= ?w 450))
+  the program's answers to the same query are the same => t
+
+==============================================================================
+== 12. Incremental against from nothing, in counts
+==============================================================================
+The same two rules on 12 panels and 12 slots, on a store that counts its
+questions (COUNTING-STORE of constraint-logic-protocol/conformance). :mode and
+:retracted are from DATALOG-BACKEND-UPDATE-STATISTICS, :derived and :kept from
+DATALOG-BACKEND-STATISTICS; both are of the last evaluation.
+
+  make-program, 35 base facts, 253 facts in the model
+    => (:mode :from-nothing :derived 218 :kept 218 :retracted 0 :store-calls 275)
+
+One more slot, and the same end state made from nothing:
+  (update program :assert '((slot 113 620)))
+    update       => (:mode :incremental :derived 17 :kept 17 :retracted 0 :store-calls 23)
+    make-program => (:mode :from-nothing :derived 235 :kept 235 :retracted 0 :store-calls 298)
+    271 facts, the same model => t
+
+The slot is taken away again:
+  (update program :retract '((slot 113 620)))
+    update       => (:mode :incremental :derived 0 :kept 0 :retracted 18 :store-calls 0)
+    make-program => (:mode :from-nothing :derived 218 :kept 218 :retracted 0 :store-calls 275)
+    253 facts, the same model => t
+
+==============================================================================
+== 13. A write stopped at its budget, and continued
+==============================================================================
+The sizes of section 5, a recursive relation, complete for nav. Main arrives,
+with five sizes from 320 to 480, and the write may take two steps:
+
+  (update program :assert '((panel main 320 720)) :budget 2)
+  signalled constraint-logic-budget-exceeded (reason budget), not handled
+    => ((:steps 2))
+  program-complete-p, program-steps
+    => (nil 2)
+  datalog-backend-update-statistics
+    => (:mode :incremental :retracted 0)
+  the delta, what was derived before the stop
+    => (:removed ()
+        :added   ((panel main 320 720)
+                  (size main 320)
+                  (size main 360)))
+
+The budget is of the write: the eight sizes of nav were there and cost nothing.
+The next write that changes something starts from nothing, because the program
+is not complete, and its delta has the sizes that were missing:
+
+  (update program :assert '((panel inspector 440 460)))
+  program-complete-p, program-steps
+    => (t 15)
+  datalog-backend-update-statistics
+    => (:mode :from-nothing :retracted 0)
+    => (:removed ()
+        :added   ((panel inspector 440 460)
+                  (size inspector 440)
+                  (size inspector 480)
+                  (size main 400)
+                  (size main 440)
+                  (size main 480)))
+
+The first write again on a fresh program, with a handler that calls
+(STORE-VALUE 10), ten more steps. The write goes on where it was:
+
+  signalled (reason budget), then STORE-VALUE
+    => ((:steps 2))
+  program-complete-p, program-steps
+    => (t 5)
+  datalog-backend-update-statistics
+    => (:mode :incremental :retracted 0)
+    => (:removed ()
+        :added   ((panel main 320 720)
+                  (size main 320)
+                  (size main 360)
+                  (size main 400)
+                  (size main 440)
+                  (size main 480)))
+
+==============================================================================
+== 14. A refused write changes nothing
+==============================================================================
+One write with a retraction, a good slot and a slot that cannot be, at least
+400 and at most 300 wide:
+
+  (update program
+    :retract '((slot left 450))
+    :assert '((slot right 500)
+              (:constrained (slot ghost ?w) (>= ?w 400) (<= ?w 300))))
+  CONSTRAINT-LOGIC-SYNTAX-ERROR
+    reason :infeasible-fact
+    form   (:constrained (slot ghost ?w) (>= ?w 400) (<= ?w 300))
+  facts, base facts and program-delta as before => (t t t)
+
+The left slot is still there and the right one is not. Without the bad element
+the same write goes through:
+
+    => (:removed ((:constrained (fits inspector left ?w) (>= ?w 240) (<= ?w 450))
+                  (:constrained (fits main left ?w) (>= ?w 400) (<= ?w 450))
+                  (:constrained (fits nav left ?w) (>= ?w 200) (<= ?w 450))
+                  (slot left 450))
+        :added   ((:constrained (fits inspector right ?w) (>= ?w 240) (<= ?w 500))
+                  (:constrained (fits main right ?w) (>= ?w 400) (<= ?w 500))
+                  (:constrained (fits nav right ?w) (>= ?w 200) (<= ?w 500))
+                  (slot right 500)))
+
+==============================================================================
 == Summary
 ==============================================================================
-96 results checked against their expected values: 0 mismatched.
+137 results checked against their expected values: 0 mismatched.

@@ -1,11 +1,12 @@
 ;;;; A tour of constraint-logic-protocol on constraint-logic-backend-datalog
-;;;; (constraint Datalog, slice CL0, cl-stack#1192).
+;;;; (constraint Datalog, slices CL0 and CL1, cl-stack#1192 and cl-stack#1197).
 ;;;;
 ;;;; One story: the panels and slots of a user interface that is put together
 ;;;; while it runs.  A panel has a minimum and a preferred width, a slot has a
 ;;;; width, and rules with linear constraints say which panel fits which slot
 ;;;; at which width.  An answer is a set of constraints, not a point, and
-;;;; everything printed under a "=>" is data an agent can read back.
+;;;; everything printed under a "=>" is data an agent can read back.  Sections 9
+;;;; to 14 change the interface while it runs: UPDATE and its deltas.
 ;;;;
 ;;;; Exported symbols only.  Every expected value is compared with CHECK and
 ;;;; the summary line reports the mismatches.
@@ -590,7 +591,7 @@ print what the condition carries and compare its reason or feature."
       (out "  the program is as it was: ~d base facts before, ~d after~%"
            before (length (program-base-facts program)))
       (check (length (program-base-facts program)) before "a refused write changes nothing"))
-    (out "~%A write that is accepted evaluates the program again: the drawer may now~%")
+    (out "~%A write that is accepted changes the answers: the drawer may now~%")
     (out "be up to 520 wide.~%")
     (retract-fact program '(slot drawer ?w) :where '((>= ?w 180) (<= ?w 360)))
     (assert-fact program '(slot drawer ?w) :where '((>= ?w 180) (<= ?w 520)))
@@ -617,6 +618,276 @@ print what the condition carries and compare its reason or feature."
            (length (program-facts program :relation 'fits)))
       (check signalled '(constraint-logic-no-backend) "no-backend signalled once")
       (check (length (program-facts program :relation 'fits)) 7 "use-backend result"))))
+
+;;; 9. One write and its delta -------------------------------------------------
+
+(defun same-facts-p (a b)
+  "True when the lists of constrained facts A and B are the same, in order."
+  (and (= (length a) (length b)) (every #'constrained-fact= a b)))
+
+(defun show-delta (delta)
+  "Print DELTA-FORM of DELTA, one fact a line. Returns DELTA."
+  (destructuring-bind (&key added removed) (delta-form delta)
+    (out "    => (:removed (~@<~{~s~^~:@_~}~:>)~%" removed)
+    (out "        :added   (~@<~{~s~^~:@_~}~:>))~%" added))
+  delta)
+
+(defun show-update (program &rest write &key assert retract)
+  "Do WRITE on PROGRAM; print it, its delta and whether APPLY-DELTA on the facts
+before gives the facts after. Returns the delta."
+  (out "  (update program~@[~%    :retract '~s~]~@[~%    :assert '~s~])~%" retract assert)
+  (let* ((before (program-facts program))
+         (delta (apply #'update program write))
+         (law (same-facts-p (apply-delta before delta) (program-facts program))))
+    (show-delta delta)
+    (out "  ~d facts before, ~d after; (apply-delta before delta) is the facts after => ~s~%"
+         (length before) (length (program-facts program)) law)
+    (check law t "apply-delta gives the facts after")
+    (check (same-facts-p (delta-added (program-delta program)) (delta-added delta)) t
+           "program-delta is the delta of the write")
+    delta))
+
+(defun demo-update ()
+  (let ((program (layout)))
+    (out "The user drags the left slot from 320 to 450. The old width goes and the new~%")
+    (out "one comes in one write, evaluated once, so no reader sees a layout without a~%")
+    (out "left slot. The value is the delta: what changed in the model, base facts and~%")
+    (out "derived facts. It is printed from DELTA-FORM:~%~%")
+    (let ((delta (show-update program :retract '((slot left 320)) :assert '((slot left 450)))))
+      (check (list (length (delta-removed delta)) (length (delta-added delta))) '(3 4)
+             "three facts out, four in"))
+    (out "~%Nav and the inspector keep the slot with a wider range, one fact removed and~%")
+    (out "one added each; main, at least 400 wide, fits it for the first time. Nothing~%")
+    (out "about the centre slot or the drawer is in the delta.~%")
+    (out "~%PROGRAM-DELTA keeps the delta of the last write:~%")
+    (show "(length (delta-removed (program-delta program))), the same of delta-added"
+          (list (length (delta-removed (program-delta program)))
+                (length (delta-added (program-delta program)))))
+    (out "~%A write that changes no base fact has an empty delta:~%")
+    (let ((delta (update program :assert '((slot left 450)))))
+      (show "(delta-empty-p (update program :assert '((slot left 450))))" (delta-empty-p delta))
+      (check (delta-empty-p delta) t "nothing changed"))))
+
+;;; 10. A constrained base fact ------------------------------------------------
+
+(defparameter *chat* '(:constrained (panel chat ?lo 300) (>= ?lo 220) (<= ?lo 260))
+  "A panel whose minimum width is not settled: somewhere from 220 to 260.")
+(defparameter *chat-wider* '(:constrained (panel chat ?lo 300) (>= ?lo 180) (<= ?lo 260))
+  "The same with a wider range, which covers *CHAT*.")
+
+(defun demo-constrained-write ()
+  (let* ((program (layout))
+         (start (program-facts program)))
+    (out "A chat panel arrives. Its minimum width is not settled, 220 to 260, so the~%")
+    (out "base fact is a constrained one:~%~%")
+    (check (length (delta-added (show-update program :assert (list *chat*)))) 4 "chat arrives")
+    (out "~%Its designer now allows a minimum from 180. Nothing is retracted, but the new~%")
+    (out "fact covers the old one, and a fact that widens is one removed and one added:~%~%")
+    (let ((delta (show-update program :assert (list *chat-wider*))))
+      (check (list (length (delta-removed delta)) (length (delta-added delta))) '(4 4)
+             "four facts widen"))
+    (out "~%That is taken back. The first range was covered, not forgotten: it is still a~%")
+    (out "base fact, and it comes back with what it derives:~%~%")
+    (let ((delta (show-update program :retract (list *chat-wider*))))
+      (check (and (member '(fits chat left ?w) (delta-added delta)
+                          :key #'constrained-fact-pattern :test #'equal)
+                  t)
+             t "the covered facts are back"))
+    (out "~%And the panel leaves:~%~%")
+    (check (length (delta-removed (show-update program :retract (list *chat*)))) 4 "chat leaves")
+    (out "  the facts are those of the start => ~s~%"
+         (check (same-facts-p start (program-facts program)) t "back at the start"))))
+
+;;; 11. The delta as data ------------------------------------------------------
+
+(defun send-delta (delta)
+  "DELTA as text, as it would go to another process."
+  (let ((*print-pretty* nil))
+    (prin1-to-string (delta-form delta))))
+
+(defun receive-delta (mirror text)
+  "Read TEXT and do it as one write on MIRROR."
+  (destructuring-bind (&key added removed)
+      (let ((*read-eval* nil)) (read-from-string text))
+    (update mirror :assert added :retract removed)))
+
+(defun demo-mirror ()
+  (let ((program (layout))
+        (mirror (make-program :rules '() :facts '() :backend (backend))))
+    (flet ((follow (label)
+             (let ((text (send-delta (program-delta program))))
+               (receive-delta mirror text)
+               (out "  ~a~%    ~d added, ~d removed; the mirror has ~d facts, the program's => ~s~%"
+                    label (length (delta-added (program-delta program)))
+                    (length (delta-removed (program-delta program)))
+                    (length (program-facts mirror))
+                    (check (same-facts-p (program-facts program) (program-facts mirror)) t label))
+               text)))
+      (out "Another component, a view or an agent, wants the layout but not its rules. It~%")
+      (out "has a program with no rules and no facts, and gets deltas as text, DELTA-FORM~%")
+      (out "printed and read back:~%~%")
+      (out "  (update mirror :assert added :retract removed)~%~%")
+      (follow "after make-program, whose delta is the whole model:")
+      (update program :retract '((slot left 320)) :assert '((slot left 450)))
+      (let ((text (follow "the left slot goes from 320 to 450:")))
+        (update program :assert (list *chat*) :retract '((beside main inspector)))
+        (follow "chat arrives, and main and the inspector no longer stand together:")
+        (out "~%The second one, as the mirror reads it:~%~%")
+        (out "  ~s~%" (read-from-string text))))
+    (out "~%The mirror answers as the program does, with no rule in it:~%")
+    (let ((there (query program '(fits ?panel left ?w)))
+          (here (query mirror '(fits ?panel left ?w))))
+      (show-list "(query mirror '(fits ?panel left ?w))" here)
+      (out "  the program's answers to the same query are the same => ~s~%"
+           (check (same-facts-p there here) t "the mirror's answers")))))
+
+;;; 12. Incremental against from nothing ---------------------------------------
+
+(defun large-facts (n)
+  "A layout of N panels, each beside the next, and N slots, named by numbers."
+  (append (loop for i from 1 to n collect `(panel ,i ,(+ 180 (* 20 i)) ,(+ 240 (* 20 i))))
+          (loop for i from 1 below n collect `(beside ,i ,(1+ i)))
+          (loop for i from 1 to n collect `(slot ,(+ 100 i) ,(+ 300 (* 60 i))))))
+
+(defun call-counting (program thunk)
+  "Call THUNK, which evaluates and returns a program, PROGRAM when that is not
+NIL. Return the counts of the evaluation as a plist, and the program."
+  (let* ((before (if program (conformance:counting-store-calls (program-store program)) 0))
+         (program (funcall thunk))
+         (work (datalog:datalog-backend-statistics (program-backend program)))
+         (update (datalog:datalog-backend-update-statistics (program-backend program))))
+    (values (list :mode (getf update :mode) :derived (getf work :derived) :kept (getf work :kept)
+                  :retracted (getf update :retracted)
+                  :store-calls (- (conformance:counting-store-calls (program-store program))
+                                  before))
+            program)))
+
+(defun make-counted (facts)
+  (call-counting nil (lambda ()
+                       (make-program :rules *layout-rules* :facts facts :backend (backend)
+                                     :store (conformance:make-counting-store)))))
+
+(defun compare-write (program &rest write)
+  "Do WRITE on PROGRAM and print its counts beside those of MAKE-PROGRAM on the
+same rules and base facts."
+  (out "  (update program~{ ~(~s~) '~s~})~%" write)
+  (let ((counts (call-counting program (lambda () (apply #'update program write) program))))
+    (multiple-value-bind (counts-from-nothing other) (make-counted (program-base-facts program))
+      (out "    update       => ~s~%    make-program => ~s~%" counts counts-from-nothing)
+      (out "    ~d facts, the same model => ~s~%" (length (program-facts program))
+           (check (same-facts-p (program-facts program) (program-facts other)) t
+                  "the model from nothing"))
+      (check (getf counts :mode) :incremental "the write is incremental")
+      (check (getf counts-from-nothing :mode) :from-nothing "make-program is from nothing")
+      (check (< (* 10 (getf counts :derived)) (getf counts-from-nothing :derived)) t
+             "a tenth of the work")
+      (check (< (* 10 (getf counts :store-calls)) (getf counts-from-nothing :store-calls)) t
+             "a tenth of the store calls"))))
+
+(defun demo-counts ()
+  (out "The same two rules on 12 panels and 12 slots, on a store that counts its~%")
+  (out "questions (COUNTING-STORE of constraint-logic-protocol/conformance). :mode and~%")
+  (out ":retracted are from DATALOG-BACKEND-UPDATE-STATISTICS, :derived and :kept from~%")
+  (out "DATALOG-BACKEND-STATISTICS; both are of the last evaluation.~%~%")
+  (multiple-value-bind (counts program) (make-counted (large-facts 12))
+    (out "  make-program, ~d base facts, ~d facts in the model~%    => ~s~%"
+         (length (program-base-facts program)) (length (program-facts program)) counts)
+    (out "~%One more slot, and the same end state made from nothing:~%")
+    (compare-write program :assert '((slot 113 620)))
+    (out "~%The slot is taken away again:~%")
+    (compare-write program :retract '((slot 113 620)))))
+
+;;; 13. A budgeted write -------------------------------------------------------
+
+(defun call-noting (thunk &optional allowance)
+  "Call THUNK, noting each CONSTRAINT-LOGIC-BUDGET-EXCEEDED as (reason budget);
+with ALLOWANCE answer it with STORE-VALUE. Return the notes."
+  (let ((notes '()))
+    (handler-bind ((constraint-logic-budget-exceeded
+                     (lambda (c)
+                       (push (list (constraint-logic-budget-exceeded-reason c)
+                                   (constraint-logic-budget-exceeded-budget c))
+                             notes)
+                       (when allowance (store-value allowance c)))))
+      (funcall thunk))
+    (nreverse notes)))
+
+(defun demo-budgeted-write ()
+  (flet ((sizes () (make-program :rules *grow-rules* :facts *grow-facts* :backend (backend)))
+         (show-state (program)
+           (show "program-complete-p, program-steps"
+                 (list (program-complete-p program) (program-steps program)))
+           (show "datalog-backend-update-statistics"
+                 (datalog:datalog-backend-update-statistics (program-backend program)))))
+    (let ((program (sizes)))
+      (out "The sizes of section 5, a recursive relation, complete for nav. Main arrives,~%")
+      (out "with five sizes from 320 to 480, and the write may take two steps:~%~%")
+      (out "  (update program :assert '((panel main 320 720)) :budget 2)~%")
+      (let ((notes (call-noting (lambda ()
+                                  (update program :assert '((panel main 320 720)) :budget 2)))))
+        (show "signalled constraint-logic-budget-exceeded (reason budget), not handled" notes)
+        (check notes '((:steps 2)) "the write is stopped once"))
+      (show-state program)
+      (out "  the delta, what was derived before the stop~%")
+      (show-delta (program-delta program))
+      (check (program-complete-p program) nil "the program is not complete")
+      (check (length (delta-added (program-delta program))) 3 "the delta of a stopped write")
+      (out "~%The budget is of the write: the eight sizes of nav were there and cost nothing.~%")
+      (out "The next write that changes something starts from nothing, because the program~%")
+      (out "is not complete, and its delta has the sizes that were missing:~%~%")
+      (out "  (update program :assert '((panel inspector 440 460)))~%")
+      (update program :assert '((panel inspector 440 460)))
+      (show-state program)
+      (show-delta (program-delta program))
+      (check (program-complete-p program) t "complete after the next write"))
+    (let ((program (sizes)))
+      (out "~%The first write again on a fresh program, with a handler that calls~%")
+      (out "(STORE-VALUE 10), ten more steps. The write goes on where it was:~%~%")
+      (let ((notes (call-noting (lambda ()
+                                  (update program :assert '((panel main 320 720)) :budget 2))
+                                10)))
+        (show "signalled (reason budget), then STORE-VALUE" notes)
+        (check notes '((:steps 2)) "signalled once, then enough"))
+      (show-state program)
+      (show-delta (program-delta program))
+      (check (list (program-complete-p program) (program-steps program)) '(t 5)
+             "complete in five steps"))))
+
+;;; 14. A refused write --------------------------------------------------------
+
+(defun demo-refused-write ()
+  (let ((program (layout)))
+    (update program :retract '((slot left 320)) :assert '((slot left 450)))
+    (let ((facts (program-facts program))
+          (base-facts (program-base-facts program))
+          (delta (program-delta program))
+          (ghost '(:constrained (slot ghost ?w) (>= ?w 400) (<= ?w 300))))
+      (flet ((unchanged (label)
+               (out "  facts, base facts and program-delta as before => ~s~%"
+                    (check (list (same-facts-p facts (program-facts program))
+                                 (same-facts-p base-facts (program-base-facts program))
+                                 (equal (delta-form delta) (delta-form (program-delta program))))
+                           '(t t t) label))))
+        (out "One write with a retraction, a good slot and a slot that cannot be, at least~%")
+        (out "400 and at most 300 wide:~%~%")
+        (out "  (update program~%    :retract '((slot left 450))~%    :assert '((slot right 500)~%~14t~s))~%"
+             ghost)
+        (handler-case (update program :retract '((slot left 450))
+                                      :assert (list '(slot right 500) ghost))
+          (constraint-logic-syntax-error (c)
+            (out "  CONSTRAINT-LOGIC-SYNTAX-ERROR~%    reason ~s~%    form   ~s~%"
+                 (constraint-logic-syntax-error-reason c) (constraint-logic-syntax-error-form c))
+            (check (constraint-logic-syntax-error-reason c) :infeasible-fact "reason")
+            (check (constraint-logic-syntax-error-form c) ghost "the form is the bad element"))
+          (:no-error (&rest values)
+            (declare (ignore values))
+            (check :returned :signalled "a write with a bad element")))
+        (unchanged "a refused write changes nothing")
+        (out "~%The left slot is still there and the right one is not. Without the bad element~%")
+        (out "the same write goes through:~%~%")
+        (let ((delta (update program :retract '((slot left 450)) :assert '((slot right 500)))))
+          (show-delta delta)
+          (check (length (delta-added delta)) 4 "the write without the bad element"))))))
 
 ;;; run-demos -------------------------------------------------------------------------
 
@@ -647,6 +918,12 @@ print what the condition carries and compare its reason or feature."
     (section "6. The step budget: a stopped program, STORE-VALUE, :incomplete" (demo-budget))
     (section "7. The size limit: numbers that are squared at every step" (demo-size))
     (section "8. Conditions and restarts" (demo-conditions))
+    (section "9. UPDATE: one write, and the delta it causes" (demo-update))
+    (section "10. A constrained base fact comes, widens, and goes" (demo-constrained-write))
+    (section "11. The delta as data: a second program follows the first" (demo-mirror))
+    (section "12. Incremental against from nothing, in counts" (demo-counts))
+    (section "13. A write stopped at its budget, and continued" (demo-budgeted-write))
+    (section "14. A refused write changes nothing" (demo-refused-write))
     (banner "Summary")
     (format t "~d results checked against their expected values: ~d mismatched.~%"
             *checks* *mismatches*)
