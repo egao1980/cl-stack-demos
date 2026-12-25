@@ -1,4 +1,11 @@
-; cl-repo: dependencies from cl-repo.lock (110 packages)
+; cl-repo: ensure deps for local harness-demos-collab-mcp → collab-mcp
+; cl-repo: installed cffi-toolchain 0.24.1.99.1 is another package's image; resolving it again
+; cl-repo: found collab-mcp:0.4.0 in https://ghcr.io (CL-REPO)
+Pulling egao1980/cl-systems/collab-mcp:0.4.0 from https://ghcr.io...
+  Recorded file manifest (29 files)
+Installed collab-mcp 0.4.0 to /Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.4.0/
+WARNING: redefining PERFORM (#<STANDARD-CLASS ASDF/LISP-ACTION:TEST-OP> #<SB-MOP:EQL-SPECIALIZER #<SYSTEM "collab-mcp/tests">>) in DEFMETHOD
+; cl-repo: wrote cl-repo.lock (110 packages)
 This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
 More information about SBCL is available at <http://www.sbcl.org/>.
 
@@ -43,32 +50,71 @@ WARNING:
    redefining DEFTYPE type to be a class: DBD.SQLITE3:<DBD-SQLITE3-CONNECTION>
 WARNING: redefining DEFTYPE type to be a class: DBD.SQLITE3:<DBD-SQLITE3-QUERY>
 ;;; Computing Hangul syllable names
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.4.0/src/package.lisp" (written 25 DEC 2026 05:16:34 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.4.0/src/package-tmpAAURSO1.fasl
+; compilation finished in 0:00:00.001
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.4.0/src/conditions.lisp" (written 25 DEC 2026 05:16:34 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.4.0/src/conditions-tmp5GEXGEG5.fasl
+; compilation finished in 0:00:00.004
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.4.0/src/wire.lisp" (written 25 DEC 2026 05:16:34 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.4.0/src/wire-tmpAR3FSGEY.fasl
+; compilation finished in 0:00:00.010
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.4.0/src/ops.lisp" (written 25 DEC 2026 05:16:34 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.4.0/src/ops-tmpJAIDFZTC.fasl
+; compilation finished in 0:00:00.020
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.4.0/src/tool.lisp" (written 25 DEC 2026 05:16:34 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.4.0/src/tool-tmp8V3J6PE9.fasl
+; compilation finished in 0:00:00.004
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.4.0/src/tokens.lisp" (written 25 DEC 2026 05:16:34 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.4.0/src/tokens-tmp9V47YWQF.fasl
+; compilation finished in 0:00:00.002
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.4.0/src/server.lisp" (written 25 DEC 2026 05:16:34 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.4.0/src/server-tmp9BN22RMA.fasl
+; compilation finished in 0:00:00.019
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.4.0/src/cli.lisp" (written 25 DEC 2026 05:16:34 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.4.0/src/cli-tmp1CXFJSK9.fasl
+; compilation finished in 0:00:00.016
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-collab-lan/harness/collab-mcp/src/package.lisp" (written 25 DEC 2026 05:14:52 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-collab-lan/harness/collab-mcp/src/package-tmpX4BRKI0R.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-collab-lan/harness/collab-mcp/src/demo.lisp" (written 25 DEC 2026 05:16:07 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-collab-lan/harness/collab-mcp/src/demo-tmpQ371UGST.fasl
+; compilation finished in 0:00:00.024
 
 ========================================================================
-== collab-mcp 0.3.0: the collab tool over MCP, two machines
+== collab-mcp 0.4.0: the collab tool over MCP, two machines, no token
 ========================================================================
 
 ========================================================================
-== 1. Token files and the server
+== 1. The server: no token, loopback plus a second address, one more Host name
 ========================================================================
-  ensure-token-file <tmp>/own/token -> 1 token, principal "local"
-  ok   a missing file is created with one 64-hex token for principal local
-  ok   a second call reads the same file and leaves it alone
-  read-token-file <tmp>/lan-tokens -> (("tok-mac-not-a-secret" . "mac")
-                                       ("tok-win-not-a-secret" . "win"))
-  start-server: http://127.0.0.1:PORT/mcp (port picked by the OS)
-  ok   loopback by default
-  server-status -> :state :UP :version "0.3.0"
+  start-server :port 0 :hosts ("::1") :allow-hosts ("mini-me.local"): http://127.0.0.1:PORT/mcp (port picked by the OS)
+  listening on 127.0.0.1, ::1
+  ok   loopback first, then the named address; never all interfaces
+  ok   no token file is made
+  server-status -> :state :UP :version "0.4.0"
   ok   status finds it up through /health
 
 ========================================================================
-== 2. hello: the principal comes from the token
+== 2. hello: no token, so no principal; the host a caller states is taken as given
 ========================================================================
   ops -> 20 ops: ops hello announce heartbeat release list who reserve release-version published repo-created post read wait task-post task-take task-result task-release task-list gap
   ok   one tool, 20 ops
-  mac hello -> principal "mac", server collab-mcp 0.3.0
-  win hello -> principal "win"
-  ok   each machine is its token's principal
+  mac hello via http://127.0.0.1:PORT/mcp -> host "mac", principal :NULL, server collab-mcp 0.4.0
+  win hello via http://[::1]:PORT/mcp, Host mini-me.local:PORT -> host "win", principal :NULL
+  ok   no principal without a token
+  win offers back: os "windows", GPU-Model "rtx" (a name the server does not know stays a string)
+  ok   member names come back as sent, none interned
 
 ========================================================================
 == 3. Lanes and gap: may the mac's server restart now?
@@ -112,21 +158,21 @@ WARNING: redefining DEFTYPE type to be a class: DBD.SQLITE3:<DBD-SQLITE3-QUERY>
   ok   the taker reports the outcome
 
 ========================================================================
-== 6. Failure paths: tool errors that teach, and a restart for a missing token
+== 6. Failure paths: tool errors that teach, and a restart for a refused Host
 ========================================================================
   op reserv -> tool error "unknown-op"; text lists the ops: T
   ok   an unknown op is a tool error that names every op
   release lnae: lane-a -> "bad-arguments": op release: unknown argument lnae; release takes lane, item
   ok   a misspelt argument is refused, nothing released
-  no token: signalled MCP-PROTOCOL:MCP-ERROR: HTTP 401 Authorization: Bearer <token> required [-32603]
-  handler: invoke USE-TOKEN with the win token
-  ok   401 surfaced as MCP-ERROR, the USE-TOKEN restart connected
-  ok   and the caller is win
+  Host evil.example: signalled MCP-PROTOCOL:MCP-ERROR: HTTP 403 forbidden host [-32603]
+  handler: invoke USE-HOST with mini-me.local:PORT
+  ok   a foreign Host is refused with no token (403 as MCP-ERROR); USE-HOST connected
+  ok   and the client works
 
 ========================================================================
 == 7. Command line: status, a usage error, status after stop
 ========================================================================
-  main status -> 0: collab-mcp 0.3.0: up on http://127.0.0.1:PORT/mcp, pid PID
+  main status -> 0: collab-mcp 0.4.0: up on http://127.0.0.1:PORT/mcp, pid PID
   ok   status is 0 while it is up
   main restart -> 2, stderr: collab-mcp: unknown command restart
   ok   an unknown command is usage error 2
@@ -134,11 +180,13 @@ WARNING: redefining DEFTYPE type to be a class: DBD.SQLITE3:<DBD-SQLITE3-QUERY>
   ok   status is 3 once it is down
 
 ========================================================================
-== 8. serve --db and call (0.2.0): records in SQLite, one call per command
+== 8. serve --db --host ::1 --allow-host mini-me.local, and call: records in SQLite, no token
 ========================================================================
   serve --db <tmp>/collab.sqlite --port 0 --state-dir <tmp>/serve/ -> up
   call announce lane=cli-1 item=demo#1 -> 0, announcement for demo#1
   ok   call prints the result and exits 0
+  call list --url http://[::1]:PORT/mcp (no token, no state dir) -> 0, sees cli-1
+  ok   a second client through the --host address, no token
   call reserve demo 1.0.0 lane=cli-1 -> 0, reserved
   call reserve demo 1.0.0 lane=cli-2 -> 4, {"error":"version-held",…} on stdout
   ok   a refused call exits 4 with the tool error's JSON
@@ -156,5 +204,5 @@ WARNING: redefining DEFTYPE type to be a class: DBD.SQLITE3:<DBD-SQLITE3-QUERY>
   ok   reservations survive too
 
 ========================================================================
-== 32 checks, 0 failed
+== 33 checks, 0 failed
 ========================================================================
