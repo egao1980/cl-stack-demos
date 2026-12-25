@@ -1,0 +1,50 @@
+======== 1. The catalog
+57 tools in 8 groups
+  source (6): source-outline source-read source-check source-find-definitions
+  edit (1): edit
+  repl (23): repl-spawn repl-connect repl-list repl-disconnect
+  debug (9): debug-state debug-backtrace debug-frame-locals debug-frame-source
+  inspect (7): inspect-history inspect inspect-part inspect-action
+  ui (6): ui-list ui-tree ui-find ui-act
+  output (1): output-read
+  jobs (4): job-list job-status job-wait job-cancel
+source-outline: group source, read-only hint T
+  Definitions in a file: kind, name, lambda list, line, path. live=true marks loaded ones.
+state offers groups: source edit output repl debug inspect ui jobs
+
+======== 2. A tool run in process: source-outline, then source-read
+source-outline shapes.lisp
+  shapes.lisp (hash 961731b202e6379a, 3 forms)
+       L1  in-package cl-user  [path:0]
+       L3  defun area (w h)  [path:1] "W times H."
+       L7  defvar *unit*  [path:2]
+source-read defun area
+  shapes.lisp path:1 lines 3-5 (file hash 961731b202e6379a)
+  (defun area (w h)
+    "W times H."
+    (* w h))
+read-project-file: shapes.lisp
+
+======== 3. Arguments: lisp-mcp's readers
+arg-string path = "shapes.lisp", arg-bool verbose = T, arg-int limit = 25
+
+======== 4. Failure path: BAD-ARGUMENT and a restart
+handler-case: limit must be an integer (a bad-argument, a lisp-mcp-error: T)
+  restarts: use-default continue abort abort exit
+handler-bind + use-default: limit = 10
+a tool error result: bad-argument: No such file: missing.lisp
+
+======== 5. close-state: a spawned image is killed
+repl-spawn img
+  img: common-lisp SBCL 2.6.11, pid 95122, context COMMON-LISP-USER (spawned)
+  ... (1 more lines)
+repl-eval (+ 1 2)
+  => 3
+  (result id 1)
+connections: img; default img; image pid 95122 alive: T
+close-state -> NIL
+after close-state: connections NIL; pid 95122 alive: NIL
+close-state again -> NIL
+repl-eval on img now: unknown-connection: No connection named "img"; use repl-list, repl-connect or repl-spawn
+
+done
