@@ -1,0 +1,45 @@
+== Two requests on one connection ==
+Request 1: POST /notes :HTTP/1.1
+  headers: (("host" . "example.test") ("transfer-encoding" . "chunked"))
+  framing: :CHUNKED
+  body: "hello, world"
+Request 2: PUT /notes/1 :HTTP/1.1
+  headers: (("host" . "example.test") ("content-length" . "4"))
+  framing: :LENGTH 4
+  body: "done"
+Request 3: clean EOF, connection closed
+== Refused heads ==
+no Host:
+  bad-header-field: HTTP/1.1 request needs exactly one header field host
+  -> answer 400
+obs-fold:
+  bad-header-field: obs-fold line in request head
+  -> answer 400
+HTTP/2.0 line:
+  bad-request-line: HTTP version not supported
+  -> answer 505
+head over 64 octets:
+  request-head-too-large: request head too large
+  -> answer 431
+Framing both Content-Length and chunked:
+  bad-body-framing -> answer 400
+Chunked body cut short:
+  bad-request-body -> answer 400
+== Chunked response with a trailer ==
+  connection stream still open: T
+  wire:
+    HTTP/1.1 200 OK\r\n
+    content-type: text/plain\r\n
+    transfer-encoding: chunked\r\n
+    Trailer: X-Count\r\n
+    \r\n
+    8\r\n
+    chunks o\r\n
+    7\r\n
+    f eight\r\n
+    0\r\n
+    x-count: 15\r\n
+    \r\n
+A header value with CR LF is refused before any octet:
+  http-protocol-error: bad character in header field location
+  octets written: 0
