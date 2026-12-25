@@ -1,14 +1,15 @@
 ;;;; ui-wire 0.2.0, system ui-wire/ws: the UI wire over a WebSocket, which is what
 ;;;; the Flutter shells (egao1980/ui-flutter) dial. RUN-DEMOS puts ui-wire's own view
 ;;;; in the shell's place: one process, real sockets on 127.0.0.1, no display.
-;;;; Sections 6 to 8 are ui-flutter 0.1.0, the Lisp side of those shells: the golden
-;;;; sessions, the Dart view end under ui-wire's player, LAUNCH-SHELL on a stand-in.
-;;;; SERVE-GALLERY is the run end for a real shell.
+;;;; Sections 6 to 9 are ui-flutter 0.2.0, the Lisp side of those shells: the golden
+;;;; sessions, the Dart view end under ui-wire's player, LAUNCH-SHELL on a stand-in, and
+;;;; SERVE-SHELL, whose page runs in a headless browser. SERVE-GALLERY is the run end for
+;;;; a real shell.
 ;;;;
-;;;; Every value printed comes from the run, the view, the server or a process; CHECK
-;;;; compares it with what the brief (cl-stack docs/capabilities/ui.md, "ui-wire/ws
-;;;; contract" and "UFL Lisp side contract") says. Ports are free ones and printed as
-;;;; PORT. Only exports are used.
+;;;; Every value printed comes from the run, the view, the server, the page or a process;
+;;;; CHECK compares it with what the brief (cl-stack docs/capabilities/ui.md, "ui-wire/ws
+;;;; contract", "UFL Lisp side contract" and "UFL web shell contract") says. Ports are
+;;;; free ones and printed as PORT. Only exports are used.
 
 (in-package #:harness-demos-ui-flutter)
 
@@ -554,10 +555,205 @@ image of this Lisp. It writes what it was given to the file RECORD."
                (check (ufl:stop-shell shell) code "stopping twice")))
         (ufl:stop-shell shell)))))
 
+;;; 9. The web shell ------------------------------------------------------------
+
+(defun fetch (page-url path)
+  "GET PATH from the server of PAGE-URL. -> the response."
+  (http:get (concatenate 'string (string-right-trim "/" page-url) path)))
+
+(defun security-headers (response)
+  "The three headers SERVE-SHELL puts on every answer."
+  (loop for name in '("content-security-policy" "x-content-type-options" "referrer-policy")
+        collect (hp:response-header response name)))
+
+(defun demo-files (served)
+  "What the server of SERVED answers for files of the build and for what is none."
+  (let ((url (ufl:served-shell-url served)))
+    (out "~%The files, asked for with the stack's HTTP client: type and Cache-Control.")
+    (loop for (path type cache) in '(("/" "text/html" "no-cache")
+                                     ("/index.html" "text/html" "no-cache")
+                                     ("/main.dart.js" "text/javascript" "no-cache")
+                                     ("/icons/Icon-192.png" "image/png" "max-age=86400"))
+          for response = (fetch url path)
+          for answer = (list (hp:response-status response)
+                             (hp:response-header response "content-type")
+                             (hp:response-header response "cache-control"))
+          do (out "  GET ~20A => ~{~A  ~A  ~A~}" path answer)
+             (check (list (first answer)
+                          (string-right-trim " " (first (uiop:split-string (second answer)
+                                                                           :separator ";")))
+                          (third answer))
+                    (list 200 type cache) path)
+             (check (security-headers response)
+                    (list ufl:*shell-content-security-policy* "nosniff" "no-referrer")
+                    (list "the security headers of" path)))
+    (out "~%A file that is not there, and one two directories above the build:")
+    (dolist (path '("/no-such-file.js" "/..%2F..%2Fpubspec.yaml"))
+      (let ((response (fetch url path)))
+        (out "  GET ~26A => ~D" path (hp:response-status response))
+        (check (hp:response-status response) 404 path)
+        (check (security-headers response)
+               (list ufl:*shell-content-security-policy* "nosniff" "no-referrer")
+               (list "the security headers of" path))
+        (when (string= path "/no-such-file.js")
+          (out "  the 404 has the policy too:")
+          (out "    ~{~A~^~%    ~}"
+               (mapcar (lambda (value) (first (uiop:split-string value :separator ";")))
+                       (security-headers response))))))))
+
+(defun attached-p (run endpoint)
+  "True when RUN has a view and its connection to ENDPOINT is attached."
+  (and (ui:ui-views run)
+       (find :attached (wire:wire-endpoint-connections endpoint)
+             :key #'wire:wire-connection-state)))
+
+(defun enable-semantics (run page)
+  "Have Flutter write what it draws into the document of PAGE, a browser on the web shell, as
+it does for a screen reader. The page is drawn on a canvas; this is how it can be read."
+  (run-until "the page has started" run '()
+             (lambda ()
+               (browser:eval-js page "!!document.querySelector('flt-semantics-placeholder')"))
+             :timeout 60)
+  (browser:eval-js page "document.querySelector('flt-semantics-placeholder').click(); true"))
+
+(defun page-text (page)
+  "The text PAGE shows, in tree order."
+  (browser:eval-js
+   page "(document.querySelector('flt-semantics-host') || {textContent: ''}).textContent"))
+
+(defun page-count (page)
+  "The count PAGE shows, as in \"Count: 1\", or NIL before it shows one."
+  (let* ((text (page-text page))
+         (start (search "Count: " text)))
+    (when start
+      (subseq text start (position-if-not #'digit-char-p text :start (+ start 7))))))
+
+(defun node-centre (page selector label)
+  "The centre (x y) of what is LABEL on PAGE, a node under the CSS SELECTOR, or NIL."
+  (let ((centre (browser:eval-js page (format nil "(() => {
+  const e = [...document.querySelectorAll('flt-semantics-host ' + ~S)]
+    .find(e => e.textContent.trim() === ~S || e.getAttribute('aria-label') === ~S);
+  if (!e) return null;
+  const r = e.getBoundingClientRect();
+  return [r.left + r.width / 2, r.top + r.height / 2]; })()" selector label label))))
+    (when (vectorp centre) (coerce centre 'list))))
+
+(defun tap (run page selector label)
+  "A mouse click on what is LABEL on PAGE, once it is there."
+  (let ((centre nil))
+    (run-until label run '() (lambda () (setf centre (node-centre page selector label))))
+    (loop with (x y) = centre
+          for (type button count) in '(("mouseMoved" "none" 0) ("mousePressed" "left" 1)
+                                       ("mouseReleased" "left" 1))
+          do (browser:cdp-call page "Input.dispatchMouseEvent"
+                               (list :type type :x x :y y :button button
+                                     :click-count count)))))
+
+(defun demo-page-in-browser (served run endpoint program)
+  (out "~%The page in a headless ~A, driven over its DevTools protocol:"
+       (pathname-name program))
+  (browser:with-browser (page :executable program)
+    (check (ui:ui-views run) '() "no view before the page")
+    (browser:navigate page (ufl:served-shell-url served))
+    (run-until "the page attaches" run '() (lambda () (attached-p run endpoint)) :timeout 60)
+    (out "Nothing was typed: the page takes the wire from its own origin.")
+    (check (show "(mapcar #'wire-connection-state (wire-endpoint-connections endpoint))"
+                 (mapcar #'wire:wire-connection-state
+                         (wire:wire-endpoint-connections endpoint)))
+           '(:attached) "the page's connection")
+    (check (show "(length (ui-views run))" (length (ui:ui-views run))) 1 "the page's view")
+    (enable-semantics run page)
+    (flet ((await-count (text)
+             (run-until text run '() (lambda () (equal (page-count page) text)))))
+      (await-count "Count: 0")
+      (check (show "(page-count page)" (page-count page)) "Count: 0" "the page at first")
+      (out "~%A mouse click on its +:")
+      (tap run page "[role=button]" "+")
+      (await-count "Count: 1")
+      (check (show "(ui-model run)" (ui:ui-model run)) 1 "the model after the click")
+      (check (show "(page-count page)" (page-count page)) "Count: 1"
+             "the page after the click"))))
+
+(defun demo-served-page (build)
+  (with-counter (run endpoint)
+    (check (show "(web-build-problems build)   ; does it ask another server for anything?"
+                 (ufl:web-build-problems build))
+           '() "the build's problems")
+    (out "~%A build that is not there:")
+    (out "(serve-shell endpoint :build \"/no/such/web/\")")
+    (let* ((refused nil)
+           (served (handler-bind ((ufl:web-build-not-found
+                                    (lambda (c)
+                                      (report c)
+                                      (setf refused t)
+                                      (out "  taken: use-value build")
+                                      (use-value build c))))
+                     (ufl:serve-shell endpoint :build "/no/such/web/")))
+           (wire-url (ufl:served-shell-wire-url served)))
+      (unwind-protect
+           (flet ((shown (url) (shape (ufl:served-shell-listener served) url)))
+             (check refused t "a build that is not there")
+             (check (show "(served-shell-url served)" (shown (ufl:served-shell-url served)))
+                    "http://127.0.0.1:PORT/" "the page's URL")
+             (check (show "(served-shell-wire-url served)" (shown wire-url))
+                    "ws://127.0.0.1:PORT/ws" "the wire's URL")
+             (with-http-client () (demo-files served))
+             (let ((program (browser:find-browser-executable)))
+               (if program
+                   (demo-page-in-browser served run endpoint program)
+                   (out "~%The page in a browser: not run, no Chrome, Chromium or Edge found.")))
+             (out "~%(stop-served-shell served)")
+             (ufl:stop-served-shell served)
+             (check (show "(served-shell-running-p served)" (ufl:served-shell-running-p served))
+                    nil "stopped")
+             (check (show "(wire-dial wire-url)   ; the port is closed"
+                          (handler-case (wws:wire-dial wire-url)
+                            (wws:wire-dial-error (c) (wire:wire-error-reason c))))
+                    :unreachable "nobody listens"))
+        (ufl:stop-served-shell served)))))
+
+(defparameter *page-url* "http://127.0.0.1:7000/"
+  "What the stand-in for the opener is given. It opens nothing, so nobody need serve it.")
+
+(defun demo-open-page ()
+  (out "~%Opening the page. The opener is the stand-in of section 8; the system's own, which~%~
+        would show a browser, is not run:")
+  (uiop:with-temporary-file (:pathname record)
+    (let* ((program (stand-in record))
+           (ufl:*url-opener* program))
+      (out "(launch-shell \"~A\" :target :web)   ; with *url-opener* set" *page-url*)
+      (let ((shell (ufl:launch-shell *page-url* :target :web)))
+        (check (show "(shell-command shell)   ; after the program" (launched-with shell program))
+               (list *page-url*) "the URL is the only argument")
+        (multiple-value-bind (code lines) (await-record shell record)
+          (check code 0 "the opener's exit code")
+          (out "What the opener was given:")
+          (out "~{  ~A~%~}" lines)
+          (check lines (list (format nil "argument ~A" *page-url*) "end of input")
+                 "the URL, and nothing on standard input")))
+      (out "A URL with a blank in it, which a command line could take for two:")
+      (out "(launch-shell \"~Aa page\" :target :web)" *page-url*)
+      (handler-case (ufl:launch-shell (format nil "~Aa page" *page-url*) :target :web)
+        (ufl:shell-url-error (c)
+          (out "  SHELL-URL-ERROR: ~A" c)
+          (check (ufl:shell-url-error-url c) (format nil "~Aa page" *page-url*)
+                 "the URL that was refused"))
+        (:no-error (shell)
+          (ufl:stop-shell shell)
+          (check :started :refused "a URL with a blank"))))))
+
+(defun demo-web-shell ()
+  (let ((build (ufl:find-web-build)))
+    (if build
+        (demo-served-page build)
+        (out "The page: not run, no web build. Give RUN-DEMOS its directory as :WEB-BUILD.")))
+  (demo-open-page))
+
 ;;; Entry points ---------------------------------------------------------------
 
-(defun run-demos ()
-  "Run every section. -> true when no section stopped and no check failed."
+(defun run-demos (&key (web-build ufl:*web-build*))
+  "Run every section. -> true when no section stopped and no check failed. WEB-BUILD: the
+directory of the web build section 9 serves; the published ui-flutter holds none."
   (setf *checks* 0 *mismatches* 0 *failed-sections* '())
   (fresh-line)   ; loading may have left a line open
   (out "ui-wire ~A (ui-wire/ws, wire ~{~{~D.~D~}~^, ~}), ui-flutter ~A, ui-protocol ~A, ws-protocol ~A, http-server-protocol ~A"
@@ -573,23 +769,35 @@ image of this Lisp. It writes what it was given to the file RECORD."
   (section "6. Golden sessions" (demo-golden-sessions))
   (section "7. The Lisp player against the Dart end" (demo-dart-end))
   (section "8. Launching the shell" (demo-launch-shell))
+  (section "9. The web shell" (let ((ufl:*web-build* web-build)) (demo-web-shell)))
   (out "~%== Summary ==")
   (out "~D self-check~:P, ~D mismatch~:*~[es~;~:;es~]; ~D section~:P stopped~@[: ~{~A~^, ~}~]"
        *checks* *mismatches* (length *failed-sections*) (reverse *failed-sections*))
   (and (zerop *mismatches*) (null *failed-sections*)))
 
-(defun serve-gallery (&optional (name :counter) &key (port 7000) shell)
+(defun serve-gallery (&optional (name :counter) &key (port 7000) shell web)
   "Run the gallery program NAME behind a listener on PORT until interrupted (Ctrl-C) or
 until the program quits. SHELL: the Flutter shell to start on it and to stop at the end, a
-path or T for ui-flutter's FIND-SHELL; without it the shell's command line is printed. A
-run belongs to the thread that made it, so the run, the endpoint, the listener and the
-loop are all this thread's."
+path or T for ui-flutter's FIND-SHELL; without it the shell's command line is printed.
+WEB: serve the web shell on PORT too and print its page's URL; the directory of the web
+build, or T for ui-flutter's FIND-WEB-BUILD. A run belongs to the thread that made it, so
+the run, the endpoint, the listener and the loop are all this thread's."
   (let* ((run (headless:make-headless-ui (gallery:gallery-program name)))
-         (listener (wws:make-wire-listener (wire:make-wire-endpoint run) :port port))
+         (endpoint (wire:make-wire-endpoint run))
+         (listener nil)
          (window nil))
     (unwind-protect
          (handler-case
-             (let ((url (wws:wire-listener-url (wws:start-wire-listener listener))))
+             (let* ((served (when web
+                              (ufl:serve-shell
+                               endpoint :port port
+                               :build (if (eq web t) (ufl:find-web-build) web))))
+                    (url (wws:wire-listener-url
+                          (setf listener
+                                (if served
+                                    (ufl:served-shell-listener served)
+                                    (wws:start-wire-listener
+                                     (wws:make-wire-listener endpoint :port port)))))))
                (fresh-line)
                (when shell
                  (setf window (ufl:launch-shell
@@ -598,11 +806,14 @@ loop are all this thread's."
                     name url window)
                (unless window
                  (out "  ui_flutter_shell.exe --url=~A --connect" url))
+               (when served
+                 (out "The page, for a browser on this machine:~%  ~A"
+                      (ufl:served-shell-url served)))
                (loop until (headless:ui-quit-p run)
                      do (headless:ui-step run)
                         (sleep 0.01))
                (out "The program quit."))
            #+sbcl (sb-sys:interactive-interrupt () (out "Interrupted.")))
       (unwind-protect (when window (ufl:stop-shell window))
-        (wws:stop-wire-listener listener)
+        (when listener (wws:stop-wire-listener listener))
         (ui:ui-stop run)))))

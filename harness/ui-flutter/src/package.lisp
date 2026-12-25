@@ -7,6 +7,7 @@
                     (#:wws #:ui-wire.ws)
                     (#:conf #:ui-wire.conformance)
                     (#:ufl #:ui-flutter)
+                    (#:browser #:stack-browser)
                     (#:json #:json-protocol)
                     (#:hp #:http-protocol))
-  (:export #:run-demos #:serve-gallery))
+  (:export #:run-demos #:serve-gallery #:film-web-shell))
