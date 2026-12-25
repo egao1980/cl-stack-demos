@@ -23,3 +23,13 @@ Complex numbers with the caller's json-complex-value method (#89):
   jzon:   {"z":{"re":3,"im":-4},"w":{"re":0.5,"im":2.0}}
   yason:  {"z":{"re":3,"im":-4},"w":{"re":0.5,"im":2.0}}
   python: {"z": {"re": 3, "im": -4}, "w": {"re": 0.5, "im": 2.0}}
+decode-all (json-protocol 0.18.0, #88):
+  built-in: 5 texts from a stream: ((:OBJECT ("hr" . 65) ("name" . "Mark McGwire")) (:OBJECT ("hr" . 63) ("name" . "Sammy Sosa")) ("Chicago Cubs" "St Louis Cardinals") "a scalar" :NULL)
+  Jzon: 5 texts from a stream: ((:OBJECT ("hr" . 65) ("name" . "Mark McGwire")) (:OBJECT ("hr" . 63) ("name" . "Sammy Sosa")) ("Chicago Cubs" "St Louis Cardinals") "a scalar" :NULL)
+  Yason: 5 texts from a stream: ((:OBJECT ("hr" . 65) ("name" . "Mark McGwire")) (:OBJECT ("hr" . 63) ("name" . "Sammy Sosa")) ("Chicago Cubs" "St Louis Cardinals") "a scalar" :NULL)
+  octets ("x"), no separator needed between {}[1]"a": ((:OBJECT) (1) "a"), blank source: #()
+  limits apply per text: [[1]] passes, [[[2]]] is json-parse-limit-error :MAX-DEPTH
+  a comma between texts is not a separator: column 3
+  built-in: json-syntax-error at line 5, column 6 (position 21 in the whole file), close-document offered: NIL; USE-VALUE gave #()
+  Jzon: json-syntax-error at line 5, column 6 (position 21 in the whole file), close-document offered: NIL; USE-VALUE gave #()
+  Yason: json-syntax-error at line 5, column 6 (position 21 in the whole file), close-document offered: NIL; USE-VALUE gave #()
