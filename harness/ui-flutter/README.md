@@ -66,5 +66,26 @@ What was seen, on Windows 11 on 2026-12-25, with the Counter and the Form progra
 
 What was not:
 
-- Clicks from the shell were not driven by a script in that check. The clicks in `demo-output.txt` are those of ui-wire's Lisp view.
+- Clicks from the shell, in that check. The [recording](#recording) has them. The clicks in `demo-output.txt` are those of ui-wire's Lisp view.
 - The web shell. It needs its static files served beside the wire, which waits on [middleware-protocol#6](https://github.com/egao1980/middleware-protocol/issues/6).
+
+## Recording
+
+[`recordings/desktop-shell.mp4`](recordings/desktop-shell.mp4) is the Windows shell on two runs, about half a minute:
+
+1. The connect screen with the run's address, and a tap on Connect. The run's counter is drawn: `Count: 0`, `-` disabled.
+2. `+` three times and `-` once. Each new count comes from the run.
+3. The counter's process is stopped. The shell says it is offline and keeps the view. The form's process takes the same port, and the shell attaches to it by itself.
+4. Name, age, newsletter and colour are filled in, and Save. The run answers `Saved Grace, 36, on, green`.
+
+The gestures are made inside Flutter by the shell's own `integration_test/demo_recording_test.dart`, which waits for each of these texts and fails without them. No mouse or keyboard of Windows is involved, so no pointer is seen. It is a debug build with the debug banner off. ffmpeg captures the shell's window by its title, so nothing else is in the picture.
+
+[`record.ps1`](record.ps1) makes it again, on Windows. It needs `flutter`, `cl-repo.cmd`, `ffmpeg` and `ffprobe` on `PATH`, and a checkout of [egao1980/ui-flutter](https://github.com/egao1980/ui-flutter):
+
+```powershell
+cd harness/ui-flutter
+cl-repo.cmd sync
+pwsh record.ps1 -Shell PATH-TO/ui-flutter/app -Port 7471
+```
+
+It loads both runs first, which takes a few minutes, and stops what it started at the end. The exit status is 1 when the test fails.
