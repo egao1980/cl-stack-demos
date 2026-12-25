@@ -1,0 +1,299 @@
+--- 0. The desk as it opens ---
+window "Ticket desk" [desk]
+  group [desk bar]
+    combobox "Show" [desk bar filter] = "all"
+    combobox "Layout" [desk bar layout] = "auto"
+    text "6 tickets, 5 open, 2 urgent" [desk bar summary]
+  table "Tickets" [desk tickets]
+  text "No ticket is open in the form." [desk ticket]
+  group "New ticket" [desk new]
+    textbox "Title" [desk new title] = ""
+    button "Add" [desk new add] (disabled)
+  text "Pick a ticket to work on it." [desk note]
+  row: 1 | Printer on floor 2 jams | low | open | Ada
+  row: 2 | VPN drops every hour | high ! | open | -
+  row: 3 | New laptop for Dana | normal | open | Bo
+  row: 4 | Payroll export fails | high ! | open | -
+  row: 5 | Printer on floor 2 jams again | low | open | -
+  row: 6 | Badge reader offline | normal | resolved | Ada
+
+--- 1. Open ticket #2 ---
+window "Ticket desk" [desk]
+  group [desk bar]
+    combobox "Show" [desk bar filter] = "all"
+    combobox "Layout" [desk bar layout] = "auto"
+    text "6 tickets, 5 open, 2 urgent" [desk bar summary]
+  table "Tickets" [desk tickets]
+  group "Ticket #2 (open)" [desk ticket]
+    textbox "Title" [desk ticket title] = "VPN drops every hour"
+    combobox "Priority" [desk ticket priority] = "high"
+    combobox "Assignee" [desk ticket assignee] = ""
+    group [desk ticket actions]
+      button "Resolve" [desk ticket actions resolve] (disabled)
+      button "Delete" [desk ticket actions delete] (disabled)
+    text "Assign the ticket before resolving it." [desk ticket hint]
+  group "New ticket" [desk new]
+    textbox "Title" [desk new title] = ""
+    button "Add" [desk new add] (disabled)
+  text "Ticket #2 is open in the form." [desk note]
+  row: 1 | Printer on floor 2 jams | low | open | Ada
+  row: 2 | VPN drops every hour | high ! | open | -
+  row: 3 | New laptop for Dana | normal | open | Bo
+  row: 4 | Payroll export fails | high ! | open | -
+  row: 5 | Printer on floor 2 jams again | low | open | -
+  row: 6 | Badge reader offline | normal | resolved | Ada
+
+--- 2. Assign it to Cy ---
+window "Ticket desk" [desk]
+  group [desk bar]
+    combobox "Show" [desk bar filter] = "all"
+    combobox "Layout" [desk bar layout] = "auto"
+    text "6 tickets, 5 open, 1 urgent" [desk bar summary]
+  table "Tickets" [desk tickets]
+  group "Ticket #2 (open)" [desk ticket]
+    textbox "Title" [desk ticket title] = "VPN drops every hour"
+    combobox "Priority" [desk ticket priority] = "high"
+    combobox "Assignee" [desk ticket assignee] = "Cy"
+    group [desk ticket actions]
+      button "Resolve" [desk ticket actions resolve]
+      button "Delete" [desk ticket actions delete] (disabled)
+    text "Only a resolved ticket can be deleted." [desk ticket hint]
+  group "New ticket" [desk new]
+    textbox "Title" [desk new title] = ""
+    button "Add" [desk new add] (disabled)
+  text "Ticket #2 went to Cy." [desk note]
+  row: 1 | Printer on floor 2 jams | low | open | Ada
+  row: 2 | VPN drops every hour | high | open | Cy
+  row: 3 | New laptop for Dana | normal | open | Bo
+  row: 4 | Payroll export fails | high ! | open | -
+  row: 5 | Printer on floor 2 jams again | low | open | -
+  row: 6 | Badge reader offline | normal | resolved | Ada
+
+--- 3. Resolve it ---
+window "Ticket desk" [desk]
+  group [desk bar]
+    combobox "Show" [desk bar filter] = "all"
+    combobox "Layout" [desk bar layout] = "auto"
+    text "6 tickets, 4 open, 1 urgent" [desk bar summary]
+  table "Tickets" [desk tickets]
+  group "Ticket #2 (resolved)" [desk ticket]
+    textbox "Title" [desk ticket title] = "VPN drops every hour"
+    combobox "Priority" [desk ticket priority] = "high"
+    combobox "Assignee" [desk ticket assignee] = "Cy"
+    group [desk ticket actions]
+      button "Reopen" [desk ticket actions reopen]
+      button "Delete" [desk ticket actions delete]
+    text [desk ticket hint]
+  group "New ticket" [desk new]
+    textbox "Title" [desk new title] = ""
+    button "Add" [desk new add] (disabled)
+  text "Ticket #2 is resolved." [desk note]
+  row: 1 | Printer on floor 2 jams | low | open | Ada
+  row: 2 | VPN drops every hour | high | resolved | Cy
+  row: 3 | New laptop for Dana | normal | open | Bo
+  row: 4 | Payroll export fails | high ! | open | -
+  row: 5 | Printer on floor 2 jams again | low | open | -
+  row: 6 | Badge reader offline | normal | resolved | Ada
+
+--- 4. Show the open tickets only ---
+window "Ticket desk" [desk]
+  group [desk bar]
+    combobox "Show" [desk bar filter] = "open"
+    combobox "Layout" [desk bar layout] = "auto"
+    text "6 tickets, 4 open, 1 urgent" [desk bar summary]
+  table "Tickets" [desk tickets]
+  text "No ticket is open in the form." [desk ticket]
+  group "New ticket" [desk new]
+    textbox "Title" [desk new title] = ""
+    button "Add" [desk new add] (disabled)
+  text "Ticket #2 is resolved." [desk note]
+  row: 1 | Printer on floor 2 jams | low | open | Ada
+  row: 3 | New laptop for Dana | normal | open | Bo
+  row: 4 | Payroll export fails | high ! | open | -
+  row: 5 | Printer on floor 2 jams again | low | open | -
+
+--- 5. Type a new ticket ---
+window "Ticket desk" [desk]
+  group [desk bar]
+    combobox "Show" [desk bar filter] = "open"
+    combobox "Layout" [desk bar layout] = "auto"
+    text "6 tickets, 4 open, 1 urgent" [desk bar summary]
+  table "Tickets" [desk tickets]
+  text "No ticket is open in the form." [desk ticket]
+  group "New ticket" [desk new]
+    textbox "Title" [desk new title] = "Projector lamp is dim"
+    button "Add" [desk new add]
+  text "Ticket #2 is resolved." [desk note]
+  row: 1 | Printer on floor 2 jams | low | open | Ada
+  row: 3 | New laptop for Dana | normal | open | Bo
+  row: 4 | Payroll export fails | high ! | open | -
+  row: 5 | Printer on floor 2 jams again | low | open | -
+
+--- 6. Add it ---
+window "Ticket desk" [desk]
+  group [desk bar]
+    combobox "Show" [desk bar filter] = "open"
+    combobox "Layout" [desk bar layout] = "auto"
+    text "7 tickets, 5 open, 1 urgent" [desk bar summary]
+  table "Tickets" [desk tickets]
+  group "Ticket #7 (open)" [desk ticket]
+    textbox "Title" [desk ticket title] = "Projector lamp is dim"
+    combobox "Priority" [desk ticket priority] = "normal"
+    combobox "Assignee" [desk ticket assignee] = ""
+    group [desk ticket actions]
+      button "Resolve" [desk ticket actions resolve] (disabled)
+      button "Delete" [desk ticket actions delete] (disabled)
+    text "Assign the ticket before resolving it." [desk ticket hint]
+  group "New ticket" [desk new]
+    textbox "Title" [desk new title] = ""
+    button "Add" [desk new add] (disabled)
+  text "Ticket #7 is added." [desk note]
+  row: 1 | Printer on floor 2 jams | low | open | Ada
+  row: 3 | New laptop for Dana | normal | open | Bo
+  row: 4 | Payroll export fails | high ! | open | -
+  row: 5 | Printer on floor 2 jams again | low | open | -
+  row: 7 | Projector lamp is dim | normal | open | -
+
+--- 7. Raise its priority ---
+window "Ticket desk" [desk]
+  group [desk bar]
+    combobox "Show" [desk bar filter] = "open"
+    combobox "Layout" [desk bar layout] = "auto"
+    text "7 tickets, 5 open, 2 urgent" [desk bar summary]
+  table "Tickets" [desk tickets]
+  group "Ticket #7 (open)" [desk ticket]
+    textbox "Title" [desk ticket title] = "Projector lamp is dim"
+    combobox "Priority" [desk ticket priority] = "high"
+    combobox "Assignee" [desk ticket assignee] = ""
+    group [desk ticket actions]
+      button "Resolve" [desk ticket actions resolve] (disabled)
+      button "Delete" [desk ticket actions delete] (disabled)
+    text "Assign the ticket before resolving it." [desk ticket hint]
+  group "New ticket" [desk new]
+    textbox "Title" [desk new title] = ""
+    button "Add" [desk new add] (disabled)
+  text "Ticket #7 is added." [desk note]
+  row: 1 | Printer on floor 2 jams | low | open | Ada
+  row: 3 | New laptop for Dana | normal | open | Bo
+  row: 4 | Payroll export fails | high ! | open | -
+  row: 5 | Printer on floor 2 jams again | low | open | -
+  row: 7 | Projector lamp is dim | high ! | open | -
+
+--- 8. Show all tickets ---
+window "Ticket desk" [desk]
+  group [desk bar]
+    combobox "Show" [desk bar filter] = "all"
+    combobox "Layout" [desk bar layout] = "auto"
+    text "7 tickets, 5 open, 2 urgent" [desk bar summary]
+  table "Tickets" [desk tickets]
+  text "No ticket is open in the form." [desk ticket]
+  group "New ticket" [desk new]
+    textbox "Title" [desk new title] = ""
+    button "Add" [desk new add] (disabled)
+  text "Ticket #7 is added." [desk note]
+  row: 1 | Printer on floor 2 jams | low | open | Ada
+  row: 2 | VPN drops every hour | high | resolved | Cy
+  row: 3 | New laptop for Dana | normal | open | Bo
+  row: 4 | Payroll export fails | high ! | open | -
+  row: 5 | Printer on floor 2 jams again | low | open | -
+  row: 6 | Badge reader offline | normal | resolved | Ada
+  row: 7 | Projector lamp is dim | high ! | open | -
+
+--- 9. Ask for the board ---
+window "Ticket desk" [desk]
+  group [desk bar]
+    combobox "Show" [desk bar filter] = "all"
+    combobox "Layout" [desk bar layout] = "board"
+    text "7 tickets, 5 open, 2 urgent" [desk bar summary]
+  table "Tickets" [desk tickets]
+  text "No ticket is open in the form." [desk ticket]
+  group "New ticket" [desk new]
+    textbox "Title" [desk new title] = ""
+    button "Add" [desk new add] (disabled)
+  text "Ticket #7 is added." [desk note]
+  row: 1 | Printer on floor 2 jams | low | open | Ada
+  row: 2 | VPN drops every hour | high | resolved | Cy
+  row: 3 | New laptop for Dana | normal | open | Bo
+  row: 4 | Payroll export fails | high ! | open | -
+  row: 5 | Printer on floor 2 jams again | low | open | -
+  row: 6 | Badge reader offline | normal | resolved | Ada
+  row: 7 | Projector lamp is dim | high ! | open | -
+
+--- 10. Open ticket #6 ---
+window "Ticket desk" [desk]
+  group [desk bar]
+    combobox "Show" [desk bar filter] = "all"
+    combobox "Layout" [desk bar layout] = "board"
+    text "7 tickets, 5 open, 2 urgent" [desk bar summary]
+  table "Tickets" [desk tickets]
+  group "Ticket #6 (resolved)" [desk ticket]
+    textbox "Title" [desk ticket title] = "Badge reader offline"
+    combobox "Priority" [desk ticket priority] = "normal"
+    combobox "Assignee" [desk ticket assignee] = "Ada"
+    group [desk ticket actions]
+      button "Reopen" [desk ticket actions reopen]
+      button "Delete" [desk ticket actions delete]
+    text [desk ticket hint]
+  group "New ticket" [desk new]
+    textbox "Title" [desk new title] = ""
+    button "Add" [desk new add] (disabled)
+  text "Ticket #6 is open in the form." [desk note]
+  row: 1 | Printer on floor 2 jams | low | open | Ada
+  row: 2 | VPN drops every hour | high | resolved | Cy
+  row: 3 | New laptop for Dana | normal | open | Bo
+  row: 4 | Payroll export fails | high ! | open | -
+  row: 5 | Printer on floor 2 jams again | low | open | -
+  row: 6 | Badge reader offline | normal | resolved | Ada
+  row: 7 | Projector lamp is dim | high ! | open | -
+
+--- 11. Ask to delete it ---
+window "Ticket desk" [desk]
+  group [desk bar]
+    combobox "Show" [desk bar filter] = "all"
+    combobox "Layout" [desk bar layout] = "board"
+    text "7 tickets, 5 open, 2 urgent" [desk bar summary]
+  table "Tickets" [desk tickets]
+  group "Ticket #6 (resolved)" [desk ticket]
+    textbox "Title" [desk ticket title] = "Badge reader offline"
+    combobox "Priority" [desk ticket priority] = "normal"
+    combobox "Assignee" [desk ticket assignee] = "Ada"
+    group [desk ticket actions]
+      button "Reopen" [desk ticket actions reopen]
+      button "Delete" [desk ticket actions delete]
+    text [desk ticket hint]
+  group "New ticket" [desk new]
+    textbox "Title" [desk new title] = ""
+    button "Add" [desk new add] (disabled)
+  text "Ticket #6 is open in the form." [desk note]
+  group "Delete" [desk confirm]
+    text "Delete ticket #6, \"Badge reader offline\"?" [desk confirm question]
+    group [desk confirm answers]
+      button "Delete" [desk confirm answers delete]
+      button "Keep" [desk confirm answers keep]
+  row: 1 | Printer on floor 2 jams | low | open | Ada
+  row: 2 | VPN drops every hour | high | resolved | Cy
+  row: 3 | New laptop for Dana | normal | open | Bo
+  row: 4 | Payroll export fails | high ! | open | -
+  row: 5 | Printer on floor 2 jams again | low | open | -
+  row: 6 | Badge reader offline | normal | resolved | Ada
+  row: 7 | Projector lamp is dim | high ! | open | -
+
+--- 12. Confirm the delete ---
+window "Ticket desk" [desk]
+  group [desk bar]
+    combobox "Show" [desk bar filter] = "all"
+    combobox "Layout" [desk bar layout] = "board"
+    text "6 tickets, 5 open, 2 urgent" [desk bar summary]
+  table "Tickets" [desk tickets]
+  text "No ticket is open in the form." [desk ticket]
+  group "New ticket" [desk new]
+    textbox "Title" [desk new title] = ""
+    button "Add" [desk new add] (disabled)
+  text "Ticket #6 is deleted." [desk note]
+  row: 1 | Printer on floor 2 jams | low | open | Ada
+  row: 2 | VPN drops every hour | high | resolved | Cy
+  row: 3 | New laptop for Dana | normal | open | Bo
+  row: 4 | Payroll export fails | high ! | open | -
+  row: 5 | Printer on floor 2 jams again | low | open | -
+  row: 7 | Projector lamp is dim | high ! | open | -
+

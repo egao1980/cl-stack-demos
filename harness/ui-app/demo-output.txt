@@ -1,0 +1,273 @@
+
+=== 1. Headless: what an agent reads ===
+  facts: none; chosen: tickets = table
+  chosen at the end: tickets = table
+
+  0. The desk as it opens
+    +---------------------------------------------------------+
+    |window "Ticket desk" [desk]                              |
+    |  group [desk bar]                                       |
+    |    combobox "Show" [desk bar filter] = "all"            |
+    |    combobox "Layout" [desk bar layout] = "auto"         |
+    |    text "6 tickets, 5 open, 2 urgent" [desk bar summary]|
+    |  table "Tickets" [desk tickets]                         |
+    |  text "No ticket is open in the form." [desk ticket]    |
+    |  group "New ticket" [desk new]                          |
+    |    textbox "Title" [desk new title] = ""                |
+    |    button "Add" [desk new add] (disabled)               |
+    |  text "Pick a ticket to work on it." [desk note]        |
+    |  row: 1 | Printer on floor 2 jams | low | open | Ada    |
+    |  row: 2 | VPN drops every hour | high ! | open | -      |
+    |  row: 3 | New laptop for Dana | normal | open | Bo      |
+    |  row: 4 | Payroll export fails | high ! | open | -      |
+    |  row: 5 | Printer on floor 2 jams again | low | open | -|
+    |  row: 6 | Badge reader offline | normal | resolved | Ada|
+    +---------------------------------------------------------+
+
+  6. Add it
+    +--------------------------------------------------------------------+
+    |window "Ticket desk" [desk]                                         |
+    |  group [desk bar]                                                  |
+    |    combobox "Show" [desk bar filter] = "open"                      |
+    |    combobox "Layout" [desk bar layout] = "auto"                    |
+    |    text "7 tickets, 5 open, 1 urgent" [desk bar summary]           |
+    |  table "Tickets" [desk tickets]                                    |
+    |  group "Ticket #7 (open)" [desk ticket]                            |
+    |    textbox "Title" [desk ticket title] = "Projector lamp is dim"   |
+    |    combobox "Priority" [desk ticket priority] = "normal"           |
+    |    combobox "Assignee" [desk ticket assignee] = ""                 |
+    |    group [desk ticket actions]                                     |
+    |      button "Resolve" [desk ticket actions resolve] (disabled)     |
+    |      button "Delete" [desk ticket actions delete] (disabled)       |
+    |    text "Assign the ticket before resolving it." [desk ticket hint]|
+    |  group "New ticket" [desk new]                                     |
+    |    textbox "Title" [desk new title] = ""                           |
+    |    button "Add" [desk new add] (disabled)                          |
+    |  text "Ticket #7 is added." [desk note]                            |
+    |  row: 1 | Printer on floor 2 jams | low | open | Ada               |
+    |  row: 3 | New laptop for Dana | normal | open | Bo                 |
+    |  row: 4 | Payroll export fails | high ! | open | -                 |
+    |  row: 5 | Printer on floor 2 jams again | low | open | -           |
+    |  row: 7 | Projector lamp is dim | normal | open | -                |
+    +--------------------------------------------------------------------+
+
+  11. Ask to delete it
+    +------------------------------------------------------------------------------+
+    |window "Ticket desk" [desk]                                                   |
+    |  group [desk bar]                                                            |
+    |    combobox "Show" [desk bar filter] = "all"                                 |
+    |    combobox "Layout" [desk bar layout] = "board"                             |
+    |    text "7 tickets, 5 open, 2 urgent" [desk bar summary]                     |
+    |  table "Tickets" [desk tickets]                                              |
+    |  group "Ticket #6 (resolved)" [desk ticket]                                  |
+    |    textbox "Title" [desk ticket title] = "Badge reader offline"              |
+    |    combobox "Priority" [desk ticket priority] = "normal"                     |
+    |    combobox "Assignee" [desk ticket assignee] = "Ada"                        |
+    |    group [desk ticket actions]                                               |
+    |      button "Reopen" [desk ticket actions reopen]                            |
+    |      button "Delete" [desk ticket actions delete]                            |
+    |    text [desk ticket hint]                                                   |
+    |  group "New ticket" [desk new]                                               |
+    |    textbox "Title" [desk new title] = ""                                     |
+    |    button "Add" [desk new add] (disabled)                                    |
+    |  text "Ticket #6 is open in the form." [desk note]                           |
+    |  group "Delete" [desk confirm]                                               |
+    |    text "Delete ticket #6, \"Badge reader offline\"?" [desk confirm question]|
+    |    group [desk confirm answers]                                              |
+    |      button "Delete" [desk confirm answers delete]                           |
+    |      button "Keep" [desk confirm answers keep]                               |
+    |  row: 1 | Printer on floor 2 jams | low | open | Ada                         |
+    |  row: 2 | VPN drops every hour | high | resolved | Cy                        |
+    |  row: 3 | New laptop for Dana | normal | open | Bo                           |
+    |  row: 4 | Payroll export fails | high ! | open | -                           |
+    |  row: 5 | Printer on floor 2 jams again | low | open | -                     |
+    |  row: 6 | Badge reader offline | normal | resolved | Ada                     |
+    |  row: 7 | Projector lamp is dim | high ! | open | -                          |
+    +------------------------------------------------------------------------------+
+
+  12. Confirm the delete
+    +---------------------------------------------------------+
+    |window "Ticket desk" [desk]                              |
+    |  group [desk bar]                                       |
+    |    combobox "Show" [desk bar filter] = "all"            |
+    |    combobox "Layout" [desk bar layout] = "board"        |
+    |    text "6 tickets, 5 open, 2 urgent" [desk bar summary]|
+    |  table "Tickets" [desk tickets]                         |
+    |  text "No ticket is open in the form." [desk ticket]    |
+    |  group "New ticket" [desk new]                          |
+    |    textbox "Title" [desk new title] = ""                |
+    |    button "Add" [desk new add] (disabled)               |
+    |  text "Ticket #6 is deleted." [desk note]               |
+    |  row: 1 | Printer on floor 2 jams | low | open | Ada    |
+    |  row: 2 | VPN drops every hour | high | resolved | Cy   |
+    |  row: 3 | New laptop for Dana | normal | open | Bo      |
+    |  row: 4 | Payroll export fails | high ! | open | -      |
+    |  row: 5 | Printer on floor 2 jams again | low | open | -|
+    |  row: 7 | Projector lamp is dim | high ! | open | -     |
+    +---------------------------------------------------------+
+
+  headless: 13 of 13 states; recordings/headless.txt
+
+=== 2. Terminal ===
+  facts: surface "cells", width 76, dialogs "modal"; chosen: tickets = table
+  chosen at the end: tickets = table
+
+  0. The desk as it opens
+    +----------------------------------------------------------------------------+
+    |Ticket desk                                                                 |
+    |Show: ‹ all › Layout: ‹ auto › 6 tickets, 5 open, 2 urgent                  |
+    |Tickets                                                                     |
+    | #  Title                          Priority  Status    Assignee             |
+    | 1  Printer on floor 2 jams        low       open      Ada                  |
+    | 2  VPN drops every hour           high !    open      -                    |
+    | 3  New laptop for Dana            normal    open      Bo                   |
+    | 4  Payroll export fails           high !    open      -                    |
+    | 5  Printer on floor 2 jams again  low       open      -                    |
+    | 6  Badge reader offline           normal    resolved  Ada                  |
+    |No ticket is open in the form.                                              |
+    |┌─New ticket───────────────────────────────────────────────────────────────┐|
+    |│Title:                                                                    │|
+    |│[ Add ]                                                                   │|
+    |└──────────────────────────────────────────────────────────────────────────┘|
+    |Pick a ticket to work on it.                                                |
+    +----------------------------------------------------------------------------+
+
+  6. Add it
+    +----------------------------------------------------------------------------+
+    |Ticket desk                                                                 |
+    |Show: ‹ open › Layout: ‹ auto › 7 tickets, 5 open, 1 urgent                 |
+    |Tickets                                                                     |
+    | #  Title                          Priority  Status  Assignee               |
+    | 1  Printer on floor 2 jams        low       open    Ada                    |
+    | 3  New laptop for Dana            normal    open    Bo                     |
+    | 4  Payroll export fails           high !    open    -                      |
+    | 5  Printer on floor 2 jams again  low       open    -                      |
+    | 7  Projector lamp is dim          normal    open    -                      |
+    |┌─Ticket #7 (open)─────────────────────────────────────────────────────────┐|
+    |│Title: Projector lamp is dim                                              │|
+    |│Priority: ‹ normal ›                                                      │|
+    |│Assignee: ‹  ›                                                            │|
+    |│[ Resolve ] [ Delete ]                                                    │|
+    |│Assign the ticket before resolving it.                                    │|
+    |└──────────────────────────────────────────────────────────────────────────┘|
+    |┌─New ticket───────────────────────────────────────────────────────────────┐|
+    |│Title:                                                                    │|
+    |│[ Add ]                                                                   │|
+    |└──────────────────────────────────────────────────────────────────────────┘|
+    |Ticket #7 is added.                                                         |
+    +----------------------------------------------------------------------------+
+
+  11. Ask to delete it
+    +----------------------------------------------------------------------------+
+    |Ticket desk                                                                 |
+    |Show: ‹ all › Layout: ‹ board › 7 tickets, 5 open, 2 urgent                 |
+    |Tickets                                                                     |
+    | #  Title                          Priority  Status    Assignee             |
+    | 1  Printer on floor 2 jams        low       open      Ada                  |
+    | 2  VPN drops every hour           high      resolved  Cy                   |
+    | 3  New laptop for Dana            normal    open      Bo                   |
+    | 4  Payroll export fails           high !    open      -                    |
+    | 5  Printer on ┌─Delete────────────────────────────────────┐                |
+    | 6  Badge reade│ Delete ticket #6, "Badge reader offline"? │                |
+    | 7  Projector l│                                           │                |
+    |┌─Ticket #6 (re│ [ Delete ]  [ Keep ]                      │───────────────┐|
+    |│Title: Badge r└───────────────────────────────────────────┘               │|
+    |│Priority: ‹ normal ›                                                      │|
+    |│Assignee: ‹ Ada ›                                                         │|
+    |│[ Reopen ] [ Delete ]                                                     │|
+    |│                                                                          │|
+    |└──────────────────────────────────────────────────────────────────────────┘|
+    |┌─New ticket───────────────────────────────────────────────────────────────┐|
+    |│Title:                                                                    │|
+    |│[ Add ]                                                                   │|
+    +----------------------------------------------------------------------------+
+
+  12. Confirm the delete
+    +----------------------------------------------------------------------------+
+    |Ticket desk                                                                 |
+    |Show: ‹ all › Layout: ‹ board › 6 tickets, 5 open, 2 urgent                 |
+    |Tickets                                                                     |
+    | #  Title                          Priority  Status    Assignee             |
+    | 1  Printer on floor 2 jams        low       open      Ada                  |
+    | 2  VPN drops every hour           high      resolved  Cy                   |
+    | 3  New laptop for Dana            normal    open      Bo                   |
+    | 4  Payroll export fails           high !    open      -                    |
+    | 5  Printer on floor 2 jams again  low       open      -                    |
+    | 7  Projector lamp is dim          high !    open      -                    |
+    |No ticket is open in the form.                                              |
+    |┌─New ticket───────────────────────────────────────────────────────────────┐|
+    |│Title:                                                                    │|
+    |│[ Add ]                                                                   │|
+    |└──────────────────────────────────────────────────────────────────────────┘|
+    |Ticket #6 is deleted.                                                       |
+    +----------------------------------------------------------------------------+
+
+  terminal, 76 x 22 cells: 13 of 13 states; recordings/tui.txt
+  tui.mp4: 13 frames, 1520 x 866
+
+=== 3. Web page ===
+  facts: surface "pixels", width 1000, dialogs "modal"; chosen: tickets = board
+  chosen at the end: tickets = board
+  webview page: 13 of 13 states
+  webview.mp4: the page filmed in headless Chrome
+
+=== 4. Native widgets ===
+  facts: surface "pixels", width 640, dialogs "modal"; chosen: tickets = table
+  chosen at the end: tickets = board
+  native window (IUP darwin-arm64): 13 of 13 states; 13 frames by window number
+  iup.mp4: 13 frames, 2336 x 1720
+
+=== 5. A second view class on one run ===
+  mirrors (full wallboard); wallboard frames: 1 at the attach, 3 for 3 steps
+
+=== 6. Agent: scripted tool calls ===
+    desk_read
+    desk_act desk/tickets activate 3
+      -> done. Ticket #4 is open in the form.
+    desk_act desk/ticket/assignee change "Ada"
+      -> done. Ticket #4 went to Ada.
+    desk_act desk/tickets activate 4
+      -> done. Ticket #5 is open in the form.
+    desk_act desk/ticket/assignee change "Ada"
+      -> done. Ada already holds 2 open tickets.
+    desk_act desk/tickets activate 3
+      -> done. Ticket #4 is open in the form.
+    desk_act desk/ticket/actions/resolve click
+      -> done. Ticket #4 is resolved.
+    desk_act desk/tickets activate 5
+      -> done. Ticket #6 is open in the form.
+    desk_act desk/ticket/actions/delete click
+    person asked: ui-protocol: :CLICK at ("desk" "ticket" "actions" "delete") needs approval -> approve
+      -> done. Ticket #6 is open in the form.
+    desk_act desk/confirm dismiss "Delete"
+      -> done. Ticket #6 is deleted.
+  agent-scripted: goal reached; the person was asked 1 time
+  agent-scripted.mp4: the page filmed in headless Chrome
+
+=== 7. Agent: Claude ===
+    desk_read
+    desk_act desk/tickets activate 3
+2026-12-25T12:05:41.655527Z INFO COMMON-LISP-USER - ui-act run=agent-claude key-path="(desk tickets)" action=ACTIVATE caller=agent payload=(3)
+    desk_read
+    desk_act desk/ticket/assignee change "Ada"
+2026-12-25T12:05:44.556478Z INFO COMMON-LISP-USER - ui-act run=agent-claude key-path="(desk ticket assignee)" action=CHANGE caller=agent payload=(Ada)
+    desk_act desk/ticket/actions/resolve click
+2026-12-25T12:05:45.888037Z INFO COMMON-LISP-USER - ui-act run=agent-claude key-path="(desk ticket actions resolve)" action=CLICK caller=agent
+    desk_act desk/tickets activate 5
+2026-12-25T12:05:49.083194Z INFO COMMON-LISP-USER - ui-act run=agent-claude key-path="(desk tickets)" action=ACTIVATE caller=agent payload=(5)
+    desk_read
+    desk_act desk/ticket/actions/delete click
+    person asked: ui-protocol: :CLICK at ("desk" "ticket" "actions" "delete") needs approval -> approve
+2026-12-25T12:05:51.494406Z INFO COMMON-LISP-USER - ui-act run=agent-claude key-path="(desk ticket actions delete)" action=CLICK caller=agent
+    desk_read
+    desk_act desk/confirm dismiss "Delete"
+2026-12-25T12:05:54.331429Z INFO COMMON-LISP-USER - ui-act run=agent-claude key-path="(desk confirm)" action=DISMISS caller=agent payload=(Delete)
+  claude-opus-5-6 says: I assigned ticket #4 (Payroll export fails) to Ada, who had one open ticket and whom the desk accepted, then resolved it, and I deleted the already resolved ticket #6 (Badge reader offline) by answering the desk's confirmation with Delete, as you had approved.
+  agent-claude: goal reached; the person was asked 1 time
+  agent-claude.mp4: the page filmed in headless Chrome
+
+=== 8. Recordings ===
+  recordings/index.html
+
+=== Summary ===
+  65 checks, 0 mismatches, 0 sections stopped
