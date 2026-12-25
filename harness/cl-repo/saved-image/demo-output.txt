@@ -1,0 +1,30 @@
+== 1. first run: builds the image (once per client and Lisp)
+cl-repo: building the saved image <tmp>~/.cl-repository-client.releases/20261225T055151Z.wI6Rtu/cl-oci-0.37.0/sbcl-bin-2.6.11/cl-repo (once per client and Lisp)
+cl-repo 0.37.0 (~/.cl-repository-client.releases/20261225T055151Z.wI6Rtu/cl-oci-0.37.0/)
+  exit 0, 2.45 s
+  image: <tmp>~/.cl-repository-client.releases/20261225T055151Z.wI6Rtu/cl-oci-0.37.0/sbcl-bin-2.6.11/cl-repo (83 MB), stamp: yes
+== 2. later runs start the image
+cl-repo 0.37.0 (~/.cl-repository-client.releases/20261225T055151Z.wI6Rtu/cl-oci-0.37.0/)
+  exit 0, 0.24 s
+cl-repo 0.37.0 (~/.cl-repository-client.releases/20261225T055151Z.wI6Rtu/cl-oci-0.37.0/)
+  exit 0, 0.23 s
+cl-repo 0.37.0 (~/.cl-repository-client.releases/20261225T055151Z.wI6Rtu/cl-oci-0.37.0/)
+  exit 0, 0.23 s
+== 3. CL_REPO_IMAGE=0: load the client from fasls, as before
+cl-repo 0.37.0 (~/.cl-repository-client.releases/20261225T055151Z.wI6Rtu/cl-oci-0.37.0/)
+  exit 0, 0.97 s
+cl-repo 0.37.0 (~/.cl-repository-client.releases/20261225T055151Z.wI6Rtu/cl-oci-0.37.0/)
+  exit 0, 0.97 s
+== 4. a real command in the image
+Image Index for egao1980/cl-systems/alexandria:1.0.1
+  Manifests: 1
+  org.opencontainers.image.title: alexandria
+  org.opencontainers.image.created: 2026-12-15T20:03:46Z
+== 5. failure path: a failing command reports its error and exits non-zero
+Info failed: egao1980/cl-systems/no-such-system-535: package not found in registry (Not found at https://ghcr.io/v2/egao1980/cl-systems/no-such-system-535/manifests/latest)
+  exit 2, 1.07 s
+== 6. failure path: a damaged image is probed, rebuilt once, then used
+cl-repo 0.37.0 (~/.cl-repository-client.releases/20261225T055151Z.wI6Rtu/cl-oci-0.37.0/)
+  exit 0, 2.28 s
+cl-repo 0.37.0 (~/.cl-repository-client.releases/20261225T055151Z.wI6Rtu/cl-oci-0.37.0/)
+  exit 0, 0.24 s
