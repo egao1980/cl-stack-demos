@@ -143,7 +143,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`json-partial/`](json-partial/) | json-protocol 0.16.0: a streamed tool-call reply decoded chunk by chunk with `decode :partial t` on jzon and yason; `json-syntax-error` with position and cause, `close-document` for truncation only, the jzon event parser in `:partial` mode; what is never closed. | [README](json-partial/README.md) |
 | [`json-schema/`](json-schema/) | JSON Schema validation for every draft from 04 to 2020-12. | [README](json-schema/README.md) |
 | [`proto-schema/`](proto-schema/) | Protocol Buffers `.proto` files read as schema classes. | [README](proto-schema/README.md) |
-| [`schema-dump/`](schema-dump/) | schema-protocol 0.4.1: list slots dump as JSON arrays (`[]` for NIL), `dump-field` methods for wire names, `parse` of dump output, a validation error fixed with `use-value`. | [README](schema-dump/README.md) |
+| [`schema-dump/`](schema-dump/) | schema-protocol 0.5.0: list slots dump as JSON arrays (`[]` for NIL), `dump-field` methods for wire names, `parse` of dump output, `(:nil-is-absent t)` leaves NIL optional slots out, validation errors fixed with `use-value`. | [README](schema-dump/README.md) |
 | [`yaml/`](yaml/) | Duplicate YAML keys first, last or an error with restarts; UTF-16 and UTF-32 input; unsupported values and a missing backend recovered with `use-value` / `store-value`; Core schema integers. | [README](yaml/README.md) |
 | [`xml/`](xml/) | Keep a doctype without fetching the external DTD. | [README](xml/README.md) |
 | [`xml-xpath/`](xml-xpath/) | XPath queries over a namespaced XML catalogue. | [README](xml-xpath/README.md) |

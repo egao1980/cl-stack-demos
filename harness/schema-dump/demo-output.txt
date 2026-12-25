@@ -1,4 +1,4 @@
-schema-protocol 0.4.1 (SBCL 2.6.11, Darwin)
+schema-protocol 0.5.0 (SBCL 2.6.11, Darwin)
 
 ==============================================================================
 == 1. List slots dump as arrays, NIL as []
@@ -7,7 +7,7 @@ schema-protocol 0.4.1 (SBCL 2.6.11, Darwin)
   id         "T-1"
   tags       #("bug" "ui")
   watchers   #()
-  marks      #(#<HASH-TABLE :TEST EQUAL :COUNT 1 {80066FC953}>)
+  marks      #(#<HASH-TABLE :TEST EQUAL :COUNT 1 {8007D431C3}>)
   scores     #(3 5)
   meta       (("source" . "mail"))
 
@@ -27,7 +27,7 @@ Two DUMP-FIELD methods on ACCOUNT: role -> snake_case name, others trimmed.
 == 3. parse takes dump output back
 ==============================================================================
 (parse 'ticket (dump ticket)) without :coerce (0.4.0 refused the vectors, #39):
-  tags ("bug" "ui")  watchers NIL  marks (#<HARNESS-DEMOS-SCHEMA-DUMP::MARK {8007A25553}>)
+  tags ("bug" "ui")  watchers NIL  marks (#<HARNESS-DEMOS-SCHEMA-DUMP::MARK {800850B803}>)
 
 ==============================================================================
 == 4. A validation error and its use-value restart
@@ -46,7 +46,37 @@ id "42": Schema validation failed
   dumped again: {"id":"T-42","tags":["bug"]}
 
 ==============================================================================
+== 5. (:nil-is-absent t): NIL in an optional slot is absent
+==============================================================================
+(:nil-is-absent t) on CONTACT: NIL in an optional slot is absent (0.5.0, #35).
+  JSON: {"manager":null,"name":"Ada"}
+  after (setf nickname "countess"): {"manager":null,"name":"Ada","nickname":"countess"}
+  after (setf nickname nil):        {"manager":null,"name":"Ada"}
+
+Inherited, and turned off by an explicit (:nil-is-absent nil):
+  contact         schema-nil-is-absent-p T
+  staff-contact   schema-nil-is-absent-p T
+  legacy-contact  schema-nil-is-absent-p NIL
+  legacy-contact with nickname NIL: validp NIL (NIL is not a string there)
+
+parse of {"name":"Cy","nickname":false,"vip":false}:
+  nickname NIL  vip NIL  dumped again: {"name":"Cy"}
+
+A required slot is unchanged: false for name still fails.
+  schema-validation-error: Schema validation failed
+  name: expected STRING
+
+
+An empty name: a VALIDATE-FIELD check calls SCHEMA-FAIL; the restart repairs it.
+(A type error like the one above has no restart yet: schema-protocol#43.)
+  schema-validation-error: Schema validation failed
+  name: name must not be empty
+
+  handler-bind takes USE-VALUE ("anonymous")
+  name after the restart: "anonymous"  dumped: {"name":"anonymous"}
+
+==============================================================================
 == Summary
 ==============================================================================
-14 results checked: 0 mismatched.
+27 results checked: 0 mismatched.
 Every section ran to the end.
