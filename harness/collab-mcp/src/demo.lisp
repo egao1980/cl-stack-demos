@@ -1,0 +1,256 @@
+(in-package #:harness-demos-collab-mcp)
+
+;;; collab-mcp 0.1.0 (collab-mcp#1): one MCP tool, collab, with an op
+;;; argument, served over streamable HTTP with a bearer token per machine.
+;;; Two clients, mac and win, share lanes, version reservations, a board and
+;;; a work queue on one memory store. The store clock is fixed, so the output
+;;; is the same on every run. The server keeps records and never runs a task.
+
+(defvar *checks* '() "(claim . ok) of every CHECK, newest first.")
+(defvar *server* nil)
+(defvar *dir* nil "Temporary state directory of this run.")
+
+(defun banner (title)
+  (format t "~&~%~72,,,'=a~%== ~a~%~72,,,'=a~%" "" title "")
+  (finish-output))
+
+(defun say (fmt &rest args)
+  (format t "  ~?~%" fmt args)
+  (finish-output))
+
+(defun check (claim ok)
+  (push (cons claim (and ok t)) *checks*)
+  (format t "  ~:[FAIL~;ok  ~] ~a~%" ok claim)
+  (finish-output)
+  ok)
+
+(defmacro with-async-http (() &body body)
+  "BODY with http-protocol's client on http-backend-async over a libuv loop."
+  (let ((eb (gensym "EB")))
+    `(let* ((,eb (event-backend-libuv:make-libuv-backend))
+            (http-backend-async:*event-backend-maker* (lambda () ,eb))
+            (event-protocol:*event-backend* ,eb))
+       (event-protocol:with-event-loop-var ((event-protocol:make-event-loop ,eb))
+         (let ((hp:*http-backend* (http-backend-async:make-async-backend)))
+           ,@body)))))
+
+(defun shown (path)
+  "PATH with the run's temporary directory shown as <tmp>."
+  (let ((s (namestring path)) (d (namestring *dir*)))
+    (if (and (>= (length s) (length d)) (string= d s :end2 (length d)))
+        (concatenate 'string "<tmp>/" (subseq s (length d)))
+        s)))
+
+;;; Talking to the tool
+
+(defun connect (token)
+  (let ((client (mcp:mcp-connect :url (cm:collab-server-url *server*) :name "demo-agent"
+                                 :era :legacy
+                                 :headers (and token `(("Authorization" . ,(format nil "Bearer ~A" token)))))))
+    (mcp:mcp-initialize client)
+    client))
+
+(defun collab (client op &rest kvs)
+  "Call the collab tool: -> (values structuredContent isError text)."
+  (let* ((result (mcp:call-tool client "collab" (apply #'mcp:json-object "op" op kvs)))
+         (content (gethash "content" result)))
+    (values (gethash "structuredContent" result)
+            (gethash "isError" result)
+            (and (plusp (length content)) (gethash "text" (aref content 0))))))
+
+(defun ok-call (client op &rest kvs)
+  (multiple-value-bind (data error text) (apply #'collab client op kvs)
+    (when error (error "collab ~A failed: ~A" op text))
+    data))
+
+(defun jget (value &rest keys)
+  (dolist (k keys value)
+    (setf value (etypecase k
+                  (string (and (hash-table-p value) (gethash k value)))
+                  (integer (and (vectorp value) (< k (length value)) (aref value k)))))))
+
+(defun field-of (key objects)
+  (map 'list (lambda (o) (gethash key o)) objects))
+
+;;; Sections
+
+(defun section-tokens ()
+  (banner "1. Token files and the server")
+  (let* ((own (merge-pathnames "own/token" *dir*))
+         (pairs (cm:ensure-token-file own)))
+    (say "ensure-token-file ~A -> ~D token, principal ~S" (shown own) (length pairs) (cdr (first pairs)))
+    (check "a missing file is created with one 64-hex token for principal local"
+           (and (= 1 (length pairs)) (= 64 (length (car (first pairs))))
+                (every (lambda (c) (digit-char-p c 16)) (car (first pairs)))
+                (equal "local" (cdr (first pairs)))))
+    (check "a second call reads the same file and leaves it alone"
+           (equal pairs (cm:ensure-token-file own))))
+  (let ((lan (merge-pathnames "lan-tokens" *dir*)))
+    (with-open-file (out lan :direction :output :if-exists :supersede)
+      (format out "# one token per machine~%tok-mac-not-a-secret mac~%tok-win-not-a-secret   win~%"))
+    (say "read-token-file ~A -> ~S" (shown lan) (cm:read-token-file lan))
+    (setf *server* (cm:start-server (collab-protocol:make-memory-store :clock (lambda () 1000))
+                                    :port 0 :token-file lan :state-dir *dir*))
+    (say "start-server: ~A (port picked by the OS)"
+         (substitute-port (cm:collab-server-url *server*)))
+    (check "loopback by default" (equal "127.0.0.1" (cm:collab-server-host *server*)))
+    (let ((status (cm:server-status :state-dir *dir*)))
+      (say "server-status -> :state ~S :version ~S" (getf status :state) (getf status :version))
+      (check "status finds it up through /health" (eq :up (getf status :state))))))
+
+(defun substitute-port (url)
+  (let ((p (princ-to-string (cm:collab-server-port *server*))))
+    (let ((at (search p url)))
+      (if at (concatenate 'string (subseq url 0 at) "PORT" (subseq url (+ at (length p)))) url))))
+
+(defun section-hello (mac win)
+  (banner "2. hello: the principal comes from the token")
+  (let ((ops (jget (ok-call mac "ops") "ops")))
+    (say "ops -> ~D ops: ~{~A~^ ~}" (length ops) (coerce ops 'list))
+    (check "one tool, 20 ops" (= 20 (length ops))))
+  (let ((a (ok-call mac "hello" "host" "mac" "os" "darwin" "offers" (mcp:json-object "os" "darwin")))
+        (b (ok-call win "hello" "host" "win" "os" "windows" "offers" (mcp:json-object "os" "windows"))))
+    (say "mac hello -> principal ~S, server ~A ~A" (jget a "principal") (jget a "server") (jget a "version"))
+    (say "win hello -> principal ~S" (jget b "principal"))
+    (check "each machine is its token's principal"
+           (and (equal "mac" (jget a "principal")) (equal "win" (jget b "principal"))))))
+
+(defun section-lanes (mac win)
+  (banner "3. Lanes and gap: may the mac's server restart now?")
+  (ok-call mac "announce" "lane" "lane-a" "host" "mac" "repo" "collab-mcp" "state" "working")
+  (ok-call mac "announce" "lane" "lane-b" "host" "mac" "repo" "cl-stack-demos" "state" "idle")
+  (ok-call win "announce" "lane" "lane-w" "host" "win" "repo" "collab-mcp" "state" "working")
+  (let ((who (jget (ok-call win "who" "repo" "collab-mcp") "announcements")))
+    (say "who repo collab-mcp -> ~{~A~^, ~}" (field-of "lane" who))
+    (check "who sees lanes of both hosts" (equal '("lane-a" "lane-w") (sort (field-of "lane" who) #'string<))))
+  (let ((gap (ok-call mac "gap" "host" "mac")))
+    (say "gap mac -> idle ~S, busy ~{~A~^, ~}" (jget gap "idle") (coerce (jget gap "busy") 'list))
+    (check "a working lane keeps the host busy" (and (not (jget gap "idle")) (equalp #("lane-a") (jget gap "busy")))))
+  (ok-call mac "heartbeat" "lane" "lane-a" "state" "idle")
+  (let ((gap (ok-call mac "gap" "host" "mac")))
+    (say "after heartbeat lane-a idle: gap mac -> idle ~S" (jget gap "idle"))
+    (check "every mac lane idle: restart window open (win's working lane does not count)"
+           (eq t (jget gap "idle")))))
+
+(defun section-versions (mac win)
+  (banner "4. Version reservations: a refusal, then next: true")
+  (let ((r (ok-call mac "reserve" "repo" "collab-mcp" "version" "0.2.0" "lane" "lane-a")))
+    (say "lane-a reserve collab-mcp 0.2.0 -> ~A" (jget r "reservation" "version")))
+  (multiple-value-bind (data error) (collab win "reserve" "repo" "collab-mcp" "version" "0.2.0" "lane" "lane-w")
+    (say "lane-w reserve 0.2.0 -> tool error ~S: ~A" (jget data "error") (jget data "message"))
+    (check "a held version is a tool error named after the condition"
+           (and (eq t error) (equal "version-held" (jget data "error")))))
+  (let* ((r (ok-call win "reserve" "repo" "collab-mcp" "version" "0.2.0" "lane" "lane-w" "next" t))
+         (v (jget r "reservation" "version")))
+    (say "lane-w reserve 0.2.0 next: true -> ~A (restart take-next-version)" v)
+    (check "next: true reserves the next free version" (and (stringp v) (string/= v "0.2.0"))))
+  (let ((m (ok-call mac "published" "repo" "collab-mcp" "version" "0.2.0" "lane" "lane-a" "host" "mac")))
+    (say "published collab-mcp 0.2.0 -> board notice on ~A: ~A" (jget m "message" "topic") (jget m "message" "text"))))
+
+(defun section-board (mac win)
+  (banner "5. Board and work queue: data in, data out, nothing run")
+  (ok-call mac "post" "topic" "lane:lane-w" "text" "rebase on main, 0.2.0 is out" "author" "lane-a")
+  (let* ((read (ok-call win "read" "topics" (vector "lane:lane-w")))
+         (texts (field-of "text" (jget read "messages"))))
+    (say "win read lane:lane-w -> ~S, cursor ~D" texts (jget read "cursor"))
+    (check "the topic filter returns the lane's message" (equal '("rebase on main, 0.2.0 is out") texts)))
+  (let* ((what "(uiop:quit 1)")
+         (task (jget (ok-call mac "task-post" "what" what "asker" "lane-a" "host" "mac"
+                              "needs" (mcp:json-object "os" "windows"))
+                     "task")))
+    (say "task-post #~D what ~S needs os windows" (jget task "id") what)
+    (let ((none (ok-call mac "task-take" "lane" "lane-b" "host" "mac")))
+      (say "mac task-take -> ~S (its offers do not fit)" (jget none "task"))
+      (check "a host only gets tasks its offers fit" (eq :null (jget none "task"))))
+    (let ((taken (jget (ok-call win "task-take" "lane" "lane-w" "host" "win") "task")))
+      (say "win task-take -> #~D state ~A, what ~S" (jget taken "id") (jget taken "state") (jget taken "what"))
+      (check "the task text comes back verbatim, as data" (equal what (jget taken "what"))))
+    (let ((done (jget (ok-call win "task-result" "id" (jget task "id") "lane" "lane-w" "outcome" "pass"
+                               "log" "checked on win: the server stored it and ran nothing")
+                      "task")))
+      (say "task-result pass -> state ~A, outcome ~A" (jget done "state") (jget done "outcome"))
+      (check "the taker reports the outcome" (equal "done" (jget done "state"))))))
+
+(defun section-failures (mac)
+  (banner "6. Failure paths: tool errors that teach, and a restart for a missing token")
+  (multiple-value-bind (data error text) (collab mac "reserv")
+    (say "op reserv -> tool error ~S; text lists the ops: ~A" (jget data "error")
+         (and text (search "release-version" text) t))
+    (check "an unknown op is a tool error that names every op"
+           (and (eq t error) (equal "unknown-op" (jget data "error")) (= 20 (length (jget data "ops"))))))
+  (multiple-value-bind (data error) (collab mac "release" "lnae" "lane-a")
+    (say "release lnae: lane-a -> ~S: ~A" (jget data "error") (jget data "message"))
+    (check "a misspelt argument is refused, nothing released"
+           (and (eq t error) (equal "bad-arguments" (jget data "error"))
+                (search "lnae" (jget data "message")))))
+  (let ((attempts 0))
+    (flet ((connect-with-token (token)
+             (loop
+               (restart-case (return (connect token))
+                 (use-token (new)
+                   :report "Connect again with another bearer token."
+                   (setf token new))))))
+      (let ((client (handler-bind ((mcp:mcp-error
+                                     (lambda (c)
+                                       (incf attempts)
+                                       (say "no token: signalled ~S: ~A" (type-of c) c)
+                                       (when (= attempts 1)
+                                         (say "handler: invoke USE-TOKEN with the win token")
+                                         (invoke-restart 'use-token "tok-win-not-a-secret")))))
+                      (connect-with-token nil))))
+        (check "401 surfaced as MCP-ERROR, the USE-TOKEN restart connected" (= attempts 1))
+        (check "and the caller is win"
+               (equal "win" (jget (ok-call client "hello" "host" "win") "principal")))))))
+
+(defun section-cli ()
+  (banner "7. Command line: status, a usage error, status after stop")
+  (let* ((out (make-string-output-stream))
+         (code (let ((*standard-output* out))
+                 (cm:main (list "status" "--state-dir" (namestring *dir*))))))
+    (say "main status -> ~D: ~A" code
+         (let* ((line (substitute-port (string-right-trim '(#\Newline) (get-output-stream-string out))))
+                (at (search ", pid " line)))
+           (if at (concatenate 'string (subseq line 0 at) ", pid PID") line)))
+    (check "status is 0 while it is up" (eql 0 code)))
+  (let* ((err (make-string-output-stream))
+         (code (let ((*error-output* err)) (cm:main (list "restart")))))
+    (say "main restart -> ~D, stderr: ~A" code (let ((text (string-trim '(#\Newline) (get-output-stream-string err))))
+                                                 (subseq text 0 (or (position #\Newline text) (length text)))))
+    (check "an unknown command is usage error 2" (eql 2 code)))
+  (cm:stop-server *server*)
+  (let* ((out (make-string-output-stream))
+         (code (let ((*standard-output* out))
+                 (cm:main (list "status" "--state-dir" (namestring *dir*))))))
+    (say "after stop-server: main status -> ~D: ~A" code
+         (string-right-trim '(#\Newline) (get-output-stream-string out)))
+    (check "status is 3 once it is down" (eql 3 code))))
+
+(defun run-demos ()
+  "Run every section; T when every check passed."
+  (setf *checks* '())
+  (let ((*dir* (uiop:ensure-directory-pathname
+                (merge-pathnames (format nil "collab-mcp-demo-~36R" (random (expt 36 8) (make-random-state t)))
+                                 (uiop:temporary-directory))))
+        (*server* nil)
+        (stopped nil))
+    (ensure-directories-exist *dir*)
+    (banner (format nil "collab-mcp ~A: the collab tool over MCP, two machines"
+                    (asdf:component-version (asdf:find-system "collab-mcp"))))
+    (unwind-protect
+         (progn
+           (section-tokens)
+           (with-async-http ()
+             (let ((mac (connect "tok-mac-not-a-secret"))
+                   (win (connect "tok-win-not-a-secret")))
+               (section-hello mac win)
+               (section-lanes mac win)
+               (section-versions mac win)
+               (section-board mac win)
+               (section-failures mac)))
+           (section-cli)
+           (setf stopped t))
+      (when (and *server* (not stopped)) (cm:stop-server *server*))
+      (uiop:delete-directory-tree *dir* :validate t :if-does-not-exist :ignore))
+    (let ((failed (count nil *checks* :key #'cdr)))
+      (banner (format nil "~D checks, ~D failed" (length *checks*) failed))
+      (zerop failed))))
