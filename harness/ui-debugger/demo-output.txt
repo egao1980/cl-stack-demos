@@ -1,0 +1,187 @@
+ui-protocol 0.9.0 (ui-protocol/headless, ui-protocol/debugger), logic-protocol 0.8.1, policy-protocol 0.6.1
+(SBCL 2.6.11)
+
+== 1. An inspection changes nothing in its target ==
+the target before: commit, model, views, number of facts
+  => (:COMMIT 2 :MODEL 1 :VIEWS NIL :FACTS 24)
+(ui-inspection-live-p inspection)
+  => T
+the names of (ui-inspection-windows inspection)
+  => ("tool")
+(ui-tree-text (ui-tree :run "tool" :root '("debugger" "bar")))
+  | group [debugger bar]
+  |   text "stock: running, commit 2" [debugger bar status]
+  |   button "Refresh" [debugger bar refresh]
+claude: (ui-act '("debugger" "panels") :SELECT :value "facts" :run "tool")
+claude: (ui-act '("debugger" "panels") :SELECT :value "changes" :run "tool")
+claude: (ui-act '("debugger" "panels") :SELECT :value "views" :run "tool")
+claude: (ui-act '("debugger" "panels") :SELECT :value "choices" :run "tool")
+claude: (ui-act '("debugger" "panels") :SELECT :value "log" :run "tool")
+claude: (ui-act '("debugger" "panels") :SELECT :value "stops" :run "tool")
+claude: (ui-act '("debugger" "panels") :SELECT :value "tree" :run "tool")
+claude: (ui-act '("debugger" "bar" "refresh") :CLICK :run "tool")
+the target after every panel was read
+  => (:COMMIT 2 :MODEL 1 :VIEWS NIL :FACTS 24)
+(ui-ops run)
+  => NIL
+the target goes on without the window
+  => "2 boxes"
+
+== 2. An agent reads the tool window ==
+(ui-tree-text (ui-tree :run "tool" :root '("debugger" "panels" "tree")))
+  | group [debugger panels tree]
+  |   list "Nodes" [debugger panels tree rows] rows 0-4 of 5
+  |     button "window \"Stock\" [main]" [debugger panels tree rows 1] #0
+  |     button "text \"0 boxes\" [main count]" [debugger panels tree rows 2] #1
+  |     button "text \"2/14\" [main place]" [debugger panels tree rows 3] #2
+  |     button "button \"Add\" [main add]" [debugger panels tree rows 4] #3
+  |     button "button \"Import\" [main import]" [debugger panels tree rows 5] #4
+claude: (ui-act '("debugger" "panels" "tree" "rows" 4) :CLICK :run "tool")
+the :pairs of the node at [debugger panels tree node]
+  ("path" . "main/add")
+  ("handle" . "4")
+  ("role" . ":BUTTON")
+  ("name" . "Add")
+  ("class" . "UI-PROTOCOL:BUTTON")
+  ("actions" . "(:CLICK :FOCUS)")
+(ui-tree-text (ui-tree :run "tool" :root '("debugger" "panels" "tree" "node-facts")))
+  | code [debugger panels tree node-facts] = "(:ENABLED 4)
+  | (:HANDLER 4 :CLICK)
+  | (:HANDLER-SET 4 :CLICK 1)
+  | (:MOUNTED 4)"
+claude: (ui-act '("debugger" "panels") :SELECT :value "facts" :run "tool")
+claude: (ui-act '("debugger" "panels" "facts" "relation") :CHANGE :value "handler" :run "tool")
+(ui-tree-text (ui-tree :run "tool" :root '("debugger" "panels" "facts")))
+  | group [debugger panels facts]
+  |   combobox "Relation" [debugger panels facts relation] = "handler"
+  |   textbox "Query" [debugger panels facts query] = ""
+  |   list "Facts" [debugger panels facts rows] rows 0-2 of 3
+  |     button "(:HANDLER 1 :CLOSE)" [debugger panels facts rows (:HANDLER 1 :CLOSE)] #0
+  |     button "(:HANDLER 4 :CLICK)" [debugger panels facts rows (:HANDLER 4 :CLICK)] #1
+  |     button "(:HANDLER 5 :CLICK)" [debugger panels facts rows (:HANDLER 5 :CLICK)] #2
+the keys of (ui-inspection-snapshot inspection)
+  => (:RUN :STATE :COMMIT :SINCE :STOPPED :TREE :HANDLES :FACTS :CHANGES :COMPLETE :VIEWS :VIEW-CLASS :MIRRORS :VIEW-FACTS :CHOICES :RESULTS :ACTS :STOPS)
+(getf snapshot :handles)
+  (("main") . 1)
+  (("main" "count") . 2)
+  (("main" "place") . 3)
+  (("main" "add") . 4)
+  (("main" "import") . 5)
+
+== 3. Why a fact holds ==
+The rule: (:wide ?v) :- (:view-fact ?v :width ?w) (>= ?w 600)
+(ui-why run '(:wide :display))
+  => ((:VIEW-FACT :DISPLAY :WIDTH 800))
+(ui-why run '(:view-fact :display :width 800))
+  => ((:VIEW-FACT :DISPLAY :WIDTH 800))
+(ui-why run '(:wide "phone"))
+  => (NIL NIL)
+(ui-why run '(:wide "phone") :assume '((:view-fact "phone" :width 700)))
+  => ((:VIEW-FACT "phone" :WIDTH 700))
+claude: (ui-act '("debugger" "panels") :SELECT :value "facts" :run "tool")
+claude: (ui-act '("debugger" "panels" "facts" "query") :CHANGE :value "(:wide ?v)" :run "tool")
+claude: (ui-act '("debugger" "panels" "facts" "rows" "(:WIDE :DISPLAY)") :CLICK :run "tool")
+(ui-tree-text (ui-tree :run "tool" :root '("debugger" "panels" "facts")))
+  | group [debugger panels facts]
+  |   combobox "Relation" [debugger panels facts relation] = "all"
+  |   textbox "Query" [debugger panels facts query] = "(:wide ?v)"
+  |   list "Facts" [debugger panels facts rows] rows 0-0 of 1
+  |     button "(:WIDE :DISPLAY)" [debugger panels facts rows (:WIDE :DISPLAY)] #0
+  |   code [debugger panels facts why] = "(:VIEW-FACT :DISPLAY :WIDTH 800)"
+
+== 4. An error in the update, and a restart chosen in the window ==
+Import is clicked; the update signals.
+(ui-tree-text (ui-tree :run "tool" :root '("debugger" "bar" "status")))
+  | text "stock: stopped, commit 2" [debugger bar status]
+(ui-tree-text (ui-tree :run "tool" :root '("debugger" "stop" "report")))
+  | text "ui-protocol: UI-UPDATE of #<STOCK> on the message :IMPORT failed: the delivery has no column \"boxes\"" [debugger stop report]
+the run's own restarts under [debugger stop restarts]
+  (:NAME "retry-message: Call UI-UPDATE again with the same model and message." :PATH ("debugger" "stop" "restarts" "r0"))
+  (:NAME "skip-message: Keep the model and go on with the next message." :PATH ("debugger" "stop" "restarts" "r1"))
+  (:NAME "abort-run: End the run." :PATH ("debugger" "stop" "restarts" "r2"))
+claude: (ui-act '("debugger" "stop" "restarts" "r1") :CLICK :run "tool")
+the target
+  => (:RUNNING "1 box")
+Add still works
+  => "2 boxes"
+Import is clicked again.
+The delivery is mended while the run waits in the stop.
+claude: (ui-act '("debugger" "stop" "restarts" "r0") :CLICK :run "tool")
+the target
+  => "12 boxes"
+id, condition and outcome of (ui-inspection-stops inspection)
+  => ((1 UI:UI-UPDATE-ERROR (:INVOKED UI:SKIP-MESSAGE)) (2 UI:UI-UPDATE-ERROR (:INVOKED UI:RETRY-MESSAGE)))
+claude: (ui-act '("debugger" "panels") :SELECT :value "stops" :run "tool")
+the rows of the stops table
+  (0 "1" "UI-PROTOCOL:UI-UPDATE-ERROR" "2" "(:INVOKED UI-PROTOCOL:SKIP-MESSAGE)")
+  (1 "2" "UI-PROTOCOL:UI-UPDATE-ERROR" "3" "(:INVOKED UI-PROTOCOL:RETRY-MESSAGE)")
+
+== 5. What the run remembers: event results and the act log ==
+Ada clicks Add at the view "desk"; a click on a node that is not there follows.
+(ui-view-results run "desk")
+  (:ID 1 :STATUS :APPLIED)
+  (:ID 2 :STATUS :REFUSED :REASON :GONE)
+claude clicks Add in the program itself, then Import, which the policy does not permit.
+  handled: UI-NOT-ACTIONABLE: ui-protocol: :CLICK at ("main" "import") is not actionable: denied
+(ui-act-log :run run)
+  (:AGENT "claude" :ACTION :CLICK :PATH ("main" "add") :PAYLOAD NIL :OUTCOME :PERFORMED :COMMIT 3)
+  (:AGENT "claude" :ACTION :CLICK :PATH ("main" "import") :PAYLOAD NIL :OUTCOME :REFUSED :REASON :DENIED)
+claude: (ui-act '("debugger" "panels") :SELECT :value "views" :run "tool")
+the rows of the results table
+  (0 "desk" "1" ":APPLIED" "" "applied")
+  (1 "desk" "2" ":REFUSED" ":GONE" "gone: node 999 is not mounted")
+claude: (ui-act '("debugger" "panels") :SELECT :value "log" :run "tool")
+the rows of the acts table
+  (0 "3" "claude" ":CLICK" "main/add" "" ":PERFORMED" "")
+  (1 "" "claude" ":CLICK" "main/import" "" ":REFUSED" ":DENIED")
+
+== 6. A failure path: an attach that is refused ==
+  handled: UI-NOT-ACTIONABLE: ui-protocol: :READ is not actionable: denied
+(list (ui-error-action c) (ui-error-reason c))
+  => (:READ :DENIED)
+(decision-effect (ui-error-decision c))
+  => :FORBID
+the target runs on: (ui-model run)
+  => 1
+
+== 7. A failure path: a restart that is refused ==
+claude: (ui-act '("debugger" "stop" "restarts" "r1") :CLICK :run "tool")
+(ui-tree-text (ui-tree :run "tool" :root '("debugger" "stop" "error")))
+  | text "denied: ui-protocol: :RESTART is not actionable: denied" [debugger stop error]
+(ui-choose-restart inspection 1 1 :agent "claude")
+  handled: UI-NOT-ACTIONABLE: ui-protocol: :RESTART is not actionable: denied
+the pending stop
+  => 1
+claude: (ui-act '("debugger" "stop" "decline") :CLICK :run "tool")
+The caller gets the condition: UI-UPDATE-ERROR: ui-protocol: UI-UPDATE of #<STOCK> on the message :IMPORT failed: the delivery has no column "boxes"
+(ui-error-ui-message c)
+  => :IMPORT
+id, condition and outcome of (ui-inspection-stops inspection)
+  => ((1 UI:UI-UPDATE-ERROR :DECLINED))
+(ui-choose-restart inspection 1 1)
+  handled: UI-STALE-STOP: ui-protocol: the stop 1 is not pending: it was declined
+
+== 8. The gallery tools ==
+(gallery-names :tools t)
+  => (:DEBUGGER :RESTARTS)
+The tool :DEBUGGER, by its agent script:
+mounted: debugger/panels/tree/rows/1
+claude: (ui-act '("debugger" "panels" "tree" "rows" 1) :CLICK :run "tool")
+(ui-send (:ADD "milk") target)
+claude: (ui-act '("debugger" "panels") :SELECT :value "facts" :run "tool")
+claude: (ui-act '("debugger" "panels" "facts" "rows" "(:ENABLED 1)") :CLICK :run "tool")
+mounted: debugger/panels/facts/why
+claude: (ui-act '("debugger" "bar" "refresh") :CLICK :run "tool")
+mounted: debugger/panels/facts/rows/(:COMMIT 2)
+(ui-tree-text (ui-tree :run "tool" :root '("debugger" "panels" "facts" "why")))
+  | code [debugger panels facts why] = "a base fact"
+The tool :RESTARTS, by its agent script:
+(ui-send :BOOM target)
+mounted: debugger/stop/restarts/r1
+claude: (ui-act '("debugger" "stop" "restarts" "r1") :CLICK :run "tool")
+gone: debugger/stop
+id, condition and outcome of the tool's stops
+  => ((1 UI:UI-UPDATE-ERROR (:INVOKED UI:SKIP-MESSAGE)))
+
+== Summary ==
+48 self-checks, 0 mismatches; 0 sections stopped
