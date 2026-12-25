@@ -15,5 +15,6 @@
                     (#:agent #:stack-ai-agent)
                     (#:llm #:stack-llm)
                     (#:log #:stack-log)
-                    (#:bt #:bordeaux-threads))
-  (:export #:desk #:make-desk #:run-demos #:main))
+                    (#:bt #:bordeaux-threads)
+                    (#:mcp #:mcp-protocol))
+  (:export #:desk #:make-desk #:run-demos #:main #:serve-desk #:served-goal-p))

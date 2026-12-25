@@ -38,12 +38,15 @@ pushed the frames of its own tree while the session is played on the run."
                "")))
     (write-text-file
      (recording-file "index.html")
-     (format nil "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Ticket desk: one program, every backend</title><style>body{font:16px/1.5 system-ui,sans-serif;margin:2rem auto;max-width:1200px;padding:0 1rem;color:#1c1e21;background:#fafaf8}h1{font-size:1.6rem}.films{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:1.5rem}figure{margin:0}video{width:100%;border:1px solid #d0d0cc;border-radius:6px;background:#fff}figcaption{font-size:.9rem;margin-top:.4rem}@media(prefers-color-scheme:dark){body{background:#15171c;color:#e8e8e3}video{border-color:#3a3d45}}</style></head><body><h1>Ticket desk: one program, every backend</h1><p>One ui-protocol program with one view tree. Datalog rules decide the desk's logic and, from what each view says of itself, which alternative fills each CHOOSE place. The same twelve steps are taken through UI-ACT on every backend.</p><div class=\"films\">~a~a~a~a~a</div></body></html>"
-             (film "tui.mp4" "Terminal (ui-backend-tui)" "76 cells wide: the table, also when the board is asked for; a modal dialog.")
-             (film "webview.mp4" "Web page (ui-backend-webview)" "1000 px wide: the rules choose the board from the start.")
-             (film "iup.mp4" "Native widgets (ui-backend-iup)" "A Cocoa window: the table, then the board when asked.")
-             (film "agent-scripted.mp4" "Agent, scripted tool calls" "The desk refuses an over-capacity assignment; a person approves the delete.")
-             (film "agent-claude.mp4" "Agent, Claude" "The same two tools, driven by a model.")))))
+     (format nil "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Ticket desk: one program, every backend</title><style>body{font:16px/1.5 system-ui,sans-serif;margin:2rem auto;max-width:1200px;padding:0 1rem;color:#1c1e21;background:#fafaf8}h1{font-size:1.6rem}.films{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:1.5rem}figure{margin:0}video{width:100%;border:1px solid #d0d0cc;border-radius:6px;background:#fff}figcaption{font-size:.9rem;margin-top:.4rem}@media(prefers-color-scheme:dark){body{background:#15171c;color:#e8e8e3}video{border-color:#3a3d45}}</style></head><body><h1>Ticket desk: one program, every backend</h1><p>One ui-protocol program with one view tree. Datalog rules decide the desk's logic and, from what each view says of itself, which alternative fills each CHOOSE place. The same twelve steps are taken through UI-ACT on every backend.</p><div class=\"films\">~{~a~}</div></body></html>"
+             (list
+              (film "tui.mp4" "Terminal (ui-backend-tui)" "76 cells wide: the table, also when the board is asked for; a modal dialog.")
+              (film "webview.mp4" "Web page (ui-backend-webview)" "1000 px wide: the rules choose the board from the start.")
+              (film "iup.mp4" "Native widgets (ui-backend-iup)" "A Cocoa window: the table, then the board when asked.")
+              (film "agent-scripted.mp4" "Agent, scripted tool calls" "The desk refuses an over-capacity assignment; a person approves the delete.")
+              (film "agent-claude.mp4" "Agent, Claude" "The same two tools, driven by a model.")
+              (film "mcp-scripted.mp4" "MCP client, scripted" "The desk runs in an image lisp-mcp spawned; the client uses the server's ui tools, and the delete is asked of the person as an MCP input request.")
+              (film "mcp-claude.mp4" "MCP client, Claude" "The server's ui-tree, ui-find and ui-act, as it lists them, given to a model."))))))
 
 ;;; Everything, recorded --------------------------------------------------------
 
@@ -60,7 +63,9 @@ summary. Call it on the process's main thread: IUP needs it on macOS.
     (section "5. A second view class on one run" (stage-wallboard))
     (section "6. Agent: scripted tool calls" (stage-scripted-agent))
     (section "7. Agent: Claude" (stage-claude-agent))
-    (section "8. Recordings"
+    (section "8. MCP client: scripted, through lisp-mcp" (stage-mcp-scripted))
+    (section "9. MCP client: Claude, through lisp-mcp" (stage-mcp-claude))
+    (section "10. Recordings"
       (recordings-page)
       (out "  recordings/index.html~%")))
   (banner "Summary")
