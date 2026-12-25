@@ -1,0 +1,75 @@
+cl-repo 0.35.0 (~/.cl-repository-client.releases/20261225T031847Z.NfIucn/cl-oci-0.35.0/) on SBCL 2.6.11
+
+==============================================================================
+== 1. A clean clone with --no-own-overlay: the test cannot start
+==============================================================================
+  clean clone of cl-stack-snappy in <tmp>/off/
+  $ cl-repo test --no-own-overlay
+    | Unhandled ASDF-NATIVE:NATIVE-LIBRARY-NOT-FOUND in thread #<SB-THREAD:THREAD tid=259 "main thread" RUNNING
+    |   Native library snappy of system cl-stack-snappy not found. Tried:
+    | Error: cl-repo: testing cl-stack-snappy failed (exit code 1)
+    exit 1
+  ok  cl-repo test fails
+  ok  with ASDF-NATIVE:NATIVE-LIBRARY-NOT-FOUND for snappy
+  ok  the checkout has no native/
+
+==============================================================================
+== 2. A clean clone, default: its published natives are copied, the test runs
+==============================================================================
+  clean clone of cl-stack-snappy in <tmp>/on/
+  $ cl-repo test
+    | ; cl-repo: cl-stack-snappy: 3 files of its published overlay written (native/libsnappy.1.3.1.dylib, native/libsnappy.1.dylib, native/libsnappy.dylib); listed in .cl-repo-own-overlay.sexp
+    | TOTAL 15 tests: 15 passed, 0 failed, 0 skipped (0.03s)
+    exit 0
+  ok  cl-repo test passes
+  ok  a cl-repo: line names the files written
+  native/: libsnappy.1.3.1.dylib, libsnappy.1.dylib, libsnappy.dylib
+  ok  native/libsnappy.dylib is in the checkout
+  .cl-repo-own-overlay.sexp: (:FROM "~/.local/share/cl-repository/systems/cl-stack-snappy/1.3.1.5/" :FILES ("native/libsnappy.1.3.1.dylib" "native/libsnappy.1.dylib" "native/libsnappy.dylib"))
+  ok  the marker lists exactly the files written
+  git status --porcelain:  M cl-repo.lock; ?? .cl-repo-own-overlay.sexp; ?? native/
+  ok  sources untouched: besides the lock, only the marker and native/ are new
+  $ cl-repo sync
+    exit 0
+  ok  a second sync writes nothing
+
+==============================================================================
+== 3. A file the checkout already has is never overwritten
+==============================================================================
+  clean clone of cl-stack-snappy in <tmp>/keep/
+  $ cl-repo sync
+    | ; cl-repo: cl-stack-snappy: 2 files of its published overlay written (native/libsnappy.1.3.1.dylib, native/libsnappy.1.dylib); listed in .cl-repo-own-overlay.sexp
+    exit 0
+  ok  cl-repo sync passes
+  ok  native/libsnappy.dylib still holds the checkout's own bytes
+  ok  and the marker does not list it
+
+==============================================================================
+== 4. Failure path: the checkout's version is not published
+==============================================================================
+  clean clone of cl-stack-snappy in <tmp>/unpublished/
+  .asd :version "1.3.1.5" changed to "9.9.9"
+  $ cl-repo sync
+    | WARNING:
+    |    cl-stack-snappy 9.9.9 has no published native libraries or grovel files for this platform; the test goes on without them
+    exit 0
+  ok  cl-repo sync goes on (exit 0)
+  ok  it warns: no published natives of 9.9.9 (no fallback to 1.3.1.5)
+  ok  nothing written
+
+==============================================================================
+== 5. In Lisp: supply-own-overlay, own-overlay-unavailable and muffle-warning
+==============================================================================
+  clean clone of cl-stack-snappy in <tmp>/api/
+  ok  own-overlay-wanted-p: cl-stack-snappy.asd has :native-library
+  ok  and this demo's .asd has none
+  warning: cl-stack-snappy 1.3.1.5 has no published native libraries or grovel files for this platform; the test goes on without them
+  → invoke-restart muffle-warning
+  install asked for ("cl-stack-snappy" "1.3.1.5")
+  ok  the condition names that system and version
+  ok  supply-own-overlay returns NIL, writes nothing
+  written: ("native/libsnappy.1.3.1.dylib" "native/libsnappy.1.dylib"
+            "native/libsnappy.dylib")
+  ok  with the published tree it copies native/ and records it
+
+20 checks, 0 failed; sections stopped: none

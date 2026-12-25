@@ -209,6 +209,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 |---------|---------------|--------|
 | [`cl-repo/`](cl-repo/) | Compare client releases, check a requested SBCL heap and load a private set of packages in a fresh Lisp. | [README](cl-repo/README.md) |
 | [`cl-repo-init-bundle/`](cl-repo-init-bundle/) | `cl-repo init` and `cl-repo bundle`. | [README](cl-repo-init-bundle/README.md) |
+| [`cl-repo-own-overlay/`](cl-repo-own-overlay/) | `cl-repo sync` / `test` in a clean clone of a native system: its own published natives copied in, `--no-own-overlay`, an unpublished version. | [README](cl-repo-own-overlay/README.md) |
 | [`imports/`](imports/) | Libraries ported from Python, installed from GHCR. | [README](imports/README.md) |
 | [`coverage/`](coverage/) | Test coverage reports from `cl-repo test --coverage`. | [README](coverage/README.md) |
 | [`mocks/`](mocks/) | Function and method mocks in tests. | [README](mocks/README.md) |
