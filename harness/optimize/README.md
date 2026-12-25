@@ -1,10 +1,10 @@
-# Optimisation: an exact linear programme, strengths, a layout session, quadratic objectives
+# Optimisation: an exact linear programme, strengths, a layout session, quadratic objectives, integer variables
 
-`harness-demos-optimize` is a tour of **optimize-protocol 0.3.0** on **optimize-backend-simplex 0.1.1**, **optimize-backend-cassowary 0.1.0** and **optimize-backend-qp 0.1.0**, from GHCR. Sections 1 to 6 are slice OP0 ([cl-stack#1065](https://github.com/egao1980/cl-stack/issues/1065)): one-shot solves, certificates and cores. Sections 7 to 10 are slice OP1 ([cl-stack#1081](https://github.com/egao1980/cl-stack/issues/1081)): strengths, `:lex` objectives and sessions. Sections 11 to 15 are slice OP2 ([cl-stack#1111](https://github.com/egao1980/cl-stack/issues/1111)): quadratic objectives, squared levels, the convexity check and KKT certificates, on the exact QP backend. The brief is [cl-stack/docs/capabilities/optimize.md](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/optimize.md).
+`harness-demos-optimize` is a tour of **optimize-protocol 0.5.0** on **optimize-backend-simplex 0.2.0**, **optimize-backend-cassowary 0.1.0** and **optimize-backend-qp 0.1.0**, with **sat-protocol 0.7.1** on **sat-backend-cdcl 0.5.1** behind the bridge, from GHCR. Sections 1 to 6 are slice OP0 ([cl-stack#1065](https://github.com/egao1980/cl-stack/issues/1065)): one-shot solves, certificates and cores. Sections 7 to 10 are slice OP1 ([cl-stack#1081](https://github.com/egao1980/cl-stack/issues/1081)): strengths, `:lex` objectives and sessions. Sections 11 to 15 are slice OP2 ([cl-stack#1111](https://github.com/egao1980/cl-stack/issues/1111)): quadratic objectives, squared levels, the convexity check and KKT certificates, on the exact QP backend. Sections 16 to 21 are slice OP3 ([cl-stack#1133](https://github.com/egao1980/cl-stack/issues/1133)): integer and Boolean variables by branch and bound, the status `:feasible` with a bound and a gap, acceptance criteria that judge such an answer for its purpose, and the bridge to sat-protocol. The brief is [cl-stack/docs/capabilities/optimize.md](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/optimize.md).
 
-A problem is plain data: variables, linear constraints and an objective. `solve` returns a solution whose status is a value (`:optimal`, `:infeasible`, `:unbounded`, `:budget`). Arithmetic is exact: rationals in, rationals out. A constraint may have a strength (`:strong`, `:medium`, `:weak`, with a weight): it gives way when the required ones leave no room, and a level is never traded for a weaker one. A session is a problem that changes: constraints and variables come and go, values are suggested for edit variables, and each `update` returns what moved. Since 0.3.0 an objective may be quadratic (`(square q)` and products up to degree 2), and a level may total its errors squared (`:violation`), which spreads them over its rows.
+A problem is plain data: variables, linear constraints and an objective. `solve` returns a solution whose status is a value (`:optimal`, `:infeasible`, `:unbounded`, `:budget`). Arithmetic is exact: rationals in, rationals out. A constraint may have a strength (`:strong`, `:medium`, `:weak`, with a weight): it gives way when the required ones leave no room, and a level is never traded for a weaker one. A session is a problem that changes: constraints and variables come and go, values are suggested for edit variables, and each `update` returns what moved. Since 0.3.0 an objective may be quadratic (`(square q)` and products up to degree 2), and a level may total its errors squared (`:violation`), which spreads them over its rows. Since 0.5.0 a variable may be `:integer` or `:boolean`, an answer that is not proven optimal has the status `:feasible` and a proven bound, and no option anywhere takes a gap tolerance: whether such an answer is good enough is for its purpose to say, as acceptance criteria.
 
-Every number comes from the run. Each simplex answer of sections 1 to 6 is checked by `check-certificate`, and the small problems against the reference backend of `optimize-protocol/conformance`. In sections 7 to 10 the two backends are checked against each other: status, violation totals and objectives. In sections 11 to 15 the small answers are compared with values worked out by hand and with the reference backend, and the larger ones are proved by `check-certificate`. The summary line reports the mismatches. The code is in [`src/demo.lisp`](src/demo.lisp) (sections 1 to 6), [`src/layout.lisp`](src/layout.lisp) (7 to 10) and [`src/quadratic.lisp`](src/quadratic.lisp) (11 to 15), and [`demo-output.txt`](demo-output.txt) is the output of the last run.
+Every number comes from the run. Each simplex answer of sections 1 to 6 is checked by `check-certificate`, and the small problems against the reference backend of `optimize-protocol/conformance`. In sections 7 to 10 the two backends are checked against each other: status, violation totals and objectives. In sections 11 to 15 the small answers are compared with values worked out by hand and with the reference backend, and the larger ones are proved by `check-certificate`. In sections 16 to 21 the integer answers are compared with values worked out beforehand, with the reference backend where it is small enough, and branch and bound with the bridge. The summary line reports the mismatches. The code is in [`src/demo.lisp`](src/demo.lisp) (sections 1 to 6), [`src/layout.lisp`](src/layout.lisp) (7 to 10), [`src/quadratic.lisp`](src/quadratic.lisp) (11 to 15) and [`src/integer.lisp`](src/integer.lisp) (16 to 21), and [`demo-output.txt`](demo-output.txt) is the output of the last run.
 
 ## Run
 
@@ -15,7 +15,7 @@ cl-repo run -- ros +Q run -- --non-interactive --eval '(require :asdf)' \
   --eval '(uiop:quit (if (harness-demos-optimize:run-demos) 0 1))' > demo-output.txt 2>&1
 ```
 
-It needs Roswell with SBCL and `cl-repo`. On Windows the launcher is `cl-repo.cmd`: put the three forms in a file and pass it with `--load` in place of the `--eval` options. The tour itself takes about 25 seconds: 5 for the largest generated problem of section 6, 8 for the rows of 100 panels in section 10, 13 for the rows of 100 and 200 panels in section 15. `cl-repo` resolving the dependencies comes on top of that.
+It needs Roswell with SBCL and `cl-repo`. On Windows the launcher is `cl-repo.cmd`: put the three forms in a file and pass it with `--load` in place of the `--eval` options. The tour itself takes 30 to 45 seconds, depending on what else the machine runs. Most of it is the largest generated problem of section 6, the rows of 100 panels in section 10, the rows of 100 and 200 panels in section 15, and the bridge's two larger knapsacks in section 21 (5 seconds). `cl-repo` resolving the dependencies comes on top of that.
 
 ## What each section shows
 
@@ -23,7 +23,7 @@ It needs Roswell with SBCL and `cl-repo`. On Windows the launcher is `cl-repo.cm
 2. **The certificate.** The optimal certificate is the values and a dual solution. `check-certificate` accepts it. Six damaged copies are refused, each with its reason: `:infeasible-point`, `:duality-gap`, `:dual-sign`, `:stationarity` and `:malformed` twice.
 3. **Infeasible.** The same plan with an order for 35 tables. The answer is `:infeasible` with Farkas multipliers: the rows times the multipliers add up to `0 <= -70/3`. `infeasible-core` returns an irreducible core: the wood limit, the shelf contract, the order and the lower bound of chairs. Bounds are rows too. Without any one of the four, the rest can hold. The feasible plan has no core.
 4. **Unbounded.** The plan without its capacity rows. The certificate is a feasible point and a ray (make more chairs for ever). The same certificate is refused against the plan with capacity rows (`:not-a-ray`).
-5. **Conditions and restarts.** A product of two variables in a constraint is an `optimize-syntax-error` with the offending form and a reason. With no backend, `solve` signals `optimize-no-backend`, and a handler that calls `use-backend` gets the answer. An integer variable is accepted as data, but `solve` signals `optimize-unsupported` (missing `:integer`). `:budget 1` returns a `:budget` solution; a handler for `optimize-budget-exceeded` (not an error) that calls `(store-value 100)` lets the solve go on to the optimum.
+5. **Conditions and restarts.** A product of two variables in a constraint is an `optimize-syntax-error` with the offending form and a reason. With no backend, `solve` signals `optimize-no-backend`, and a handler that calls `use-backend` gets the answer. An integer variable on a backend without `:integer` (the Cassowary backend; the simplex backend has it since 0.2.0, section 16) signals `optimize-unsupported` (missing `:integer`). `:budget 1` returns a `:budget` solution; a handler for `optimize-budget-exceeded` (not an error) that calls `(store-value 100)` lets the solve go on to the optimum.
 6. **Solve times.** Generated problems, feasible and bounded by construction, from 5 variables by 5 constraints to 60 by 80 (200 rows with the bounds): status, iterations, solve time and the time `check-certificate` takes.
 7. **Strengths and `:lex`.** Twelve hours of one machine for three people: the length of the day is required, Ana needs 6 hours (`:strong`), Ben needs 5 (`:medium`), Cy wants 8 with the weight 1000000 and Ana wants 9 (both `:weak`). The answer is 6, 5 and 1: Cy's heavy wish gets the hour that is left before Ana's light one, and none of Ben's. `solution-violations` is `((cy-wants-8 . 7) (ana-wants-9 . 3))`, `problem-violation-totals` is `(0 0 7000003)`. With the stronger wishes taken out (`restrict-problem`) the heavy weak wish wins inside its level. Required rows that cannot hold are still `:infeasible`. A `:lex` objective answers with one number per objective, `(10 10)`, and a weak wish comes before both objectives: `(10 6)`. Each problem is solved twice: by the simplex backend, which has neither `:strengths` nor `:lex` and is run by the protocol's stages, and by the Cassowary backend natively. Status, values, totals and objectives are the same.
 8. **A layout session** (ui-protocol's case). A window with a row of three panels, nav, main and side, each a `left` and a `width` variable. Required: the edges are chained with a gap of 8, the row fills the window, minimum widths. `:medium`: nav and side are equally wide. `:weak`: nav and side would like to be 240 wide. The session runs on the Cassowary backend. `session-problem` is printed once as data. After each `update` the demo prints the delta `((name old new) …)`, which lists only what moved, and draws the row as a line of text.
@@ -42,22 +42,32 @@ It needs Roswell with SBCL and `cl-repo`. On Windows the launcher is `cl-repo.cm
 13. **The layout with squared wishes.** The layout of section 8 with a third weak wish (main would like 600) and `:violation ((:weak :squared))`, on a re-solving session of the qp backend. Window sizes 1200, 1000, 790, 700: each update's delta and the row, and under it the same layout with absolute wishes on a Cassowary session. Squared, the three wishes are off by the same amount (104/3, 32, 102) until the required minimums stop nav and side at 120. A window of 600 is `:infeasible` on both, with the same core. A dragged divider (an edit variable at `:strong`, an absolute level) gives the same layout on both. After the drag the squared layout is back at 208, 568, 208; the absolute one, 192, 600, 192 before the drag, is now 240, 504, 240, another optimum with the same total.
 14. **Not convex, not quadratic: conditions and restarts.** `(:minimize (* x y))` is a problem like any other, with the requirement `:nonconvex`. `problem-convex-p` returns NIL, the objective's index and the direction `((x . -1) (y . 1))`; the demo prints the one sum that proves it, `1 x (-1) x (1) = -1`. `solve` signals `optimize-non-convex`, an `optimize-unsupported` with missing `(:nonconvex)`, and offers `use-backend` and `use-value`: a handler that calls `use-value` with a convex problem gets that problem's answer. An `:optimal` claim against the non-convex problem is `:unsupported`. A problem that requires `:quadratic` on the simplex or the Cassowary backend signals `optimize-unsupported` (missing `(:quadratic)`), and `use-backend` with a qp backend gives the answer. `make-session` on the Cassowary backend with a squared level is refused the same way, and so is the change that would make `:quadratic` required (`add-edit-variable` at a squared level), which leaves the session as it was. `(square (square x))`, `(* x y (- x x))` and `(expt x 2)` are `optimize-syntax-error`s; a quadratic term in a constraint is one too, unless it cancels. `:budget 1` on the qp backend answers `:budget`, and `(store-value 100)` lets it finish.
 15. **Times of the exact QP backend.** N panels share a width, with a required minimum each and a weighted preferred width each (`:weak`). One `solve` with squared wishes on the qp backend (by stages), next to the same rows with absolute wishes on the simplex and Cassowary backends. Squared and absolute are different problems: what is compared is the cost of an exact answer. An answer by stages has no certificate, so the demo writes the same problem as one quadratic objective, makes the KKT certificate from the values by hand, and `check-certificate` accepts it ("proved"). Then the time per move of a resized window on a re-solving qp session and on a Cassowary session. Then a plain convex problem with no levels: the regions of section 6 and the point of each nearest to a point outside the box, with the time of `check-certificate`.
+16. **Integer and Boolean variables.** A van carries 14 kg and five parcels go or stay: one `:boolean` variable each, an integer variable with the range `[0, 1]` and two bound rows in `problem-rows`. `problem-requirements` is `(:linear :integer)`. The relaxation (the same rows, every variable real) takes the anvil and 5/6 of the books for 59/3; `problem-integral-p` names `books`. Branch and bound over exact relaxations answers `:optimal`, anvil and crate, 19, in 10 nodes and 65 iterations (`simplex-backend-nodes`, `simplex-backend-statistics`). `solution-bound` is 19 and `solution-gap` 0. An optimum found by search has no duals; its certificate is the claim `(:feasible :values …)`, which `check-certificate` accepts: it proves the point, and the optimality is the search's word. The same claim with half a parcel is refused, `:not-integral`. The reference backend agrees. An `:integer` variable keeps the bounds it is given: 4 hours a table in 30 hours is 15/2 relaxed and 7 tables.
+    - **A relaxation that is already integral.** Four workers, four tasks, one each, at the least cost: the root is the answer, 13 in one node, with duals and the `:optimal` certificate, a full proof that `check-certificate` accepts.
+17. **A budgeted run, judged for its purpose.** A knapsack of 25 items on `(make-instance 'simplex-backend :node-limit 40)`: the status is `:feasible`, the objective 507, `solution-bound` 11980/23 (520.87) and `solution-gap` 319/23 (13.87). The answer is the best point found; the bound is what the open nodes prove no point can beat. **No gap tolerance exists in either library: the criteria decide.** `optimize-protocol/acceptance` judges the answer, each time with `explain-judgement` printed: accepted by the default criteria (there is an answer, nothing required is contradicted); accepted within a tenth of the best possible, `(:at-most :relative-gap 0 1/10)`; accepted as worth at least 500, `(:at-least :objective 0 500)`; refused within a thousandth, `(:at-most :relative-gap 0 1/1000)`, with the limit and the measured gap 319/11661 as the reason; refused for a purpose that needs a proof, the goal atom `(:status :optimal)`. The same problem with no limit is `:optimal` at 519 in 483 nodes, 12 more than the limited answer and inside its gap, and both strict purposes accept it.
+    - **The protocol's `:budget`** counts simplex iterations over all nodes. `:budget 2000` unhandled answers `:feasible` (518, bound 25512/49); `:budget 200` answers `:budget`, with the root's bound and no point; a handler that calls `(store-value 20000)` lets the same search go on to `:optimal`.
+18. **The SAT bridge.** The assignment with a side row, at most 20 hours in all, has a fractional relaxation (161/9). It is solved by branch and bound (21, in 20 nodes) and by sat-protocol's pseudo-Boolean `minimize` on sat-backend-cdcl through `(make-instance 'sat-bridge-backend)`: the same objective, the `:feasible` certificate, no duals. `problem-pseudo-boolean` is printed as data for the van with one more row: the formula, a formula per row by id (the weight row is one pseudo-Boolean at-most, the bound rows are `:true`), the objective over negated literals, and `pseudo-boolean-cost` back to the problem's objective.
+    - **Infeasible.** The assignment in at most 7 hours: the bridge answers `:infeasible` without a certificate, and `infeasible-core` on it is sat-protocol's `unsat-core` by row id, `(saw sand glue paint hours)`, irreducible: every task needs a worker and the quickest of each takes 2 hours. Branch and bound gives a Farkas certificate, because the relaxation itself is infeasible.
+    - **And back.** `pseudo-boolean-problem` of a sat-protocol formula (two clauses and a pseudo-Boolean at-most) and a `minimize` objective is a 0-1 problem, printed as data; branch and bound finds the cost that sat-protocol's `minimize` finds.
+19. **Coarseness relative to an estimate.** A stand-in for a float backend's answer, made with `make-solution … :exact-p nil :accuracy 2`. `answer-facts` has an estimate for each quantity that has one, derived from the problem (`lots` is bounded by 8, the row `machine` by 20), and the width of its interval over it. The default criteria refuse the answer: the explanation names the row `machine`, its coarseness 2, the limit 1, the estimate 20 and the interval `[-20, 60]`, and `judgement-query` lists both wide quantities. The same values with `:accuracy 1/1000` are accepted. `extra` has no upper bound, so it and the objective have no estimate: the last line of every explanation says they are not judged for coarseness. A stated estimate, `(:expected :value extra 10)`, takes `extra` off that line; a stricter limit, `(:coarseness-limit 1/2000)`, refuses the fine answer too.
+20. **Integer problems: conditions and restarts.** A problem with a `:real` variable given to the bridge signals `optimize-not-zero-one`, an `optimize-unsupported` with its variable and reason; a handler that calls `use-backend` with the simplex backend gets the answer. `problem-pseudo-boolean` signals it too, and so does an integer with a wider range. A quadratic objective over integer variables is `optimize-unsupported` on the simplex backend and the bridge (missing `:quadratic`) and on the qp backend (missing `:integer`). `:node-limit -1` is a `type-error`.
+21. **Times of branch and bound and of the bridge.** Knapsacks of 10, 20 and 30 items, the assignment with its side row, and set covers of 12 elements by 10 sets and 30 by 20: nodes, iterations and time on the simplex backend, and the bridge's time. Where both prove an optimum the objectives are equal. The bridge's run on 30 items is given a budget of 100000 SAT decisions and answers `:feasible`.
 
 ## Measured
 
-SBCL 2.6.11, Windows, x86-64, from the committed output. Times in ms.
+SBCL 2.6.11, Windows, x86-64, from the committed output, one capture for every table. Times in ms. The machine was busy during this capture (other Lisp images were running): the times of sections 6, 10 and 15 are one and a half to two times those of the capture before it, on the same code. Iterations, pivots and nodes do not depend on the load.
 
-Sections 1 to 6: 0.3 ms at 10 x 10, 11 ms at 20 x 20, 0.12 s at 30 x 40, 0.9 s at 40 x 60 and 3.7 s at 60 x 80. Checking a certificate takes at most 11 ms.
+Sections 1 to 6: 0.4 ms at 10 x 10, 16 ms at 20 x 20, 0.15 s at 30 x 40, 1.5 s at 40 x 60 and 6.4 s at 60 x 80. Checking a certificate takes at most 19 ms.
 
 Section 10, a pointer move (one `suggest-value` and one `update`), 4 a move around the divider's place:
 
 ```
                      constraints            | cassowary session (300 moves)   | simplex, re-solving
   panels  variables  req strong medium weak | first     ms/move  pivots/move | first     ms/move  moves  agree  times slower
-       3          6    7      1      2    3 | 0.086     0.004           0.13 | 0.077     0.078       20  yes            21
-      10         20   21      1      9   10 | 1.58      0.025           0.24 | 0.535     0.763       20  yes            30
-      30         60   61      1     29   30 | 39.6      0.074           0.31 | 8.43      12.3        20  yes           166
-     100        200  201      1     99  100 | 1744      0.712           1.01 | 326       306         12  yes           429
+       3          6    7      1      2    3 | 0.126     0.007           0.13 | 0.140     0.180       20  yes            27
+      10         20   21      1      9   10 | 1.72      0.024           0.24 | 1.02      1.39        20  yes            57
+      30         60   61      1     29   30 | 73.2      0.091           0.31 | 12.8      19.1        20  yes           209
+     100        200  201      1     99  100 | 2922      1.12            1.01 | 522       472          7  yes           422
 ```
 
 "first" is the first `update` of a fresh session, which solves the whole row. The simplex backend stayed under a second per move at every size, so no size was left out.
@@ -66,24 +76,24 @@ Section 10, a pointer move (one `suggest-value` and one `update`), 4 a move arou
 
 ```
   panels  required rows  update    core ids  core time
-       3              7  0.055            7  0.191
-      10             21  0.390           21  2.43
-      30             61  3.40            61  45.3
-     100            201  44.1           201  1379
+       3              7  0.099            7  0.387
+      10             21  0.700           21  4.39
+      30             61  5.99            61  71.7
+     100            201  52.0           201  1939
 ```
 
-A pointer move on a Cassowary session costs about 0.7 ms at 100 panels and one pivot, against about 0.3 s for a re-solve.
+A pointer move on a Cassowary session costs about 1.1 ms at 100 panels and one pivot, against about 0.5 s for a re-solve.
 
 Section 15, N panels share a width. Left: squared wishes, one `solve` on the qp backend by stages. Right: absolute wishes, a different problem, on the two linear backends:
 
 ```
                        | squared, qp by stages                                      | absolute
   panels   req   weak  | solve     iterations  phase-1  phase-2  at min  proved     | simplex   cassowary
-       3     4      3  | 0.036              7        5        2       0  yes        | 0.039     0.028
-      10    11     10  | 0.277             17       12        5       3  yes        | 0.135     0.212
-      30    31     30  | 7.32              42       32       10       8  yes        | 0.641     0.828
-     100   101    100  | 522              131      102       29      27  yes        | 4.41      5.73
-     200   201    200  | 8092             257      202       55      53  yes        | 17.4      25.2
+       3     4      3  | 0.052              7        5        2       0  yes        | 0.048     0.049
+      10    11     10  | 0.298             17       12        5       3  yes        | 0.318     0.228
+      30    31     30  | 8.00              42       32       10       8  yes        | 0.902     1.19
+     100   101    100  | 782              131      102       29      27  yes        | 8.22      10.6
+     200   201    200  | 12384            257      202       55      53  yes        | 30.2      42.8
      300  not run: the solve at 200 panels took more than 3 s
 ```
 
@@ -94,36 +104,55 @@ A resized window, one new required width and one `update` per move:
 ```
           | qp, re-solving, squared            | cassowary session, absolute |
   panels  | first     ms/move  moves  proved   | first     ms/move  agree    | times slower
-       3  | 0.057     0.032       10  yes      | 0.016     0.009    yes      |            4
-      10  | 0.210     0.186       10  yes      | 0.085     0.021    yes      |            9
-      30  | 4.69      8.12        10  yes      | 0.595     0.059    yes      |          137
-     100  | 506       516          7  yes      | 5.57      0.254    yes      |         2032
+       3  | 0.095     0.056       10  yes      | 0.024     0.016    yes      |            4
+      10  | 0.297     0.287       10  yes      | 0.131     0.030    yes      |            9
+      30  | 6.68      7.66        10  yes      | 1.07      0.116    yes      |           66
+     100  | 803       707          5  yes      | 5.89      0.314    yes      |         2250
      200  | not run: one solve took more than 1 s
 ```
 
-A squared layout re-solved by the qp backend is interactive up to about 30 panels (8 ms a move) and not at 100 (0.5 s a move). A session that keeps a quadratic problem between changes is not in this slice.
+A squared layout re-solved by the qp backend is interactive up to about 30 panels (8 ms a move) and not at 100 (0.7 s a move). A session that keeps a quadratic problem between changes is not in this slice.
 
 A plain convex problem, no levels (the regions of section 6, the nearest point to one outside the box):
 
 ```
   variables  constraints  rows  status    iterations  phase-1  phase-2  duals  solve       check
-          5            5    15  :OPTIMAL           6        0        6      4  0.0 ms      0.0 ms
+          5            5    15  :OPTIMAL           6        0        6      4  0.1 ms      0.0 ms
          10           10    30  :OPTIMAL           9        0        9      7  0.2 ms      0.0 ms
-         20           20    60  :OPTIMAL          40       22       18     10  6.5 ms      0.1 ms
-         30           40   100  :OPTIMAL          23        0       23     18  25.2 ms     0.2 ms
-         40           60   140  :OPTIMAL          25        0       25     23  111.5 ms    2.4 ms
-         60           80   200  :OPTIMAL          31        0       31     29  105.6 ms    0.4 ms
+         20           20    60  :OPTIMAL          40       22       18     10  6.9 ms      0.1 ms
+         30           40   100  :OPTIMAL          23        0       23     18  39.5 ms     0.3 ms
+         40           60   140  :OPTIMAL          25        0       25     23  161.4 ms    2.5 ms
+         60           80   200  :OPTIMAL          31        0       31     29  109.4 ms    0.4 ms
 ```
 
-Checking a KKT certificate takes at most 2.4 ms. The objectives differ from section 6's (a distance here, a linear one there), so the two tables are not a race.
+Checking a KKT certificate takes at most 2.5 ms. The objectives differ from section 6's (a distance here, a linear one there), so the two tables are not a race.
+
+Section 21, 0-1 problems on the exact simplex backend (branch and bound) and on the SAT bridge:
+
+```
+                                    | branch and bound                                    | SAT bridge
+  problem                 vars rows | status     objective  nodes  iterations  time       | status     objective  time
+  knapsack, 10 items        10   21 | :OPTIMAL   220           39         523  0.6 ms     | :OPTIMAL   220        1.6 ms
+  knapsack, 20 items        20   41 | :OPTIMAL   424          207        7323  18.2 ms    | :OPTIMAL   424        1348.7 ms
+  knapsack, 30 items        30   61 | :OPTIMAL   661           55        2649  9.1 ms     | :FEASIBLE  636        5036.1 ms
+  assignment 4x4, hours     16   41 | :OPTIMAL   21            20         481  4.1 ms     | :OPTIMAL   21         1.4 ms
+  set cover, 12 by 10       10   32 | :OPTIMAL   29             1          19  0.1 ms     | :OPTIMAL   29         0.2 ms
+  set cover, 30 by 20       20   70 | :OPTIMAL   57            21        3049  229.5 ms   | :OPTIMAL   57         3.0 ms
+```
+
+Branch and bound proves a knapsack of 30 items in 9 ms. The bridge needs 1.3 s for 20 items, and on 30 items it holds 636 of the optimal 661 when its 100000 decisions are spent, after 5 s; without a budget it was stopped by hand after a minute ([optimize-protocol#18](https://github.com/egao1980/optimize-protocol/issues/18)). A row with large weights is hard for a SAT encoding and easy for a relaxation. Rows of ones are the other way round: the set cover of 30 by 20 takes the bridge 3 ms and branch and bound 230 ms, 11 ms a node, because every node is solved cold. No HiGHS run is in this table: `optimize-backend-highs` 0.1.0 does not declare `:integer` ([optimize-backend-highs#4](https://github.com/egao1980/optimize-backend-highs/issues/4)).
 
 ## Issues found
 
-- **[egao1980/optimize-backend-simplex#3](https://github.com/egao1980/optimize-backend-simplex/issues/3).** Solve time grows steeply with size: 60 variables by 80 constraints takes 3.7 s for 808 iterations. The demo stops at 60 x 80.
-- **[egao1980/optimize-backend-cassowary#1](https://github.com/egao1980/optimize-backend-cassowary/issues/1).** The first `update` of a Cassowary session is slower than a from-scratch solve by the simplex backend, and grows faster: 40 ms against 8 ms at 30 panels, 1.7 s against 0.3 s at 100 panels (776 pivots on a tableau of 400 rows by 1000 columns). Opening a window with a large layout pays this once.
-- **[egao1980/optimize-backend-cassowary#2](https://github.com/egao1980/optimize-backend-cassowary/issues/2).** `session-infeasible-core` on the Cassowary backend takes 1.4 s at 100 panels. The backend gives no Farkas certificate, so the protocol's default method starts from every row and drops them one by one.
-- **[egao1980/optimize-backend-qp#2](https://github.com/egao1980/optimize-backend-qp/issues/2).** A row of 100 panels with squared wishes takes 0.5 s and one of 200 panels 8 s, where the linear backends need 4 and 17 ms for the absolute problem. Of the 257 iterations at 200 panels, 202 are phase 1: the search for a feasible point takes one iteration per row although the rows are one equality and simple lower bounds. The demo stops at 200 panels and runs the session up to 100.
+- **[egao1980/optimize-backend-simplex#3](https://github.com/egao1980/optimize-backend-simplex/issues/3).** Solve time grows steeply with size: 60 variables by 80 constraints takes 6.4 s for 808 iterations. The demo stops at 60 x 80.
+- **[egao1980/optimize-backend-cassowary#1](https://github.com/egao1980/optimize-backend-cassowary/issues/1).** The first `update` of a Cassowary session is slower than a from-scratch solve by the simplex backend, and grows faster: 73 ms against 13 ms at 30 panels, 2.9 s against 0.5 s at 100 panels (776 pivots on a tableau of 400 rows by 1000 columns). Opening a window with a large layout pays this once.
+- **[egao1980/optimize-backend-cassowary#2](https://github.com/egao1980/optimize-backend-cassowary/issues/2).** `session-infeasible-core` on the Cassowary backend takes 1.9 s at 100 panels. The backend gives no Farkas certificate, so the protocol's default method starts from every row and drops them one by one.
+- **[egao1980/optimize-backend-qp#2](https://github.com/egao1980/optimize-backend-qp/issues/2).** A row of 100 panels with squared wishes takes 0.8 s and one of 200 panels 12 s, where the linear backends need 8 and 30 ms for the absolute problem. Of the 257 iterations at 200 panels, 202 are phase 1: the search for a feasible point takes one iteration per row although the rows are one equality and simple lower bounds. The demo stops at 200 panels and runs the session up to 100.
 - **[egao1980/optimize-protocol#11](https://github.com/egao1980/optimize-protocol/issues/11).** A solution of a problem with a squared level has no duals and no certificate, as in 0.2.0, so the optimum of the least-squares layout cannot be checked from the answer alone. The demo proves it through a second formulation and a certificate made by hand.
+- **[egao1980/optimize-protocol#18](https://github.com/egao1980/optimize-protocol/issues/18).** A knapsack of 30 Boolean items with weights of 10 to 49 does not finish on `sat-bridge-backend` (stopped after a minute; 1.3 s at 20 items), where branch and bound takes 9 ms. The demo gives that run a budget of 100000 decisions and prints the `:feasible` answer.
+- **[egao1980/optimize-backend-simplex#3](https://github.com/egao1980/optimize-backend-simplex/issues/3) and [#4](https://github.com/egao1980/optimize-backend-simplex/issues/4)** again: a set cover of 20 sets and 30 rows takes 230 ms for 21 nodes, because each node is solved from the start.
+- **[egao1980/sat-protocol#25](https://github.com/egao1980/sat-protocol/issues/25).** sat-protocol's `minimize` cannot resume a run that returned with a model, so `store-value` on the bridge starts a new `minimize` with the whole allowance and the best model as its hint: the work is not shared. The budgeted bridge run of section 21 is therefore one run with one budget, and the resumed search of section 17 is shown on the simplex backend only.
+- **[egao1980/optimize-backend-highs#4](https://github.com/egao1980/optimize-backend-highs/issues/4).** `optimize-backend-highs` 0.1.0 does not declare `:integer`, so section 21 has no HiGHS column.
 
 No step was worked around.
 

@@ -289,15 +289,19 @@
            signalled (solution-status solution) (solution-objective solution))
       (check signalled '(optimize-no-backend) "no-backend signalled once")
       (check (solution-status solution) :optimal "use-backend result"))
-    (out "~%An integer variable is data in 0.1.0, and no backend solves it yet:~%")
+    (out "~%An integer variable needs a backend with :INTEGER. The simplex backend has it~%~
+          since 0.2.0 (section 16); the Cassowary backend does not:~%")
     (let ((integer-plan (make-problem :variables '((tables :lower 0 :kind :integer))
                                       :constraints '((<= (* 4 tables) 30))
                                       :objective '(:maximize tables))))
       (out "  PROBLEM-REQUIREMENTS ~s~%" (problem-requirements integer-plan))
-      (handler-case (solve integer-plan :backend backend)
+      (handler-case (solve integer-plan :backend (cassowary))
         (optimize-unsupported (c)
           (out "  OPTIMIZE-UNSUPPORTED: ~a~%    missing ~s~%" c (optimize-unsupported-missing c))
-          (check (optimize-unsupported-missing c) '(:integer) "missing capability"))))
+          (check (optimize-unsupported-missing c) '(:integer) "missing capability"))
+        (:no-error (&rest values)
+          (declare (ignore values))
+          (check :returned :signalled "an integer problem on the Cassowary backend"))))
     (out "~%A budget counts simplex iterations. Unhandled, the answer is a :BUDGET~%~
           solution; OPTIMIZE-BUDGET-EXCEEDED is not an error.~%")
     (let ((short (solve problem :backend backend :budget 1)))
@@ -384,6 +388,11 @@ a point chosen first, a random objective. Deterministic in SEED."
             (asdf:component-version (asdf:find-system "optimize-backend-cassowary"))
             (asdf:component-version (asdf:find-system "optimize-backend-qp"))
             (lisp-implementation-type) (lisp-implementation-version))
+    (format t "sat-protocol ~a, sat-backend-cdcl ~a, logic-protocol ~a, logic-backend-datalog ~a~%"
+            (asdf:component-version (asdf:find-system "sat-protocol"))
+            (asdf:component-version (asdf:find-system "sat-backend-cdcl"))
+            (asdf:component-version (asdf:find-system "logic-protocol"))
+            (asdf:component-version (asdf:find-system "logic-backend-datalog")))
     (section "1. A production plan: data in, exact optimum and duals out" (demo-plan))
     (section "2. The certificate, checked and damaged" (demo-certificate))
     (section "3. Infeasible: Farkas certificate and irreducible core" (demo-infeasible))
@@ -404,6 +413,14 @@ a point chosen first, a random objective. Deterministic in SEED."
       (demo-squared-layout))
     (section "14. Not convex, not quadratic: conditions and restarts" (demo-quadratic-conditions))
     (section "15. Times of the exact QP backend" (demo-quadratic-times))
+    ;; 0.5.0, branch and bound and the SAT bridge, in integer.lisp.
+    (section "16. Integer and Boolean variables: branch and bound to a proof" (demo-integer))
+    (section "17. A budgeted run: :FEASIBLE, a bound and a gap, judged for its purpose"
+      (demo-budgeted))
+    (section "18. 0-1 problems through the SAT bridge, and back" (demo-bridge))
+    (section "19. Coarseness relative to an estimate" (demo-coarseness))
+    (section "20. Integer problems: conditions and restarts" (demo-integer-conditions))
+    (section "21. Times of branch and bound and of the SAT bridge" (demo-integer-times))
     (banner "Summary")
     (format t "~d results checked against their expected values: ~d mismatched.~%~
                ~:[Every section ran to the end.~;Sections that stopped on an error: ~:*~{~a~^; ~}.~]~%"
