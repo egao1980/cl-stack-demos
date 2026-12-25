@@ -1,5 +1,5 @@
-; cl-repo run, compression-protocol 0.15.0 + compression-backend-chipz 0.6.2 from GHCR (load and compile lines dropped)
-compression-protocol 0.15.0 (SBCL 2.6.11, Darwin): zip deflate + dates, read by CPython zipfile; trailing data; tar modes + dates; streaming tar
+; cl-repo run, compression-protocol 0.16.0 + compression-backend-chipz 0.7.0 from GHCR (load and compile lines dropped)
+compression-protocol 0.16.0 (SBCL 2.6.11, Darwin): zip deflate + dates, read by CPython zipfile; trailing data; tar modes + dates; streaming tar; tar links + skip-entry
 
 ==============================================================================
 == 1. One set of entries, stored and deflated
@@ -129,7 +129,7 @@ WARNING: 25 octets of trailing data at offset 52, after the last bzip2 stream
     models/                      0         0  00000000
     models/weights.bin     4194304   4194304  5F234446
     after.txt                   27        27  D9928FE6
-    the walk consed 21.2 KiB for a 4096 KiB entry
+    the walk consed 21.4 KiB for a 4096 KiB entry
 
   The same walk reading at most 16 octets of each entry: the rest is skipped.
     entry                     size      read  CRC-32
@@ -155,5 +155,21 @@ WARNING: 25 octets of trailing data at offset 52, after the last bzip2 stream
       entries handed out: none
       -> archive-error: compression error: cannot stream a zip archive: its central directory is at the end; use OPEN-ARCHIVE
 
+==============================================================================
+== 7. Links and an oversized entry (compression-protocol 0.16.0)
+==============================================================================
+  links.tar, written by CPython tarfile (pax), walked with do-archive-stream:
+    etc/app.conf         file      
+    etc/current.conf     symlink    -> app.conf
+    etc/app.conf.bak     hardlink   -> etc/app.conf
+    run/app.fifo         other     
+    etc/shared.conf      symlink    -> ../shared/very-long-directory-name/very-long-directory-name/very-long-directory-name/very-long-directory-name/very-long-directory-name/app.conf
+  CPython tarfile agrees on each entry's type and link name:
+    5 of 5 entries agree
+
+  layer.tar from section 6 with :max-size 1 MiB; the handler logs the entry and invokes skip-entry:
+    skipping one entry: decompressed data (:TAR) exceeds 1,048,576 bytes
+    entries handed out: notes.txt, models/, after.txt
+
 Parity (compression-protocol tests): 5 of 5 entries agree with zipfile both ways.
-153 checks, 0 mismatches
+172 checks, 0 mismatches
