@@ -271,9 +271,95 @@
       (out "     -> ~a~%" outcome)
       (check (and (stringp outcome) (not (search "trailing" outcome))) t "cut stream"))))
 
+;;; compression-protocol 0.14.0 (#47, #50): tar entry modes and dates.
+
+(defparameter +tar-date+ (encode-universal-time 0 30 9 25 12 2026 0)
+  "2026-12-25 09:30:00 UTC, the archive-wide :date.")
+
+(defparameter +script-date+ (encode-universal-time 5 4 3 2 1 2025 0)
+  "2025-01-02 03:04:05 UTC, one entry's own :date.")
+
+(defun tar-entries ()
+  (list (list "bin/run.sh" (format nil "#!/bin/sh~%echo hi~%") :mode #o755 :date +script-date+)
+        (list "etc/app.conf" "level = 3" :mode #o644)
+        (list "README.txt" "tar modes and dates")
+        (list "private/" :directory :mode #o700)
+        (list "share/" :directory)))
+
+(defun tarfile-view (path)
+  "CPython tarfile's view of PATH (a hash table), or NIL when uv fails."
+  (multiple-value-bind (code stdout stderr)
+      (proc:run (list "uv" "run" "--no-project" "--quiet" "python" "-I"
+                      (namestring (asdf:system-relative-pathname "harness-demos-zip-interop"
+                                                                 "python/tarfile_view.py"))
+                      (namestring path))
+                :output :string :error-output :string :timeout 300)
+    (if (eql code 0)
+        (json:decode stdout)
+        (progn (out "  !! uv exited ~a: ~a~%" code stderr) nil))))
+
+(defun utc (ut)
+  (multiple-value-bind (s mi h d mo y) (decode-universal-time ut 0)
+    (format nil "~d-~2,'0d-~2,'0d ~2,'0d:~2,'0d:~2,'0d" y mo d h mi s)))
+
+(defun section-tar (dir)
+  (let* ((bytes (zip:write-archive-bytes (tar-entries) :format :tar.gz :date +tar-date+))
+         (path (merge-pathnames "demo.tar.gz" dir))
+         (archive (zip:open-archive bytes :format :tar.gz))
+         (unix-epoch (encode-universal-time 0 0 0 1 1 1970 0))
+         (expected '(("bin/run.sh" #o755) ("etc/app.conf" #o644) ("README.txt" #o644)
+                     ("private/" #o700) ("share/" #o755))))
+    (with-open-file (s path :direction :output :element-type '(unsigned-byte 8)
+                            :if-exists :supersede)
+      (write-sequence bytes s))
+    (out "  write-archive-bytes … :format :tar.gz :date ~a UTC; bin/run.sh has its own :date.~%"
+         (utc +tar-date+))
+    (out "  README.txt and share/ give no :mode: 0644 for a file, 0755 for a directory.~%~%")
+    (out "    ~14a ~6a ~a~%" "entry" "mode" "archive-entry-date (UTC)")
+    (loop for e in (zip:archive-entries archive)
+          for (name mode) in expected
+          do (out "    ~14a ~4,'0o   ~a~%" (zip:archive-entry-name e) (zip:archive-entry-mode e)
+                  (utc (zip:archive-entry-date e)))
+             (check (zip:archive-entry-name e) name "tar name")
+             (check (zip:archive-entry-mode e) mode (format nil "~a mode" name))
+             (check (zip:archive-entry-date e)
+                    (if (string= name "bin/run.sh") +script-date+ +tar-date+)
+                    (format nil "~a date" name)))
+    (check (equalp bytes (zip:write-archive-bytes (tar-entries) :format :tar.gz :date +tar-date+))
+           t "two writes equal")
+    (out "~%  Two writes of the same entries are equal: ~a~%"
+         (equalp bytes (zip:write-archive-bytes (tar-entries) :format :tar.gz :date +tar-date+)))
+    (let ((view (tarfile-view path)))
+      (if (null view)
+          (check nil t "uv ran")
+          (progn
+            (out "~%  CPython ~a, tarfile.open(~s):~%" (gethash "python" view) (file-namestring path))
+            (loop for info across (gethash "entries" view)
+                  for (name mode) in expected
+                  do (out "    ~14a mode ~4,'0o  mtime ~d~:[~;  dir~]~%"
+                          (gethash "name" info) (gethash "mode" info) (gethash "mtime" info)
+                          (gethash "isdir" info))
+                     (check (gethash "name" info) (string-right-trim "/" name) "tarfile name")
+                     (check (gethash "mode" info) mode "tarfile mode")
+                     (check (gethash "mtime" info)
+                            (- (if (string= name "bin/run.sh") +script-date+ +tar-date+)
+                               unix-epoch)
+                            "tarfile mtime")))))
+    (out "~%  Out of range: an archive-error, nothing written~%")
+    (dolist (case (list (list ":mode #o10000000" (list (list "a" "x" :mode #o10000000)) nil)
+                        (list ":date 1969-12-31" (list (list "a" "x"))
+                              (encode-universal-time 0 0 0 31 12 1969 0))))
+      (destructuring-bind (label entries date) case
+        (let ((outcome (handler-case
+                           (apply #'zip:write-archive-bytes entries :format :tar
+                                  (and date (list :date date)))
+                         (zip:archive-error (e) (format nil "~(~a~): ~a" (type-of e) e)))))
+          (out "    ~a -> ~a~%" label outcome)
+          (check (stringp outcome) t label))))))
+
 (defun run-demos ()
   (setf *checks* 0 *mismatches* 0 *failed-sections* '())
-  (out "compression-protocol ~a (~a ~a, ~a): zip deflate + dates, read by CPython zipfile; trailing data~%"
+  (out "compression-protocol ~a (~a ~a, ~a): zip deflate + dates, read by CPython zipfile; trailing data; tar modes + dates~%"
        (asdf:component-version (asdf:find-system "compression-protocol"))
        (lisp-implementation-type) (lisp-implementation-version) (software-type))
   (let* ((dir (uiop:ensure-directory-pathname
@@ -291,7 +377,9 @@
            (section "3. Dates out of range"
              (section-errors))
            (section "4. Junk after a bzip2 stream (compression-protocol 0.12.0)"
-             (section-trailing dir)))
+             (section-trailing dir))
+           (section "5. Tar modes and dates (compression-protocol 0.14.0)"
+             (section-tar dir)))
       (uiop:delete-directory-tree dir :validate t :if-does-not-exist :ignore)))
   (out "~&~%Parity (compression-protocol tests): 5 of 5 entries agree with zipfile both ways.~%")
   (out "~d checks, ~d mismatches~@[, sections stopped: ~{~a~^; ~}~]~%"
