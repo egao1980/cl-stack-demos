@@ -1,0 +1,43 @@
+# ui-layout demo: layout constraints for ui-protocol
+
+`harness-demos-ui-layout` runs **ui-layout 0.1.0** (slice UY, [cl-stack#1134](https://github.com/egao1980/cl-stack/issues/1134)) from GHCR. A layout is written as constraints, handed to optimize-protocol as data, and solved: exactly on optimize-backend-cassowary and optimize-backend-qp, in doubles on optimize-backend-osqp. The last section uses it in a headless ui-protocol run. Everything runs in one process, with no network and no display. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "UY contract".
+
+Every value printed comes from the run. The self-checks compare it with what the constraints give when worked out by hand, and the summary line counts the mismatches. The code is in [`src/demo.lisp`](src/demo.lisp). [`demo-output.txt`](demo-output.txt) is the output of the last run, from the version line on: Windows, SBCL 2.6.11, ui-layout 0.1.0 on ui-protocol 0.9.0, optimize-protocol 0.6.0 and the three backends at 0.1.0.
+
+## Run
+
+```bash
+cd harness/ui-layout
+cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require :asdf)' \
+  --eval '(asdf:load-system :harness-demos-ui-layout)' \
+  --eval '(uiop:quit (if (harness-demos-ui-layout:run-demos) 0 1))' > demo-output.txt 2>&1
+```
+
+It needs SBCL and `cl-repo`. The OSQP library comes with the cl-stack-osqp package. The forms use keywords, not strings, so the same line works through `cl-repo.cmd` on Windows. The exit status is 1 when a self-check fails or a section stops on an error.
+
+The output has no timings and is meant to be the same on every run. OSQP's own digits can differ between machines, so section 6 prints what does not depend on them: the rectangles on the pixel grid, whether the answer was accepted, and the judgement. The accuracy in the judgement is the one the backend was made with, 1e-6.
+
+## What each section shows
+
+Symbols are printed by name, in lower case and without a package. A rectangle is left, top, width and height, relative to the container.
+
+1. **A layout is data, and so is its problem.** Three panels: `row` with a gap of 8, equal tops and bottoms from `align`, a required minimum for the editor and one for the navigation, `equal-sides` at `:medium`, `nav-wide` at `:weak`. `layout-constraints` gives them back as written; `layout-problem` is the plist `optimize-protocol:make-problem` takes, with variables such as `nav.width`, and optimize-protocol solves it as it is.
+2. **Solved exactly.** Cassowary, the default backend, answers in rationals. The window narrows from 1000 to 576: at 801 `nav-wide` has given way and both sides are 385/2 wide, at 700 `equal-sides` has given way too, and the editor never goes below its 400. `pixel-rectangles` puts the edges of the 801 layout on the grid and the gaps stay 8.
+3. **Content sizes.** A dialog whose nodes have natural, minimum and maximum sizes. A natural size becomes two rows, resisting at `:strong` and hugging at `:weak`, so a `:medium` wish stretches a button and cannot squeeze one. A required `:max-width` can.
+4. **An impossible layout.** At 560 wide `solve-layout` signals `layout-infeasible`. Its report names the eight constraints that cannot hold together, as text and as data.
+   - `continue` returns a result with the status `:infeasible`, the report and no rectangles.
+   - `remove-constraints` drops the ones named. `equal-sides` is not in the core, so dropping it does not help and the condition is signalled again; dropping `nav-min` does.
+   - `use-value` solves another layout, made with `layout-with`.
+   - `check-layout` is the lint: NIL at 576, the report at 575. A misspelt child is refused earlier, by `layout-syntax-error`.
+5. **A session.** `layout-resize`, a divider dragged with `layout-suggest` (a wish at `:strong`, so the required `nav-min` stops it), and `update-layout` with the rectangles that moved, two of three when the window grows. A window of 500 cannot hold: the condition is signalled, the last rectangles stay, and the session works again at 800. A constraint is added and removed by name; the same name twice is refused.
+6. **Squared wishes.** Three columns wish for 600 in a width of 480. With `:violation :squared` each loses 40.
+   - Cassowary refuses the squared level with `optimize-unsupported`; the QP backend solves it exactly.
+   - OSQP's answer is not exact. `layout-criteria` says what is good enough for the pixel grid, an accuracy of 1/960 of the container; the answer is accepted, `explain-judgement` says why, and on the pixel grid it equals the exact one.
+   - For a grid of 1/100000 the same answer is refused as `:coarse`. `optimize-not-accepted` is signalled, and the restart `use-backend` takes the exact backend's answer instead.
+7. **In a headless ui-protocol run.** The gallery's `:workbench` program (`ui-layout/gallery`) has a `constrained` node.
+   - `ui-tree-text` is what an agent sees: a group whose children have key paths.
+   - The display reports the container's size as view facts (`layout-fact-name`), and `headless-rectangles` solves the run's layouts. A narrower window is a new fact and new rectangles, with no message to the program.
+   - An agent moves the slider and hides the side panel through `ui-act`; the view gives other constraints and the rectangles follow. A maximum width is a fact on the child's path.
+   - At 300 wide the run signals `layout-infeasible` with the report.
+
+No step was worked around.
