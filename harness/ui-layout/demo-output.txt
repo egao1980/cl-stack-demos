@@ -1,0 +1,349 @@
+ui-layout 0.1.0, ui-protocol 0.9.0, optimize-protocol 0.6.0, optimize-backend-cassowary 0.1.0, optimize-backend-qp 0.1.0, optimize-backend-osqp 0.1.0
+(SBCL 2.6.11)
+
+== 1. A layout is data, and so is its problem ==
+Three panels in a window of 1000 x 600. (row '("nav" "editor" "side") :gap 8
+:within :self) and align write the first ten constraints; four have names.
+(layout-constraints layout)
+    (= (left "nav") (left :self))
+    (= (left "editor") (+ (right "nav") 8))
+    (= (left "side") (+ (right "editor") 8))
+    (= (right "side") (right :self))
+    (= (top "nav") (top :self))
+    (= (top "editor") (top :self))
+    (= (top "side") (top :self))
+    (= (bottom "nav") (bottom :self))
+    (= (bottom "editor") (bottom :self))
+    (= (bottom "side") (bottom :self))
+    (:constraint editor-min (>= (width "editor") 400))
+    (:constraint nav-min (>= (width "nav") 160))
+    (:constraint equal-sides (= (width "nav") (width "side")) :strength :medium)
+    (:constraint nav-wide (= (width "nav") 240) :strength :weak)
+No strength means required. :medium gives way before required, :weak before
+:medium.
+(layout-problem layout): the plist optimize-protocol:make-problem takes. Each
+term is a variable now, right and bottom are sums, a bare relation's id is its
+position, and the window's size is four more rows.
+  :variables
+    self.left self.top (self.width :lower 0) (self.height :lower 0)
+    nav.left nav.top (nav.width :lower 0) (nav.height :lower 0)
+    editor.left editor.top (editor.width :lower 0) (editor.height :lower 0)
+    side.left side.top (side.width :lower 0) (side.height :lower 0)
+  :constraints
+    (:constraint :container-left (= self.left 0))
+    (:constraint :container-top (= self.top 0))
+    (:constraint :container-width (= self.width 1000))
+    (:constraint :container-height (= self.height 600))
+    (:constraint 0 (= nav.left self.left))
+    (:constraint 1 (= editor.left (+ (+ nav.left nav.width) 8)))
+    (:constraint 2 (= side.left (+ (+ editor.left editor.width) 8)))
+    (:constraint 3 (= (+ side.left side.width) (+ self.left self.width)))
+    (:constraint 4 (= nav.top self.top))
+    (:constraint 5 (= editor.top self.top))
+    (:constraint 6 (= side.top self.top))
+    (:constraint 7 (= (+ nav.top nav.height) (+ self.top self.height)))
+    (:constraint 8 (= (+ editor.top editor.height) (+ self.top self.height)))
+    (:constraint 9 (= (+ side.top side.height) (+ self.top self.height)))
+    (:constraint editor-min (>= editor.width 400))
+    (:constraint nav-min (>= nav.width 160))
+    (:constraint equal-sides (= nav.width side.width) :strength :medium)
+    (:constraint nav-wide (= nav.width 240) :strength :weak)
+(solution-value (solve (apply #'make-problem problem) ...) (layout-variable 'width "editor"))
+  => 504
+
+== 2. Solved exactly: strengths give way in order ==
+The default backend is cassowary-backend: exact rationals.
+(solve-layout layout) at 1000 x 600:
+    "nav"     left 0      top 0     width 240    height 600
+    "editor"  left 248    top 0     width 504    height 600
+    "side"    left 760    top 0     width 240    height 600
+(list (layout-result-status result)
+      (solution-exact-p (layout-result-solution result))
+      (layout-result-accepted-p result))
+  => (:optimal t t)
+The window narrows. First the weak wish gives way (nav is no longer 240), then
+the medium one (the sides are no longer equal, for nav stops at 160). The
+required minimum of the editor holds all the way.
+  1000 wide: nav-wide holds, equal-sides holds
+    "nav"     left 0      top 0     width 240    height 600
+    "editor"  left 248    top 0     width 504    height 600
+    "side"    left 760    top 0     width 240    height 600
+  896 wide: nav-wide holds, equal-sides holds
+    "nav"     left 0      top 0     width 240    height 600
+    "editor"  left 248    top 0     width 400    height 600
+    "side"    left 656    top 0     width 240    height 600
+  801 wide: nav-wide gives way, equal-sides holds
+    "nav"     left 0      top 0     width 385/2  height 600
+    "editor"  left 401/2  top 0     width 400    height 600
+    "side"    left 1217/2 top 0     width 385/2  height 600
+  736 wide: nav-wide gives way, equal-sides holds
+    "nav"     left 0      top 0     width 160    height 600
+    "editor"  left 168    top 0     width 400    height 600
+    "side"    left 576    top 0     width 160    height 600
+  700 wide: nav-wide gives way, equal-sides gives way
+    "nav"     left 0      top 0     width 160    height 600
+    "editor"  left 168    top 0     width 400    height 600
+    "side"    left 576    top 0     width 124    height 600
+  576 wide: nav-wide gives way, equal-sides gives way
+    "nav"     left 0      top 0     width 160    height 600
+    "editor"  left 168    top 0     width 400    height 600
+    "side"    left 576    top 0     width 0      height 600
+At 801 the widths are fractions: exact, and pixel-rectangles puts the edges on
+the grid, so that neighbours keep their gap:
+    "nav"     left 0      top 0     width 192    height 600
+    "editor"  left 200    top 0     width 400    height 600
+    "side"    left 608    top 0     width 193    height 600
+
+== 3. Content sizes ==
+A dialog. The constraints place its four nodes; how big they are is content.
+(layout-constraints dialog)
+    (= (left "label") 12)
+    (= (top "label") 12)
+    (= (left "field") (+ (right "label") 8))
+    (= (right "field") (- (width :self) 12))
+    (= (center-y "field") (center-y "label"))
+    (= (right "ok") (- (width :self) 12))
+    (= (bottom "ok") (- (height :self) 12))
+    (= (right "cancel") (- (left "ok") 8))
+    (= (top "cancel") (top "ok"))
+    (:constraint same-buttons (= (width "cancel") (width "ok")) :strength :medium)
+(layout-content dialog)
+    ("label" :natural-width 40 :min-width 40 :natural-height 16)
+    ("field" :min-width 120 :natural-height 24)
+    ("ok" :natural-width 60 :natural-height 28)
+    ("cancel" :natural-width 80 :natural-height 28)
+A natural size is two rows of the problem: it resists being squeezed, :strong,
+and hugs, :weak. For the cancel button:
+    (:constraint cancel.resist-width (>= cancel.width 80) :strength :strong)
+    (:constraint cancel.hug-width (<= cancel.width 80) :strength :weak)
+    (:constraint cancel.resist-height (>= cancel.height 28) :strength :strong)
+    (:constraint cancel.hug-height (<= cancel.height 28) :strength :weak)
+At 320 x 160 the field takes what the label leaves. same-buttons, :medium,
+stretches ok from its natural 60 to 80; it cannot squeeze cancel below 80:
+    "label"   left 12     top 12    width 40     height 16
+    "field"   left 60     top 8     width 248    height 24
+    "ok"      left 228    top 120   width 80     height 28
+    "cancel"  left 140    top 120   width 80     height 28
+With :max-width 70 on cancel, required, its natural 80 gives way and ok follows.
+At 192 wide the field is at its minimum of 120:
+    "label"   left 12     top 12    width 40     height 16
+    "field"   left 60     top 8     width 120    height 24
+    "ok"      left 110    top 120   width 70     height 28
+    "cancel"  left 32     top 120   width 70     height 28
+
+== 4. An impossible layout, its report and its restarts ==
+At 560 wide the minimums and the gaps need 576.
+(solve-layout layout) signals:
+  layout-infeasible, whose report is
+    infeasible layout: 8 constraints cannot hold together
+      :container-width: (= (width :self) 560)
+      0: (= (left "nav") (left :self))
+      1: (= (left "editor") (+ (right "nav") 8))
+      2: (= (left "side") (+ (right "editor") 8))
+      3: (= (right "side") (right :self))
+      editor-min: (>= (width "editor") 400)
+      nav-min: (>= (width "nav") 160)
+      (:lower side.width): (>= (width "side") 0)
+  restarts: continue, remove-constraints, use-value
+The same as data: (layout-report-core report), the first and the last three
+    (:id :container-width :kind :container :constraint (= (width :self) 560) :mentions ((width :self)))
+    (:id editor-min :kind :constraint :constraint (>= (width "editor") 400) :mentions ((width "editor")))
+    (:id nav-min :kind :constraint :constraint (>= (width "nav") 160) :mentions ((width "nav")))
+    (:id (:lower side.width) :kind :bound :constraint (>= (width "side") 0) :mentions ((width "side")))
+continue returns a result all the same: no rectangles, but the report.
+(layout-result-status result), (layout-result-rectangles result)
+  => (:infeasible nil)
+(layout-report-ids (layout-result-report result))
+  => (:container-width 0 1 2 3 editor-min nav-min (:lower side.width))
+remove-constraints solves without the ones named. equal-sides is not in the
+core, so removing it does not help and the condition is signalled again; then
+nav-min goes:
+  8 constraints cannot hold; (remove-constraints '(equal-sides))
+  8 constraints cannot hold; (remove-constraints '(nav-min))
+    "nav"     left 0      top 0     width 144    height 600
+    "editor"  left 152    top 0     width 400    height 600
+    "side"    left 560    top 0     width 0      height 600
+With equal-sides gone too, nav is as near to 240 as it gets. Removing nav-min
+alone keeps the sides equal:
+    "nav"     left 0      top 0     width 72     height 600
+    "editor"  left 80     top 0     width 400    height 600
+    "side"    left 488    top 0     width 72     height 600
+use-value solves another layout, here (layout-with layout :width 736):
+    "nav"     left 0      top 0     width 160    height 600
+    "editor"  left 168    top 0     width 400    height 600
+    "side"    left 576    top 0     width 160    height 600
+check-layout is the lint: NIL or the report, and no condition.
+  1000 wide: can hold
+  576 wide: can hold
+  575 wide: (:container-width 0 1 2 3 editor-min nav-min (:lower side.width))
+A constraint about a child the layout does not have is refused when the layout
+is made:
+  layout-syntax-error: reason :subject, form (left "nva")
+
+== 5. A session: resize, drag, constraints by name ==
+A session keeps the layout solved while it changes. Changes do not solve,
+update-layout does, and answers (key old new) for the rectangles that moved.
+(make-layout-session layout)   ; 1000 wide
+(update-layout session)  => :optimal, 3 moved
+    "nav"    nil                  -> (0 0 240 600)
+    "editor" nil                  -> (248 0 504 600)
+    "side"   nil                  -> (760 0 240 600)
+(layout-resize session 1100 600)   ; nav stays where it is
+(update-layout session)  => :optimal, 2 moved
+    "editor" (248 0 504 600)      -> (248 0 604 600)
+    "side"   (760 0 240 600)      -> (860 0 240 600)
+(layout-resize session 700 600)
+(update-layout session)  => :optimal, 3 moved
+    "nav"    (0 0 240 600)        -> (0 0 160 600)
+    "editor" (248 0 604 600)      -> (168 0 400 600)
+    "side"   (860 0 240 600)      -> (576 0 124 600)
+The divider is dragged: a wish for a variable, :strong.
+(layout-suggest session 'width "nav" 200)
+(update-layout session)  => :optimal, 3 moved
+    "nav"    (0 0 160 600)        -> (0 0 200 600)
+    "editor" (168 0 400 600)      -> (208 0 400 600)
+    "side"   (576 0 124 600)      -> (616 0 84 600)
+(layout-suggest session 'width "nav" 100)   ; nav-min stops it at 160
+(update-layout session)  => :optimal, 3 moved
+    "nav"    (0 0 200 600)        -> (0 0 160 600)
+    "editor" (208 0 400 600)      -> (168 0 400 600)
+    "side"   (616 0 84 600)       -> (576 0 124 600)
+(layout-session-suggestions session)
+  => ((width "nav" 100 :strong))
+The drag ends: (layout-end-suggestion session 'width "nav").
+The window becomes too narrow: (layout-resize session 500 600).
+update-layout signals layout-infeasible. After continue the status is
+:infeasible, and the rectangles are those of the last layout that worked:
+    "nav"     left 0      top 0     width 160    height 600
+    "editor"  left 168    top 0     width 400    height 600
+    "side"    left 576    top 0     width 124    height 600
+(layout-report-ids (layout-session-report session))
+  => (:container-width 0 1 2 3 editor-min nav-min (:lower side.width))
+(layout-resize session 800 600)   ; the session works again
+(update-layout session)  => :optimal, 3 moved
+    "nav"    (0 0 160 600)        -> (0 0 192 600)
+    "editor" (168 0 400 600)      -> (200 0 400 600)
+    "side"   (576 0 124 600)      -> (608 0 192 600)
+Constraints come and go by name.
+(layout-add-constraint session '(:constraint side-narrow (<= (width "side") 120)))
+  => side-narrow
+; side stops at 120, nav comes as near to it as nav-min lets it
+(update-layout session)  => :optimal, 3 moved
+    "nav"    (0 0 192 600)        -> (0 0 160 600)
+    "editor" (200 0 400 600)      -> (168 0 504 600)
+    "side"   (608 0 192 600)      -> (680 0 120 600)
+  the same name again: layout-syntax-error, reason :name
+(layout-remove-constraint session 'side-narrow)
+(update-layout session)  => :optimal, 3 moved
+    "nav"    (0 0 160 600)        -> (0 0 192 600)
+    "editor" (168 0 504 600)      -> (200 0 400 600)
+    "side"   (680 0 120 600)      -> (608 0 192 600)
+
+== 6. Squared wishes: exact, and good enough ==
+Three columns in 480 wish for 100, 200 and 300, 120 too many. :violation
+:squared shares the loss evenly. The last three constraints:
+    (:constraint wish-a (= (width "a") 100) :strength :weak)
+    (:constraint wish-b (= (width "b") 200) :strength :weak)
+    (:constraint wish-c (= (width "c") 300) :strength :weak)
+Cassowary is linear and refuses with optimize-protocol's condition:
+  optimize-unsupported
+(solve-layout layout :backend qp), exact:
+    "a"  left 0      top 0     width 60     height 100
+    "b"  left 60     top 0     width 160    height 100
+    "c"  left 220    top 0     width 260    height 100
+(solve-layout layout :backend osqp), in doubles, on the native OSQP. Good enough
+for a layout means: no edge can be half a grid step off, (layout-criteria layout).
+(list (solution-exact-p (layout-result-solution result))
+      (layout-result-accepted-p result))
+  => (nil t)
+(find :accuracy-limit (judgement-facts (layout-result-judgement result)) :key #'first)
+  => (:accuracy-limit 1/960)
+(explain-judgement (layout-result-judgement result))
+    accepted: status :optimal, accuracy 4722366482869645/4722366482869645213696
+      held (:answered)
+      held (not (:contradicted))
+      held (not (:unsure))
+      held (not (:coarse))
+      no estimate, not judged for coarseness: :value self.left, :value self.top, :value self.width, :value self.height, :value a.left, :value a.top, :value a.width, :value a.height, :value b.left, :value b.top, :value b.width, :value b.height, :value c.left, :value c.top, :value c.width, :value c.height, :row :container-left, :row :container-top, :row 0, :row 1, :row 2, :row 3, :row 4, :row 5, :row 6, :row 7, :row 8, :row 9
+(pixel-rectangles (layout-result-rectangles result)), equal to the exact ones:
+    "a"  left 0      top 0     width 60     height 100
+    "b"  left 60     top 0     width 160    height 100
+    "c"  left 220    top 0     width 260    height 100
+The same answer for a grid of 1/100000 of a pixel: the accuracy OSQP states is
+too coarse for it. (layout-criteria layout :grid 1/100000) refuses, and the
+handler takes the restart use-backend with the exact backend.
+  optimize-not-accepted
+    not accepted: status :optimal, accuracy 4722366482869645/4722366482869645213696
+      held (:answered)
+      held (not (:contradicted))
+      held (not (:unsure))
+      failed (not (:coarse))
+        (:accuracy 4722366482869645/4722366482869645213696)
+        (:accuracy-limit 1/96000000)
+      no estimate, not judged for coarseness: :value self.left, :value self.top, :value self.width, :value self.height, :value a.left, :value a.top, :value a.width, :value a.height, :value b.left, :value b.top, :value b.width, :value b.height, :value c.left, :value c.top, :value c.width, :value c.height, :row :container-left, :row :container-top, :row 0, :row 1, :row 2, :row 3, :row 4, :row 5, :row 6, :row 7, :row 8, :row 9
+(list (solution-exact-p (layout-result-solution result))
+      (layout-result-accepted-p result))
+  => (t t)
+    "a"  left 0      top 0     width 60     height 100
+    "b"  left 60     top 0     width 160    height 100
+    "c"  left 220    top 0     width 260    height 100
+
+== 7. In a headless ui-protocol run ==
+The gallery's :workbench. Its view has a constrained node, "work"; to an agent
+it is a group whose children have key paths:
+(ui-tree-text (ui-tree :run run))
+    window "Workbench" [main]
+      group [main tools]
+        slider "Navigation width" [main tools nav-size] = 240
+        button "Side panel" [main tools toggle-side]
+      group [main work]
+        text "Files" [main work nav]
+        text "Editor" [main work editor]
+        text "Outline" [main work side]
+The display reports the size of the container as view facts:
+  fact "layout:main/work:width" = 1000
+  fact "layout:main/work:height" = 600
+(headless-rectangles run)
+    ("main" "work" "nav")     left 0      top 0     width 240    height 600
+    ("main" "work" "editor")  left 248    top 0     width 504    height 600
+    ("main" "work" "side")    left 760    top 0     width 240    height 600
+The window narrows. A fact, no message to the program:
+  fact "layout:main/work:width" = 700
+(headless-rectangles run)
+    ("main" "work" "nav")     left 0      top 0     width 142    height 600
+    ("main" "work" "editor")  left 150    top 0     width 400    height 600
+    ("main" "work" "side")    left 558    top 0     width 142    height 600
+An agent moves the slider and hides the side panel. The program's view gives
+other constraints, and the layout follows:
+(ui-act '("main" "tools" "nav-size") :change :value 300 :run run)
+  log :info "ui-act" (:run "ui-layout-demo" :key-path ("main" "tools" "nav-size") :action :change :caller "agent" :payload (300))
+(ui-act '("main" "tools" "toggle-side") :click :run run)
+  log :info "ui-act" (:run "ui-layout-demo" :key-path ("main" "tools" "toggle-side") :action :click :caller "agent")
+(ui-tree-text (ui-tree :run run))
+    window "Workbench" [main]
+      group [main tools]
+        slider "Navigation width" [main tools nav-size] = 300
+        button "Side panel" [main tools toggle-side]
+      group [main work]
+        text "Files" [main work nav]
+        text "Editor" [main work editor]
+(headless-rectangles run)
+    ("main" "work" "nav")     left 0      top 0     width 292    height 600
+    ("main" "work" "editor")  left 300    top 0     width 400    height 600
+A content size is a fact on the child's path:
+  fact "layout:main/work/nav:max-width" = 200
+(headless-rectangles run)
+    ("main" "work" "nav")     left 0      top 0     width 200    height 600
+    ("main" "work" "editor")  left 208    top 0     width 492    height 600
+Too narrow, and the run says why:
+  fact "layout:main/work:width" = 300
+    infeasible layout: 6 constraints cannot hold together
+      :container-width: (= (width :self) 300)
+      0: (= (left "nav") (left :self))
+      1: (= (left "editor") (+ (right "nav") 8))
+      2: (= (right "editor") (right :self))
+      7: (>= (width "editor") 400)
+      (:lower nav.width): (>= (width "nav") 0)
+
+== Summary ==
+56 self-checks, 0 mismatches; 0 sections stopped
