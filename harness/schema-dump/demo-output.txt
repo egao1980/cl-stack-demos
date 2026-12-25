@@ -1,0 +1,52 @@
+schema-protocol 0.4.1 (SBCL 2.6.11, Darwin)
+
+==============================================================================
+== 1. List slots dump as arrays, NIL as []
+==============================================================================
+(dump ticket) slot by slot:
+  id         "T-1"
+  tags       #("bug" "ui")
+  watchers   #()
+  marks      #(#<HASH-TABLE :TEST EQUAL :COUNT 1 {80066FC953}>)
+  scores     #(3 5)
+  meta       (("source" . "mail"))
+
+JSON of a ticket with no watchers (0.3.x wrote "watchers":false):
+  {"id":"T-2","tags":["x"],"watchers":[]}
+
+:as :plist carries the same values:
+  #("bug" "ui")
+
+==============================================================================
+== 2. dump-field methods shape the wire
+==============================================================================
+Two DUMP-FIELD methods on ACCOUNT: role -> snake_case name, others trimmed.
+  JSON: {"groups":["core"],"name":"ada","role":"team_admin"}
+
+==============================================================================
+== 3. parse takes dump output back
+==============================================================================
+(parse 'ticket (dump ticket)) without :coerce (0.4.0 refused the vectors, #39):
+  tags ("bug" "ui")  watchers NIL  marks (#<HARNESS-DEMOS-SCHEMA-DUMP::MARK {8007A25553}>)
+
+==============================================================================
+== 4. A validation error and its use-value restart
+==============================================================================
+A string where (list string) is declared:
+  schema-validation-error: Schema validation failed
+  tags: expected (LIST STRING)
+
+  issue path ("tags") message "expected (LIST STRING)"
+
+id "42": Schema validation failed
+  id: ticket ids start with T-
+
+  handler-bind takes USE-VALUE ("T-42")
+  id after the restart: "T-42"
+  dumped again: {"id":"T-42","tags":["bug"]}
+
+==============================================================================
+== Summary
+==============================================================================
+14 results checked: 0 mismatched.
+Every section ran to the end.
