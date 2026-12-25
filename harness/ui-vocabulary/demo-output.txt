@@ -1,0 +1,288 @@
+ui-protocol 0.8.0 (ui-protocol/headless), canvas-protocol 0.9.0, logic-protocol 0.8.1, log-protocol 0.1.4
+(SBCL 2.6.11)
+
+== 1. The new nodes on headless ==
+A desk whose view uses the new nodes: heading, toolbar, link, progress, split,
+scroll, slider, switch, radio-group, status-bar, a popover and a context menu.
+(ui-tree-text (ui-tree :run run))
+    window "Desk" [main]
+      heading "Desk" [main title]
+      toolbar "Tools" [main tools]
+        link "Docs" [main tools docs]
+        button "Info" [main tools info]
+        button "Plain" [main tools plain]
+      progressbar "Volume" [main level] = 3
+      group [main panes]
+        group "Controls" [main panes controls]
+          slider "Volume" [main panes controls volume] = 3
+          switch "Dark" [main panes controls dark]
+          radiogroup "Size" [main panes controls size] = "s"
+        group [main panes fields]
+          textbox "Owner" [main panes fields owner] = "Ada" (read-only)
+          checkbox "All files" [main panes fields all] (mixed)
+      status [main foot]
+        text "menu opened on nothing" [main foot status]
+      dialog [main tip]
+        text "Right-click Info for its menu." [main tip hint]
+      menu "Info" [main ctx]
+        menuitem "Mute" [main ctx mute]
+The mount is 42 ops. Some of its :create ops: a node's props end with
+:enabled :visible :a11y, as in 0.7.0.
+    (:CREATE 2 UI:HEADING ((:TEXT . "Desk") (:LEVEL . 1) (:ENABLED . T) (:VISIBLE . T) (:A11Y)))
+    (:CREATE 10 UI:SLIDER ((:NAME . "volume") (:LABEL . "Volume") (:VALUE . 3) (:MIN . 0) (:MAX . 10) (:STEP . 1) (:REQUIRED) (:ERROR) (:ON-CHANGE . :VOLUME) (:ENABLED . T) (:VISIBLE . T) (:A11Y)))
+    (:CREATE 18 UI:POPOVER ((:ANCHOR . "tools") (:ON-CLOSE . :CLOSE-TIP) (:ENABLED . T) (:VISIBLE . T) (:A11Y)))
+    (:CREATE 6 UI:BUTTON ((:LABEL . "Plain") (:ON-CLICK . :PLAIN) (:ENABLED . T) (:VISIBLE . T) (:A11Y)))
+The extension tail: a prop 0.8.0 adds travels after :a11y, and only when it
+is not its default. The Info button has a tooltip and a context menu, the
+Owner field is read-only with a description, the menu has :on-open.
+    (:CREATE 5 UI:BUTTON ((:LABEL . "Info") (:ON-CLICK) (:ENABLED . T) (:VISIBLE . T) (:A11Y) (:TOOLTIP . "About this page") (:CONTEXT-MENU . "ctx")))
+    (:CREATE 14 UI:TEXT-INPUT ((:NAME . "owner") (:LABEL . "Owner") (:VALUE . "Ada") (:PLACEHOLDER) (:REQUIRED) (:ERROR) (:ON-CHANGE) (:ON-SUBMIT) (:ENABLED . T) (:VISIBLE . T) (:A11Y) (:READ-ONLY . T) (:DESCRIPTION . "Set by the account")))
+    (:CREATE 20 UI:MENU ((:LABEL . "Info") (:ENABLED . T) (:VISIBLE . T) (:A11Y) (:ON-OPEN . :OPENED)))
+The context menu: the action :menu on Info sends the menu's :on-open with the
+key path of the node it was opened on.
+(ui-act '("main" "tools" "info") :menu :run run)
+  => (:OPS 1 :CHANGED (("main" "foot" "status")) :CLOSED NIL)
+(getf (ui-model run) :menu)   ; what :on-open delivered
+  => ("main" "tools" "info")
+(ui-ops run :clear t)
+  => ((:SET 17 :STRING "menu opened on main/tools/info"))
+The slider reports a :change, so it is owed no op; the progress bar is.
+(ui-act '("main" "panes" "controls" "volume") :change :value 7 :run run)
+  => (:OPS 1 :CHANGED (("main" "level")) :CLOSED NIL)
+(ui-ops run :clear t)
+  => ((:SET 7 :VALUE 7))
+
+== 2. One selection model ==
+Two listboxes on one model: Folders is :single, Labels is :multiple. :selected
+is a list of the rows' keys; :on-select delivers the whole new list.
+(ui-facts run :selection-mode)
+  => ((:SELECTION-MODE 2 :SINGLE) (:SELECTION-MODE 6 :MULTIPLE))
+A selection made by the display: someone clicks Sent.
+(ui-fire run '("w" "folders") :select '("sent"))
+  => (:FOLDER ("sent"))
+(getf (ui-model run) :folder)
+  => ("sent")
+(ui-ops run :clear t)   ; the display reported it: no op is owed
+  => NIL
+A selection made by the program: its update picks the trash.
+(ui-ops run :clear t)   ; after (ui-send '(:cleaned-up) run)
+  => ((:SET 2 :SELECTED ("trash")))
+(ui-tree-text (ui-tree :run run))
+    window "Mailbox" [w]
+      listbox "Folders" [w folders] rows 0-2
+        option "Inbox" [w folders inbox] #0
+        option "Sent" [w folders sent] #1
+        option "Trash" [w folders trash] #2 (selected)
+      listbox "Labels" [w labels] rows 0-2
+        option "Work" [w labels work] #0
+        option "Home" [w labels home] #1
+        option "Later" [w labels later] #2
+The rules that judge a :select, part of (ui-event-rules):
+    (LOGIC-PROTOCOL:RULE (:REFUSED ?E 45 :SELECTION) :- (:EVENT ?E ?V ?H :SELECT ?C) (:SELECTION-MODE ?H :NONE))
+    (LOGIC-PROTOCOL:RULE (:REFUSED ?E 45 :SELECTION) :- (:EVENT ?E ?V ?H :SELECT ?C) (:SELECTION-MODE ?H :SINGLE) (:SELECTS ?E ?N) (> ?N 1))
+A second key on the :single listbox is refused, whoever sends it.
+(ui-deliver run "phone" '((:id 1 :handle <folders> :event :select :payload (("inbox" "sent")))))
+  => ((:ID 1 :STATUS :REFUSED :REASON :SELECTION))
+(getf (ui-explain run "phone" 1) :text)
+  => "selection: w/folders takes one key (its mode is :single); the selection names 2"
+(getf (ui-explain run "phone" 1) :because)
+  => ((:EVENT 1 "phone" 2 :SELECT 2) (:SELECTION-MODE 2 :SINGLE) (:SELECTS 1 2))
+(ui-act '("w" "folders") :select :value '("inbox" "sent") :run run)
+  signals ui-not-actionable: ui-protocol: :SELECT at ("w" "folders") is not actionable: selection
+(ui-error-reason c)
+  => :SELECTION
+(ui-fire run '("w" "folders") :select '("inbox" "sent"))   ; the display: dropped
+  => NIL
+(getf (ui-model run) :folder)   ; nothing reached the program
+  => ("trash")
+Two keys on the :multiple listbox are a selection.
+(ui-act '("w" "labels") :select :value '("later" "work") :run run)
+  => (:OPS 0 :CHANGED NIL :CLOSED NIL)
+(getf (ui-model run) :labels)   ; the order is the sender's
+  => ("later" "work")
+
+== 3. Node state across a re-parent and a restoration ==
+A tree item made with :initial-expanded: :expanded is the view's, not the
+model's. The tree has a run key, so it can move between the two stacks.
+(node-owned-props (tree-item "src" ... :initial-expanded nil))
+  => (:EXPANDED)
+(first (ui-find :run run :name "src"))   ; the item's key path, src below
+  => ("w" "left" (:RUN-KEY "files") "src")
+(ui-facts run :owned)   ; handle 4 is src, 6 is docs
+  => ((:OWNED 4 :EXPANDED) (:OWNED 6 :EXPANDED))
+(ui-node-state '("w" "left" (:RUN-KEY "files") "src") :run run)
+  => (:EXPANDED NIL)
+(ui-tree-text (ui-tree :run run))
+    window "Files" [w]
+      group [w left]
+        tree "Files" [w left @files] rows 0-1
+          treeitem "src" [w left @files src] rows 0-0 of 1 #0 (collapsed, view-owned)
+            treeitem "demo.lisp" [w left @files src demo] #0
+          treeitem "docs" [w left @files docs] rows 0-0 of 1 #1 (expanded, view-owned)
+            treeitem "ui.md" [w left @files docs ui] #0
+      group [w right]
+The view changes it: someone expands src at the display. The item has no
+:on-toggle, so no message is sent; the value goes to the display's record.
+(ui-fire run src :toggle t)
+  => NIL
+(ui-node-state '("w" "left" (:RUN-KEY "files") "src") :run run)
+  => (:EXPANDED T)
+(getf (ui-model run) :got)   ; what the program received
+  => NIL
+(ui-restoration run :display)
+  => ((("w" "left" (:RUN-KEY "files") "src") :EXPANDED T))
+The re-parent: the model moves the tree to the right stack.
+(first (ui-find :run run :name "src"))
+  => ("w" "right" (:RUN-KEY "files") "src")
+(eql (ui-handle run <the new path>) (ui-handle run src))   ; src: read before the move
+  => T
+(ui-node-state '("w" "right" (:RUN-KEY "files") "src") :run run)
+  => (:EXPANDED T)
+(ui-facts run :owned)
+  => ((:OWNED 4 :EXPANDED) (:OWNED 6 :EXPANDED))
+(ui-restoration run :display)   ; the entry moved with the node
+  => ((("w" "right" (:RUN-KEY "files") "src") :EXPANDED T))
+(ui-tree-text (ui-tree :run run))
+    window "Files" [w]
+      group [w left]
+      group [w right]
+        tree "Files" [w right @files] rows 0-1
+          treeitem "src" [w right @files src] rows 0-0 of 1 #0 (expanded, view-owned)
+            treeitem "demo.lisp" [w right @files src demo] #0
+          treeitem "docs" [w right @files docs] rows 0-0 of 1 #1 (expanded, view-owned)
+            treeitem "ui.md" [w right @files docs ui] #0
+The restoration: that run is stopped. A new run is started from its record;
+src is expanded by the record, docs by its :initial-expanded.
+(make-headless-ui program :restoration (list (cons :display record)))
+(ui-node-state '("w" "right" (:RUN-KEY "files") "src") :run run)
+  => (:EXPANDED T)
+(ui-node-state '("w" "right" (:RUN-KEY "files") "docs") :run run)
+  => (:EXPANDED T)
+(ui-restoration run :display)
+  => ((("w" "right" (:RUN-KEY "files") "src") :EXPANDED T))
+(ui-tree-text (ui-tree :run run))
+    window "Files" [w]
+      group [w left]
+      group [w right]
+        tree "Files" [w right @files] rows 0-1
+          treeitem "src" [w right @files src] rows 0-0 of 1 #0 (expanded, view-owned)
+            treeitem "demo.lisp" [w right @files src demo] #0
+          treeitem "docs" [w right @files docs] rows 0-0 of 1 #1 (expanded, view-owned)
+            treeitem "ui.md" [w right @files docs ui] #0
+
+== 4. An agent on a tree and a listbox ==
+A mail program: a :multiple listbox of files and a tree of folders whose Inbox
+is lazy. The agent works by key path; each action is a log record.
+(ui-tree-text (ui-tree :run run))
+    window "Mail" [w]
+      listbox "Files" [w files] rows 0-2
+        option "a.txt" [w files a] #0
+        option "b.txt" [w files b] #1
+        option "c.txt" [w files c] #2
+      tree "Folders" [w folders] rows 0-1
+        treeitem "Inbox" [w folders inbox] no rows #0 (collapsed)
+        treeitem "Archive" [w folders archive] #1
+      text "nothing filed" [w status]
+Expand the lazy item: :toggle, then :range for its rows.
+  log :INFO "ui-act" (:RUN "mail" :KEY-PATH ("w" "folders" "inbox") :ACTION :TOGGLE :CALLER "agent" :PAYLOAD (T))
+(ui-act '("w" "folders" "inbox") :toggle :value t :run run)
+  => (:OPS 0 :CHANGED NIL :CLOSED NIL)
+  the program received
+  => (:TOGGLED T)
+  log :INFO "ui-act" (:RUN "mail" :KEY-PATH ("w" "folders" "inbox") :ACTION :RANGE :CALLER "agent" :PAYLOAD (0 20))
+(ui-act '("w" "folders" "inbox") :range :value '(0 20) :run run)
+  => (:OPS 5 :CHANGED (("w" "folders" "inbox")) :CLOSED NIL)
+  the program received
+  => (:KIDS 0 20)
+Select an item by its key path from the tree, then activate it.
+  log :INFO "ui-act" (:RUN "mail" :KEY-PATH ("w" "folders") :ACTION :SELECT :CALLER "agent" :PAYLOAD ((("inbox" "mail-2"))))
+(ui-act '("w" "folders") :select :value '(("inbox" "mail-2")) :run run)
+  => (:OPS 0 :CHANGED NIL :CLOSED NIL)
+  the program received
+  => (:FOLDER (("inbox" "mail-2")))
+  log :INFO "ui-act" (:RUN "mail" :KEY-PATH ("w" "folders") :ACTION :ACTIVATE :CALLER "agent" :PAYLOAD (("inbox" "mail-2")))
+(ui-act '("w" "folders") :activate :value '("inbox" "mail-2") :run run)
+  => (:OPS 0 :CHANGED NIL :CLOSED NIL)
+  the program received
+  => (:OPENED ("inbox" "mail-2"))
+The listbox: found by role, its rows by name, then two rows selected.
+(ui-find :run run :role :listbox)
+  => (("w" "files"))
+(ui-find :run run :name "b.txt")
+  => (("w" "files" "b"))
+  log :INFO "ui-act" (:RUN "mail" :KEY-PATH ("w" "files") :ACTION :SELECT :CALLER "agent" :PAYLOAD (("b" "c")))
+(ui-act '("w" "files") :select :value '("b" "c") :run run)
+  => (:OPS 0 :CHANGED NIL :CLOSED NIL)
+  the program received
+  => (:PICKED ("b" "c"))
+(ui-tree-text (ui-tree :run run))
+    window "Mail" [w]
+      listbox "Files" [w files] rows 0-2
+        option "a.txt" [w files a] #0
+        option "b.txt" [w files b] #1 (selected)
+        option "c.txt" [w files c] #2 (selected)
+      tree "Folders" [w folders] rows 0-1
+        treeitem "Inbox" [w folders inbox] rows 0-1 of 2 #0 (expanded)
+          treeitem "Mail 1" [w folders inbox mail-1] #0
+          treeitem "Mail 2" [w folders inbox mail-2] #1 (selected)
+        treeitem "Archive" [w folders archive] #1
+      text "nothing filed" [w status]
+
+== 5. A failure path: a refused drop ==
+The same mail program. A file row offers a payload (:drag), the Archive item
+takes drops (:on-drop) and can be dragged itself; the status text does neither.
+(ui-facts run :drag)
+  => ((:DRAG 3) (:DRAG 4) (:DRAG 5) (:DRAG 8))
+A drop that is taken: the run reads the payload from the source's :drag.
+(ui-act '("w" "folders" "archive") :drop :value '(("w" "files" "a") :on) :run run)
+  => (:OPS 1 :CHANGED (("w" "status")) :CLOSED NIL)
+  the program received
+  => (:FILED "archive" (:FILE "a") :ON NIL)
+A source that is not draggable: UI-ACT signals UI-NOT-ACTIONABLE. It is handled.
+(handler-case (ui-act '("w" "folders" "archive") :drop :value '(("w" "status") :on) :run run)
+  (ui-not-actionable (c) ...))
+  handled: ui-not-actionable: ui-protocol: :DROP at ("w" "folders" "archive") is not actionable: not-draggable
+(ui-error-reason c)
+  => :NOT-DRAGGABLE
+(ui-error-action c)
+  => :DROP
+(ui-error-key-path c)
+  => ("w" "folders" "archive")
+A node dropped on itself: the default rule refuses it with :drop. For the agent:
+(ui-act '("w" "folders" "archive") :drop :value '(("w" "folders" "archive") :on) :run run)
+  signals ui-not-actionable: ui-protocol: :DROP at ("w" "folders" "archive") is not actionable: drop
+For a view, whose event names its source, with the reason explained:
+(ui-deliver run "phone" '((:id 1 :handle <archive> :event :drop :payload ((:folder "archive") :on nil) :source <archive>)))
+  => ((:ID 1 :STATUS :REFUSED :REASON :DROP))
+(getf (ui-explain run "phone" 1) :because)
+  => ((:DROP 1 8 :ON) (:EVENT 1 "phone" 8 :DROP 2))
+(ui-refusal-text :drop <because> run)
+  => "drop: w/folders/archive is not dropped on itself"
+(length (getf (ui-model run) :got))   ; only the drop that was taken
+  => 1
+(ui-tree-text (ui-tree :run run :root '("w" "status")))
+    text "filed a in archive" [w status]
+
+== 6. canvas-protocol 0.9.0 on its own ==
+The components ui-protocol's nodes are made of, as canvas components: TO-HTML
+serializes what RENDER answers. No run and no backend.
+(to-html (radio-group "size" '(("s" . "Small") ("l" . "Large")) :legend "Size" :value "l"
+                      :description "Pick one" :error (field-error "size" "Large is out of stock")))
+  => <fieldset><legend>Size</legend><label><input type="radio" name="size" value="s" aria-invalid="true" aria-describedby="size-description size-error">Small</label><label><input type="radio" name="size" value="l" checked="" aria-invalid="true" aria-describedby="size-description size-error">Large</label><small id="size-description">Pick one</small><small id="size-error" role="alert">Large is out of stock</small></fieldset>
+(to-html (checkbox "all" :label "All files" :checked :mixed))
+  => <label><input type="checkbox" name="all" value="on" aria-checked="mixed">All files</label>
+(to-html (tree (list (tree-item "src" :open t :children (list (tree-item "demo.lisp" :selected t)))
+                     (tree-item "README.md"))
+               :label "Files"))
+  => <ul role="tree" aria-label="Files"><li role="treeitem" aria-expanded="true"><details open=""><summary>src</summary><ul role="group"><li role="treeitem" aria-selected="true">demo.lisp</li></ul></details></li><li role="treeitem">README.md</li></ul>
+(to-html (slider "zoom" :label "Zoom" :min 50 :max 200 :step 10 :value 100))
+  => <label>Zoom<input type="range" name="zoom" value="100" min="50" max="200" step="10"></label>
+(to-html (progress :value 3 :max 10 :label "Upload"))
+  => <progress value="3" max="10" aria-label="Upload"></progress>
+A failure path: a slider whose :min is above its :max is a CANVAS-ERROR.
+(handler-case (to-html (slider "zoom" :label "Zoom" :min 200 :max 50))
+  (canvas-error (c) ...))
+  handled: canvas-error: Canvas error: slider :min and :max must be numbers, :min not above :max: 200, 50
+
+== Summary ==
+45 self-checks, 0 mismatches; 0 sections stopped
