@@ -477,9 +477,67 @@ the condition it stopped on (NIL when it finished)."
           (check (typep c type) t label)
           (check seen expected (format nil "~a entries" label)))))))
 
+;;; compression-protocol 0.16.0 (#63, #62): entry types and link names; a
+;;; SKIP-ENTRY restart for an entry past :max-size.
+
+(defun python-tar-links (path)
+  "Have CPython tarfile write python/tar_links.py's tar to PATH; true on success."
+  (multiple-value-bind (code stdout stderr)
+      (proc:run (list "uv" "run" "--no-project" "--quiet" "python" "-I"
+                      (namestring (asdf:system-relative-pathname "harness-demos-zip-interop"
+                                                                 "python/tar_links.py"))
+                      (namestring path))
+                :output :string :error-output :string :timeout 300)
+    (declare (ignore stdout))
+    (or (eql code 0)
+        (progn (out "  !! uv exited ~a: ~a~%" code stderr) nil))))
+
+(defun section-links (dir)
+  (let ((links (merge-pathnames "links.tar" dir)))
+    (if (not (python-tar-links links))
+        (check nil t "uv ran")
+        (let ((rows '())
+              (view (tarfile-view links)))
+          (with-open-file (in links :element-type '(unsigned-byte 8))
+            (zip:do-archive-stream ((e s) in)
+              (declare (ignore s))
+              (push (list (zip:archive-entry-name e) (zip:archive-entry-type e)
+                          (zip:archive-entry-link-name e))
+                    rows)))
+          (setf rows (nreverse rows))
+          (out "  links.tar, written by CPython tarfile (pax), walked with do-archive-stream:~%")
+          (loop for (name type link) in rows
+                do (out "    ~20a ~10a~@[ -> ~a~]~%" name (string-downcase type) link))
+          (out "  CPython tarfile agrees on each entry's type and link name:~%")
+          (loop for info across (gethash "entries" view)
+                for (name type link) in rows
+                do (check name (gethash "name" info) "tarfile name")
+                   (check (string-downcase type) (gethash "type" info) "tarfile type")
+                   (check (or link "") (gethash "linkname" info) "tarfile linkname"))
+          (out "    ~d of ~d entries agree~%" (length rows) (length (gethash "entries" view)))
+          (check (mapcar #'second rows) '(:file :symlink :hardlink :other :symlink) "types")
+          (check (> (length (third (fifth rows))) 100) t "pax linkpath past 100 octets"))))
+  (let* ((tar (merge-pathnames "layer.tar" dir))
+         (seen '())
+         (skipped '()))
+    (out "~%  layer.tar from section 6 with :max-size 1 MiB; the handler logs the entry and invokes skip-entry:~%")
+    (handler-bind ((zip:compression-limit-exceeded
+                     (lambda (c)
+                       (push c skipped)
+                       (out "    skipping one entry: ~a~%" c)
+                       (zip:skip-entry c))))
+      (with-open-file (in tar :element-type '(unsigned-byte 8))
+        (zip:do-archive-stream ((e s) in :max-size (* 1024 1024))
+          (declare (ignore s))
+          (push (zip:archive-entry-name e) seen))))
+    (setf seen (nreverse seen))
+    (out "    entries handed out: ~{~a~^, ~}~%" seen)
+    (check seen '("notes.txt" "models/" "after.txt") "skip-entry: the walk goes on")
+    (check (length skipped) 1 "one entry skipped")))
+
 (defun run-demos ()
   (setf *checks* 0 *mismatches* 0 *failed-sections* '())
-  (out "compression-protocol ~a (~a ~a, ~a): zip deflate + dates, read by CPython zipfile; trailing data; tar modes + dates; streaming tar~%"
+  (out "compression-protocol ~a (~a ~a, ~a): zip deflate + dates, read by CPython zipfile; trailing data; tar modes + dates; streaming tar; tar links + skip-entry~%"
        (asdf:component-version (asdf:find-system "compression-protocol"))
        (lisp-implementation-type) (lisp-implementation-version) (software-type))
   (let* ((dir (uiop:ensure-directory-pathname
@@ -501,7 +559,9 @@ the condition it stopped on (NIL when it finished)."
            (section "5. Tar modes and dates (compression-protocol 0.14.0)"
              (section-tar dir))
            (section "6. A tar walked entry by entry from a stream (compression-protocol 0.15.0)"
-             (section-stream dir)))
+             (section-stream dir))
+           (section "7. Links and an oversized entry (compression-protocol 0.16.0)"
+             (section-links dir)))
       (uiop:delete-directory-tree dir :validate t :if-does-not-exist :ignore)))
   (out "~&~%Parity (compression-protocol tests): 5 of 5 entries agree with zipfile both ways.~%")
   (out "~d checks, ~d mismatches~@[, sections stopped: ~{~a~^; ~}~]~%"

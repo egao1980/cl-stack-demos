@@ -162,7 +162,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`office-files/`](office-files/) | One document written as Excel and Word files, read back by Python. | [README](office-files/README.md) |
 | [`pdf-render/`](pdf-render/) | PDF pages rendered to images. | [README](pdf-render/README.md) |
 | [`image-ops/`](image-ops/) | Image resizing and its backend hook. | [README](image-ops/README.md) |
-| [`zip-interop/`](zip-interop/) | Zip files written in Lisp and opened by Python's `zipfile`; junk after a bzip2 stream warned about, refused or ignored; tar modes and dates read back by `tarfile`; a 4 MiB tar entry streamed in 64 KiB blocks. | [README](zip-interop/README.md) |
+| [`zip-interop/`](zip-interop/) | Zip files written in Lisp and opened by Python's `zipfile`; junk after a bzip2 stream warned about, refused or ignored; tar modes and dates read back by `tarfile`; a 4 MiB tar entry streamed in 64 KiB blocks; tar symlinks and hard links read with their targets, an oversized entry skipped with a restart. | [README](zip-interop/README.md) |
 | [`template/`](template/) | Mustache templates: partials, block overrides, lambdas and errors. | [README](template/README.md) |
 | [`template/jinja/`](template/jinja/) | Jinja templates: inheritance, includes, imports, translations, the center filter, the per-render value budget, and operators that follow the template's syntax (Python's rules under Jinja, a front end with its own rule). | [README](template/jinja/README.md) |
 | [`template/html/`](template/html/) | HTML-aware Jinja templates, with markup and node output. | [README](template/html/README.md) |
