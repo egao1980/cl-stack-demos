@@ -104,6 +104,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`a2a-retry/`](a2a-retry/) | A2A restarts: `retry` around a transport backend but not the in-memory agent, `with-auto-retry` bounded by a retry policy (attempts, delay, which errors), and a handler's error kept on the failed task in blocking, streaming and background mode. | [README](a2a-retry/README.md) |
 | [`middleware-ops/`](middleware-ops/) | Metrics, health checks and rate limits as middleware. | [README](middleware-ops/README.md) |
 | [`canvas/`](canvas/) | Live htmx views served straight from the running image. | [README](canvas/README.md) |
+| [`htmx-context/`](htmx-context/) | Two htmx apps over one handler table, each with its own `:context`, read by every handler kind including SSE streams. | [README](htmx-context/README.md) |
 | [`canvas-csp/`](canvas-csp/) | Canvas pages and the security policy for styles, checked in headless Chrome. | [README](canvas-csp/README.md) |
 | [`canvas-wasm/`](canvas-wasm/) | Move a slider to redraw a chart in the browser, then replace its Wasm transform from a running Lisp REPL. | [README](canvas-wasm/README.md) |
 | [`css/`](css/) | A classless page styled by a stylesheet built in Lisp, with themes, scoping and unused-rule checks. | [README](css/README.md) |
