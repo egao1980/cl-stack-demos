@@ -1,0 +1,30 @@
+headless: no display: what a test or an agent uses; reports no columns
+    after one Greet:       "Hello, Ada."
+    after three:           "HELLO, ADA!"
+    form: stacked, then stacked at 20 columns
+
+tui: a terminal, here 40 cells wide; reports 40 columns
+    |Hello|
+    |Name:|
+    |[ Greet ]|
+    |[ Reset ]|
+    ||
+    |Type a name to be greeted.|
+    ||
+    ||
+    ||
+    after one Greet:       "Hello, Ada."
+    after three:           "HELLO, ADA!"
+    form: stacked, then stacked at 20 columns
+
+webview: a web page; reports 100 columns
+    after one Greet:       "Hello, Ada."
+    after three:           "HELLO, ADA!"
+    form: one-row, then stacked at 20 columns
+
+iup: native widgets; reports 80 columns
+    after one Greet:       "Hello, Ada."
+    after three:           "HELLO, ADA!"
+    form: one-row, then stacked at 20 columns
+
+40 checks, 0 failed
