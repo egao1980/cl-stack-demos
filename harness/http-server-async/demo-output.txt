@@ -1,0 +1,136 @@
+http-server-backend-async 0.1.0, http-server-protocol 0.10.0,
+http-protocol 0.12.0, io-socket 0.13.0, event-backend-libuv 0.2.14; client http-backend-async 0.8.1
+(SBCL 2.6.11)
+
+== 1. serve :backend (make-async-backend) on port 0 ==
+  HTTP-SERVER-BACKEND-ASYNC:ASYNC-SERVER on 127.0.0.1:59491 (the port the OS chose), running-p T
+  GET /hello → 200 "hello from the async backend"
+  POST /echo with a Content-Length body → 200 "POST /echo: 13 octets, content-length 13, \"café au lait\""
+  GET /env?q=1 → 200 "http" :HTTP/1.1 "/env?q=1" "q=1"  (url-scheme, protocol, request-uri, query)
+  GET /nope → 404 "no /nope"
+
+== 2. Keep-alive, pipelining, chunked request bodies ==
+Three requests written in one go on one connection (pipelining).
+The server answers them in order on the same socket; the last one asks to close.
+  reply (315 octets, connection closed):
+    HTTP/1.1 200 OK\r\n
+    Content-Type: text/plain\r\n
+    Content-Length: 28\r\n
+    \r\n
+    hello from the async backendHTTP/1.1 200 OK\r\n
+    Content-Type: text/plain\r\n
+    Content-Length: 45\r\n
+    \r\n
+    POST /echo: 3 octets, content-length 3, "abc"HTTP/1.1 200 OK\r\n
+    Content-Type: text/plain\r\n
+    Content-Length: 28\r\n
+    Connection: close\r\n
+    \r\n
+    hello from the async backend
+
+A chunked request body, read by the app as :raw-body (:content-length is NIL):
+  reply (137 octets, connection closed):
+    HTTP/1.1 200 OK\r\n
+    Content-Type: text/plain\r\n
+    Content-Length: 53\r\n
+    Connection: close\r\n
+    \r\n
+    POST /echo: 9 octets, content-length NIL, "Wikipedia"
+
+HTTP/1.0: no keep-alive, the reply ends the connection:
+  reply (112 octets, connection closed):
+    HTTP/1.1 200 OK\r\n
+    Content-Type: text/plain\r\n
+    Content-Length: 28\r\n
+    Connection: close\r\n
+    \r\n
+    hello from the async backend
+
+== 3. Streaming a reply ==
+A delayed (function) response: the writer sends each chunk as it comes,
+and (funcall writer "" :close t) writes the last chunk 0\r\n\r\n.
+  reply (125 octets, connection closed):
+    HTTP/1.1 200 OK\r\n
+    Content-Type: text/plain\r\n
+    Transfer-Encoding: chunked\r\n
+    Connection: close\r\n
+    \r\n
+    4\r\n
+    one \r\n
+    4\r\n
+    two \r\n
+    5\r\n
+    three\r\n
+    0\r\n
+    \r\n
+    
+
+== 4. Error rules ==
+An app error before the head: one 500, the connection stays usable.
+  reply (217 octets, connection closed):
+    HTTP/1.1 500 Internal Server Error\r\n
+    Content-Type: text/plain\r\n
+    Content-Length: 21\r\n
+    \r\n
+    Internal Server ErrorHTTP/1.1 200 OK\r\n
+    Content-Type: text/plain\r\n
+    Content-Length: 28\r\n
+    Connection: close\r\n
+    \r\n
+    hello from the async backend
+  server log: async-server 59491: the app failed before its head
+
+An app error after the head: no last chunk, the connection is closed,
+so the client cannot take a cut body for a whole one.
+  reply (86 octets, connection closed):
+    HTTP/1.1 200 OK\r\n
+    Content-Type: text/plain\r\n
+    Transfer-Encoding: chunked\r\n
+    \r\n
+    8\r\n
+    partial \r\n
+    
+  server log: async-server 59491: the app failed after its head (after the response head; connection aborted)
+
+Bad framing (http-protocol's codec refuses it): 400, Connection: close, the app never runs.
+  Content-Length and Transfer-Encoding   → HTTP/1.1 400 Bad Request, connection closed
+  two Content-Length fields              → HTTP/1.1 400 Bad Request, connection closed
+  no Host on HTTP/1.1                    → HTTP/1.1 400 Bad Request, connection closed
+  HTTP/2 preface on the HTTP/1.1 port    → HTTP/1.1 505 HTTP Version Not Supported, connection closed
+
+== 5. The worker cap ==
+(make-async-backend :max-workers 1): one connection is served at a time;
+the second waits in the listen backlog until the first ends.
+  two clients, each GET /slow (0.6 s): done after 0.6 s and 1.2 s
+The default is 100 workers, so the same two clients finish together:
+  both done after 0.6 s
+
+== 6. TLS ==
+A throwaway self-signed certificate from the openssl CLI; :ssl-cert / :ssl-key on serve.
+WARNING: redefining HTTP2/CORE::GET-STATE in DEFGENERIC
+STYLE-WARNING: Generic function HTTP2/CORE:GET-MAX-PEER-FRAME-SIZE clobbers an earlier FTYPE proclamation (FUNCTION (T) (VALUES (UNSIGNED-BYTE 24) &REST T)) for the same name with (FUNCTION (T) *).
+STYLE-WARNING: Generic function HTTP2/CORE:GET-PEER-WINDOW-SIZE clobbers an earlier FTYPE proclamation (FUNCTION (HTTP2/CORE:FLOW-CONTROL-MIXIN) (VALUES (SIGNED-BYTE 32) &REST T)) for the same name with (FUNCTION (T) *).
+STYLE-WARNING: Generic function HTTP2/CORE::GET-OUTPUT-BUFFER clobbers an earlier FTYPE proclamation (FUNCTION (T) (VALUES (VECTOR (UNSIGNED-BYTE 8)) &REST T)) for the same name with (FUNCTION (T) *).
+STYLE-WARNING: Generic function HTTP2/CORE::GET-FLUSH-MARK clobbers an earlier FTYPE proclamation (FUNCTION (T) (VALUES (MOD 35184372088833) &REST T)) for the same name with (FUNCTION (T) *).
+WARNING: redefining HTTP2/CORE:DO-PONG in DEFGENERIC
+  GET https://127.0.0.1:59512/env (client :verify nil) → 200 "https" :HTTP/1.1 "/env" NIL
+  plain HTTP on the TLS port → 0 reply octets, connection closed
+  server log: async-server 59512: connection closed: A failure in the SSL library occurred on handle #.(SB-SYS:INT-SAP #X7956F75800) (SSL_get_error: 1). ERR_print_errors(): 00F0186D01000000:error:0A00009C:SSL routines:tls_validate_record_header:http request:ssl/record/methods/tlsany_meth.c:68:
+
+Half a TLS config is refused before anything binds:
+  serve :ssl-cert only → HTTP-SERVER-START-ERROR: http-server error: async TLS needs both :ssl-cert and :ssl-key
+
+== 7. Soft stop and restart ==
+(stop server :soft t) while a request is running: the reply finishes, then the server ends.
+  stop :soft t returned after 0.4 s, running-p NIL
+  the running request still got: "slow reply done"
+  start again binds the same port: 59516, running-p T
+
+== 8. Bind failure: condition and restart ==
+Port 59520 is taken by a running async server. SERVE on it again:
+  signalled HTTP-SERVER-BIND-ERROR: http-server error: async: cannot listen on 127.0.0.1:59520: Socket error 48: listen on 127.0.0.1:59520 failed: Socket error in "bind": EADDRINUSE (Address already in use)
+  restarts: use-other-port, continue, abort, abort, exit
+  handler-bind invokes USE-OTHER-PORT 0
+  the second server listens on 59521; GET /hello → 200
+
+14 checks, 0 mismatches
