@@ -1,0 +1,45 @@
+======== 1. Roots
+project root:  /var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/lisp-mcp-read-roots-691181/
+read root:     /Users/nikolaimatiushev/.local/share/cl-repository/systems/lisp-source-protocol/0.5.2/
+file:          /Users/nikolaimatiushev/.local/share/cl-repository/systems/lisp-source-protocol/0.5.2/src/conditions.lisp
+
+======== 2. source-outline on the published file, by absolute path
+source-outline
+  /Users/nikolaimatiushev/.local/share/cl-repository/systems/lisp-source-protocol/0.5.2/src/conditions.lisp (hash bc3fb505ccc70101, 7 forms)
+       L1  in-package lisp-source-protocol  [path:0]
+       L3  define-condition lisp-source-error  [path:1] "Root of lisp-source-protocol errors."
+       L6  define-condition locator-error  [path:2]
+       L9  define-condition locator-not-found  [path:3]
+      L32  define-condition ambiguous-locator  [path:4]
+      L46  define-condition bad-selector  [path:5] "A locator string or pattern that does not parse."
+      L56  define-condition read-time-eval-refused  [path:6] "Signalled (not an error) for each #. form. The form is never evaluated"
+
+======== 3. source-read one form
+source-read (:nth 1 (define-condition ___))
+  /Users/nikolaimatiushev/.local/share/cl-repository/systems/lisp-source-protocol/0.5.2/src/conditions.lisp path:1 lines 3-4 (file hash bc3fb505ccc70101)
+  (define-condition lisp-source-error (error) ()
+    (:documentation "Root of lisp-source-protocol errors."))
+
+======== 4. source-check
+source-check
+  /Users/nikolaimatiushev/.local/share/cl-repository/systems/lisp-source-protocol/0.5.2/src/conditions.lisp: clean (7 top-level forms, hash bc3fb505ccc70101)
+
+======== 5. Failure path: edit refuses the read root
+edit (delete the first define-condition) [tool error]
+  edits[0] delete "(:nth 1 (define-condition ___))": /Users/nikolaimatiushev/.local/share/cl-repository/systems/lisp-source-protocol/0.5.2/src/conditions.lisp is in the read-only root /Users/nikolaimatiushev/.local/share/cl-repository/systems/lisp-source-protocol/0.5.2/: only source-outline, source-read and source-check take it
+  Nothing was written.
+tool error: T; says read-only: T; file unchanged: T
+
+======== 6. source-find-* do not scan the read root
+source-find-definitions own-fn (project)
+  own.lisp:3:0 defun OWN-FN [path:1]
+source-find-definitions lisp-source-error (read root)
+  No static definition of LISP-SOURCE-PROTOCOL:LISP-SOURCE-ERROR in 1 files
+
+======== 7. The same server without --read-root
+source-outline [tool error]
+  /Users/nikolaimatiushev/.local/share/cl-repository/systems/lisp-source-protocol/0.5.2/src/conditions.lisp is outside the project root /private/var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/lisp-mcp-read-roots-691181/
+
+======== 8. The option on the command line
+lisp-mcp --help, the --read-root line
+        --read-root <ITEM>        A directory source-outline, source-read and source-check may read by
