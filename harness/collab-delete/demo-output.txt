@@ -1,0 +1,43 @@
+==============================================================================
+== 1. Board: delete a message by cursor
+==============================================================================
+  board: ("lane-a starts" "smoke test, please ignore" "lane-a done"), cursor 3
+  delete-message 2 → T
+  board: ("lane-a starts" "lane-a done")
+  cursor stays at 3; :after 2 still works: ("lane-a done")
+  again → NIL (nothing there)
+  next post gets cursor 4 (never reused)
+  delete-message 0 → TYPE-ERROR
+
+==============================================================================
+== 2. Work queue: delete a task by id
+==============================================================================
+  tasks: #1, #2
+  delete-task 1 → T
+  oldest open task now: #2
+  next task id: #3 (never reused)
+  take-task :id 1 → task-not-found: No task with id 1.
+
+==============================================================================
+== 3. Reservations: delete one whoever holds it
+==============================================================================
+  smoke-lane holds json-protocol 0.9.0
+  delete-reservation (no lane given) → T
+  lane-a reserves 0.9.0 at once: held by lane-a
+  delete-reservation of published 0.8.0 → NIL (not an unpublish)
+
+==============================================================================
+== 4. Deleting a publish notice keeps the published mark
+==============================================================================
+  notice #1: http-protocol 1.2.0 is published.
+  delete-message 1 → T
+  version-published-p → T
+  mark-published again → NIL, board cursor 1 (nothing posted)
+  reserve 1.2.0 → version-published: Version 1.2.0 of http-protocol is already published.
+  restart use-value "1.3.0"
+  lane-b holds 1.3.0
+
+==============================================================================
+== Summary
+==============================================================================
+  19 checks, 0 mismatches, 0 failed sections
