@@ -1,0 +1,71 @@
+; cl-repo: dependencies from cl-repo.lock (2 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-schema-contracts/harness/schema-runtime/src/demo.lisp" (written 25 DEC 2026 07:03:00 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-schema-contracts/harness/schema-runtime/src/demo-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.006
+schema-protocol 0.7.0: make-schema / remove-schema / (:accessors nil) / schema-type-warning
+
+1. make-schema from data: named classes, no functions defined
+  (make-schema 'stock-line '((COUNT (INTEGER 0)) (TYPE (MEMBER :BOX :CRATE))
+                           (POSITION STRING :OPTIONAL T)))
+    => STOCK-LINE
+  (make-schema 'price-tag '((AMOUNT REAL :MINIMUM 0)
+                          (CURRENCY STRING :DEFAULT "EUR")))
+    => PRICE-TAG
+  [ok] two schemas registered
+  (dump (parse 'stock-line '(:count 3 :type "crate") :coerce t))
+    => (:COUNT 3 :TYPE :CRATE)
+  [ok] slots named cl:count, cl:type, cl:position: no package lock
+  [ok] no accessor defined for a manifest slot
+  [ok] :default fills currency
+  (parse 'price-tag '(:amount -1))
+    => "Schema validation failed
+  amount: number must be >= 0
+"
+  [ok] negative amount refused
+
+2. Anonymous schema: NAME NIL, not registered
+  (class-name (make-schema nil ...))
+    => NIL
+  [ok] list-schemas unchanged
+  (dump (parse class '(:query "lisp")))
+    => (:QUERY "lisp" :LIMIT 10)
+  [ok] parse / dump take the class object
+
+3. defschema (:accessors nil)
+  [ok] slot COUNT gets no accessor (no (setf count) lock)
+  (settings-label s)  ; an explicit :accessor still counts
+    => "main"
+  [ok] explicit :accessor defined
+
+4. remove-schema: the registry does not grow
+  (remove-schema 'price-tag)
+    => T
+  [ok] gone from list-schemas
+  [ok] gone from find-class
+  (remove-schema 'price-tag) again
+    => NIL
+  (dump old-instance)
+    => (:AMOUNT 2 :CURRENCY "EUR")
+  [ok] an instance made before still dumps
+
+5. Failure paths: unknown slot type, :accessor in make-schema
+  warning: Schema SHIPMENT: slot WEIGHT has a type not known yet: KILOGRAMS
+  -> muffle-warning, keep the class
+  [ok] one schema-type-warning, for WEIGHT only
+  [ok] the class exists anyway (forward reference)
+  after (deftype kilograms ...): (dump (parse 'shipment '(:weight 12.5 :note :null)))
+    => (:WEIGHT 12.5 :NOTE :NULL)
+  [ok] parses once the type exists
+  (make-schema 'bad '((x integer :accessor bad-x)))
+    => "Schema error: make-schema: X defines no functions; :ACCESSOR in (X INTEGER :ACCESSOR BAD-X)"
+  [ok] :accessor refused with schema-error, nothing defined
+
+16 checks, 0 mismatches
