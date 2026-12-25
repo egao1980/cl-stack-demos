@@ -1,0 +1,59 @@
+; cl-repo: dependencies from cl-repo.lock (95 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+;;; Computing Hangul syllable names
+
+========================================================================
+== mcp-backend-streamable-http 0.7.0: MCP over HTTP with bearer tokens
+========================================================================
+  no *http-server-backend* bound: served on async-server
+  ok   mcp-serve picked http-server-backend-async
+
+========================================================================
+== 1. One token per machine, one principal each
+========================================================================
+  mac whoami -> you are mac
+  win whoami -> you are win
+  ok   each token reaches the tool as its own principal
+  mac note build green -> mac's notes: build green
+  win note tests on windows -> win's notes: tests on windows
+  ok   state keyed by principal stays apart
+
+========================================================================
+== 2. Refused callers: 401 before the body is read
+========================================================================
+  no Authorization header -> 401, WWW-Authenticate: Bearer
+  ok   no Authorization header is 401 with a Bearer challenge
+  a wrong token -> 401, WWW-Authenticate: Bearer
+  ok   a wrong token is 401 with a Bearer challenge
+  a wrong token and a body that is not JSON -> 401, WWW-Authenticate: Bearer
+  ok   a wrong token and a body that is not JSON is 401 with a Bearer challenge
+
+========================================================================
+== 3. A session belongs to the machine that opened it
+========================================================================
+  mac's session: a 32-character Mcp-Session-Id
+  win sends mac's Mcp-Session-Id -> 404
+  ok   another principal cannot use the session (404, as for an unknown id)
+  mac sends its own Mcp-Session-Id -> 200
+  ok   its owner still can
+  ok   win's own session is untouched
+
+========================================================================
+== 4. A client without a token: the condition, and a restart that supplies one
+========================================================================
+  signalled MCP-PROTOCOL:MCP-ERROR: HTTP 401 Authorization: Bearer <token> required [-32603]
+  restarts: retry, use-value, use-token, continue, abort, exit
+  handler: invoke USE-TOKEN with the mac token
+  ok   the first connect signalled MCP-ERROR, the restart connected
+  whoami -> you are mac
+  ok   after the restart the caller is mac
+
+========================================================================
+== 11 checks, 0 failed
+========================================================================
