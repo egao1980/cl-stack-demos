@@ -1,0 +1,185 @@
+ui-wire 0.1.0 (wire 1.0), ui-protocol 0.8.0 (ui-protocol/headless), json-protocol 0.18.0
+(SBCL 2.6.11)
+
+== 1. Hello, welcome, the tree ==
+The program is a tea order. The run and the view share a memory channel and
+nothing else; these are the texts on it, long ones cut in the middle.
+  view: {"type":"hello","versions":[1],"class":"full","principal":"Ada"}
+  run : {"type":"welcome","version":[1,0],"run":"tea-1","view":1,"class":"full","commit":1}
+  run : {"type":"frame","kind":"tree","commit":1,"ops":[["create",1,"ui-protocol:window",["title","Tea order","width",null,"height",null,"min-width",null,"min-height",null,"resizable",true,"on-close",null,"on ...
+          (1361 characters)
+          ... 11y",null]],["insert",1,6,4],["insert",0,1,0]],"seen":0,"keys":[[1,"order"],[2,"name"],[3,"add"],[4,"cups"],[5,"bell"],[6,"clear"]],"rules":[{"handle":2,"event":"change","offline":"queue"},{"handle":3,"event":"click","offline":"queue"},{"handle":5,"event":"click","offline":"drop"},{"handle":6,"event":"click","offline":"block"}]}
+  view: {"type":"ack","commit":1,"results":0}
+
+The view built this from the frame:
+    window "order" "Tea order"
+      text-input "name" ""
+      button "add" "Add a cup"
+      text "cups" "0 cups"
+      button "bell" "Ring the bell"
+      button "clear" "Clear"
+(list (wire-view-link view) (wire-view-version view) (wire-view-commit view))
+  => (:CONNECTED (1 0) 1)
+(wire-view-rules view)   ; the offline table: handle, event, rule
+  => ((2 :CHANGE :QUEUE) (3 :CLICK :QUEUE) (5 :CLICK :DROP) (6 :CLICK :BLOCK))
+
+A click, its result, the commit it caused, the ack:
+(wire-view-fire view '("order" "add") :click)
+  => (:ID 1 :STATUS :SENT)
+  view: {"type":"events","events":[{"id":1,"commit":1,"handle":3,"event":"click"}]}
+  run : {"type":"results","results":[{"id":1,"status":"applied"}]}
+  run : {"type":"frame","kind":"ops","commit":2,"ops":[["set",4,"string","1 cup"]],"seen":1,"from":1}
+  view: {"type":"ack","commit":2,"results":1}
+
+== 2. An event answered at most once across a broken link ==
+The view clicks Add a cup; the link breaks before the answer is back.
+  view: {"type":"events","events":[{"id":1,"commit":1,"handle":3,"event":"click"}]}
+(getf (ui-model run) :cups)   ; the program handled it
+  => 1
+(list (wire-view-link view) (wire-view-results view))
+  => (:AWAY NIL)
+
+The view returns on a new channel and sends the event again, under its id:
+  view: {"type":"hello","versions":[1],"view":1,"class":"full","principal":"Ada","commit":1,"run":"tea-1"}
+  run : {"type":"welcome","version":[1,0],"run":"tea-1","view":1,"class":"full","commit":2}
+  run : {"type":"frame","kind":"ops","commit":2,"ops":[["set",4,"string","1 cup"]],"seen":1,"from":1}
+  view: {"type":"events","events":[{"id":1,"commit":1,"handle":3,"event":"click"}]}
+  view: {"type":"ack","commit":2,"results":0}
+  run : {"type":"results","results":[{"id":1,"status":"applied"}]}
+  view: {"type":"ack","commit":2,"results":1}
+(wire-view-results view)   ; the first result
+  => ((:ID 1 :STATUS :APPLIED))
+(getf (ui-model run) :cups)   ; handled once
+  => 1
+(multiple-value-list (wire-view-acked endpoint 1))   ; commit, result id
+  => (2 1)
+
+The view has acknowledged result 1, so the run need not keep it. Sent once more:
+  view: {"type":"events","events":[{"id":1,"commit":1,"handle":3,"event":"click"}]}
+  run : {"type":"results","results":[{"id":1,"status":"refused","reason":"acked"}]}
+(getf (ui-model run) :cups)
+  => 1
+
+== 3. A missed frame and a resync ==
+The program adds a cup twice; the frame of the first commit is lost.
+(list (wire-view-commit view) (ui-run-commit run))
+  => (1 3)
+  LOST: {"type":"frame","kind":"ops","commit":2,"ops":[["set",4,"string","1 cup"]],"seen":0,"from":1}
+  run : {"type":"frame","kind":"ops","commit":3,"ops":[["set",4,"string","2 cups"]],"seen":0,"from":2}
+  view: {"type":"resync","commit":1}
+  run : {"type":"frame","kind":"ops","commit":3,"ops":[["set",4,"string","1 cup"],["set",4,"string","2 cups"]],"seen":0,"from":1}
+  view: {"type":"ack","commit":3,"results":0}
+A frame from commit 2 does not fit a view at commit 1, so the view asked.
+(list (wire-view-commit view) (ui-run-commit run))
+  => (3 3)
+(equal (wire-view-tree view) (ui-snapshot run))
+  => T
+
+== 4. An offline view replays its outbox ==
+The link is down. The rules table the view was sent decides, with no run to ask:
+(wire-view-fire view '("order" "add") :click)
+  => (:ID 1 :STATUS :QUEUED)
+(wire-view-fire view '("order" "name") :change "Ada")
+  => (:ID 2 :STATUS :QUEUED)
+(wire-view-fire view '("order" "bell") :click)
+  => (:STATUS :DROPPED)
+(wire-view-fire view '("order" "clear") :click)
+  => (:STATUS :BLOCKED)
+(mapcar (lambda (e) (getf e :id)) (wire-view-outbox view))
+  => (1 2)
+
+Meanwhile the program names the order "Walk-in".
+The view returns: the frame it missed, then its outbox.
+  view: {"type":"hello","versions":[1],"view":1,"class":"full","principal":"Ada","commit":1,"run":"tea-1"}
+  run : {"type":"welcome","version":[1,0],"run":"tea-1","view":1,"class":"full","commit":2}
+  run : {"type":"frame","kind":"ops","commit":2,"ops":[["set",2,"value","Walk-in"]],"seen":0,"from":1}
+  view: {"type":"events","events":[{"id":1,"commit":1,"handle":3,"event":"click","queued":true},{"id":2,"commit":1,"handle":2,"event":"change","payload":["Ada"],"queued":true}]}
+  view: {"type":"ack","commit":2,"results":0}
+  run : {"type":"results","results":[{"id":1,"status":"applied"},{"id":2,"status":"refused","reason":"stale","text":"stale: \"program\" changed :value of order/name since commit 1, which the event was made against","current":"Walk-in"}]}
+  run : {"type":"frame","kind":"ops","commit":3,"ops":[["set",4,"string","1 cup"]],"seen":2,"from":2}
+  view: {"type":"ack","commit":3,"results":2}
+
+(wire-view-results view)
+  (:ID 1 :STATUS :APPLIED)
+  (:ID 2 :STATUS :REFUSED :REASON :STALE :TEXT
+   "stale: \"program\" changed :value of order/name since commit 1, which the event was made against"
+   :CURRENT "Walk-in")
+(ui-model run)
+  => (:NAME "Walk-in" :CUPS 1 :RINGS 0)
+The view typed "Ada"; after the refusal it shows the run's value:
+    window "order" "Tea order"
+      text-input "name" "Walk-in"
+      button "add" "Add a cup"
+      text "cups" "1 cup"
+      button "bell" "Ring the bell"
+      button "clear" "Clear"
+
+== 5. Peers from data files and raw JSON lines ==
+25 scripts for a run end and 15 for a view end are data files of ui-wire/conformance.
+(run-conformance-script pathname), against ui-wire's own ends:
+  run/at-most-once.json: at-most-once: passed
+  run/queued-stale.json: queued-stale: passed
+  view/gap-resync.json: gap-resync: passed
+
+A peer in another language: lines of JSON over (make-stream-channel in out).
+  peer: {"type":"hello","versions":[1],"view":"kiosk"}
+  peer: {"type":"ping","n":7}
+  peer: {"type":"events","events":[{"id":1,"commit":1,"handle":2,"event":"change","payload":["Grace"]},{"id":2,"commit":1,"handle":3,"event":"click"}]}
+  peer: {"type":"dance"}
+  peer: this is not JSON
+  run : {"type":"welcome","version":[1,0],"run":"tea-1","view":"kiosk","class":"full","commit":1}
+  run : {"type":"frame","kind":"tree","commit":1,"ops":[["create",1,"ui-protocol:window",["title","Tea order","width",null,"height",null,"min-width",null,"min-height",null,"resizable",true,"on-close",null,"on ...
+          (1361 characters)
+          ... 11y",null]],["insert",1,6,4],["insert",0,1,0]],"seen":0,"keys":[[1,"order"],[2,"name"],[3,"add"],[4,"cups"],[5,"bell"],[6,"clear"]],"rules":[{"handle":2,"event":"change","offline":"queue"},{"handle":3,"event":"click","offline":"queue"},{"handle":5,"event":"click","offline":"drop"},{"handle":6,"event":"click","offline":"block"}]}
+  run : {"type":"pong","n":7}
+  run : {"type":"results","results":[{"id":1,"status":"applied"},{"id":2,"status":"applied"}]}
+  run : {"type":"error","reason":"unknown-message","of":"dance","text":"unknown-message"}
+  run : {"type":"error","reason":"malformed","text":"malformed"}
+(ui-model run)
+  => (:NAME "Grace" :CUPS 1 :RINGS 0)
+(ui-view-link run "kiosk")   ; its lines ended without a bye
+  => :AWAY
+
+It starts again, says what it had, and is sent what it missed:
+  peer: {"type":"hello","versions":[1],"view":"kiosk","run":"tea-1","commit":1}
+  peer: {"type":"bye"}
+  run : {"type":"welcome","version":[1,0],"run":"tea-1","view":"kiosk","class":"full","commit":2}
+  run : {"type":"frame","kind":"ops","commit":2,"ops":[["set",4,"string","1 cup"]],"seen":2,"from":1}
+(ui-view-link run "kiosk")   ; after the bye
+  => :DETACHED
+
+== 6. Failure paths: a refused view ==
+A view that speaks only major 9:
+  WIRE-REFUSED: ui-wire: version: version: this run speaks 1
+  reason :VERSION, the run speaks (1), restarts: continue, use-value
+  taken: use-value (1)
+  view: {"type":"hello","versions":[9],"class":"full","principal":"Ada"}
+  run : {"type":"refused","reason":"version","versions":[1],"text":"version: this run speaks 1"}
+(wire-view-link view)   ; the run closed that channel with its refusal
+  => :AWAY
+On the next channel it says hello with major 1:
+  view: {"type":"hello","versions":[1],"class":"full","principal":"Ada"}
+  view: {"type":"ack","commit":1,"results":0}
+(list (wire-view-link view) (wire-view-version view))
+  => (:CONNECTED (1 0))
+
+A run made with :view-access :none:
+  WIRE-REFUSED: ui-wire: denied: denied: the run does not admit this view
+  reason :DENIED, restarts: continue, use-value
+  taken: continue
+  view: {"type":"hello","versions":[1],"view":"tab","class":"full","principal":"Ada"}
+  run : {"type":"refused","reason":"denied","text":"denied: the run does not admit this view"}
+(wire-view-link view)
+  => :DETACHED
+(ui-views run)
+  => NIL
+
+A view that asks for the id of the run's own display:
+  WIRE-REFUSED: ui-wire: denied: denied: the view is not one of this wire
+  reason :DENIED, restarts: continue, use-value
+  taken: continue
+  view: {"type":"hello","versions":[1],"view":{"$kw":"display"},"class":"full"}
+  run : {"type":"refused","reason":"denied","text":"denied: the view is not one of this wire"}
+
+== Summary ==
+50 self-checks, 0 mismatches; 0 sections stopped

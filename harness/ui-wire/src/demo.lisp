@@ -1,0 +1,475 @@
+;;;; ui-wire 0.1.0 (slice UW, wire version 1.0) on the headless backend: a run
+;;;; and a view that share only a channel of JSON texts. The view is ui-wire's
+;;;; reference view, or a peer that is only lines of JSON. One process, no
+;;;; network, no display.
+;;;;
+;;;; Every value and every JSON text printed comes from the run or the view; CHECK
+;;;; compares it with what the brief (cl-stack docs/capabilities/ui.md, "UW
+;;;; contract") says. Only exports of ui-wire, ui-wire/conformance, ui-protocol
+;;;; and ui-protocol/headless are used.
+
+(in-package #:harness-demos-ui-wire)
+
+;;; Bookkeeping -------------------------------------------------------------
+
+(defvar *checks* 0 "Results compared with their expected value.")
+(defvar *mismatches* 0 "Results that differed from their expected value.")
+(defvar *failed-sections* '() "Titles of sections that stopped on an error.")
+
+(defun out (control &rest args)
+  (format t "~?~%" control args)
+  (finish-output))
+
+(defun check (actual expected label &key (test #'equal))
+  "Count one self-check; print it only when it fails. Returns ACTUAL."
+  (incf *checks*)
+  (unless (funcall test actual expected)
+    (incf *mismatches*)
+    (out "  MISMATCH ~A:~%    got      ~S~%    expected ~S" label actual expected))
+  actual)
+
+(defmacro section (title &body body)
+  "Run BODY under a banner; an error ends the section and is counted."
+  `(progn
+     (out "~%== ~A ==" ,title)
+     (handler-case (progn ,@body)
+       (error (c)
+         (push ,title *failed-sections*)
+         (out "  SECTION STOPPED: ~A: ~A" (type-of c) c)))))
+
+(defun show (form-text value)
+  "Print a call and its value. Returns VALUE."
+  (let ((*print-pretty* nil))
+    (out "~A~%  => ~S" form-text value))
+  value)
+
+(defun show-tree (tree)
+  "Print TREE, ((class key props children) ...), one node per line."
+  (labels ((walk (node depth)
+             (destructuring-bind (type key props children) node
+               (flet ((prop (name) (cdr (assoc name props))))
+                 (out "    ~V@T~(~A~) ~S~@[ ~S~]" (* 2 depth) (symbol-name type) key
+                      (or (prop :string) (prop :label) (prop :title) (prop :value))))
+               (dolist (child children) (walk child (1+ depth))))))
+    (dolist (root tree) (walk root 0))))
+
+(defun own-restarts (condition)
+  "The names of the restarts ui-wire offers for CONDITION: the innermost two. What
+follows belongs to the caller's top level."
+  (loop repeat 2
+        for restart in (compute-restarts condition)
+        collect (restart-name restart)))
+
+(defun system-version (name)
+  (asdf:component-version (asdf:find-system name)))
+
+;;; The wire made visible -----------------------------------------------------
+
+(defclass tap (wire:wire-channel)
+  ((inner :initarg :inner :reader tap-inner)
+   (texts :initform '() :accessor tap-texts
+          :documentation "(WHO TEXT), newest first: what passed since SHOW-WIRE.")
+   (losing :initform nil :accessor tap-losing
+           :documentation "True: the next frame is lost on the way to the view."))
+  (:documentation "The view's end of a channel that keeps what passes. A channel is a
+subclass of WIRE-CHANNEL with four methods; this one stands before another."))
+
+(defmethod wire:channel-send ((channel tap) text)
+  (wire:channel-send (tap-inner channel) text)
+  (push (list "view" text) (tap-texts channel)))
+
+(defmethod wire:channel-receive ((channel tap) &key (timeout 0))
+  (let ((text (wire:channel-receive (tap-inner channel) :timeout timeout)))
+    (cond ((not (stringp text)) text)
+          ((and (tap-losing channel)
+                (eq (getf (wire:decode-message text) :type) :frame))
+           (setf (tap-losing channel) nil)
+           (push (list "LOST" text) (tap-texts channel))
+           (wire:channel-receive channel :timeout timeout))
+          (t (push (list "run " text) (tap-texts channel))
+             text))))
+
+(defmethod wire:channel-close ((channel tap))
+  (wire:channel-close (tap-inner channel)))
+
+(defmethod wire:channel-open-p ((channel tap))
+  (wire:channel-open-p (tap-inner channel)))
+
+(defun shortened (text)
+  "TEXT, or its two ends when it is long."
+  (let ((length (length text)))
+    (if (<= length 420)
+        text
+        (format nil "~A ...~%          (~D characters)~%          ... ~A"
+                (subseq text 0 200) length (subseq text (- length 330))))))
+
+(defun show-wire (tap &key who)
+  "Print the texts that passed TAP since the last call, of WHO when given. Returns them
+all, (WHO TEXT)."
+  (let ((texts (reverse (tap-texts tap))))
+    (setf (tap-texts tap) '())
+    (loop for (from text) in texts
+          when (or (null who) (string= who from))
+            do (out "  ~A: ~A" from (shortened text)))
+    texts))
+
+(defun messages (texts who &optional type)
+  "The messages of WHO among TEXTS, decoded; of TYPE when given."
+  (loop for (from text) in texts
+        for message = (and (string= from who) (wire:decode-message text))
+        when (and message (or (null type) (eq (getf message :type) type)))
+          collect message))
+
+;;; The program: a tea order --------------------------------------------------
+
+;;; The model is a plist: :NAME, whom the order is for, :CUPS and :RINGS, how often the
+;;; bell was rung.
+
+(defclass tea-order () ())
+
+(defmethod ui:ui-init ((program tea-order))
+  (values (list :name "" :cups 0 :rings 0) nil))
+
+(defmethod ui:ui-update ((program tea-order) model message)
+  (let ((model (copy-list model)))
+    (ecase (first message)
+      (:named (setf (getf model :name) (second message)))
+      (:add (incf (getf model :cups)))
+      (:ring (incf (getf model :rings)))
+      (:clear (setf (getf model :cups) 0)))
+    (values model nil)))
+
+(defmethod ui:ui-view ((program tea-order) model)
+  (ui:window
+   (list (ui:text-input "For" :key "name" :value (getf model :name) :on-change '(:named))
+         (ui:button "Add a cup" :key "add" :on-click '(:add))
+         (ui:text (format nil "~D cup~:P" (getf model :cups)) :key "cups")
+         (ui:button "Ring the bell" :key "bell" :on-click '(:ring))
+         (ui:button "Clear" :key "clear" :on-click '(:clear)))
+   :key "order" :title "Tea order"))
+
+(defparameter *offline-rules*
+  '((:drop :event :click :key-path ("order" "bell"))
+    (:block :event :click :key-path ("order" "clear")))
+  "What a view does with an event while it is away; without a rule it is queued.")
+
+(defmacro with-order ((run endpoint &key run-options endpoint-options) &body body)
+  "A headless run of the tea order behind an endpoint, stopped at the end."
+  `(let* ((,run (headless:make-headless-ui (make-instance 'tea-order) :name "tea"
+                                           :offline-rules *offline-rules* ,@run-options))
+          (,endpoint (wire:make-wire-endpoint ,run :run-id "tea-1" ,@endpoint-options)))
+     (unwind-protect (progn ,@body)
+       (ui:ui-stop ,run))))
+
+(defun model-of (run key) (getf (ui:ui-model run) key))
+
+(defun ada ()
+  "A view whose text field shows what is typed at once, before the run has answered."
+  (wire:make-wire-view :principal "Ada" :reports '((:change . :value))))
+
+(defun open-channel (endpoint view)
+  "VIEW says hello on a new channel. -> the run's connection and the view's tap."
+  (multiple-value-bind (run-end view-end) (wire:make-memory-channel-pair)
+    (let ((connection (wire:wire-accept endpoint run-end))
+          (tap (make-instance 'tap :inner view-end)))
+      (wire:wire-view-connect view tap)
+      (values connection tap))))
+
+(defun run-turn (run connection)
+  "The run's side only: read, let the program work, write."
+  (wire:wire-pump connection)
+  (headless:ui-step run)
+  (wire:wire-pump connection))
+
+(defun settle (run connection view)
+  "Both sides, until neither has anything left to say."
+  (loop repeat 6
+        do (run-turn run connection)
+           (wire:wire-view-pump view))
+  (run-turn run connection))
+
+(defun join (run endpoint view)
+  "OPEN-CHANNEL, settled."
+  (multiple-value-bind (connection tap) (open-channel endpoint view)
+    (settle run connection view)
+    (values connection tap)))
+
+(defun same-tree-p (run view)
+  (equal (wire:wire-view-tree view) (headless:ui-snapshot run)))
+
+;;; 1. Hello, welcome, the tree ------------------------------------------------
+
+(defun demo-hello ()
+  (out "The program is a tea order. The run and the view share a memory channel and")
+  (out "nothing else; these are the texts on it, long ones cut in the middle.")
+  (with-order (run endpoint)
+    (let ((view (ada)))
+      (multiple-value-bind (connection tap) (join run endpoint view)
+        (let ((texts (show-wire tap)))
+          (check (mapcar (lambda (m) (getf m :type)) (messages texts "run "))
+                 '(:welcome :frame) "the run's messages")
+          (check (mapcar (lambda (m) (getf m :type)) (messages texts "view"))
+                 '(:hello :ack) "the view's messages"))
+        (out "~%The view built this from the frame:")
+        (show-tree (wire:wire-view-tree view))
+        (check (same-tree-p run view) t "the view's tree is the run's")
+        (check (show "(list (wire-view-link view) (wire-view-version view) (wire-view-commit view))"
+                     (list (wire:wire-view-link view) (wire:wire-view-version view)
+                           (wire:wire-view-commit view)))
+               '(:connected (1 0) 1) "link, version, commit")
+        (check (show "(wire-view-rules view)   ; the offline table: handle, event, rule"
+                     (wire:wire-view-rules view))
+               '((2 :change :queue) (3 :click :queue) (5 :click :drop) (6 :click :block))
+               "the rules table")
+        (out "~%A click, its result, the commit it caused, the ack:")
+        (check (show "(wire-view-fire view '(\"order\" \"add\") :click)"
+                     (wire:wire-view-fire view '("order" "add") :click))
+               '(:id 1 :status :sent) "fired")
+        (settle run connection view)
+        (show-wire tap)
+        (check (wire:wire-view-results view) '((:id 1 :status :applied)) "the result")
+        (check (same-tree-p run view) t "the view follows")))))
+
+;;; 2. At most once -------------------------------------------------------------
+
+(defun demo-at-most-once ()
+  (with-order (run endpoint)
+    (let ((view (ada)))
+      (multiple-value-bind (connection tap) (join run endpoint view)
+        (setf (tap-texts tap) '())
+        (out "The view clicks Add a cup; the link breaks before the answer is back.")
+        (wire:wire-view-fire view '("order" "add") :click)
+        (wire:channel-close tap)
+        (run-turn run connection)
+        (wire:wire-view-pump view)
+        (show-wire tap)
+        (check (show "(getf (ui-model run) :cups)   ; the program handled it" (model-of run :cups))
+               1 "cups after the break")
+        (check (show "(list (wire-view-link view) (wire-view-results view))"
+                     (list (wire:wire-view-link view) (wire:wire-view-results view)))
+               '(:away nil) "the view never heard"))
+      (out "~%The view returns on a new channel and sends the event again, under its id:")
+      (multiple-value-bind (connection tap) (join run endpoint view)
+        (let ((texts (show-wire tap)))
+          (check (length (messages texts "view" :events)) 1 "the event is sent again"))
+        (check (show "(wire-view-results view)   ; the first result" (wire:wire-view-results view))
+               '((:id 1 :status :applied)) "the first result")
+        (check (show "(getf (ui-model run) :cups)   ; handled once" (model-of run :cups))
+               1 "cups after the retry")
+        (check (show "(multiple-value-list (wire-view-acked endpoint 1))   ; commit, result id"
+                     (multiple-value-list (wire:wire-view-acked endpoint 1)))
+               '(2 1) "the watermark")
+        (out "~%The view has acknowledged result 1, so the run need not keep it. Sent once more:")
+        (wire:wire-view-resend view 1)
+        (settle run connection view)
+        (let ((answer (first (messages (show-wire tap) "run " :results))))
+          (check (getf answer :results) '((:id 1 :status :refused :reason :acked)) "acked"))
+        (check (show "(getf (ui-model run) :cups)" (model-of run :cups)) 1 "still once")))))
+
+;;; 3. Resync --------------------------------------------------------------------
+
+(defun demo-resync ()
+  (with-order (run endpoint)
+    (let ((view (ada)))
+      (multiple-value-bind (connection tap) (join run endpoint view)
+        (setf (tap-texts tap) '())
+        (out "The program adds a cup twice; the frame of the first commit is lost.")
+        (setf (tap-losing tap) t)
+        (ui:ui-send '(:add) run)
+        (run-turn run connection)
+        (ui:ui-send '(:add) run)
+        (run-turn run connection)
+        (wire:wire-view-pump view)
+        (check (show "(list (wire-view-commit view) (ui-run-commit run))"
+                     (list (wire:wire-view-commit view) (ui:ui-run-commit run)))
+               '(1 3) "the view is behind")
+        (settle run connection view)
+        (let ((texts (show-wire tap)))
+          (check (mapcar (lambda (m) (getf m :commit)) (messages texts "view" :resync))
+                 '(1) "one resync, from commit 1")
+          (check (mapcar (lambda (m) (list (getf m :from) (getf m :commit)))
+                         (messages texts "run " :frame))
+                 '((2 3) (1 3)) "the frame that did not fit, then the one asked for"))
+        (out "A frame from commit 2 does not fit a view at commit 1, so the view asked.")
+        (check (show "(list (wire-view-commit view) (ui-run-commit run))"
+                     (list (wire:wire-view-commit view) (ui:ui-run-commit run)))
+               '(3 3) "the same commit")
+        (check (show "(equal (wire-view-tree view) (ui-snapshot run))" (same-tree-p run view))
+               t "the same tree")))))
+
+;;; 4. The outbox ------------------------------------------------------------------
+
+(defun demo-outbox ()
+  (with-order (run endpoint)
+    (let ((view (ada)))
+      (multiple-value-bind (connection tap) (join run endpoint view)
+        (wire:channel-close tap)
+        (settle run connection view))
+      (out "The link is down. The rules table the view was sent decides, with no run to ask:")
+      (loop for (form path event payload expected)
+              in '(("(wire-view-fire view '(\"order\" \"add\") :click)"
+                    ("order" "add") :click () (:id 1 :status :queued))
+                   ("(wire-view-fire view '(\"order\" \"name\") :change \"Ada\")"
+                    ("order" "name") :change ("Ada") (:id 2 :status :queued))
+                   ("(wire-view-fire view '(\"order\" \"bell\") :click)"
+                    ("order" "bell") :click () (:status :dropped))
+                   ("(wire-view-fire view '(\"order\" \"clear\") :click)"
+                    ("order" "clear") :click () (:status :blocked)))
+            do (check (show form (apply #'wire:wire-view-fire view path event payload))
+                      expected form))
+      (check (show "(mapcar (lambda (e) (getf e :id)) (wire-view-outbox view))"
+                   (mapcar (lambda (e) (getf e :id)) (wire:wire-view-outbox view)))
+             '(1 2) "the outbox")
+      (out "~%Meanwhile the program names the order \"Walk-in\".")
+      (ui:ui-send '(:named "Walk-in") run)
+      (headless:ui-step run)
+      (out "The view returns: the frame it missed, then its outbox.")
+      (multiple-value-bind (connection tap) (join run endpoint view)
+        (declare (ignore connection))
+        (show-wire tap))
+      (destructuring-bind (added named) (wire:wire-view-results view)
+        (out "~%(wire-view-results view)")
+        (out "  ~S" added)
+        (out "  ~S" named)
+        (check added '(:id 1 :status :applied) "the click is applied")
+        (check (list (getf named :status) (getf named :reason) (getf named :current))
+               '(:refused :stale "Walk-in") "the name is stale")
+        (check (stringp (getf named :text)) t "with its text"))
+      (check (show "(ui-model run)" (ui:ui-model run))
+             '(:name "Walk-in" :cups 1 :rings 0) "the model")
+      (out "The view typed \"Ada\"; after the refusal it shows the run's value:")
+      (show-tree (wire:wire-view-tree view))
+      (check (same-tree-p run view) t "the view's tree is the run's")
+      (check (wire:wire-view-outbox view) nil "the outbox is empty"))))
+
+;;; 5. Peers that are not ui-wire's view --------------------------------------------
+
+(defun play (end name)
+  "Play the published script NAME of END and print its report."
+  (let* ((script (find name (conformance:conformance-scripts :end end)
+                       :key #'pathname-name :test #'string=))
+         (report (conformance:run-conformance-script script)))
+    (out "  ~(~A~)/~A.json: ~A: ~:[FAILED~;passed~]~@[ ~S~]" end name
+         (conformance:conformance-report-script report)
+         (conformance:conformance-report-passed-p report)
+         (conformance:conformance-report-failures report))
+    (check (conformance:conformance-report-passed-p report) t name)))
+
+(defun peer-session (run endpoint &rest lines)
+  "A peer that writes LINES and ends, as `peer < run-output > run-input` would. The run
+reads them through a stream channel. Prints both sides; returns the run's lines."
+  (let* ((input (make-string-input-stream (format nil "~{~A~%~}" lines)))
+         (output (make-string-output-stream))
+         (connection (wire:wire-accept endpoint (wire:make-stream-channel input output))))
+    (dolist (line lines) (out "  peer: ~A" line))
+    (run-turn run connection)
+    (let ((answers (with-input-from-string (in (get-output-stream-string output))
+                     (loop for line = (read-line in nil) while line collect line))))
+      (dolist (line answers) (out "  run : ~A" (shortened line)))
+      answers)))
+
+(defun demo-peers ()
+  (out "~D scripts for a run end and ~D for a view end are data files of ui-wire/conformance."
+       (length (conformance:conformance-scripts :end :run))
+       (length (conformance:conformance-scripts :end :view)))
+  (out "(run-conformance-script pathname), against ui-wire's own ends:")
+  (play :run "at-most-once")
+  (play :run "queued-stale")
+  (play :view "gap-resync")
+  (out "~%A peer in another language: lines of JSON over (make-stream-channel in out).")
+  (with-order (run endpoint)
+    (let ((types (mapcar (lambda (line) (getf (wire:decode-message line) :type))
+                         (peer-session
+                          run endpoint
+                          "{\"type\":\"hello\",\"versions\":[1],\"view\":\"kiosk\"}"
+                          "{\"type\":\"ping\",\"n\":7}"
+                          "{\"type\":\"events\",\"events\":[{\"id\":1,\"commit\":1,\"handle\":2,\"event\":\"change\",\"payload\":[\"Grace\"]},{\"id\":2,\"commit\":1,\"handle\":3,\"event\":\"click\"}]}"
+                          "{\"type\":\"dance\"}"
+                          "this is not JSON"))))
+      (check types '(:welcome :frame :pong :results :error :error) "the answers"))
+    (check (show "(ui-model run)" (ui:ui-model run)) '(:name "Grace" :cups 1 :rings 0) "the model")
+    (check (show "(ui-view-link run \"kiosk\")   ; its lines ended without a bye"
+                 (ui:ui-view-link run "kiosk"))
+           :away "the peer is away")
+    (out "~%It starts again, says what it had, and is sent what it missed:")
+    (let ((frame (second (peer-session
+                          run endpoint
+                          "{\"type\":\"hello\",\"versions\":[1],\"view\":\"kiosk\",\"run\":\"tea-1\",\"commit\":1}"
+                          "{\"type\":\"bye\"}"))))
+      (check (getf (wire:decode-message frame) :kind) :ops "the ops since commit 1"))
+    (check (show "(ui-view-link run \"kiosk\")   ; after the bye" (ui:ui-view-link run "kiosk"))
+           :detached "closed on purpose")))
+
+;;; 6. Refused ------------------------------------------------------------------------
+
+(defun pump-refused (view restart &rest arguments)
+  "Pump VIEW; on WIRE-REFUSED print it and invoke RESTART with ARGUMENTS. -> the reason."
+  (let ((reason nil))
+    (handler-bind ((wire:wire-refused
+                     (lambda (c)
+                       (setf reason (wire:wire-error-reason c))
+                       (out "  ~A: ~A" (type-of c) c)
+                       (out "  reason ~S~@[, the run speaks ~S~], restarts: ~{~(~A~)~^, ~}"
+                            reason (wire:wire-error-versions c) (own-restarts c))
+                       (out "  taken: ~(~A~)~{ ~S~}" restart arguments)
+                       (apply #'invoke-restart (find-restart restart c) arguments))))
+      (wire:wire-view-pump view))
+    reason))
+
+(defun demo-refused ()
+  (out "A view that speaks only major 9:")
+  (with-order (run endpoint)
+    (let ((view (wire:make-wire-view :principal "Ada" :versions '(9))))
+      (multiple-value-bind (connection tap) (open-channel endpoint view)
+        (run-turn run connection)
+        (check (pump-refused view 'use-value '(1)) :version "refused version")
+        (show-wire tap))
+      (check (show "(wire-view-link view)   ; the run closed that channel with its refusal"
+                   (wire:wire-view-link view))
+             :away "waits for a channel")
+      (out "On the next channel it says hello with major 1:")
+      (multiple-value-bind (connection tap) (join run endpoint view)
+        (declare (ignore connection))
+        (check (getf (first (messages (show-wire tap :who "view") "view" :hello)) :versions) '(1)
+               "hello again"))
+      (check (show "(list (wire-view-link view) (wire-view-version view))"
+                   (list (wire:wire-view-link view) (wire:wire-view-version view)))
+             '(:connected (1 0)) "attached")))
+  (out "~%A run made with :view-access :none:")
+  (with-order (run endpoint :run-options (:view-access :none))
+    (let ((view (wire:make-wire-view :id "tab" :principal "Ada")))
+      (multiple-value-bind (connection tap) (open-channel endpoint view)
+        (run-turn run connection)
+        (check (pump-refused view 'continue) :denied "refused denied")
+        (show-wire tap))
+      (check (show "(wire-view-link view)" (wire:wire-view-link view)) :detached "detached")
+      (check (getf (wire:wire-view-refusal view) :reason) :denied "the refusal is kept")
+      (check (show "(ui-views run)" (ui:ui-views run)) nil "no view was attached")))
+  (out "~%A view that asks for the id of the run's own display:")
+  (with-order (run endpoint)
+    (let ((view (wire:make-wire-view :id :display)))
+      (multiple-value-bind (connection tap) (open-channel endpoint view)
+        (run-turn run connection)
+        (check (pump-refused view 'continue) :denied "refused denied")
+        (show-wire tap))
+      (check (wire:wire-view-link view) :detached "detached"))))
+
+;;; Entry point -------------------------------------------------------------------------
+
+(defun run-demos ()
+  "Run every section. -> true when no section stopped and no check failed."
+  (setf *checks* 0 *mismatches* 0 *failed-sections* '())
+  (out "ui-wire ~A (wire ~{~{~D.~D~}~^, ~}), ui-protocol ~A (ui-protocol/headless), json-protocol ~A"
+       (system-version "ui-wire") (wire:wire-versions) (system-version "ui-protocol")
+       (system-version "json-protocol"))
+  (out "(~A ~A)" (lisp-implementation-type) (lisp-implementation-version))
+  (section "1. Hello, welcome, the tree" (demo-hello))
+  (section "2. An event answered at most once across a broken link" (demo-at-most-once))
+  (section "3. A missed frame and a resync" (demo-resync))
+  (section "4. An offline view replays its outbox" (demo-outbox))
+  (section "5. Peers from data files and raw JSON lines" (demo-peers))
+  (section "6. Failure paths: a refused view" (demo-refused))
+  (out "~%== Summary ==")
+  (out "~D self-check~:P, ~D mismatch~:*~[es~;~:;es~]; ~D section~:P stopped~@[: ~{~A~^, ~}~]"
+       *checks* *mismatches* (length *failed-sections*) (reverse *failed-sections*))
+  (and (zerop *mismatches*) (null *failed-sections*)))
