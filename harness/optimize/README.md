@@ -194,3 +194,7 @@ No step was worked around.
 ## On OSQP
 
 [`osqp/`](osqp/) runs the quadratic side on **optimize-backend-osqp 0.1.0**, the native OSQP solver (slice OP5b): answers in doubles with a stated accuracy, judged by the acceptance criteria of optimize-protocol 0.4.0, the least-squares layout of section 15 up to 1000 panels next to the exact QP backend, linear problems next to HiGHS and the exact simplex, and `osqp-not-converged` with its restarts `continue` and `accept-answer`. It is a separate system too. See its [README](osqp/README.md).
+
+## Heuristic search
+
+[`heuristic/`](heuristic/) runs **optimize-protocol 0.7.0** on **optimize-backend-local-search 0.1.0** (slice OP8): a black-box objective that this tour's exact simplex backend refuses and local search solves, an anytime run watched, stopped by acceptance criteria and resumed, the same seed giving the same run, a heuristic answer judged against the exact optimum that branch and bound proves here, the three strategies on one landscape, and the conditions and restarts of a run. It is a separate system too. See its [README](heuristic/README.md).
