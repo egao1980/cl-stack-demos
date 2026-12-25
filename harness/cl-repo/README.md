@@ -10,6 +10,12 @@ Run `python3 harness/cl-repo/completion/demo.py` from the repository root with B
 
 See [captured output](completion/demo-output.txt) and [cl-repository #383](https://github.com/egao1980/cl-repository/issues/383).
 
+## Start from a saved image
+
+Run `harness/cl-repo/saved-image/demo.sh` from the repository root on a POSIX host, with `cl-repo` 0.37.0 or later on PATH and SBCL as Roswell's default Lisp. The [demo](saved-image/demo.sh) points `CL_REPO_IMAGE_DIR` at a temporary root. The first `cl-repo --version` builds the saved image, and later runs start it. It times the image against `CL_REPO_IMAGE=0`, which loads the client from fasls as before. It also runs `cl-repo info`, shows a failing command, and damages the image so the launcher has to rebuild it once.
+
+On macOS arm64: about 0.24 s from the image, about 1.0 s from fasls. See [captured output](saved-image/demo-output.txt) (the image root is `<tmp>`, home is `~`) and [cl-repository #535](https://github.com/egao1980/cl-repository/issues/535).
+
 ## Check a launcher before publishing
 
 Run `python3 harness/cl-repo/launchers/demo.py` from the repository root on a POSIX host with `cl-repo` on PATH. The [demo](launchers/demo.py) creates an executable in a temporary directory. It checks the warning from `cl-repo lint`, the failure from `cl-repo lint --strict`, and the successful retry after adding a Windows launcher. It never publishes anything.
