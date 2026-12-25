@@ -1,4 +1,4 @@
-schema-protocol 0.5.0 (SBCL 2.6.11, Darwin)
+schema-protocol 0.8.0 (SBCL 2.6.11, Darwin)
 
 ==============================================================================
 == 1. List slots dump as arrays, NIL as []
@@ -7,7 +7,7 @@ schema-protocol 0.5.0 (SBCL 2.6.11, Darwin)
   id         "T-1"
   tags       #("bug" "ui")
   watchers   #()
-  marks      #(#<HASH-TABLE :TEST EQUAL :COUNT 1 {8007D431C3}>)
+  marks      #(#<HASH-TABLE :TEST EQUAL :COUNT 1 {80092F5283}>)
   scores     #(3 5)
   meta       (("source" . "mail"))
 
@@ -27,7 +27,7 @@ Two DUMP-FIELD methods on ACCOUNT: role -> snake_case name, others trimmed.
 == 3. parse takes dump output back
 ==============================================================================
 (parse 'ticket (dump ticket)) without :coerce (0.4.0 refused the vectors, #39):
-  tags ("bug" "ui")  watchers NIL  marks (#<HARNESS-DEMOS-SCHEMA-DUMP::MARK {800850B803}>)
+  tags ("bug" "ui")  watchers NIL  marks (#<HARNESS-DEMOS-SCHEMA-DUMP::MARK {800578E1F3}>)
 
 ==============================================================================
 == 4. A validation error and its use-value restart
@@ -68,7 +68,7 @@ A required slot is unchanged: false for name still fails.
 
 
 An empty name: a VALIDATE-FIELD check calls SCHEMA-FAIL; the restart repairs it.
-(A type error like the one above has no restart yet: schema-protocol#43.)
+(A type error has field restarts too since 0.8.0: section 6.)
   schema-validation-error: Schema validation failed
   name: name must not be empty
 
@@ -76,7 +76,28 @@ An empty name: a VALIDATE-FIELD check calls SCHEMA-FAIL; the restart repairs it.
   name after the restart: "anonymous"  dumped: {"name":"anonymous"}
 
 ==============================================================================
+== 6. Field restarts on a type mismatch
+==============================================================================
+PARSE signals SCHEMA-FIELD-INVALID for each bad field, inside its restarts (0.8.0, #43).
+Input: name false, age "old", plan 7.
+  Invalid field name: expected STRING
+    -> USE-VALUE "guest"
+  Invalid field age: expected (INTEGER 0 150)
+    -> SKIP-FIELD
+  Invalid field plan: expected STRING
+    -> USE-DEFAULT
+  result: name "guest", age bound NIL, plan "free"
+  dumped: {"name":"guest","plan":"free"}
+
+Failure path: a handler that declines. Every issue is collected and
+SCHEMA-VALIDATION-ERROR comes after the last field, as before 0.8.0.
+  signals seen 3; schema-validation-error: Schema validation failed
+  name: expected STRING
+  age: expected (INTEGER 0 150)
+  plan: expected STRING
+
+==============================================================================
 == Summary
 ==============================================================================
-27 results checked: 0 mismatched.
+32 results checked: 0 mismatched.
 Every section ran to the end.
