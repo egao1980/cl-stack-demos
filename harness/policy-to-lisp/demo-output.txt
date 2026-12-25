@@ -1,0 +1,80 @@
+; cl-repo: dependencies from cl-repo.lock (18 packages)
+
+== 1. The policy and its generated function
+  6 rules, 256 contexts in the universe
+(DEFUN TRUST-DECISION (CONTEXT)
+  (LET ((FACTS
+         (MAPCAR
+          (LAMBDA (FACT)
+            (MAPCAR
+             (LAMBDA (X)
+               (COND ((RATIONALP X) X) ((FLOATP X) (RATIONAL X)) (T (STRING-DOWNCASE (STRING X)))))
+             FACT))
+          CONTEXT)))
+    (DECLARE (IGNORABLE FACTS))
+    (FLET ((COMPARES (OP PREFIX N)
+             (SOME
+              (LAMBDA (FACT)
+                (LET ((X (CAR (LAST FACT))))
+                  (AND (= (LENGTH FACT) (1+ (LENGTH PREFIX))) (EQUAL PREFIX (BUTLAST FACT))
+                       (RATIONALP X) (FUNCALL OP X N))))
+              FACTS)))
+      (DECLARE (IGNORABLE (FUNCTION COMPARES)))
+      (COND
+       ((COMPARES #'< '(#A((8) BASE-CHAR . "key-bits") #A((3) BASE-CHAR . "rsa")) 2048)
+        (VALUES :FORBID "weak-key"))
+       ((MEMBER '(#A((4) BASE-CHAR . "user") #A((4) BASE-CHAR . "deny")) FACTS :TEST #'EQUAL)
+        (VALUES :FORBID "user-deny"))
+       ((MEMBER '(#A((4) BASE-CHAR . "user") #A((5) BASE-CHAR . "trust")) FACTS :TEST #'EQUAL)
+        (VALUES :PERMIT "user-trust"))
+       ((MEMBER '(#A((5) BASE-CHAR . "admin") #A((4) BASE-CHAR . "deny")) FACTS :TEST #'EQUAL)
+        (VALUES :FORBID "admin-deny"))
+       ((MEMBER '(#A((5) BASE-CHAR . "admin") #A((5) BASE-CHAR . "trust")) FACTS :TEST #'EQUAL)
+        (VALUES :PERMIT "admin-trust"))
+       ((MEMBER '(#A((6) BASE-CHAR . "anchor")) FACTS :TEST #'EQUAL)
+        (VALUES :PERMIT "system-anchor"))
+       (T (VALUES :FORBID "not-an-anchor"))))))
+
+== 2. Committed as a file, read back, loaded
+  wrote generated/trust-decision.lisp
+  read back EQUAL: T
+  ((user deny) (anchor) (admin trust))   → :FORBID "user-deny"
+  ((admin trust))                        → :PERMIT "admin-trust"
+  ((anchor))                             → :PERMIT "system-anchor"
+  ((anchor) (key-bits rsa 1024))         → :FORBID "weak-key"
+  ((user trust) (key-bits rsa 4096))     → :PERMIT "user-trust"
+  nil                                    → :FORBID "not-an-anchor"
+
+== 3. Agreement with evaluate-policy
+  trust-settings: 256 of 256 contexts agree
+  trust-settings + org layer: 256 of 256 contexts agree
+  ((user trust))                         → :ASK "org-review"
+  ((user trust) (anchor))                → :PERMIT "user-trust"
+  ((anchor) (revoked))                   → :FORBID "org-revoked"
+
+== 4. Same policy, same form
+  regenerated from sexp text, EQUAL to the committed form: T
+
+== 5. Outside the subset: policy-compile-unsupported, restart use-evaluate-policy
+  signalled POLICY:POLICY-COMPILE-UNSUPPORTED
+    Cannot compile (PERMIT :ID "git" :ACTION "git") to Lisp: Rules on an action glob other than "*" are not compiled to Lisp.
+    form: (PERMIT :ID "git" :ACTION "git")
+    reason: Rules on an action glob other than "*" are not compiled to Lisp.
+  restarts: use-evaluate-policy, continue
+  decided by: :evaluate-policy
+  nil                                    → :ASK NIL
+  ((revoked))                            → :FORBID "revoked"
+  (fboundp 'tools-decision): NIL
+  bad FUNCTION-NAME: SIMPLE-TYPE-ERROR, datum :TRUST
+
+== 6. Cost of one decision
+  generated defun: 0.121 µs
+  evaluate-policy: 98.7 µs
+
+
+== 7. A bare SBCL: only the generated file
+  packages ASDF, POLICY-PROTOCOL, LOGIC-PROTOCOL: (NIL NIL NIL)
+  ((user deny) (anchor) (admin trust))   → :FORBID "user-deny"
+  ((anchor) (key-bits rsa 1024))         → :FORBID "weak-key"
+  ((user trust) (key-bits rsa 4096))     → :PERMIT "user-trust"
+  nil                                    → :FORBID "not-an-anchor"
