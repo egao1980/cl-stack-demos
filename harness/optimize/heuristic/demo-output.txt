@@ -1,0 +1,389 @@
+; cl-repo: dependencies from cl-repo.lock (6 packages)
+optimize-protocol 0.7.1, optimize-backend-local-search 0.1.1, optimize-backend-simplex 0.4.0 (SBCL 2.6.11)
+
+=== 1. A black-box objective: refused by the exact backend, solved by local search ===
+
+A delivery round over 7 stops on a street grid. Its length is a Lisp
+function of the order, ROUND-LENGTH: the blocks walked, back to the first stop.
+
+    1  depot    at (0, 0)
+    2  mill     at (2, 5)
+    3  quay     at (6, 1)
+    4  forge    at (5, 6)
+    5  school   at (1, 3)
+    6  market   at (4, 3)
+    7  tower    at (7, 4)
+
+P1 to P7 each hold the number of a stop, and the objective is the
+function, whole:
+
+    (:minimize (:function round-length (p1 p2 p3 p4 p5 p6 p7)))
+
+  problem-requirements           (:linear :integer :black-box)
+  the stops in the listed order  46 blocks (problem-objective-value)
+
+The search starts from the listed order (:hint) and its only moves swap two
+positions (:moves (:swap)), so every point it looks at is a round.
+
+The exact simplex backend is asked first:
+
+    optimize-unsupported, missing (:black-box :moves)
+
+The same call under a handler that takes the restart USE-BACKEND to local
+search:
+
+    restart use-backend offered  yes
+    solution-status              :feasible
+    solution-proven-p            nil
+    solution-objective           30 blocks
+    the round                    forge, tower, quay, market, depot, school, mill
+    ROUND-LENGTH was called      406 times: once in each of the 400 steps and once more
+                                 for each of the 6 incumbents (counted on a run of
+                                 the same keys)
+
+Its certificate claims a point and nothing more:
+
+    (:feasible :values ((p1 . 4) (p2 . 7) (p3 . 3) (p4 . 6) (p5 . 1) (p6 . 5) (p7 . 2)))
+
+    check-certificate  t
+
+The demo tries all 5040 orders: the shortest round is 30 blocks. The search
+found one of that length and cannot say so: nothing it has proves it.
+
+=== 2. An anytime run watched: incumbents as they come, steps, statistics ===
+
+What to put on a cart that carries 30: ten things, each taken or not, and up
+to six sacks (weight 2, worth 5/2 each); at most two of the bulky things.
+
+    anvil barrel crate drum engine flask gear hoist ingot jack
+    weight 9 7 6 5 8 2 4 6 3 4
+    worth  14 11 10 8 13 3 6 9 5 7
+
+  problem-requirements  (:linear :integer)
+  default-moves         (:flip :step)
+
+make-run searches nothing:
+
+    run-steps 0, run-improvements 0, the answer's status :budget, run-reason nil
+
+(advance run :budget 150), with ON-IMPROVE printing each incumbent:
+
+    step    1  worth 0      nothing; 0 sacks
+    step    3  worth 13     engine; 0 sacks
+    step    5  worth 22     engine, hoist; 0 sacks
+    step    6  worth 28     engine, gear, hoist; 0 sacks
+    step    7  worth 31     engine, flask, gear, hoist; 0 sacks
+    step   10  worth 67/2   engine, flask, gear, hoist; 1 sack
+    step   13  worth 36     engine, flask, gear, hoist; 2 sacks
+    step   20  worth 77/2   engine, flask, gear, hoist; 3 sacks
+    step   21  worth 87/2   engine, flask, gear, hoist, ingot; 3 sacks
+    step  136  worth 91/2   crate, engine, flask, ingot, jack; 3 sacks
+
+    reason :budget, run-steps 150, run-improvements 10, worth 91/2
+
+(advance run :budget 250): the same run goes on.
+
+    step  190  worth 46     barrel, crate, flask, ingot, jack; 4 sacks
+
+    reason :budget, run-steps 400, run-improvements 11, worth 46
+
+    local-search-statistics  (:steps 400 :accepted 44 :improvements 11 :restarts 6)
+
+Steps are points looked at; accepted, the moves after which the search stood
+at the candidate; restarts, the kicks of hill climbing out of a place where
+nothing better was found for 50 steps.
+
+=== 3. Stopped by acceptance criteria, then resumed for a stricter purpose ===
+
+The round of section 1. What the answer is for is stated as a fact for the
+acceptance checker, and that is the stop condition of the run: no tolerance,
+no option of the backend.
+With no such fact the default criteria accept the first feasible answer, here
+46 blocks at step 1; the fact asks for more.
+
+A first purpose, a round of at most 36 blocks:
+
+    (acceptance:advance-until-accepted run :budget 1000 :facts ((:at-most :objective 0 36)))
+
+    reason :accepted; run-steps 0 -> 9; the round is 36 blocks; accepted: yes
+
+    accepted: status :feasible, accuracy 0
+      held (:answered)
+      held (not (:contradicted))
+      held (not (:unsure))
+      held (not (:coarse))
+      no estimate, not judged for coarseness: :objective 0
+
+A stricter purpose, at most 30 blocks (the shortest there is, which the demo
+knows by trying every order). The same run, advanced again:
+
+    reason :accepted; run-steps 9 -> 15; the round is 30 blocks; accepted: yes
+
+A new run asked the stricter purpose at once:
+
+    reason :accepted; run-steps 0 -> 15; the round is 30 blocks; accepted: yes
+
+The same step and the same round: the run that was stopped at step 9 and
+resumed is the run that was never stopped. Nothing was searched twice.
+
+A purpose no round meets, at most 29 blocks. The same run again:
+
+    reason :budget; run-steps 15 -> 2015; the round is 30 blocks; accepted: no
+
+The judgement says what is missing:
+
+    not accepted: status :feasible, accuracy 0
+      held (:answered)
+      failed (not (:contradicted))
+        (:at-most :objective 0 29)
+        (:measured :objective 0 30 30)
+      held (not (:unsure))
+      held (not (:coarse))
+      no estimate, not judged for coarseness: :objective 0
+
+The run cannot tell "no such round" from "not found yet": it ended on its
+budget, with its best round as the answer.
+
+=== 4. The same seed, the same run; one budget in two advances ===
+
+The cart of section 2, hill climbing with restarts. Every random choice of a
+run is a draw from one generator made from its seed (SplitMix64 in exact
+integers; no cl:random).
+
+Seed 7, one advance of 300 steps:
+
+    incumbents (step worth)  1 0, 2 14, 3 33/2, 4 59/2, 9 71/2, 10 38, 12 81/2, 16 87/2, 182 45
+    answer                   worth 45: barrel, crate, hoist, ingot; 4 sacks
+    statistics               (:steps 300 :accepted 34 :improvements 9 :restarts 4)
+
+Seed 7 again, a new run:
+
+    incumbents (step worth)  1 0, 2 14, 3 33/2, 4 59/2, 9 71/2, 10 38, 12 81/2, 16 87/2, 182 45
+    answer                   worth 45: barrel, crate, hoist, ingot; 4 sacks
+    statistics               (:steps 300 :accepted 34 :improvements 9 :restarts 4)
+
+    equal values, objective, incumbents and statistics: yes
+
+Seed 7, the budget split in two advances, 120 and then 180 steps:
+
+    incumbents (step worth)  1 0, 2 14, 3 33/2, 4 59/2, 9 71/2, 10 38, 12 81/2, 16 87/2, 182 45
+    answer                   worth 45: barrel, crate, hoist, ingot; 4 sacks
+    statistics               (:steps 300 :accepted 34 :improvements 9 :restarts 4)
+
+    equal to the single advance of 300: yes
+
+Seed 8:
+
+    incumbents (step worth)  1 0, 3 5/2, 4 5, 5 11, 6 27/2, 7 16, 8 21, 10 29, 11 36, 13 45
+    answer                   worth 45: drum, gear, hoist, ingot, jack; 4 sacks
+    statistics               (:steps 300 :accepted 70 :improvements 10 :restarts 4)
+
+    the same run as seed 7: no; the same answer: no
+
+No seed is the seed 0: (run-seed (make-run problem ...)) is 0.
+
+=== 5. A heuristic answer judged against an exact bound, and without one ===
+
+How far an answer is from the optimum is a fact only when someone has a
+bound. The cart is small enough for branch and bound, so the exact simplex
+backend proves its optimum:
+
+    solution-status :optimal, solution-proven-p t, worth 49: barrel, crate, engine, flask, ingot, jack; 0 sacks
+    check-certificate t
+
+A cheaper bound, for a problem too large for that: implied-bounds of the
+objective on the same backend. It is a bound of the rows without the
+integrality, the relaxation:
+
+    implied-bounds of the objective       0 to 345/7
+    the optimum with every variable real  345/7 (:optimal)
+
+This run is given the proven optimum, 49, as its :bound. The purpose: the gap to
+the bound is at most a tenth of the answer's worth, the fact
+(:at-most :relative-gap 0 1/10), judged by *bounded-criteria*:
+
+    reason :accepted at step 136; solution-status :feasible, solution-proven-p nil
+    worth 91/2: crate, engine, flask, ingot, jack; 3 sacks
+    solution-bound 49, solution-gap 7/2
+
+  its facts of the objective, the bound and the gaps (answer-facts):
+
+    (:measured :objective 0 91/2 91/2)
+    (:measured :bound 0 49 49)
+    (:measured :gap 0 7/2 7/2)
+    (:measured :relative-gap 0 1/13 1/13)
+
+  The relative gap is the gap over the answer's own worth: 7/2 / 91/2.
+
+    relative gap at most 1/10 : accepted
+    relative gap at most 1/100: not accepted
+
+    not accepted: status :feasible, accuracy 0
+      held (:answered)
+      failed (not (:contradicted))
+        (:at-most :relative-gap 0 1/100)
+        (:measured :relative-gap 0 1/13 1/13)
+      held (not (:unsure))
+      held (not (:coarse))
+      held (:bounded)
+
+The same answer without a bound: a new run of the same seed, advanced the
+same 136 steps, with no :bound.
+
+    worth 91/2, solution-bound nil, solution-gap nil
+    its facts: (:measured :objective 0 91/2 91/2)
+
+    relative gap at most 1/100, *default-criteria*: accepted
+    relative gap at most 1/100, *bounded-criteria*: not accepted
+
+The default criteria accept it, though it is 7/2 from the optimum: no gap was
+measured, so a limit on the gap contradicts nothing. The bounded criteria ask
+for the measurement or for a proof, and name both as missing:
+
+    not accepted: status :feasible, accuracy 0
+      held (:answered)
+      held (not (:contradicted))
+      held (not (:unsure))
+      held (not (:coarse))
+      failed (:bounded)
+        no (:measured :gap 0 ?lo ?hi)
+        no (:status :optimal)
+
+A proven answer passes the bounded criteria, with a gap or without one. The
+second problem has two objectives, (:lex ...): the most worth, then the fewest
+things to load. Such an answer has no gap; it is taken for its status. No facts
+are given, only *bounded-criteria*:
+
+    answer                         status     objective gap   judgement
+    simplex, the cart              :optimal   49        0     accepted
+    simplex, the cart, :lex        :optimal   (49 5)    nil   accepted
+    local search, no bound         :feasible  91/2      nil   not accepted
+
+  the gap fact of the first: (:measured :gap 0 0 0); of the second: nil
+  the :lex answer: barrel, crate, drum, engine, jack; 0 sacks
+
+    accepted: status :optimal, accuracy 0
+      held (:answered)
+      held (not (:contradicted))
+      held (not (:unsure))
+      held (not (:coarse))
+      held (:bounded)
+
+The run with the bound, advanced again for the stricter purpose:
+
+    reason :budget; run-steps 136 -> 3136; worth 97/2, gap 1/2; status :feasible, proven nil
+    relative gap at most 1/100: not accepted
+
+The budget ended first. The answer is better and still not good enough for
+this purpose, and the judgement says by how much:
+
+    not accepted: status :feasible, accuracy 0
+      held (:answered)
+      failed (not (:contradicted))
+        (:at-most :relative-gap 0 1/100)
+        (:measured :relative-gap 0 1/97 1/97)
+      held (not (:unsure))
+      held (not (:coarse))
+      held (:bounded)
+
+=== 6. The three strategies on one landscape ===
+
+A black box with a place to get stuck: the height along a path, an integer
+x, moves of one place (default-moves: (:step)), the start at x = 0.
+
+    x           0    1    2    3    4    5    6    7    8    9   10   11
+    height    900  700  500  400  600  800  500  200    0  300  700 1000
+
+Hollows at x = 3 and 8; the lowest place is 0. Between them the path
+rises by 400.
+
+Seed 5, 600 steps each; the last column counts the seeds 0 to 19 that reach
+the lowest place in 600 steps.
+
+    strategy                       height   x  accepted improved  restarts  seeds
+    hill climbing, no restarts        400   3         3        4         0      0
+    hill climbing (the defaults)        0   8        20        6        11     18
+    annealing, temperature 1          400   3         3        4         0      0
+    annealing, temperature 300          0   8       260        6         0     19
+    late acceptance, history 20       400   3        85        4         0      9
+    late acceptance, history 100        0   8       275        6         0     20
+
+Hill climbing takes nothing worse, so without restarts it stays in the first
+hollow. Annealing takes a step worse by D with the chance T / (T + D), T falling
+as the run goes on. The first step out of the hollow rises by 200: at the default
+temperature, 1, its chance is at most 1/201, and annealing reached the lowest place
+for 0 of 20 seeds; at 300, a temperature of the size of the rises, at most 3/5,
+and 19 of 20. Hill climbing with restarts has no units to choose. Late acceptance
+compares with the score it had HISTORY steps ago, and a longer memory carried
+it over the ridge: 9 seeds with 20, 20 with 100.
+
+=== 7. Failure paths: conditions and restarts ===
+
+a. A problem without a point: x and y up to 5, x + y >= 12.
+
+    local search, 500 steps: reason :budget, solution-status :budget, values nil
+    run-nearest: ((x . 5) (y . 5)), breaking the row enough
+    the simplex backend: solution-status :infeasible, solution-proven-p t
+
+  The search says "none found"; only a prover says "there is none".
+
+b. An advance that nothing would end: no budget, timeout, UNTIL or ON-IMPROVE.
+
+    optimize-unlimited-run; restart store-value offered: yes
+    the handler stores a budget of 300
+    reason :budget, run-steps 300, worth 46
+
+c. An observer stops the run: ON-IMPROVE invokes STOP-RUN at the first cart
+   worth 30 or more.
+
+    (advance run :budget 400): reason :stopped, run-steps 7, worth 31
+    (advance run :budget 400): reason :budget, run-steps 407, worth 46
+
+d. A bound the caller got wrong: the cart cannot be worth more than 20.
+
+    run-bound before: 20
+    optimize-refuted-bound: bound 20, objective 22, at step 5
+    restarts offered: continue yes, use-value yes; the handler continues
+    reason :budget, run-steps 300, worth 46, run-bound after: nil, solution-gap nil
+    relative gap at most 1/10, *bounded-criteria*: not accepted
+
+e. A question that needs a proof: how many sacks can a loaded cart have?
+
+    implied-bounds on local search: optimize-unsupported, missing (:exact)
+    restart use-backend offered: yes; the handler takes it to the simplex backend
+    sacks: 0 to 6
+
+f. The wrong bound of d on an answer in hand: (solution-with-bound answer 20).
+
+    the answer: :feasible, worth 46, solution-bound nil
+
+    optimize-refuted-bound: bound 20, objective 46, run nil
+    continue:       worth 46, solution-bound nil, solution-gap nil
+
+    optimize-refuted-bound: bound 20, objective 46, run nil
+    use-value 49:   worth 46, solution-bound 49, solution-gap 3
+
+    the proven answer, worth 49, given the same bound of 20:
+    signalled: no; the same object returned: yes; solution-bound 49, its optimum
+
+=== 8. Times: steps per second (measured) ===
+
+The two columns under "measured" are wall-clock times of this run: they differ
+from run to run and from machine to machine. The other columns do not: the
+steps are the budget and the answers are those of the seed.
+
+                                                               |   measured     measured
+    problem                             steps  answer improved |    seconds steps/second
+    the round, 7 stops, a black box     20000 30             6 |      0.139       144001
+    the cart, 11 variables, 2 rows      20000 97/2          13 |      0.162       123704
+    a knapsack, 10 Booleans, 1 row      20000 73            10 |      0.114       175133
+    a knapsack, 100 Booleans, 1 row     20000 910           60 |      1.110        18022
+    a knapsack, 1000 Booleans, 1 row     2000 5429         351 |      1.663         1202
+
+A step costs in proportion to the variables and the terms of the rows, and a
+new incumbent costs more, because the protocol checks it exactly.
+
+=== Summary ===
+
+70 results checked against their expected values: 0 mismatched.
+Every section ran to the end.
