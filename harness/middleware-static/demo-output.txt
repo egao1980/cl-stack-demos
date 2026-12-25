@@ -1,6 +1,6 @@
-middleware-static 0.1.0 on middleware-protocol 0.4.0, middleware-backend-clack 0.2.0,
-cl-stack-pathlib 0.26.0, mime-protocol 0.6.1, policy-protocol 0.7.1,
-http-server-protocol 0.10.0 + hunchentoot backend 0.6.5, io-socket 0.15.0
+middleware-static 0.2.0 on middleware-protocol 0.4.0, middleware-backend-clack 0.2.0,
+cl-stack-pathlib 0.27.0, mime-protocol 0.6.1, policy-protocol 0.8.1,
+http-server-protocol 0.10.0 + hunchentoot backend 0.6.5, io-socket 0.16.0
 (SBCL 2.6.11, Win32)
 serving a temporary directory of 12 files on 127.0.0.1 (a port the system chose, Hunchentoot)
 
@@ -54,8 +54,10 @@ serving a temporary directory of 12 files on 127.0.0.1 (a port the system chose,
   /%c0%ae%c0%ae/secret.txt                404 :malformed   overlong UTF-8
   /.env                                   404 :policy      a hidden name
   /.git/config                            404 :policy      a hidden directory
-  on this filesystem a file also opens under another spelling of its name; refused as an alias:
-  /INDEX.HTML                             404 :alias       another case
+  on Windows a name may also mean something else than the entry it spells; refused as an alias:
+  /INDEX.HTML                             404 :alias       another case of a file that is there
+  /nul.txt                                404 :alias       a device name
+  /index.*                                404 :alias       a wildcard, in no file's name
   after all that, GET /index.html → 200
 
 server stopped
@@ -77,4 +79,4 @@ server stopped
   its ETag is the weak stat form: yes (W/"…)
 
 == Summary ==
-117 checks, 0 mismatches
+124 checks, 0 mismatches

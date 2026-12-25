@@ -1,4 +1,4 @@
-;;;; harness-demos-middleware-static: middleware-static 0.1.0 (middleware-protocol#6).
+;;;; harness-demos-middleware-static: middleware-static 0.2.0 (middleware-protocol#6).
 ;;;;
 ;;;; A small web build in a temporary directory, served by STATIC-FILES-APP behind
 ;;;; HTTP-SERVER-PROTOCOL:SERVE (Hunchentoot) beside a second handler on /ws, the way
@@ -282,13 +282,17 @@ Latin-1 string of what followed the head)."
              (check (leak-p r) nil (format nil "~a leak" target))
              (check seen (and reason (list reason)) (format nil "~a reason" target))))
   (when (uiop:os-windows-p)
-    (out "  on this filesystem a file also opens under another spelling of its name; refused as an alias:~%")
-    (let* ((r (ask "/INDEX.HTML"))
-           (seen (take-refusals)))
-      (out "  ~36a ~6d ~12a ~a~%" "/INDEX.HTML" (reply-status r)
-           (if seen (format nil "~{~(~s~)~^ ~}" seen) "-") "another case")
-      (check (reply-status r) 404 "/INDEX.HTML")
-      (check seen '(:alias) "/INDEX.HTML reason")))
+    (out "  on Windows a name may also mean something else than the entry it spells; refused as an alias:~%")
+    (loop for (target why) in '(("/INDEX.HTML" "another case of a file that is there")
+                                ("/nul.txt" "a device name")
+                                ("/index.*" "a wildcard, in no file's name"))
+          do (let* ((r (ask target))
+                    (seen (take-refusals)))
+               (out "  ~36a ~6d ~12a ~a~%" target (reply-status r)
+                    (if seen (format nil "~{~(~s~)~^ ~}" seen) "-") why)
+               (check (reply-status r) 404 target)
+               (check (leak-p r) nil (format nil "~a leak" target))
+               (check seen '(:alias) (format nil "~a reason" target)))))
   (let ((ok (ask "/index.html")))
     (out "  after all that, GET /index.html → ~d~%" (reply-status ok))
     (check (reply-status ok) 200 "still serving")))
