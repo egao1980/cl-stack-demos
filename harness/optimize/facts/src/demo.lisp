@@ -2,7 +2,8 @@
 ;;;; stated as facts of a Datalog program. Rules derive the vocabulary
 ;;;; (:variable, :row, :term) from application facts; a fact session keeps an
 ;;;; optimize-protocol session in step with the program; fact deltas are
-;;;; re-solved; an infeasible core is explained back to rules and facts.
+;;;; re-solved; an infeasible core is explained back to rules and facts; the
+;;;; region of the problem (optimize-protocol 0.6.0) is asked in pairs.
 ;;;;
 ;;;; Every number printed comes from the run. Only section 8 (times) differs
 ;;;; from one run to the next.
@@ -651,6 +652,115 @@ weights 1, 2, ..."
   (out "time is optimize-protocol's (session-infeasible-core session :minimal t), not~%")
   (out "the proofs.~%"))
 
+;;; 9. What the facts allow, and which of them say so -------------------------
+
+(defun in-pairs (fs form)
+  "FORM, data over the symbols of (fact-session-problem FS), with each symbol
+of the bridge replaced by its pair."
+  (cond ((consp form) (cons (in-pairs fs (car form)) (in-pairs fs (cdr form))))
+        ((and form (symbolp form))
+         (or (bridge:variable-key fs form) (bridge:row-key fs form) form))
+        (t form)))
+
+(defun row-base-facts (program key)
+  "The application facts from which PROGRAM derives the row KEY and its terms."
+  (sort (remove-duplicates
+         (loop for fact in (bridge:problem-facts program)
+               when (and (member (first fact) '(:row :term))
+                         (equal (list (second fact) (third fact)) key))
+                 append (logic:proof-base-facts (logic:explain program fact)))
+         :test #'equal)
+        #'logic:fact<))
+
+(defun width-range (fs panel expected)
+  "Print and check the range the width of PANEL can take under FS's problem."
+  (let ((answer (multiple-value-list
+                 (optimize:implied-bounds (bridge:fact-session-problem fs)
+                                          (bridge:variable-symbol fs 'width panel)
+                                          :backend (simplex)))))
+    (out "    width ~(~8a  ~{~s~^, ~}~)~%" panel answer)
+    (check answer expected (format nil "region: width ~(~a~)" panel))))
+
+(defun demo-region ()
+  (let* ((program (layout-program 900))
+         (fs (bridge:make-fact-session program :backend (cassowary)))
+         (editor (progn (bridge:update-facts fs) (bridge:variable-symbol fs 'width 'editor)))
+         (sidebar (bridge:variable-symbol fs 'width 'sidebar))
+         (claim `(<= ,editor 550))
+         (problem (bridge:fact-session-problem fs)))
+    (out "optimize-protocol 0.6.0 asks about the region of a problem: what its required~%")
+    (out "rows allow, wishes aside. (fact-session-problem fs) is an ordinary problem, so~%")
+    (out "it can be asked; variable-symbol and row-key translate. The layout of section 1,~%")
+    (out "window 900, solved on the Cassowary session:~%~%")
+    (facts (bridge:fact-values fs))
+    (out "~%That is one answer. (implied-bounds problem (variable-symbol fs 'width p)), on~%")
+    (out "the exact simplex backend, is the range of all of them:~%~%")
+    (width-range fs 'sidebar '(200 450 :bounds))
+    (width-range fs 'editor '(300 550 :bounds))
+    (width-range fs 'preview '(150 400 :bounds))
+    (out "~%Can the editor ever be wider than 550? (entails-p problem claim), every symbol~%")
+    (out "printed as its pair:~%~%")
+    (multiple-value-bind (entailed evidence)
+        (optimize:entails-p problem claim :backend (simplex))
+      (let ((multipliers (getf (rest evidence) :at-most)))
+        (out "  claim ~(~s~) => ~(~s~)~%" (in-pairs fs claim) entailed)
+        (check entailed t "region: entailed")
+        (out "  (check-entailment problem claim evidence) => ~(~s~)~%~%"
+             (check (optimize:check-entailment problem claim evidence) t "region: evidence"))
+        (out "The evidence is a multiplier for each row it needs. Under each row, the~%")
+        (out "application facts from which the program derives it and its terms~%")
+        (out "(logic-protocol:explain, proof-base-facts):~%~%")
+        (loop for (id . multiplier) in multipliers
+              for key = (bridge:row-key fs id)
+              do (out "    ~2d x ~(~s~)~%" multiplier key)
+                 (dolist (fact (row-base-facts program key)) (out "           ~(~s~)~%" fact)))
+        (check (sort (mapcar (lambda (entry) (bridge:row-key fs (car entry))) multipliers)
+                     #'string< :key (lambda (key) (format nil "~s" key)))
+               '((fill window) (min-width preview) (min-width sidebar))
+               "region: rows of the evidence"))
+      (out "~%900 less the minimums of the sidebar and the preview. No preference and no mode~%")
+      (out "is behind it, and neither is the editor's own minimum.~%~%")
+      (out "The sidebar and the editor alone, (project problem (list sidebar editor)):~%~%")
+      (multiple-value-bind (projected status)
+          (optimize:project problem (list sidebar editor) :backend (simplex))
+        (data (in-pairs fs (optimize:problem-form projected)))
+        (check status :projected "region: projected")
+        (check (in-pairs fs (optimize:problem-form projected))
+               '(:problem :variables (((width editor) :lower 300) ((width sidebar) :lower 200))
+                 :constraints ((<= (+ (* 1 (width editor)) (* 1 (width sidebar))) 750))
+                 :objective nil)
+               "region: projection"))
+      (out "~%The preview is gone from it and has left its 150 behind: 750, not 900.~%~%")
+      (out "A fact goes, and with it a reason. Hide the preview:~%~%")
+      (fact-step fs :retract '((visible preview)))
+      (width-range fs 'editor '(300 700 :bounds))
+      (let ((problem (bridge:fact-session-problem fs)))
+        (multiple-value-bind (accepted reason) (optimize:check-entailment problem claim evidence)
+          (out "~%  the old evidence on the new problem:  ~(~s, ~s~)~%" accepted reason)
+          (check (list accepted reason) '(nil :malformed) "region: stale evidence"))
+        (multiple-value-bind (entailed evidence)
+            (optimize:entails-p problem claim :backend (simplex))
+          (out "  the claim, asked again:               ~(~s~), at ~(~{~s~^, ~}~)~%" entailed
+               (loop for (name . value) in (getf (rest evidence) :values)
+                     collect (append (bridge:variable-key fs name) (list value))))
+          (check entailed nil "region: no longer entailed")
+          (check (optimize:check-entailment problem claim evidence) t "region: counterexample"))
+        (out "~%The evidence names the row `min-width preview', which the problem no longer has.~%~%")))
+    (out "An impossible window: the region is empty, and the evidence for any claim is the~%")
+    (out "contradiction.~%~%")
+    (fact-step fs :retract '((window-width 900)) :assert '((window-width 450)))
+    (width-range fs 'editor '(nil nil :infeasible))
+    (let* ((problem (bridge:fact-session-problem fs))
+           (evidence (nth-value 1 (optimize:entails-p problem claim :backend (simplex))))
+           (ids (mapcar #'car (getf (rest evidence) :multipliers))))
+      (out "~%  evidence ~(~s~)~%" (in-pairs fs evidence))
+      (check (first evidence) :infeasible "region: contradiction")
+      (check (optimize:check-entailment problem claim evidence) t "region: contradiction checked")
+      (out "  the same rows as the core of (explain-core fs), section 4:  ~(~s~)~%"
+           (check (null (set-exclusive-or
+                         ids (bridge:core-explanation-ids (bridge:explain-core fs))))
+                  t "region: the core's rows")))))
+
 ;;; run-demos ------------------------------------------------------------------
 
 (defun run-demos ()
@@ -685,6 +795,8 @@ weights 1, 2, ..."
     (section "7. A wrong fact: LOGIC-OPTIMIZE-ERROR and CONTINUE; the answer as facts"
       (demo-failure))
     (section "8. Measured: 10, 100 and 500 panels" (demo-measured))
+    (section "9. The region of a problem from facts: ranges, entailment, projection, by pair"
+      (demo-region))
     (banner "Summary")
     (out "~d results checked against their expected values: ~d mismatched.~%"
          *checks* *mismatches*)

@@ -3,8 +3,10 @@
 ;;;; written as data, its exact optimum, duals and certificate; an infeasible
 ;;;; variant with its Farkas certificate and irreducible core; an unbounded
 ;;;; variant with its ray; the conditions and their restarts; solve times.
-;;;; Sections 7 to 10 (slice OP1, protocol 0.2.0) are in layout.lisp and
-;;;; sections 11 to 15 (slice OP2, protocol 0.3.0) in quadratic.lisp;
+;;;; Sections 7 to 10 (slice OP1, protocol 0.2.0) are in layout.lisp,
+;;;; sections 11 to 15 (slice OP2, protocol 0.3.0) in quadratic.lisp,
+;;;; sections 16 to 21 (slice OP3, protocol 0.5.0) in integer.lisp and
+;;;; sections 22 to 27 (slice OP7, protocol 0.6.0) in region.lisp;
 ;;;; RUN-DEMOS below runs them all.
 ;;;;
 ;;;; Every number printed comes from the run. Each answer of the simplex
@@ -421,6 +423,14 @@ a point chosen first, a random objective. Deterministic in SEED."
     (section "19. Coarseness relative to an estimate" (demo-coarseness))
     (section "20. Integer problems: conditions and restarts" (demo-integer-conditions))
     (section "21. Times of branch and bound and of the SAT bridge" (demo-integer-times))
+    ;; 0.6.0, the region of a problem, in region.lisp.
+    (section "22. Implied bounds: the range a width can take" (demo-implied-bounds))
+    (section "23. Entailment: a constraint that follows, and evidence a checker reads"
+      (demo-entailment))
+    (section "24. Projection: some of the variables alone, in one canonical form" (demo-projection))
+    (section "25. Why a row of a projection holds" (demo-why))
+    (section "26. The region: conditions and restarts" (demo-region-conditions))
+    (section "27. Times of bounds, entailment and projection" (demo-region-times))
     (banner "Summary")
     (format t "~d results checked against their expected values: ~d mismatched.~%~
                ~:[Every section ran to the end.~;Sections that stopped on an error: ~:*~{~a~^; ~}.~]~%"
