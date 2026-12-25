@@ -90,20 +90,8 @@
 ;;; Addresses.
 
 (defun address-string (octets)
-  "Dotted IPv4 or compressed IPv6 text for an octet vector of 4 or 16."
-  (if (= 4 (length octets))
-      (format nil "~{~d~^.~}" (coerce octets 'list))
-      (let* ((groups (loop for i below 16 by 2
-                           collect (+ (* 256 (aref octets i)) (aref octets (1+ i)))))
-             (best-start nil) (best-len 1))
-        ;; the longest run of zero groups (length > 1) becomes ::
-        (loop for i below 8
-              do (let ((len (loop for j from i below 8 while (zerop (nth j groups)) count t)))
-                   (when (> len best-len) (setf best-start i best-len len))))
-        (if best-start
-            (format nil "~(~{~x~^:~}::~{~x~^:~}~)"
-                    (subseq groups 0 best-start) (subseq groups (+ best-start best-len)))
-            (format nil "~(~{~x~^:~}~)" groups)))))
+  "Text for an octet vector of 4 or 16 (RFC 5952 for IPv6), through ip-protocol."
+  (ip:ip-string (ip:ip-from-octets octets)))
 
 (defun ipv6-loopback-p ()
   "→ T, or the reason this host cannot listen on ::1."

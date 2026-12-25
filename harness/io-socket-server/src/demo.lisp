@@ -11,7 +11,7 @@
             (lisp-implementation-type) (lisp-implementation-version) (software-type))
     (call-with-tmp
      (lambda ()
-       (dolist (demo '(demo-1 demo-2 demo-3 demo-4 demo-5 demo-6 demo-7 demo-8 demo-9 demo-10))
+       (dolist (demo '(demo-1 demo-2 demo-3 demo-4 demo-5 demo-6 demo-7 demo-8 demo-9 demo-10 demo-11))
          (handler-case (funcall demo)
            (error (e)
              (check (format nil "~a ran to the end" demo) nil)

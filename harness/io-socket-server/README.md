@@ -5,6 +5,7 @@
 - **0.5.0**: listeners (io-protocol#19). `socket-listen`, `with-listener`, `socket-accept` to a `deadline-stream`, `close-listener` from any thread, `tls-accept`.
 - **0.6.0**: UDP (io-protocol#20). `udp-open`, `with-udp-socket`, `udp-send`, `udp-receive` with the datagram's full size, `udp-connect`, `udp-close` from any thread, broadcast and multicast.
 - **0.7.0**: TLS failures as io-protocol conditions ([io-protocol#27](https://github.com/egao1980/io-protocol/issues/27), fixed by [io-protocol#29](https://github.com/egao1980/io-protocol/pull/29)). A ragged EOF reads as end of file, `:strict-eof t` signals `tls-ragged-eof-error` with `continue`, a failed handshake signals `tls-handshake-error`.
+- **0.14.0**: peer address ([io-protocol#82](https://github.com/egao1980/io-protocol/issues/82)). `deadline-stream-peer-host` / `deadline-stream-peer-port`; text through ip-protocol (`ip-string`).
 
 Everything runs on loopback with real sockets and real threads. Every thread join has a deadline. A Python peer (stdlib `socket` and `ssl`, [`python/peer.py`](python/peer.py), run with `uv run --no-project python`) talks to the Lisp side at the end. The TLS certificate is made at run time with `openssl req` through process-protocol and deleted after the run.
 
@@ -42,3 +43,4 @@ Needs `openssl` and `uv` on the PATH. About 10 s after the first sync. No networ
     - A Python TCP client, on `127.0.0.1` and `::1`, sends three lines, one of them in Cyrillic, to the Lisp echo listener.
     - A Python `ssl` client with `cafile` set to the demo certificate and `check_hostname` on verifies the Lisp `tls-accept` server (TLSv1.3) and gets its echo. Python closes without close_notify: the Lisp session reads end of file, with `tls-stream-ragged-eof-p` T.
     - A Python UDP peer exchanges datagrams with a Lisp UDP socket. Both sides cut a 100-octet datagram to 16 octets: Lisp reports size 100 > count 16, Python's `recvmsg` reports `MSG_TRUNC`.
+11. **Peer address (0.14.0).** On `127.0.0.1` and `::1`, the accepted stream's `deadline-stream-peer-host` / `-port` is the client (its local port), the connected stream's is the listener; both still answer after `close`. Text form `(ip-protocol:ip-string (ip-protocol:ip-from-octets host))`, used for every address in the demo. A Unix-domain stream has NIL for both. Failure path: passing the usocket instead of the stream signals a `type-error`; a `handler-bind` invokes `store-value` with the accepted stream and gets `127.0.0.1`.
