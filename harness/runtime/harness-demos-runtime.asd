@@ -1,6 +1,6 @@
 (defsystem "harness-demos-runtime"
-  :version "0.1.0"
-  :description "Locate SBCL's bundled systems and start a clean copy of the running Lisp"
+  :version "0.2.0"
+  :description "Locate SBCL's bundled systems, start a clean copy of the running Lisp, and name the runtime from a saved executable"
   :license "MIT"
-  :depends-on ((:version "process-protocol" "0.15.0") "process-backend-uiop")
+  :depends-on ((:version "process-protocol" "0.16.0") "process-backend-uiop")
   :components ((:file "demo")))

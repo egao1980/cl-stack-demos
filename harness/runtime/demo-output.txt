@@ -1,5 +1,10 @@
 [ok] SBCL 2.6.11 has a runtime home
 [ok] Clean child reported 2.6.11 without loading the demo
-[ok] environment: 63 NAME=VALUE entries, PATH among them
+[ok] environment: 64 NAME=VALUE entries, PATH among them
 [ok] child built from (environment) + DEMO_TOKEN sees "from-the-parent"
 [ok] bad entry refused: process error: bad :env entry "NO_EQUALS_SIGN" — want (name . value) or "NAME=VALUE" (process-error)
+[ok] relative runtime refused: process error: USE-LISP-RUNTIME :RUNTIME "sbcl": not an absolute pathname (process-error)
+[ok] saved an SBCL executable from a clean child
+[ok] saved executable, before: fresh-image-command NIL, lisp-home NIL
+[ok] use-lisp-runtime -> lisp-runtime (:RUNTIME #P"/opt/homebrew/Cellar/sbcl/2.6.11/libexec/bin/sbcl" :CORE #P"/opt/homebrew/Cellar/sbcl/2.6.11/lib/sbcl/sbcl.core" :HOME #P"/opt/homebrew/Cellar/sbcl/2.6.11/lib/sbcl/")
+[ok] saved executable, after: child from sbcl reported 2.6.11; lisp-home /opt/homebrew/Cellar/sbcl/2.6.11/lib/sbcl/
