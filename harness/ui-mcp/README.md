@@ -35,5 +35,5 @@ A headless run belongs to the thread that made it, and an evaluation's thread en
 ## Not shown
 
 - **Subscription.** A subscriber of `lisp-ui://{run}/tree` gets `notifications/resources/updated` after every commit. lisp-mcp's own tests cover it; mcp-protocol 0.9.0's client has no call for `resources/subscribe`.
-- **`ui-capture`.** No published backend has the `:capture` capability yet ([lisp-mcp#151](https://github.com/egao1980/lisp-mcp/issues/151)).
+- **`ui-capture`.** See [`lisp-mcp-ui-capture/`](../lisp-mcp-ui-capture/) (lisp-mcp 0.32.0, [lisp-mcp#151](https://github.com/egao1980/lisp-mcp/issues/151)).
 - **The caller's name.** The question says `lisp-mcp wants to…`: this client speaks the 2026-07-28 protocol, which has no `initialize`, so the server does not learn its name ([mcp-protocol#39](https://github.com/egao1980/mcp-protocol/issues/39)).

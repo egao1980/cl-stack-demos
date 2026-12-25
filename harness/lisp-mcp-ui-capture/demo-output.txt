@@ -1,0 +1,29 @@
+lisp-mcp 0.32.0, ui-protocol 0.9.2, image-protocol 0.4.0, mcp-protocol 0.9.0
+  app: common-lisp SBCL 2.6.11, pid 66445, context COMMON-LISP-USER (spawned)
+  ui-list
+    photo  "Counter"  gradient-cam  running  read
+    plain  "Counter"  headless-backend  running  read
+
+== 1. ui-capture {run: photo, path: [main]}: a text line, then a PNG image block ==
+    text: Captured ["main"]: 32x8 PNG, 733 bytes
+    image: mimeType image/png, data 980 base64 characters (iVBORw0KGgoAAAAN...)
+  the client decodes the base64 (733 octets) and the PNG with image-protocol
+    32x8 rgba
+    pixel 0,0: 0 0 128 255
+    pixel 31,0: 248 0 128 255
+    pixel 0,7: 0 224 128 255
+    pixel 31,7: 248 224 128 255
+    pixel 12,3: 96 96 128 255
+    written to capture.png
+
+== 2. ui-capture {run: plain}: a backend without :capture ==
+  tool error: Not actionable: capture ["main"] in plain: unsupported
+  use-run photo
+    text: Captured ["main"]: 32x8 PNG, 733 bytes
+    image: mimeType image/png, data 980 base64 characters (iVBORw0KGgoAAAAN...)
+
+== 3. The image drops its image backends: no PNG encoder ==
+  image backends left: => NIL
+    text: Captured ["main"]: 32x8 image, no PNG: No backend can encode png
+
+13 checks, 0 failed
