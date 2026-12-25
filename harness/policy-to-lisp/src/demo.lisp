@@ -106,6 +106,47 @@ USE-EVALUATE-POLICY restart, a closure over EVALUATE-POLICY."
     (/ (* 1000000.0d0 (- (get-internal-real-time) start))
        (* n internal-time-units-per-second))))
 
+(defun show-relations (trust name)
+  "Sections 7 and 8: POLICY-RELATIONS, and bad facts refused on both sides."
+  (section 7 "The relations a policy reads (policy-relations, 0.8.0)")
+  (format t "  (policy-relations trust): ~s~%" (policy:policy-relations trust))
+  (dolist (rule (policy:policy-rules trust))
+    (format t "    ~15a ~s~%" (policy:policy-rule-id rule) (policy:policy-rule-relations rule)))
+  (format t "  named default ~a: ~s~%"
+          (policy:policy-rule-id (policy:policy-default-rule trust))
+          (policy:policy-rule-relations (policy:policy-default-rule trust)))
+  (format t "  with the org layer: ~s~%"
+          (policy:policy-relations (policy:make-layered-policy trust (policy:parse-policy *org-form*))))
+  ;; A caller caches a decision and asks again only when a fact of a listed
+  ;; relation changes: other facts never change the answer.
+  (let ((*print-pretty* nil))
+    (let* ((watched (policy:policy-relations trust))
+           (base '((anchor) (key-bits rsa 4096)))
+           (noise '((session-id 42) (hostname "example.com") (retries 3)))
+           (changed 0))
+      (dolist (context (subsets *facts*))
+        (unless (equal (multiple-value-list (funcall name context))
+                       (multiple-value-list (funcall name (append noise context))))
+          (incf changed)))
+      (format t "  facts outside ~s (~{~s~^ ~}) change ~d of ~d decisions~%"
+              watched noise changed (length (subsets *facts*)))
+      (format t "  ~s -> ~s; with (user deny), a watched relation -> ~s~%"
+              base (multiple-value-list (funcall name base))
+              (multiple-value-list (funcall name (cons '(user deny) base))))))
+  (dolist (bad '(42 "trust-settings"))
+    (handler-case (policy:policy-relations bad)
+      (policy:policy-error (e) (format t "  (policy-relations ~s): ~s~%" bad (type-of e)))))
+  (handler-case (policy:policy-rule-relations "user-deny")
+    (type-error (e) (format t "  (policy-rule-relations ~s): ~s~%" (type-error-datum e) (type-of e))))
+  (section 8 "A bad fact is refused by both (policy-protocol#26, 0.8.0)")
+  (dolist (context '(((user nil)) ((anchor) (key-bits rsa #\x)) ((?who trust))))
+    (format t "  ~s~%    evaluate-policy: ~a~%    generated defun: ~a~%"
+            context
+            (handler-case (progn (by-evaluate-policy trust context) "decided")
+              (policy:policy-request-error (e) (format nil "~s: ~a" (type-of e) e)))
+            (handler-case (progn (funcall name context) "decided")
+              (error (e) (format nil "~s: ~a" (type-of e) e))))))
+
 (defun run-demos ()
   (let* ((logic:*logic-backend* (datalog:make-datalog-backend))
          (*package* (find-package '#:harness-demos-policy-to-lisp))
@@ -176,5 +217,6 @@ USE-EVALUATE-POLICY restart, a closure over EVALUATE-POLICY."
       (format t "  generated defun: ~,3f µs~%" (time-per-call (fdefinition name) context 200000))
       (format t "  evaluate-policy: ~,1f µs~%"
               (time-per-call (lambda (c) (by-evaluate-policy trust c)) context 2000)))
+    (show-relations trust name)
     (terpri)
     (values)))

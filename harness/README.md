@@ -183,7 +183,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`jwk/`](jwk/) | JSON Web Keys from a JWKS imported, bad ones skipped through a restart, the RFC JWS examples verified; cl-stack-oauth2 ID tokens checked against a JWKS from a loopback endpoint (keys by kid and alg, rate-limited refetch, `use-cached-keys` restart). | [README](jwk/README.md) |
 | [`tls-handshake/`](tls-handshake/) | Loaded OpenSSL libraries, TLS client handshake, verified client streams and chain-only mode. | [README](tls-handshake/README.md) |
 | [`policy/`](policy/) | Layered agent permissions written as Datalog rules. | [README](policy/README.md) |
-| [`policy-to-lisp/`](policy-to-lisp/) | A trust-settings policy compiled to one plain `defun` (policy-protocol 0.7.0), committed, 256 of 256 contexts equal to `evaluate-policy`, run in a bare SBCL. | [README](policy-to-lisp/README.md) |
+| [`policy-to-lisp/`](policy-to-lisp/) | A trust-settings policy compiled to one plain `defun` (policy-protocol 0.7.0), committed, 256 of 256 contexts equal to `evaluate-policy`, run in a bare SBCL; the relations it reads (`policy-relations`, 0.8.0) and bad facts refused by both. | [README](policy-to-lisp/README.md) |
 | [`sexp-safe-read/`](sexp-safe-read/) | Read untrusted settings and successive stream messages with `safe-read-sexp`. | [README](sexp-safe-read/README.md) |
 | [`atomic/`](atomic/) | Publish a value with a ready flag and memory barriers. | [README](atomic/README.md) |
 | [`csv/`](csv/) | Round-trip escaped fields and distinguish blank lines from empty fields. | [README](csv/README.md) |
