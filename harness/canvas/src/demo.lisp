@@ -395,9 +395,11 @@ htmx-client on APP and the session cookie as a request header (never printed)."
   (banner "5. A keyboard-driven grid editor: key chords, hx-sync, hx-swap-oob (0.2.0)")
   (reset-grid)
   (format t "key-chord spells a binding the way canvas-keys.js reports the key press:~%")
-  (dolist (s '("arrowup" "ctrl+Z" "Shift+a" "control+alt+delete" "space" "Plus"))
+  (dolist (s '("arrowup" "ctrl+Z" "Shift+a" "control+alt+delete" "space" "Plus"
+               ;; above ASCII (canvas-protocol 0.10.0)
+               "ctrl+É" "shift+alt+Ж" "meta+中"))
     (format t "  ~22s → ~s~%" s (canvas:key-chord s)))
-  (dolist (s '("Shift+/" "Ctrl++" "Hyper+x"))
+  (dolist (s '("Shift+/" "Ctrl++" "Hyper+x" "Shift+中" "Ctrl+éé"))
     (format t "  ~22s → refused: ~a~%" s (handler-case (canvas:key-chord s) (canvas:canvas-error (c) c))))
   (let* ((session (multiple-value-list (login (gated-app token) token)))
          (c (first session))
