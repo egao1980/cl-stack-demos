@@ -1,0 +1,114 @@
+(in-package #:harness-demos-process-encoding)
+
+;;;; process-protocol 0.17.0 (process-protocol#48): text pipes take their
+;;;; default encoding from the current locale's :encoding (locale-protocol).
+;;;; The child is printf writing raw octets in a legacy encoding.
+
+(defvar *checks* 0)
+(defvar *mismatches* 0)
+
+(defun check (label ok)
+  (incf *checks*)
+  (unless ok (incf *mismatches*))
+  (format t "  ~:[MISMATCH~;ok      ~]  ~a~%" ok label)
+  ok)
+
+(defun section (title) (format t "~%== ~a~%" title))
+
+(defun show (label value) (format t "  ~a~%    -> ~s~%" label value))
+
+;;; "日本語" in EUC-JP and Shift_JIS, "Привет" in windows-1251, as printf octal escapes.
+(defparameter *samples*
+  '(("ja_JP.eucJP" :euc-jp "\\306\\374\\313\\334\\270\\354" "日本語")
+    ("ja_JP.SJIS" :shift_jis "\\223\\372\\226\\173\\214\\352" "日本語")
+    ("ru_RU.CP1251" :windows-1251 "\\317\\360\\350\\342\\345\\362" "Привет")))
+
+(defun child-output (octal &rest keys)
+  "Run printf OCTAL and return its stdout as a string, decoded per KEYS."
+  (nth-value 1 (apply #'proc:run (list "printf" octal) :output :string keys)))
+
+(defun section-default ()
+  (section "1. default-external-format follows the locale")
+  (show "(default-external-format) in this process's OS locale"
+        (loc:with-locale (loc:os-locale) (proc:default-external-format)))
+  (check "no codeset in the locale -> :utf-8"
+         (eq :utf-8 (proc:default-external-format "de-DE")))
+  (dolist (row *samples*)
+    (destructuring-bind (lang want &rest _) row
+      (declare (ignore _))
+      (let ((l (loc:os-locale :environment (list (cons "LANG" lang)))))
+        (check (format nil "LANG=~a -> ~s" lang (proc:default-external-format l))
+               (eq want (proc:default-external-format l))))))
+  (loc:with-locale-parameters (:encoding :euc-jp)
+    (check "with-locale-parameters (:encoding :euc-jp) -> :euc-jp"
+           (eq :euc-jp (proc:default-external-format))))
+  (check "read at each call: a new binding is seen at once, nothing cached"
+         (equal '(:euc-kr :windows-1251)
+                (list (loc:with-locale-parameters (:encoding :euc-kr)
+                        (proc:default-external-format))
+                      (loc:with-locale-parameters (:encoding :windows-1251)
+                        (proc:default-external-format))))))
+
+(defun section-pipes ()
+  (section "2. A child writes legacy octets; the locale's encoding decodes them")
+  (dolist (row *samples*)
+    (destructuring-bind (lang enc octal want) row
+      (let* ((l (loc:os-locale :environment (list (cons "LANG" lang))))
+             (got (child-output octal :external-format (proc:default-external-format l))))
+        (check (format nil "~a: printf ~a decoded as ~s -> ~s" lang octal enc got)
+               (equal want got)))))
+  (loc:with-locale-parameters (:encoding :euc-jp)
+    (check "explicit :external-format wins over the locale (:utf-8 under an EUC-JP locale)"
+           (equal "日本語" (child-output "\\346\\227\\245\\346\\234\\254\\350\\252\\236"
+                                       :external-format :utf-8))))
+  (check ":octets capture is never decoded"
+         (equalp #(198 252)
+                 (loc:with-locale-parameters (:encoding :euc-jp)
+                   (nth-value 1 (proc:run '("printf" "\\306\\374") :output :octets))))))
+
+(defun section-backend-gap ()
+  (section "3. The backend half: process-backend-uiop 0.6.0 still defaults to UTF-8")
+  (let ((r (handler-case
+               (loc:with-locale-parameters (:encoding :euc-jp)
+                 (child-output "\\306\\374\\313\\334\\270\\354"))
+             (proc:process-error (c) (princ-to-string c)))))
+    (show "EUC-JP locale, :external-format left out" r)
+    (format t "  note      until process-backend-uiop#63 ships, pass (default-external-format) yourself~%")))
+
+(defun section-failures ()
+  (section "4. Failures")
+  (let ((c (handler-case (loc:os-locale :environment '(("LANG" . "uk_UA.KOI8-Q")))
+             (loc:unknown-codeset (c) c))))
+    (show "os-locale with LANG=uk_UA.KOI8-Q" (princ-to-string c))
+    (check "unknown-codeset names the codeset" (equal "KOI8-Q" (loc:unknown-codeset-name c))))
+  (let ((l (handler-bind ((loc:unknown-codeset (lambda (c) (use-value :koi8-r c))))
+             (loc:os-locale :environment '(("LANG" . "uk_UA.KOI8-Q"))))))
+    (check "use-value :koi8-r -> default-external-format is :koi8-r"
+           (eq :koi8-r (proc:default-external-format l)))
+    (check "and the child's KOI8-R octets decode with it -> \"Привет\""
+           (equal "Привет" (child-output "\\360\\322\\311\\327\\305\\324"
+                                         :external-format (proc:default-external-format l)))))
+  (let ((l (handler-bind ((loc:unknown-codeset #'continue))
+             (loc:os-locale :environment '(("LANG" . "uk_UA.KOI8-Q"))))))
+    (check "continue keeps the tag, the encoding falls back to :utf-8"
+           (and (equal "uk-UA" (loc:locale-tag l))
+                (eq :utf-8 (proc:default-external-format l)))))
+  (let ((c (loc:with-locale-parameters (:encoding :x-bogus)
+             (handler-case (child-output "x" :external-format (proc:default-external-format))
+               (proc:process-error (c) c)))))
+    (show "locale :encoding :x-bogus, passed to the backend" (princ-to-string c))
+    (check "a keyword the backend cannot map is a process-error" (typep c 'proc:process-error))))
+
+(defun run-demos ()
+  (setf *checks* 0 *mismatches* 0)
+  (format t "~a ~a on ~a, process-protocol ~a, process-backend-uiop ~a, locale-protocol ~a~%"
+          (lisp-implementation-type) (lisp-implementation-version) (software-type)
+          (asdf:component-version (asdf:find-system "process-protocol"))
+          (asdf:component-version (asdf:find-system "process-backend-uiop"))
+          (asdf:component-version (asdf:find-system "locale-protocol")))
+  (section-default)
+  (section-pipes)
+  (section-backend-gap)
+  (section-failures)
+  (format t "~%~d checks, ~d mismatches~%" *checks* *mismatches*)
+  (zerop *mismatches*))

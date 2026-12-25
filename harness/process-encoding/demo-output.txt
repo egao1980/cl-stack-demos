@@ -1,0 +1,72 @@
+; cl-repo: dependencies from cl-repo.lock (8 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/process-backend-uiop/0.6.0/src/package.lisp" (written 24 DEC 2026 11:50:40 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/process-backend-uiop/0.6.0/src/package-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.001
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/process-backend-uiop/0.6.0/src/handle.lisp" (written 24 DEC 2026 11:50:40 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/process-backend-uiop/0.6.0/src/handle-tmpAAURSO1.fasl
+; compilation finished in 0:00:00.002
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/process-backend-uiop/0.6.0/src/sbcl-unix.lisp" (written 24 DEC 2026 11:50:40 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/process-backend-uiop/0.6.0/src/sbcl-unix-tmp5GEXGEG5.fasl
+; compilation finished in 0:00:00.006
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/process-backend-uiop/0.6.0/src/portable.lisp" (written 24 DEC 2026 11:50:40 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/process-backend-uiop/0.6.0/src/portable-tmpAR3FSGEY.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/process-backend-uiop/0.6.0/src/backend.lisp" (written 24 DEC 2026 11:50:40 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/process-backend-uiop/0.6.0/src/backend-tmpJAIDFZTC.fasl
+; compilation finished in 0:00:00.061
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-process-runtime/harness/process-encoding/src/package.lisp" (written 25 DEC 2026 09:47:12 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-process-runtime/harness/process-encoding/src/package-tmp8V3J6PE9.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-process-runtime/harness/process-encoding/src/demo.lisp" (written 25 DEC 2026 09:49:01 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-process-runtime/harness/process-encoding/src/demo-tmp9V47YWQF.fasl
+; compilation finished in 0:00:00.006
+SBCL 2.6.11 on Darwin, process-protocol 0.17.0, process-backend-uiop 0.6.0, locale-protocol 0.2.0
+
+== 1. default-external-format follows the locale
+  (default-external-format) in this process's OS locale
+    -> :UTF-8
+  ok        no codeset in the locale -> :utf-8
+  ok        LANG=ja_JP.eucJP -> :EUC-JP
+  ok        LANG=ja_JP.SJIS -> :SHIFT_JIS
+  ok        LANG=ru_RU.CP1251 -> :WINDOWS-1251
+  ok        with-locale-parameters (:encoding :euc-jp) -> :euc-jp
+  ok        read at each call: a new binding is seen at once, nothing cached
+
+== 2. A child writes legacy octets; the locale's encoding decodes them
+  ok        ja_JP.eucJP: printf \306\374\313\334\270\354 decoded as :EUC-JP -> "日本語"
+  ok        ja_JP.SJIS: printf \223\372\226\173\214\352 decoded as :SHIFT_JIS -> "日本語"
+  ok        ru_RU.CP1251: printf \317\360\350\342\345\362 decoded as :WINDOWS-1251 -> "Привет"
+  ok        explicit :external-format wins over the locale (:utf-8 under an EUC-JP locale)
+  ok        :octets capture is never decoded
+
+== 3. The backend half: process-backend-uiop 0.6.0 still defaults to UTF-8
+  EUC-JP locale, :external-format left out
+    -> "process error: cannot decode output as UTF-8: Transcode error (:UTF-8): Illegal :UTF-8 character starting at position 5."
+  note      until process-backend-uiop#63 ships, pass (default-external-format) yourself
+
+== 4. Failures
+  os-locale with LANG=uk_UA.KOI8-Q
+    -> "Unknown POSIX codeset \"KOI8-Q\"."
+  ok        unknown-codeset names the codeset
+  ok        use-value :koi8-r -> default-external-format is :koi8-r
+  ok        and the child's KOI8-R octets decode with it -> "Привет"
+  ok        continue keeps the tag, the encoding falls back to :utf-8
+  locale :encoding :x-bogus, passed to the backend
+    -> "process error: cannot decode output as X-BOGUS: Unknown encoding :X-BOGUS: no Babel character encoding by that name"
+  ok        a keyword the backend cannot map is a process-error
+
+16 checks, 0 mismatches
