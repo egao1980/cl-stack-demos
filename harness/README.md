@@ -230,6 +230,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`event/`](event/) | Run deferred work and await promises without creating a loop by hand. | [README](event/README.md) |
 | [`executors/`](executors/) | Futures, timeouts, cancelling, parallel map and shutdown on thread pools. | [README](executors/README.md) |
 | [`concurrency/`](concurrency/) | Threads, locks, semaphores and condition variables on SBCL, CCL, ECL and ABCL. | [README](concurrency/README.md) |
+| [`collab/`](collab/) | Agents sharing machines and repos: lane presence, version reservations with `take-next-version`, a long-poll board and a work queue with `take-next-task`. | [README](collab/README.md) |
 | [`task-groups/`](task-groups/) | Cancel tokens and task groups on the event loop. | [README](task-groups/README.md) |
 | [`signals-lisps/`](signals-lisps/) | Process signals on SBCL, ECL, CCL, ABCL and Miser. | [README](signals-lisps/README.md) |
 | [`child-signal/`](child-signal/) | Explicit signals to a child owned by the demo: `:signal`, `:tree t`, `:force` precedence, and their conditions and restarts. | [README](child-signal/README.md) |
