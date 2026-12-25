@@ -1,0 +1,462 @@
+; cl-repo: dependencies from cl-repo.lock (6 packages)
+constraint-logic-protocol 0.1.1, constraint-logic-backend-datalog 0.1.0 (SBCL 2.6.11)
+logic-protocol 0.9.0, optimize-protocol 0.7.1, optimize-backend-simplex 0.4.0
+
+==============================================================================
+== 1. Rules with :where, facts with constraints, a program
+==============================================================================
+The rules are data. A (:where ...) literal holds linear constraints:
+
+  (rule (fits ?panel ?slot ?w) :- (panel ?panel ?lo ?pref) (slot ?slot ?hi)
+   (:where (<= ?lo ?w) (<= ?w ?hi)))
+  (rule (share ?a ?b ?slot ?wa ?wb) :- (beside ?a ?b) (fits ?a ?slot ?wa) (fits ?b ?slot ?wb)
+   (slot ?slot ?hi) (:where (<= (+ ?wa ?wb 8) ?hi)))
+
+PARSE-RULE of the first one:
+  rule-head
+    => (fits ?panel ?slot ?w)
+  rule-body (the literals without the :where ones)
+    => ((panel ?panel ?lo ?pref) (slot ?slot ?hi))
+  rule-constraints
+    => ((<= ?lo ?w) (<= ?w ?hi))
+  rule-variables
+    => (?panel ?slot ?w ?lo ?pref ?hi)
+
+The facts. The last one is a constrained fact, a slot whose width is a range:
+
+  (panel nav 200 280)
+  (panel main 400 720)
+  (panel inspector 240 320)
+  (beside nav main)
+  (beside main inspector)
+  (slot left 320)
+  (slot centre 900)
+  (:constrained (slot drawer ?w) (>= ?w 180) (<= ?w 360))
+
+MAKE-PROGRAM on a datalog-backend, capabilities (:negation :builtins :explain), evaluates it:
+  program-complete-p
+    => t
+  program-termination
+    => :static
+  open-positions (where a relation can hold a number that is not known)
+    => ((fits 2) (share 3 4) (slot 1))
+  datalog-backend-statistics
+    => (:rounds 4 :derived 9 :kept 9 :subsumed 0)
+  program-facts :relation fits
+    => (:constrained (fits inspector centre ?w) (>= ?w 240) (<= ?w 900))
+    => (:constrained (fits inspector drawer ?w) (>= ?w 240) (<= ?w 360))
+    => (:constrained (fits inspector left ?w) (>= ?w 240) (<= ?w 320))
+    => (:constrained (fits main centre ?w) (>= ?w 400) (<= ?w 900))
+    => (:constrained (fits nav centre ?w) (>= ?w 200) (<= ?w 900))
+    => (:constrained (fits nav drawer ?w) (>= ?w 200) (<= ?w 360))
+    => (:constrained (fits nav left ?w) (>= ?w 200) (<= ?w 320))
+  program-facts :relation share
+    => (:constrained (share main inspector centre ?wa ?wb) (>= ?wa 400) (>= ?wb 240)
+        (<= (+ (* 1 ?wa) (* 1 ?wb)) 892))
+    => (:constrained (share nav main centre ?wa ?wb) (>= ?wa 200) (>= ?wb 400)
+        (<= (+ (* 1 ?wa) (* 1 ?wb)) 892))
+
+==============================================================================
+== 2. A query answered by constraint sets: bounds and a sample
+==============================================================================
+Where does nav fit, and how wide?  (query program '(fits nav ?slot ?w))
+    => (:constrained (fits nav centre ?w) (>= ?w 200) (<= ?w 900))
+         fact-bounds ?w => 200 900 :bounds
+         fact-sample => (fits nav centre 200) :sample, holds-p of it => t
+    => (:constrained (fits nav drawer ?w) (>= ?w 200) (<= ?w 360))
+         fact-bounds ?w => 200 360 :bounds
+         fact-sample => (fits nav drawer 200) :sample, holds-p of it => t
+    => (:constrained (fits nav left ?w) (>= ?w 200) (<= ?w 320))
+         fact-bounds ?w => 200 320 :bounds
+         fact-sample => (fits nav left 200) :sample, holds-p of it => t
+  complete-p => t
+
+Which slot can nav and main share?  (query program '(share nav main ?slot ?wa ?wb))
+    => (:constrained (share nav main centre ?wa ?wb) (>= ?wa 200) (>= ?wb 400)
+        (<= (+ (* 1 ?wa) (* 1 ?wb)) 892))
+         fact-bounds ?wa => 200 492 :bounds
+         fact-bounds ?wb => 400 692 :bounds
+         fact-bounds (+ ?wa ?wb) => 600 892 :bounds
+         fact-bounds (- ?wb ?wa) => -92 492 :bounds
+         fact-sample => (share nav main centre 200 400) :sample, holds-p of it => t
+
+The same with a wish of the caller, main at least twice as wide as nav:
+  (query program '(share nav main centre ?wa ?wb) :where '((>= ?wb (* 2 ?wa))))
+    => (:constrained (share nav main centre ?wa ?wb) (>= ?wa 200) (<= (+ (* 1 ?wa) (* 1 ?wb)) 892)
+        (<= (+ (* 2 ?wa) (* -1 ?wb)) 0))
+         fact-bounds ?wa => 200 892/3 :bounds
+         fact-bounds ?wb => 400 692 :bounds
+         fact-sample => (share nav main centre 200 400) :sample, holds-p of it => t
+
+No slot holds main and the inspector under 600:
+  (query program '(share main inspector ?slot ?wa ?wb) :where '((<= (+ ?wa ?wb) 600)))  => ()
+
+==============================================================================
+== 3. HOLDS-P, EXPLAIN (a proof as data), WHY-NOT and its infeasible core
+==============================================================================
+HOLDS-P takes a ground atom: is this layout allowed?
+  (holds-p program '(fits nav left 250)) => t
+  (holds-p program '(share nav main centre 250 600)) => t
+  (holds-p program '(share nav main centre 300 700)) => nil
+  (holds-p program '(fits nav drawer 370)) => nil
+
+EXPLAIN of one that holds is a proof, here printed from its readers
+(proof-fact, proof-rule, proof-bindings, proof-constraints, proof-premises):
+
+  (:fact (:constrained (share nav main centre ?wa ?wb) (>= ?wa 200) (>= ?wb 400)
+          (<= (+ (* 1 ?wa) (* 1 ?wb)) 892))
+   :rule (rule (share ?a ?b ?slot ?wa ?wb) :- (beside ?a ?b) (fits ?a ?slot ?wa)
+          (fits ?b ?slot ?wb) (slot ?slot ?hi) (:where (<= (+ ?wa ?wb 8) ?hi)))
+   :bindings ((?a . nav) (?b . main) (?slot . centre) (?hi . 900))
+   :constraints ((<= (+ ?wa ?wb 8) 900))
+   :negated nil
+   :builtins nil
+   :premises ((:base-fact (beside nav main))
+              (:fact (:constrained (fits nav centre ?w) (>= ?w 200) (<= ?w 900))
+               :rule (rule (fits ?panel ?slot ?w) :- (panel ?panel ?lo ?pref) (slot ?slot ?hi)
+                      (:where (<= ?lo ?w) (<= ?w ?hi)))
+               :bindings ((?panel . nav) (?slot . centre) (?lo . 200) (?pref . 280) (?hi . 900))
+               :constraints ((<= 200 ?w) (<= ?w 900))
+               :negated nil
+               :builtins nil
+               :premises ((:base-fact (panel nav 200 280))
+                          (:base-fact (slot centre 900))))
+              (:fact (:constrained (fits main centre ?w) (>= ?w 400) (<= ?w 900))
+               :rule (rule (fits ?panel ?slot ?w) :- (panel ?panel ?lo ?pref) (slot ?slot ?hi)
+                      (:where (<= ?lo ?w) (<= ?w ?hi)))
+               :bindings ((?panel . main) (?slot . centre) (?lo . 400) (?pref . 720) (?hi . 900))
+               :constraints ((<= 400 ?w) (<= ?w 900))
+               :negated nil
+               :builtins nil
+               :premises ((:base-fact (panel main 400 720))
+                          (:base-fact (slot centre 900))))
+              (:base-fact (slot centre 900))))
+
+  proof-base-facts (what the answer rests on)
+    => (beside nav main)
+    => (panel main 400 720)
+    => (panel nav 200 280)
+    => (slot centre 900)
+  proof-rules, as positions in program-rules
+    => (1 0)
+
+WHY-NOT of one that does not hold: one reason per rule whose head agrees.
+Too wide together. The core is the one constraint of rule 1, with the
+numbers of the atom and of the chosen facts in it:
+  (why-not program '(share nav main centre 300 700)), second value t
+    => (:fact (share nav main centre 300 700)
+        :reasons ((:rule 1
+                   :kind :constraints
+                   :literal nil
+                   :index nil
+                   :core (((<= (+ 300 700 8) 900) :rule 0)))))
+         the store on the core: satisfiable nil; with one left out (t)
+
+Nav narrower than its minimum. The core is a constraint of a premise, the
+fact chosen for the literal at index 1:
+  (why-not program '(share nav main centre 100 600)), second value t
+    => (:fact (share nav main centre 100 600)
+        :reasons ((:rule 1
+                   :kind :constraints
+                   :literal nil
+                   :index nil
+                   :core (((>= 100 200) :premise 1
+                           (:constrained (fits nav centre ?w) (>= ?w 200) (<= ?w 900)))))))
+         the store on the core: satisfiable nil; with one left out (t)
+
+Wider than the drawer can be. The core has a constraint of the rule and
+one of the constrained fact; neither alone is a reason:
+  (why-not program '(fits nav drawer 370)), second value t
+    => (:fact (fits nav drawer 370)
+        :reasons ((:rule 0
+                   :kind :constraints
+                   :literal nil
+                   :index nil
+                   :core (((<= 370 ?hi) :rule 1)
+                          ((<= ?hi 360) :premise 1
+                           (:constrained (slot drawer ?w) (>= ?w 180) (<= ?w 360)))))))
+         the store on the core: satisfiable nil; with one left out (t t)
+
+Not a matter of numbers: nobody said nav may stand beside the inspector.
+  (why-not program '(share nav inspector centre 250 250)), second value t
+    => (:fact (share nav inspector centre 250 250)
+        :reasons ((:rule 1
+                   :kind :no-match
+                   :literal (beside ?a ?b)
+                   :index 0
+                   :core nil)))
+
+An atom that holds has no why-not:
+  (why-not program '(fits nav left 250)), second value t
+    => nil
+
+==============================================================================
+== 4. Subsumption: a fact another covers is not kept
+==============================================================================
+A second rule for the same relation: a panel fits at its preferred width.
+
+  (rule (fits ?panel ?slot ?w) :- (panel ?panel ?lo ?pref) (slot ?slot ?hi)
+   (:where (= ?w ?pref) (<= ?pref ?hi)))
+
+It derives (fits nav left 280), (fits nav centre 280) and (fits main centre 720).
+Each is one point of a range the first rule derives, so the model keeps the
+ranges only: no fact of a model covers another.
+
+The points first, then the ranges that cover them:
+  program-facts :relation fits
+    => (:constrained (fits main centre ?w) (>= ?w 400) (<= ?w 900))
+    => (:constrained (fits nav centre ?w) (>= ?w 200) (<= ?w 900))
+    => (:constrained (fits nav left ?w) (>= ?w 200) (<= ?w 320))
+  datalog-backend-statistics
+    => (:rounds 3 :derived 6 :kept 6 :subsumed 3)
+The ranges first:
+  program-facts :relation fits
+    => (:constrained (fits main centre ?w) (>= ?w 400) (<= ?w 900))
+    => (:constrained (fits nav centre ?w) (>= ?w 200) (<= ?w 900))
+    => (:constrained (fits nav left ?w) (>= ?w 200) (<= ?w 320))
+  datalog-backend-statistics
+    => (:rounds 3 :derived 6 :kept 3 :subsumed 0)
+
+:derived counts the heads derived, :kept those that entered the model,
+:subsumed the facts taken out again because a later one covers them.
+
+FACT-COVERS-P is the test, on canonical facts (CANONICAL-FACT):
+  range
+    => (:constrained (fits nav left ?w) (>= ?w 200) (<= ?w 320))
+  point, (fits nav left ?w) with (= ?w 280): a fixed variable becomes its number
+    => (fits nav left 280)
+  wider
+    => (:constrained (fits nav left ?x) (>= ?x 250) (<= ?x 400))
+  (fact-covers-p range point) => t, decided t
+  (fact-covers-p point range) => nil, decided t
+  (fact-covers-p range wider) => nil, decided t
+  (fact-covers-p wider range) => nil, decided t
+  (canonical-fact '(fits nav left ?w) '((>= ?w 400) (<= ?w 320))) => nil :infeasible
+
+==============================================================================
+== 5. The termination check, and :termination :static
+==============================================================================
+CHECK-TERMINATION reads the rules, not the numbers. The layout has no
+recursion at all:
+  (check-termination layout-rules :facts layout-facts) => :static nil
+
+The sizes a panel snaps to, each computed from the one before:
+
+  (rule (size ?panel ?w) :- (panel ?panel ?lo ?pref) (:where (= ?w ?lo)))
+  (rule (size ?panel ?w) :- (size ?panel ?w0) (:where (= ?w (+ ?w0 40)) (<= ?w 480)))
+
+  (check-termination grow-rules :facts grow-facts) => :budget (size)
+
+The bound (<= ?w 480) ends this program, but the check does not look at
+numbers: a relation that recurs through an open position runs under a budget.
+
+:termination :static asks for a program that needs none, and is refused:
+  CONSTRAINT-LOGIC-UNBOUNDED-RECURSION: constraint-logic-protocol: recursion through open positions of (size) needs a budget
+    relations (size)
+
+Its restart CONTINUE goes on under the budget:
+  signalled (constraint-logic-unbounded-recursion), then CONTINUE:
+  program-complete-p, program-steps
+    => (t 8)
+  program-facts :relation size
+    => (size nav 200)
+    => (size nav 240)
+    => (size nav 280)
+    => (size nav 320)
+    => (size nav 360)
+    => (size nav 400)
+    => (size nav 440)
+    => (size nav 480)
+
+The same :termination :static on the layout signals nothing:
+  program-complete-p, program-steps
+    => (t 0)
+
+==============================================================================
+== 6. The step budget: a stopped program, STORE-VALUE, :incomplete
+==============================================================================
+A step is one kept fact of a budgeted relation. The sizes with :budget 3;
+CONSTRAINT-LOGIC-BUDGET-EXCEEDED is a condition, not an error, and nobody
+handles it here (the handler only takes notes):
+  signalled (reason budget)
+    => ((:steps 3))
+  program-complete-p, program-steps
+    => (nil 3)
+  program-facts :relation size (every one of them holds)
+    => (size nav 200)
+    => (size nav 240)
+    => (size nav 280)
+  (query program '(size nav ?w)) => 3 answers, complete-p nil
+
+What a stopped program says about a size it did not reach. 320 is one step
+from 280, which was derived: the second rule answers :incomplete, not "no".
+  (why-not program '(size nav 320)), second value t
+    => (:fact (size nav 320)
+        :reasons ((:rule 0
+                   :kind :constraints
+                   :literal nil
+                   :index nil
+                   :core (((= 320 200) :rule 0)))
+                  (:rule 1
+                   :kind :incomplete
+                   :literal nil
+                   :index nil
+                   :core nil)))
+  (holds-p program '(size nav 320)) => nil, from what was derived
+
+360 is two steps from 280. The stopped program gives it the reasons it gives
+330, which is no size at all: a why-not without :incomplete is a "never" only
+when program-complete-p is true.
+  (why-not program '(size nav 360)), second value t
+    => (:fact (size nav 360)
+        :reasons ((:rule 0
+                   :kind :constraints
+                   :literal nil
+                   :index nil
+                   :core (((= 360 200) :rule 0)))
+                  (:rule 1
+                   :kind :constraints
+                   :literal nil
+                   :index nil
+                   :core (((= 360 (+ 200 40)) :rule 0)))))
+  (why-not program '(size nav 330)), second value t
+    => (:fact (size nav 330)
+        :reasons ((:rule 0
+                   :kind :constraints
+                   :literal nil
+                   :index nil
+                   :core (((= 330 200) :rule 0)))
+                  (:rule 1
+                   :kind :constraints
+                   :literal nil
+                   :index nil
+                   :core (((= 330 (+ 200 40)) :rule 0)))))
+
+The same write with a handler that calls (STORE-VALUE 10), ten more steps:
+  signalled (reason budget)
+    => ((:steps 3))
+  restart offered
+    => (store-value)
+  program-complete-p, program-steps
+    => (t 8)
+  program-facts :relation size
+    => (size nav 200)
+    => (size nav 240)
+    => (size nav 280)
+    => (size nav 320)
+    => (size nav 360)
+    => (size nav 400)
+    => (size nav 440)
+    => (size nav 480)
+
+On the complete program 320 holds, and 520 is refused by the bound:
+  (holds-p program '(size nav 320)) => t
+  (why-not program '(size nav 520)), second value t
+    => (:fact (size nav 520)
+        :reasons ((:rule 0
+                   :kind :constraints
+                   :literal nil
+                   :index nil
+                   :core (((= 520 200) :rule 0)))
+                  (:rule 1
+                   :kind :constraints
+                   :literal nil
+                   :index nil
+                   :core (((= 520 (+ 200 40)) :rule 0)))))
+
+==============================================================================
+== 7. The size limit: numbers that are squared at every step
+==============================================================================
+A program of one rule and one constrained fact (constraint-logic-protocol 0.1.1):
+
+  (rule (p ?x ?y) :- (p ?x ?z) (p ?z ?y))
+  (:constrained (p ?x ?y) (<= (* 2 ?x) ?y) (<= ?x 0) (<= ?y 0))
+
+p holds for 2x <= y, then 4x <= y, 16x, 256x: each round squares the coefficient,
+and each new fact covers the one before, so the model stays one fact.
+After nine steps the coefficient has 513 bits. The step budget is 10000 and
+would not stop this before the numbers fill the memory.
+*constraint-logic-size-limit* is 1024 bits. Nobody handles the condition:
+  signalled (reason budget)
+    => ((:size 1024))
+  program-complete-p, program-steps
+    => (nil 9)
+  program-facts
+    => (:constrained (p ?x ?y) (<= ?y 0) (<= (+ (* (expt 2 512) ?x) (* -1 ?y)) 0))
+  fact-size of each (bits of its largest number)
+    => (513)
+  datalog-backend-statistics
+    => (:rounds 11 :derived 10 :kept 9 :subsumed 9)
+
+A handler that calls (STORE-VALUE 4096) once gives a new limit, and declines
+the second time:
+  signalled (reason budget)
+    => ((:size 1024) (:size 4096))
+  program-complete-p, program-steps
+    => (nil 11)
+  program-facts
+    => (:constrained (p ?x ?y) (<= ?y 0) (<= (+ (* (expt 2 2048) ?x) (* -1 ?y)) 0))
+  fact-size of each (bits of its largest number)
+    => (2049)
+  datalog-backend-statistics
+    => (:rounds 13 :derived 12 :kept 11 :subsumed 11)
+
+With (let ((*constraint-logic-size-limit* 64)) ...) the stop comes sooner:
+  signalled (reason budget)
+    => ((:size 64))
+  program-complete-p, program-steps
+    => (nil 5)
+  program-facts
+    => (:constrained (p ?x ?y) (<= ?y 0) (<= (+ (* 4294967296 ?x) (* -1 ?y)) 0))
+  fact-size of each (bits of its largest number)
+    => (33)
+  datalog-backend-statistics
+    => (:rounds 7 :derived 6 :kept 5 :subsumed 5)
+
+==============================================================================
+== 8. Conditions and restarts
+==============================================================================
+An unsafe rule: ?slot of the head is in no body atom and no constraint.
+  CONSTRAINT-LOGIC-SYNTAX-ERROR: constraint-logic-protocol: syntax error (:unsafe) in (rule (fits ?panel ?slot ?w) :- (panel ?panel ?lo ?pref) (:where (<= ?lo ?w) (<= ?w ?pref)))
+    reason :unsafe
+    form   (rule (fits ?panel ?slot ?w) :- (panel ?panel ?lo ?pref)
+            (:where (<= ?lo ?w) (<= ?w ?pref)))
+
+A constraint that is not linear, the area of a panel:
+  CONSTRAINT-LOGIC-SYNTAX-ERROR: constraint-logic-protocol: syntax error (:non-linear) in (= ?a (* ?w ?h))
+    reason :non-linear
+    form   (= ?a (* ?w ?h))
+
+A strict inequality in :where; the store has none:
+  CONSTRAINT-LOGIC-UNSUPPORTED: constraint-logic-protocol: not supported (:strict-inequality): (< ?w ?hi)
+    feature :strict-inequality
+    form    (< ?w ?hi)
+
+HOLDS-P of an atom with a variable (that is a question for QUERY):
+  CONSTRAINT-LOGIC-SYNTAX-ERROR: constraint-logic-protocol: syntax error (:not-ground) in (fits nav left ?w)
+    reason :not-ground
+    form   (fits nav left ?w)
+
+ASSERT-FACT of a slot that cannot be, at least 400 and at most 300 wide:
+  CONSTRAINT-LOGIC-SYNTAX-ERROR: constraint-logic-protocol: syntax error (:infeasible-fact) in (slot ghost ?w)
+    reason :infeasible-fact
+    form   (slot ghost ?w)
+  the program is as it was: 8 base facts before, 8 after
+
+A write that is accepted evaluates the program again: the drawer may now
+be up to 520 wide.
+  (query program '(fits ?panel drawer ?w))
+    => (:constrained (fits inspector drawer ?w) (>= ?w 240) (<= ?w 520))
+    => (:constrained (fits main drawer ?w) (>= ?w 400) (<= ?w 520))
+    => (:constrained (fits nav drawer ?w) (>= ?w 200) (<= ?w 520))
+
+No backend: this demo binds *constraint-logic-backend* to NIL and names a
+backend in every call. Without one, CONSTRAINT-LOGIC-NO-BACKEND:
+  CONSTRAINT-LOGIC-NO-BACKEND: constraint-logic-protocol: no backend (load constraint-logic-backend-datalog, or pass :backend)
+A handler that calls USE-BACKEND supplies one, and the write goes on:
+  signalled (constraint-logic-no-backend), then USE-BACKEND => a program on a datalog-backend, 7 facts for fits
+
+==============================================================================
+== Summary
+==============================================================================
+96 results checked against their expected values: 0 mismatched.
