@@ -1,8 +1,8 @@
-### SBCL 2.6.11, Windows 11: cl-repo run, packages from GHCR
+### SBCL 2.6.11, macOS (arm64): cl-repo run, packages from GHCR
 
-io-socket 0.13.0, cl-stack-ssl 3.5.9.22, SBCL 2.6.11 on Win32
+io-socket 0.15.0, cl-stack-ssl 3.5.9.24, SBCL 2.6.11 on Darwin
 
-== 1. tls-accept and a verifying client
+== 1. tls-accept and tls-connect, verifying
    transport on this Lisp: descriptor
    negotiated: TLSv1.3, TLS_AES_256_GCM_SHA384
    [ok] the client verified the certificate and holds a tls-stream
@@ -36,18 +36,27 @@ io-socket 0.13.0, cl-stack-ssl 3.5.9.22, SBCL 2.6.11 on Win32
    [ok] the server read end of file
 
 == 5. TLS over a Windows named pipe (no descriptor on any Lisp)
-   [ok] a pipe has no descriptor
-   [ok] "through the pipe" -> "echo: through the pipe"
-   [ok] the server used memory BIOs and read a clean end of file
+   skipped: named pipes are SBCL on Windows only
+
+== 6. Client handshake failures: tls-handshake-error, io-timeout
+   [ok] a server that does not speak TLS: tls-handshake-error
+   [ok] it is a tls-error and an io-socket-error, the cl+ssl condition as its cause
+   cause: ssl-error-ssl
+   [ok] the client closed the socket: the server read end of file
+   [ok] :verify :required, an untrusted certificate: tls-handshake-error
+   cause: SSL verify error: 18 X509_V_ERR_DEPTH_ZERO_SELF_SIGNED_CERT
+   [ok] the server reads no data, it gets tls-io-error
+   [ok] :handshake-timeout 0.5, a silent server: io-timeout after 0.5 s
+   [ok] the server finished
 
 ========================================================================
-25 checks, 0 failed
+29 checks, 0 failed
 
-### Miser fork d43e4d2, Windows 11: io-protocol checkout at 0.13.0, other systems from GHCR
+### CCL 1.14, macOS (arm64): cl-repo ros -L ccl-bin/1.14, packages from GHCR
 
-io-socket 0.13.0, cl-stack-ssl 3.5.9.22, Miser dev on Windows
+io-socket 0.15.0, cl-stack-ssl 3.5.9.22, Clozure Common Lisp Version 1.14 (v1.14) darwinarm64 on Darwin
 
-== 1. tls-accept and a verifying client
+== 1. tls-accept and tls-connect, verifying
    transport on this Lisp: memory BIOs
    negotiated: TLSv1.3, TLS_AES_256_GCM_SHA384
    [ok] the client verified the certificate and holds a tls-stream
@@ -83,5 +92,16 @@ io-socket 0.13.0, cl-stack-ssl 3.5.9.22, Miser dev on Windows
 == 5. TLS over a Windows named pipe (no descriptor on any Lisp)
    skipped: named pipes are SBCL on Windows only
 
+== 6. Client handshake failures: tls-handshake-error, io-timeout
+   [ok] a server that does not speak TLS: tls-handshake-error
+   [ok] it is a tls-error and an io-socket-error, the cl+ssl condition as its cause
+   cause: ssl-error-ssl
+   [ok] the client closed the socket: the server read end of file
+   [ok] :verify :required, an untrusted certificate: tls-handshake-error
+   cause: SSL verify error: 18 X509_V_ERR_DEPTH_ZERO_SELF_SIGNED_CERT
+   [ok] the server reads no data, it gets tls-handshake-error
+   [ok] :handshake-timeout 0.5, a silent server: io-read-timeout after 0.5 s
+   [ok] the server finished
+
 ========================================================================
-22 checks, 0 failed
+29 checks, 0 failed

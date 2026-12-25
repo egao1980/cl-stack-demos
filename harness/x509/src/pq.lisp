@@ -248,11 +248,7 @@
                                                           :verify-mode cl+ssl:+ssl-verify-peer+)))
                             (cl-stack-ssl:apply-tls-defaults :context ctx))
                           :auto-free-p t)
-                       (ios:wrap-tls (ios:with-io-deadline (5)
-                                       (cl+ssl:make-ssl-client-stream
-                                        (ios:deadline-stream-fd raw)
-                                        :hostname "localhost" :verify :required))
-                                     raw)))
+                       (ios:wrap-tls-client raw :hostname "localhost" :verify :required :handshake-timeout 5)))
            (let ((info (connection-info (ios:tls-stream-ssl-stream tls))))
              (write-line-octets "hello" tls)
              (read-line-octets tls)

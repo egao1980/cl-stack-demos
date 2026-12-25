@@ -43,11 +43,7 @@
                          ((cl+ssl:make-context :verify-location ca-file
                                                :verify-mode cl+ssl:+ssl-verify-peer+)
                           :auto-free-p t)
-                       (ios:wrap-tls (ios:with-io-deadline (5)
-                                       (cl+ssl:make-ssl-client-stream
-                                        (ios:deadline-stream-fd raw)
-                                        :hostname hostname :verify :required))
-                                     raw)))
+                       (ios:wrap-tls-client raw :hostname hostname :verify :required :handshake-timeout 5)))
            (let ((x509 (cl+ssl:ssl-stream-x509-certificate (ios:tls-stream-ssl-stream tls))))
              (write-line-octets (format nil "hello from a Lisp client (~a)" hostname) tls)
              (list (cl+ssl:certificate-subject-common-names x509)
@@ -85,7 +81,9 @@ one line. → (:served line) or (:refused condition)."
 (defun show-python (result)
   "Print the Python side's stdout (and stderr on failure). → the stdout lines."
   (if (consp result)
-      (destructuring-bind (code out err) result
+      (destructuring-bind (code out err &rest more) result
+        ;; process-protocol's RUN gives a fourth value now
+        (declare (ignore more))
         (let ((lines (output-lines out)))
           (dolist (line lines) (note "| ~a" (hide-tmp line)))
           (unless (eql 0 code)
