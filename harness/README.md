@@ -272,7 +272,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`unicode-cl-unicode/`](unicode-cl-unicode/) | Unicode data, emoji properties and opt-in IDNA checks on the portable backend. | [README](unicode-cl-unicode/README.md) |
 | [`unicode-tiers/`](unicode-tiers/) | Which Unicode backend a Lisp gets (ICU, its own tables, pure Lisp) and the three answering the same questions. | [README](unicode-tiers/README.md) |
 | [`buffer/`](buffer/) | Write and read a length-prefixed binary packet in memory. | [README](buffer/README.md) |
-| [`encoding/`](encoding/) | Round-trip a legacy ZIP entry name in CP437, compare Base64 line breaks, read WebAssembly-style LEB128 integers, talk Latin-1 CR LF lines over a binary stream, and decode reads cut mid-character (`:incomplete :drop`). | [README](encoding/README.md) |
+| [`encoding/`](encoding/) | Round-trip a legacy ZIP entry name in CP437, compare Base64 line breaks, read WebAssembly-style LEB128 integers, talk Latin-1 CR LF lines over a binary stream, run text streams in GB18030, Big5, Shift_JIS and UTF-16LE, and decode reads cut mid-character (`:incomplete :drop`). | [README](encoding/README.md) |
 | [`text-non-bmp/`](text-non-bmp/) | Characters past U+FFFF through every text encoding, on every Lisp. | [README](text-non-bmp/README.md) |
 | [`text-cjk-charsets/`](text-cjk-charsets/) | Japanese and Chinese charsets equal to Python's codecs; mail labels read as their supersets. | [README](text-cjk-charsets/README.md) |
 | [`mail-addr-spec/`](mail-addr-spec/) | Strict checks of e-mail addresses. | [README](mail-addr-spec/README.md) |
