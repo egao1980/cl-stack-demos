@@ -1,4 +1,4 @@
-ui-wire 0.2.0 (ui-wire/ws, wire 1.0), ui-flutter 0.1.0, ui-protocol 0.9.2, ws-protocol 0.9.0, http-server-protocol 0.10.0
+ui-wire 0.2.0 (ui-wire/ws, wire 1.0), ui-flutter 0.2.0, ui-protocol 0.9.2, ws-protocol 0.9.0, http-server-protocol 0.10.0
 (SBCL 2.6.11)
 
 == 1. A view dials a run ==
@@ -221,5 +221,67 @@ A program that stays, as the shell does until its window is closed:
 (shell-alive-p shell)
   => NIL
 
+== 9. The web shell ==
+(web-build-problems build)   ; does it ask another server for anything?
+  => NIL
+
+A build that is not there:
+(serve-shell endpoint :build "/no/such/web/")
+  WEB-BUILD-NOT-FOUND: There is no web build of the shell in /no/such/web/. Build it (flutter build web --release --no-web-resources-cdn, in app/), or set *WEB-BUILD*.
+  restart: use-value
+  taken: use-value build
+(served-shell-url served)
+  => "http://127.0.0.1:PORT/"
+(served-shell-wire-url served)
+  => "ws://127.0.0.1:PORT/ws"
+
+The files, asked for with the stack's HTTP client: type and Cache-Control.
+  GET /                    => 200  text/html; charset=utf-8  no-cache
+  GET /index.html          => 200  text/html; charset=utf-8  no-cache
+  GET /main.dart.js        => 200  text/javascript; charset=utf-8  no-cache
+  GET /icons/Icon-192.png  => 200  image/png  max-age=86400
+
+A file that is not there, and one two directories above the build:
+  GET /no-such-file.js           => 404
+  the 404 has the policy too:
+    default-src 'self'
+    nosniff
+    no-referrer
+  GET /..%2F..%2Fpubspec.yaml    => 404
+
+The page in a headless chrome, driven over its DevTools protocol:
+Nothing was typed: the page takes the wire from its own origin.
+(mapcar #'wire-connection-state (wire-endpoint-connections endpoint))
+  => (:ATTACHED)
+(length (ui-views run))
+  => 1
+(page-count page)
+  => "Count: 0"
+
+A mouse click on its +:
+(ui-model run)
+  => 1
+(page-count page)
+  => "Count: 1"
+
+(stop-served-shell served)
+(served-shell-running-p served)
+  => NIL
+(wire-dial wire-url)   ; the port is closed
+  => :UNREACHABLE
+
+Opening the page. The opener is the stand-in of section 8; the system's own, which
+would show a browser, is not run:
+(launch-shell "http://127.0.0.1:7000/" :target :web)   ; with *url-opener* set
+(shell-command shell)   ; after the program
+  => ("http://127.0.0.1:7000/")
+What the opener was given:
+  argument http://127.0.0.1:7000/
+  end of input
+
+A URL with a blank in it, which a command line could take for two:
+(launch-shell "http://127.0.0.1:7000/a page" :target :web)
+  SHELL-URL-ERROR: The URL of a shell is a string that begins with ws:// or wss:// (of a page, for the target :WEB: http:// or https://), names a host, has no query, no fragment and no user info (no ?, # or @), and is written in the ASCII characters of a URL: no space, no quote, no backslash, no & and no % but before two hex digits. A host in another script is given in its xn-- form.
+
 == Summary ==
-68 self-checks, 0 mismatches; 0 sections stopped
+96 self-checks, 0 mismatches; 0 sections stopped
