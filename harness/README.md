@@ -284,6 +284,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`idna/`](idna/) | International domain names converted like ICU does. | [README](idna/README.md) |
 | [`cl-idna/`](cl-idna/) | International domain names with the latest Unicode data. | [README](cl-idna/README.md) |
 | [`unicode-cl-unicode/`](unicode-cl-unicode/) | Unicode data, emoji properties and opt-in IDNA checks on the portable backend. | [README](unicode-cl-unicode/README.md) |
+| [`icu-calls/`](icu-calls/) | cl-stack-icu 79.1.4: non-ASCII MF2 messages, the shared ICU call helpers on locale case mapping, an ICU failure answered by `use-value`, and IDNA error bits by name. | [README](icu-calls/README.md) |
 | [`unicode-tiers/`](unicode-tiers/) | Which Unicode backend a Lisp gets (ICU, its own tables, pure Lisp) and the three answering the same questions. | [README](unicode-tiers/README.md) |
 | [`buffer/`](buffer/) | Write and read a length-prefixed binary packet in memory. | [README](buffer/README.md) |
 | [`encoding/`](encoding/) | Round-trip a legacy ZIP entry name in CP437, compare Base64 line breaks, read WebAssembly-style LEB128 integers, talk Latin-1 CR LF lines over a binary stream, run text streams in GB18030, Big5, Shift_JIS, UTF-16LE and the UTF-16 / UTF-32 BOM forms, refuse a lone surrogate, and decode reads cut mid-character (`:incomplete :drop`). | [README](encoding/README.md) |
