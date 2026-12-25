@@ -1,5 +1,6 @@
-;;;; schema-protocol 0.8.0: type-directed DUMP (#34), parse of dump output (#39),
-;;;; (:nil-is-absent t) (#35), field restarts on a type mismatch (#43).
+;;;; schema-protocol 0.9.0: type-directed DUMP (#34), parse of dump output (#39),
+;;;; (:nil-is-absent t) (#35), field restarts on a type mismatch (#43),
+;;;; VALIDATE-FIELD on a whole sequence (#41).
 
 (in-package #:harness-demos-schema-dump)
 
@@ -117,8 +118,6 @@
 ;;; 4 ---------------------------------------------------------------------------
 
 (defmethod schema:validate-field ((schema (eql 'ticket)) (slot (eql 'id)) value)
-  ;; A sequence slot's hook sees its elements, not the list (schema-protocol#41),
-  ;; so the check is on a scalar slot.
   (if (and (> (length value) 2) (string= "T-" value :end2 2))
       value
       (schema:schema-fail '("id") "ticket ids start with T-" :value value :slot 'id)))
@@ -258,6 +257,61 @@
                      (schema:schema-validation-error-issues err))
              '("name" "age" "plan") "all issues collected"))))
 
+;;; 7 ---------------------------------------------------------------------------
+
+(schema:defschema team ()
+  (name string)
+  (members (list string))
+  (marks (list mark) :optional t))
+
+(defvar *hook-calls* '())
+
+(defmethod schema:validate-field ((schema (eql 'team)) (slot (eql 'members)) value)
+  ;; One call with the whole list (0.9.0, #41): checks on the list are possible.
+  (push value *hook-calls*)
+  (cond ((null value)
+         (schema:schema-fail '("members") "a team needs at least one member"
+                             :value value :slot 'members))
+        ((/= (length value) (length (remove-duplicates value :test #'string=)))
+         (schema:schema-fail '("members") "members must be unique"
+                             :value value :slot 'members))
+        (t value)))
+
+(defmethod schema:validate-field ((schema (eql 'mark)) (slot (eql 'name)) value)
+  ;; Elements that are schema objects keep their own fields' hooks.
+  (push (list :mark value) *hook-calls*)
+  value)
+
+(defun demo-sequence-hook ()
+  (out "VALIDATE-FIELD on a (list string) slot gets the whole list, once (0.9.0, #41).~%")
+  (let* ((*hook-calls* '())
+         (team (schema:parse 'team (table "name" "core" "members" #("ada" "alan")
+                                          "marks" (vector (table "name" "lead"))))))
+    (out "  members ~s; hook calls ~s~%" (slot-value team 'members) (reverse *hook-calls*))
+    (check (reverse *hook-calls*) '(("ada" "alan") (:mark "lead"))
+           "one call with the list, nested mark keeps its hook"))
+  (let ((*hook-calls* '()))
+    (handler-case (schema:parse 'team (table "name" "core" "members" "ada"))
+      (schema:schema-validation-error (c)
+        (out "  members \"ada\" (not a list): ~a  hook calls ~s~%" c *hook-calls*)
+        (check *hook-calls* nil "no hook call when the field already has an issue"))))
+  (handler-case (schema:parse 'team (table "name" "core" "members" #("ada" "ada")))
+    (schema:schema-validation-error (c)
+      (out "  members [ada, ada]: ~a~%" c)
+      (check (schema:schema-issue-message (first (schema:schema-validation-error-issues c)))
+             "members must be unique" "duplicate check on the list")))
+  (out "~%Failure path: an empty list reaches the hook (0.8.0 never called it).~%")
+  (let ((fixed (handler-bind ((schema:schema-validation-error
+                                (lambda (c)
+                                  (out "  ~a  issue path ~s~%  handler-bind takes USE-VALUE ((\"owner\"))~%"
+                                       c (schema:schema-issue-path
+                                          (first (schema:schema-validation-error-issues c))))
+                                  (invoke-restart 'use-value '("owner")))))
+                 (schema:parse 'team (table "name" "core" "members" #())))))
+    (out "  members after the restart: ~s~%  dumped: ~a~%"
+         (slot-value fixed 'members) (to-json (schema:dump fixed)))
+    (check (slot-value fixed 'members) '("owner") "use-value on the empty list")))
+
 (defun run-demos ()
   (let ((*checks* 0) (*mismatches* 0) (*failed-sections* '())
         (*print-right-margin* 110))
@@ -270,6 +324,7 @@
     (section "4. A validation error and its use-value restart" (demo-failure))
     (section "5. (:nil-is-absent t): NIL in an optional slot is absent" (demo-nil-is-absent))
     (section "6. Field restarts on a type mismatch" (demo-field-restarts))
+    (section "7. validate-field on a whole list" (demo-sequence-hook))
     (banner "Summary")
     (format t "~d results checked: ~d mismatched.~%~
                ~:[Every section ran to the end.~;Sections that stopped on an error: ~:*~{~a~^; ~}.~]~%"
