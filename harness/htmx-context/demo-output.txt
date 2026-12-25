@@ -1,0 +1,27 @@
+rpc-backend-htmx 0.8.0
+one transport, one handler table, two apps: :context alpha, :context beta
+(htmx-context) outside a request: NIL
+
+== 1. :notify per app (POST, 204)
+app A enqueue compile → 204
+app A enqueue test → 204
+app B enqueue deploy → 204
+alpha jobs ("test" "compile"), beta jobs ("deploy") (the same structs the apps were given)
+
+== 2. :call-response
+app A status → alpha: 2 jobs (compile, test)
+app B status → beta: 1 job (deploy)
+
+== 3. :call-stream: the writer runs after the app returned
+app A events → (("row" . "alpha: compile done") ("row" . "alpha: test done"))
+app B events → (("row" . "beta: deploy done"))
+
+== 4. JSON-RPC over the same table (jsonrpc-handler :context)
+status → "beta: 1 job (deploy)"
+
+== 5. Failure: an app with no :context
+no policy: status → 500, body "<p role=\"alert\">STATUS ran in an app with no :context</p>"
+policy: STATUS ran in an app with no :context → use-value guest
+status → "guest: 0 jobs ()"
+
+done
