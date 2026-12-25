@@ -1,4 +1,4 @@
-; run against the unpublished checkout of logic-protocol 0.9.0 (egao1980/cl-stack#1135), from a live image; the other systems from GHCR
+; cl-repo: dependencies from cl-repo.lock (6 packages)
 logic-protocol 0.9.0 (logic-protocol/optimize), logic-backend-datalog 0.8.1,
 optimize-protocol 0.5.0, optimize-backend-cassowary 0.1.0, optimize-backend-simplex 0.2.0 (SBCL 2.6.11)
 
@@ -501,8 +501,8 @@ numbers as orders of magnitude.
 
   panels  facts  vocabulary  make         first        delta        narrow       any core     core          core rows  base facts
       10     42          61  0.2 ms       0.1 ms       0.2 ms       0.1 ms       0.4 ms       0.7 ms               10          28
-     100    402         601  1.7 ms       2.8 ms       1.2 ms       2.4 ms       4.3 ms       147.8 ms            100         298
-     500   2002        3001  12.5 ms      73.1 ms      7.7 ms       43.1 ms      40.5 ms      11834.1 ms          500        1498
+     100    402         601  1.7 ms       2.7 ms       1.2 ms       2.3 ms       4.4 ms       119.0 ms            100         298
+     500   2002        3001  9.6 ms       70.3 ms      11.5 ms      37.2 ms      31.0 ms      11180.7 ms          500        1498
 
 `vocabulary' is the derived :variable, :row and :term facts at the start. The
 core is the row `fill window' and the minimum of every panel still shown, N rows;
