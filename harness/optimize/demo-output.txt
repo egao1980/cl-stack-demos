@@ -1,3 +1,85 @@
+; cl-repo: ensure deps for local harness-demos-optimize → optimize-backend-simplex
+; cl-repo: found optimize-backend-simplex:0.2.0 in https://ghcr.io (CL-REPO)
+Pulling egao1980/cl-systems/optimize-backend-simplex:0.2.0 from https://ghcr.io...
+  Recorded file manifest (19 files)
+Installed optimize-backend-simplex 0.2.0 to C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-simplex/0.2.0/
+; cl-repo: wrote cl-repo.lock (11 packages)
+; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-protocol/0.5.0/src/sat/package.lisp" (written 25 DEC 2026 01:42:13 AM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-protocol/0.5.0/src/sat/package-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.002
+; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-protocol/0.5.0/src/sat/bridge.lisp" (written 25 DEC 2026 01:42:13 AM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-protocol/0.5.0/src/sat/bridge-tmpAAURSO1.fasl
+; compilation finished in 0:00:00.005
+; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-protocol/0.5.0/src/sat/to-sat.lisp" (written 25 DEC 2026 01:42:13 AM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-protocol/0.5.0/src/sat/to-sat-tmp5GEXGEG5.fasl
+; compilation finished in 0:00:00.011
+; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-protocol/0.5.0/src/sat/from-sat.lisp" (written 25 DEC 2026 01:42:13 AM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-protocol/0.5.0/src/sat/from-sat-tmpAR3FSGEY.fasl
+; compilation finished in 0:00:00.010
+; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-protocol/0.5.0/src/sat/backend.lisp" (written 25 DEC 2026 01:42:13 AM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-protocol/0.5.0/src/sat/backend-tmpJAIDFZTC.fasl
+; compilation finished in 0:00:00.020
+; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-simplex/0.2.0/src/package.lisp" (written 25 DEC 2026 02:12:31 AM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-backend-simplex/0.2.0/src/package-tmp8V3J6PE9.fasl
+; compilation finished in 0:00:00.002
+; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-simplex/0.2.0/src/simplex.lisp" (written 25 DEC 2026 02:12:31 AM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-backend-simplex/0.2.0/src/simplex-tmp9V47YWQF.fasl
+; compilation finished in 0:00:00.183
+; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-cassowary/0.1.0/src/package.lisp" (written 24 DEC 2026 06:06:06 PM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-backend-cassowary/0.1.0/src/package-tmp9BN22RMA.fasl
+; compilation finished in 0:00:00.002
+; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-cassowary/0.1.0/src/tableau.lisp" (written 24 DEC 2026 06:06:06 PM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-backend-cassowary/0.1.0/src/tableau-tmp1CXFJSK9.fasl
+; compilation finished in 0:00:00.106
+; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-cassowary/0.1.0/src/cassowary.lisp" (written 24 DEC 2026 06:06:06 PM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-backend-cassowary/0.1.0/src/cassowary-tmpX4BRKI0R.fasl
+; compilation finished in 0:00:00.013
+; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-qp/0.1.0/src/package.lisp" (written 24 DEC 2026 08:33:06 PM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-backend-qp/0.1.0/src/package-tmpQ371UGST.fasl
+; compilation finished in 0:00:00.002
+; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-qp/0.1.0/src/linear-algebra.lisp" (written 24 DEC 2026 08:33:06 PM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-backend-qp/0.1.0/src/linear-algebra-tmp2OWI3Q7U.fasl
+; compilation finished in 0:00:00.063
+; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-qp/0.1.0/src/active-set.lisp" (written 24 DEC 2026 08:33:06 PM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-backend-qp/0.1.0/src/active-set-tmp9KKTJMYV.fasl
+; compilation finished in 0:00:00.022
+; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-qp/0.1.0/src/qp.lisp" (written 24 DEC 2026 08:33:06 PM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-backend-qp/0.1.0/src/qp-tmpJU0JWO19.fasl
+; compilation finished in 0:00:00.056
+; compiling file "D:/work/cl-workspace/lane-cl-stack-demos-optimize-op3-4e9a/harness/optimize/src/package.lisp" (written 25 DEC 2026 01:54:24 AM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/D/work/cl-workspace/lane-cl-stack-demos-optimize-op3-4e9a/harness/optimize/src/package-tmpZX2WN8N4.fasl
+; compilation finished in 0:00:00.002
+; compiling file "D:/work/cl-workspace/lane-cl-stack-demos-optimize-op3-4e9a/harness/optimize/src/demo.lisp" (written 25 DEC 2026 01:54:51 AM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/D/work/cl-workspace/lane-cl-stack-demos-optimize-op3-4e9a/harness/optimize/src/demo-tmpOU81XRV0.fasl
+; compilation finished in 0:00:00.119
+; compiling file "D:/work/cl-workspace/lane-cl-stack-demos-optimize-op3-4e9a/harness/optimize/src/layout.lisp" (written 25 DEC 2026 01:44:23 AM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/D/work/cl-workspace/lane-cl-stack-demos-optimize-op3-4e9a/harness/optimize/src/layout-tmpY2ML9CFA.fasl
+; compilation finished in 0:00:00.096
+; compiling file "D:/work/cl-workspace/lane-cl-stack-demos-optimize-op3-4e9a/harness/optimize/src/quadratic.lisp" (written 25 DEC 2026 01:44:23 AM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/D/work/cl-workspace/lane-cl-stack-demos-optimize-op3-4e9a/harness/optimize/src/quadratic-tmpX2JYJDQE.fasl
+; compilation finished in 0:00:00.148
+; compiling file "D:/work/cl-workspace/lane-cl-stack-demos-optimize-op3-4e9a/harness/optimize/src/integer.lisp" (written 25 DEC 2026 01:55:46 AM):
+
+; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/D/work/cl-workspace/lane-cl-stack-demos-optimize-op3-4e9a/harness/optimize/src/integer-tmpOPCILR65.fasl
+; compilation finished in 0:00:00.068
 optimize-protocol 0.5.0, optimize-backend-simplex 0.2.0, optimize-backend-cassowary 0.1.0, optimize-backend-qp 0.1.0 (SBCL 2.6.11)
 sat-protocol 0.7.1, sat-backend-cdcl 0.5.1, logic-protocol 0.8.1, logic-backend-datalog 0.8.1
 
@@ -31,7 +113,7 @@ SOLVE on a simplex-backend, capabilities (:LINEAR :INTEGER :EXACT :DUALS :CERTIF
   values     chairs = 0, tables = 21, shelves = 12
   objective  2010
   duals      carpentry 13, wood 3, (:lower chairs) -5
-  statistics (:ITERATIONS 5 :PIVOTS 4), 6.4 ms
+  statistics (:ITERATIONS 5 :PIVOTS 4), 10.0 ms
 
 A dual is what one more unit of a row's right-hand side is worth:
   one more unit of carpentry changes the profit by 13
@@ -128,7 +210,7 @@ No backend: OPTIMIZE-NO-BACKEND, and the restart USE-BACKEND supplies one.
 An integer variable needs a backend with :INTEGER. The simplex backend has it
 since 0.2.0 (section 16); the Cassowary backend does not:
   PROBLEM-REQUIREMENTS (:LINEAR :INTEGER)
-  OPTIMIZE-UNSUPPORTED: The backend #<CASSOWARY:CASSOWARY-BACKEND {110564F0A3}> lacks :INTEGER for this problem
+  OPTIMIZE-UNSUPPORTED: The backend #<CASSOWARY:CASSOWARY-BACKEND {11028A9B63}> lacks :INTEGER for this problem
     missing (:INTEGER)
 
 A budget counts simplex iterations. Unhandled, the answer is a :BUDGET
@@ -146,15 +228,15 @@ One run each; the check is CHECK-CERTIFICATE on the answer.
 
   variables  constraints  rows  status    iterations  solve       check
           5            5    15  :OPTIMAL           7  0.0 ms      0.0 ms
-         10           10    30  :OPTIMAL          16  0.3 ms      0.0 ms
-         20           20    60  :OPTIMAL         102  11.4 ms     0.1 ms
-         30           40   100  :OPTIMAL         266  181.6 ms    0.4 ms
-         40           60   140  :OPTIMAL         318  1239.1 ms   7.7 ms
-         60           80   200  :OPTIMAL         808  4659.7 ms   11.1 ms
+         10           10    30  :OPTIMAL          16  0.4 ms      0.1 ms
+         20           20    60  :OPTIMAL         102  16.4 ms     0.2 ms
+         30           40   100  :OPTIMAL         266  148.5 ms    0.3 ms
+         40           60   140  :OPTIMAL         318  1451.5 ms   10.4 ms
+         60           80   200  :OPTIMAL         808  6409.1 ms   18.6 ms
 
 The reference backend on the small ones (it enumerates bases):
-  2x3: reference 0.3 ms, objective 74; simplex objective 74
-  3x3: reference 5.1 ms, objective 828/5; simplex objective 828/5
+  2x3: reference 0.5 ms, objective 74; simplex objective 74
+  3x3: reference 11.9 ms, objective 828/5; simplex objective 828/5
 
 ==============================================================================
 == 7. Strengths and :LEX objectives, by stages and natively
@@ -395,10 +477,10 @@ Constraints are counted on the final SESSION-PROBLEM, the wish included.
 
                      constraints            | cassowary session (300 moves)   | simplex, re-solving
   panels  variables  req strong medium weak | first     ms/move  pivots/move | first     ms/move  moves  agree  times slower
-       3          6    7      1      2    3 | 0.095     0.004           0.13 | 3.39      0.088       20  yes            24
-      10         20   21      1      9   10 | 1.68      0.015           0.24 | 0.554     0.797       20  yes            54
-      30         60   61      1     29   30 | 42.7      0.112           0.31 | 12.3      11.7        20  yes           105
-     100        200  201      1     99  100 | 1811      0.794           1.01 | 324       421         12  yes           531
+       3          6    7      1      2    3 | 0.126     0.007           0.13 | 0.140     0.180       20  yes            27
+      10         20   21      1      9   10 | 1.72      0.024           0.24 | 1.02      1.39        20  yes            57
+      30         60   61      1     29   30 | 73.2      0.091           0.31 | 12.8      19.1        20  yes           209
+     100        200  201      1     99  100 | 2922      1.12            1.01 | 522       472          7  yes           422
 
 Times are in ms. "first" is the first UPDATE of a fresh session, which
 solves the whole row. "agree": both sessions end on the same SESSION-PROBLEM
@@ -411,10 +493,10 @@ The same rows in a window too narrow for the minimums (40 a panel):
 UPDATE answers :INFEASIBLE, then SESSION-INFEASIBLE-CORE (irreducible).
 
   panels  required rows  update    core ids  core time
-       3              7  0.056            7  0.203
-      10             21  0.426           21  2.43
-      30             61  3.67            61  42.2
-     100            201  43.5           201  1695
+       3              7  0.099            7  0.387
+      10             21  0.700           21  4.39
+      30             61  5.99            61  71.7
+     100            201  52.0           201  1939
 
 ==============================================================================
 == 11. A quadratic objective: least squares, a projection, KKT certificates
@@ -443,7 +525,7 @@ SOLVE on a qp-backend, capabilities (:LINEAR :QUADRATIC :EXACT :DUALS :CERTIFICA
   status     :OPTIMAL
   values     intercept = 9/10, slope = 9/10
   objective  7/10
-  statistics (:ITERATIONS 2 :PHASE-1 0 :PHASE-2 2), 2.8 ms
+  statistics (:ITERATIONS 2 :PHASE-1 0 :PHASE-2 2), 3.5 ms
 Exact rationals: y = 9/10 + 9/10 x, residuals squared 7/10. No constraint is
 tight, so there are no duals. The reference backend (every set of rows
 taken as equalities, the KKT system solved exactly) gives the same point.
@@ -704,7 +786,7 @@ read. (:minimize (* x y)) on 1 <= x, y <= 4:
 
 SOLVE refuses it before the backend runs, with OPTIMIZE-NON-CONVEX, an
 OPTIMIZE-UNSUPPORTED:
-  The objective 0 of this problem is not convex (its quadratic part has the wrong sign along ((X . -1) (Y . 1))), and the backend #<QP:QP-BACKEND {11035BA053}> lacks :NONCONVEX
+  The objective 0 of this problem is not convex (its quadratic part has the wrong sign along ((X . -1) (Y . 1))), and the backend #<QP:QP-BACKEND {1104D51A13}> lacks :NONCONVEX
   missing (:NONCONVEX), objective 0, direction ((X . -1) (Y . 1))
   restarts offered: USE-BACKEND, USE-VALUE
 The handler called USE-VALUE with a convex problem, x y + x^2 + y^2 on the
@@ -769,11 +851,11 @@ an exact answer, not the answers.
 
                        | squared, qp by stages                                      | absolute
   panels   req   weak  | solve     iterations  phase-1  phase-2  at min  proved     | simplex   cassowary
-       3     4      3  | 0.060              7        5        2       0  yes        | 0.044     0.048
-      10    11     10  | 0.325             17       12        5       3  yes        | 0.229     0.160
-      30    31     30  | 10.8              42       32       10       8  yes        | 0.748     0.847
-     100   101    100  | 576              131      102       29      27  yes        | 6.86      8.45
-     200   201    200  | 12830            257      202       55      53  yes        | 31.5      41.2
+       3     4      3  | 0.052              7        5        2       0  yes        | 0.048     0.049
+      10    11     10  | 0.298             17       12        5       3  yes        | 0.318     0.228
+      30    31     30  | 8.00              42       32       10       8  yes        | 0.902     1.19
+     100   101    100  | 782              131      102       29      27  yes        | 8.22      10.6
+     200   201    200  | 12384            257      202       55      53  yes        | 30.2      42.8
      300  not run: the solve at 200 panels took more than 3 s
 
 Times are in ms, one run each. "iterations", "phase-1" and "phase-2" are
@@ -793,10 +875,10 @@ same kind of step.
 
           | qp, re-solving, squared            | cassowary session, absolute |
   panels  | first     ms/move  moves  proved   | first     ms/move  agree    | times slower
-       3  | 0.079     0.071       10  yes      | 0.024     0.018    yes      |            4
-      10  | 0.340     0.333       10  yes      | 0.120     0.039    yes      |            8
-      30  | 10.6      8.19        10  yes      | 0.984     0.096    yes      |           85
-     100  | 699       579          6  yes      | 8.92      0.539    yes      |         1074
+       3  | 0.095     0.056       10  yes      | 0.024     0.016    yes      |            4
+      10  | 0.297     0.287       10  yes      | 0.131     0.030    yes      |            9
+      30  | 6.68      7.66        10  yes      | 1.07      0.116    yes      |           66
+     100  | 803       707          5  yes      | 5.89      0.314    yes      |         2250
      200  | not run: one solve took more than 1 s
 
 "first" is the first UPDATE. "proved": the certificate made by hand for the
@@ -813,11 +895,11 @@ CHECK-CERTIFICATE on its KKT certificate.
 
   variables  constraints  rows  status    iterations  phase-1  phase-2  duals  solve       check
           5            5    15  :OPTIMAL           6        0        6      4  0.1 ms      0.0 ms
-         10           10    30  :OPTIMAL           9        0        9      7  0.3 ms      0.0 ms
-         20           20    60  :OPTIMAL          40       22       18     10  10.1 ms     0.1 ms
-         30           40   100  :OPTIMAL          23        0       23     18  28.6 ms     0.2 ms
-         40           60   140  :OPTIMAL          25        0       25     23  129.5 ms    2.5 ms
-         60           80   200  :OPTIMAL          31        0       31     29  117.0 ms    0.4 ms
+         10           10    30  :OPTIMAL           9        0        9      7  0.2 ms      0.0 ms
+         20           20    60  :OPTIMAL          40       22       18     10  6.9 ms      0.1 ms
+         30           40   100  :OPTIMAL          23        0       23     18  39.5 ms     0.3 ms
+         40           60   140  :OPTIMAL          25        0       25     23  161.4 ms    2.5 ms
+         60           80   200  :OPTIMAL          31        0       31     29  109.4 ms    0.4 ms
 
 The regions are those of the table in section 6; the objectives are not (a
 linear one there, a distance here), so the two tables are not a race.
@@ -1091,12 +1173,12 @@ constraints and bounds. Where both prove an optimum the objectives are equal.
 
                                     | branch and bound                                    | SAT bridge
   problem                 vars rows | status     objective  nodes  iterations  time       | status     objective  time
-  knapsack, 10 items        10   21 | :OPTIMAL   220           39         523  0.7 ms     | :OPTIMAL   220        2.0 ms
-  knapsack, 20 items        20   41 | :OPTIMAL   424          207        7323  29.2 ms    | :OPTIMAL   424        1216.5 ms
-  knapsack, 30 items        30   61 | :OPTIMAL   661           55        2649  12.3 ms    | :FEASIBLE  636        4175.3 ms
-  assignment 4x4, hours     16   41 | :OPTIMAL   21            20         481  4.0 ms     | :OPTIMAL   21         1.4 ms
+  knapsack, 10 items        10   21 | :OPTIMAL   220           39         523  0.6 ms     | :OPTIMAL   220        1.6 ms
+  knapsack, 20 items        20   41 | :OPTIMAL   424          207        7323  18.2 ms    | :OPTIMAL   424        1348.7 ms
+  knapsack, 30 items        30   61 | :OPTIMAL   661           55        2649  9.1 ms     | :FEASIBLE  636        5036.1 ms
+  assignment 4x4, hours     16   41 | :OPTIMAL   21            20         481  4.1 ms     | :OPTIMAL   21         1.4 ms
   set cover, 12 by 10       10   32 | :OPTIMAL   29             1          19  0.1 ms     | :OPTIMAL   29         0.2 ms
-  set cover, 30 by 20       20   70 | :OPTIMAL   57            21        3049  275.7 ms   | :OPTIMAL   57         5.9 ms
+  set cover, 30 by 20       20   70 | :OPTIMAL   57            21        3049  229.5 ms   | :OPTIMAL   57         3.0 ms
 
 The bridge's run on 30 items was stopped at 100000 SAT decisions (:budget): it holds
 a point and the trivial bound. Without a budget it was stopped by hand after a
