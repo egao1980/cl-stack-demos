@@ -1,0 +1,10 @@
+(defpackage #:harness-demos-ui-impeller-canvas
+  (:use #:cl)
+  (:local-nicknames (#:canvas #:canvas-protocol)
+                    (#:backend #:canvas-backend-impeller)
+                    (#:impeller #:cl-stack-impeller)
+                    (#:sdl3 #:cl-stack-sdl3)
+                    (#:sdl #:cl-stack-sdl3.ffi)
+                    (#:image #:image-protocol)
+                    (#:process #:process-protocol))
+  (:export #:run-demos #:main #:record))
