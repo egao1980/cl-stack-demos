@@ -1,0 +1,80 @@
+middleware-static 0.1.0 on middleware-protocol 0.4.0, middleware-backend-clack 0.2.0,
+cl-stack-pathlib 0.26.0, mime-protocol 0.6.1, policy-protocol 0.7.1,
+http-server-protocol 0.10.0 + hunchentoot backend 0.6.5, io-socket 0.15.0
+(SBCL 2.6.11, Win32)
+serving a temporary directory of 12 files on 127.0.0.1 (a port the system chose, Hunchentoot)
+
+== 1. Media types and cache headers of a web build ==
+  path                              Content-Type                       Cache-Control
+  /                            200  text/html; charset=utf-8           no-cache
+  /main.dart.js                200  text/javascript; charset=utf-8     public, max-age=31536000, immutable
+  /main.dart.wasm              200  application/wasm                   public, max-age=31536000, immutable
+  /main.dart.js.map            200  application/json; charset=utf-8    public, max-age=31536000, immutable
+  /flutter_service_worker.js   200  text/javascript; charset=utf-8     no-cache
+  /manifest.json               200  application/json; charset=utf-8    public, max-age=31536000, immutable
+  /assets/fonts/Icons.otf      200  font/otf                           public, max-age=31536000, immutable
+  /assets/fonts/Roboto.woff2   200  font/woff2                         public, max-age=31536000, immutable
+  /assets/logo.svg             200  image/svg+xml; charset=utf-8       public, max-age=31536000, immutable
+
+== 2. ETag, 304, HEAD ==
+  GET /main.dart.js                    → 200, ETag a quoted SHA-256 (64 hex digits)
+  Last-Modified present: yes, Accept-Ranges: bytes
+  GET with If-None-Match: <that ETag>  → 304, 0 body octets
+  GET with If-None-Match: another tag  → 200
+  HEAD /big.bin                        → 200, Content-Length 200000, 0 body octets
+
+== 3. Byte ranges: 206 and 416 ==
+  GET /big.bin                  → 200, 200000 octets (streamed in 64 KiB chunks), content matches
+  Range: bytes=100000-100009    → 206, Content-Range bytes 100000-100009/200000, 10 octets
+  Range: bytes=-5               → 206, Content-Range bytes 199995-199999/200000
+  Range: bytes=999999-          → 416, Content-Range bytes */200000
+
+== 4. Directories, other methods, the handler beside it ==
+  GET /assets          → 308, Location /assets/
+  GET /assets/         → 200 (its index.html)
+  GET /assets/fonts/   → 404 (no index file, never a listing)
+  POST /index.html     → 405, Allow GET, HEAD
+  GET /ws              → 200 (the other handler on the same listener)
+
+== 5. Hostile request targets: 404, nothing leaked, STATIC-REQUEST-REFUSED seen by HANDLER-BIND ==
+  request target                       status refusal      why
+  /../secret.txt                          404 :traversal   a .. segment
+  /%2e%2e/secret.txt                      404 :traversal   .. escaped
+  /assets/%2e%2e/%2e%2e/secret.txt        404 :traversal   .. escaped, deeper
+  /..%2fsecret.txt                        404 :traversal   an escaped slash
+  /..%5csecret.txt                        404 :traversal   an escaped backslash
+  /assets//logo.svg                       404 :traversal   an empty segment
+  /C:/Windows/win.ini                     404 :traversal   a drive
+  /index.html::$DATA                      404 :traversal   a stream suffix
+  /index.html.                            404 :traversal   a trailing dot
+  /index.html%20                          404 :traversal   a trailing space
+  /%252e%252e/secret.txt                  404 -            escaped twice: decoded once, a name that does not exist
+  /index.html%00                          404 :malformed   a NUL
+  /%zz                                    404 :malformed   a bad escape
+  /%c0%ae%c0%ae/secret.txt                404 :malformed   overlong UTF-8
+  /.env                                   404 :policy      a hidden name
+  /.git/config                            404 :policy      a hidden directory
+  on this filesystem a file also opens under another spelling of its name; refused as an alias:
+  /INDEX.HTML                             404 :alias       another case
+  after all that, GET /index.html → 200
+
+server stopped
+
+== 6. The decision is a policy: STATIC-FILES-DECISION, EXPLAIN-STATIC-FILES ==
+  /assets/logo.svg : name "assets/logo.svg", allowed yes
+  /.env            : allowed no, refusal :policy
+  explain-static-files for /.env:
+    Decision: forbid.
+    Deciding layer: static-files options.
+    Deciding rule: hidden (forbid) on resource ".env".
+    Condition: (hidden).
+  /.env with :static-hidden t : allowed yes
+
+== 7. STATIC-OPTION-ERROR and its STORE-VALUE restart ==
+  (static-files-app root :etag :md5) signals STATIC-OPTION-ERROR:
+    The value :MD5 of :STATIC-ETAG is not of type (MEMBER :CONTENT :STAT NIL).
+  with a HANDLER-BIND that calls (store-value :stat): the app is made; option stored for :static-etag
+  its ETag is the weak stat form: yes (W/"…)
+
+== Summary ==
+117 checks, 0 mismatches
