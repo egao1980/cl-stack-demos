@@ -5,5 +5,8 @@
                     (#:gallery #:stack-ui-gallery)
                     (#:wire #:ui-wire)
                     (#:wws #:ui-wire.ws)
+                    (#:conf #:ui-wire.conformance)
+                    (#:ufl #:ui-flutter)
+                    (#:json #:json-protocol)
                     (#:hp #:http-protocol))
   (:export #:run-demos #:serve-gallery))

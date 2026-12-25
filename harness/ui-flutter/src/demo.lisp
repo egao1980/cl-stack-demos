@@ -1,11 +1,14 @@
 ;;;; ui-wire 0.2.0, system ui-wire/ws: the UI wire over a WebSocket, which is what
 ;;;; the Flutter shells (egao1980/ui-flutter) dial. RUN-DEMOS puts ui-wire's own view
 ;;;; in the shell's place: one process, real sockets on 127.0.0.1, no display.
+;;;; Sections 6 to 8 are ui-flutter 0.1.0, the Lisp side of those shells: the golden
+;;;; sessions, the Dart view end under ui-wire's player, LAUNCH-SHELL on a stand-in.
 ;;;; SERVE-GALLERY is the run end for a real shell.
 ;;;;
-;;;; Every value printed comes from the run, the view or the server; CHECK compares it
-;;;; with what the brief (cl-stack docs/capabilities/ui.md, "ui-wire/ws contract")
-;;;; says. Ports are free ones and printed as PORT. Only exports are used.
+;;;; Every value printed comes from the run, the view, the server or a process; CHECK
+;;;; compares it with what the brief (cl-stack docs/capabilities/ui.md, "ui-wire/ws
+;;;; contract" and "UFL Lisp side contract") says. Ports are free ones and printed as
+;;;; PORT. Only exports are used.
 
 (in-package #:harness-demos-ui-flutter)
 
@@ -291,7 +294,7 @@ what arrives to the run; the run belongs to this thread."
 ;;; 5. Conditions and restarts -------------------------------------------------
 
 (defun report (condition)
-  "Print CONDITION and the restart ui-wire offers for it, the innermost."
+  "Print CONDITION and the restart the library offers for it, the innermost."
   (out "  ~A: ~A" (type-of condition) condition)
   (out "  restart: ~(~A~)" (restart-name (first (compute-restarts condition)))))
 
@@ -347,44 +350,259 @@ what arrives to the run; the run belongs to this thread."
           (wire:channel-close channel)
           (check :admitted :unreachable "a dial to a dead port"))))))
 
+;;; 6. Golden sessions -----------------------------------------------------------
+
+(defun show-lines (text count &optional (width 78))
+  "Print the first COUNT lines of TEXT, each cut at WIDTH, and how many are left."
+  (let ((lines (uiop:split-string (string-right-trim '(#\Newline) text)
+                                  :separator '(#\Newline))))
+    (dolist (line (subseq lines 0 count))
+      (out "  ~A~:[~;...~]" (subseq line 0 (min width (length line))) (> (length line) width)))
+    (out "  (~D more lines)" (- (length lines) count))))
+
+(defun demo-golden-sessions ()
+  (check (show "(golden-session-names)" (ufl:golden-session-names))
+         '(:counter :form :todo :browser :windows :clock :unlabelled :catalog :vocabulary
+           :selection)
+         "the sessions")
+  (out "~%The counter, run with its script; what the run and a view say is written down:")
+  (out "(golden-session-text (record-golden-session :counter))")
+  (let* ((session (ufl:record-golden-session :counter))
+         (text (ufl:golden-session-text session))
+         (file (ufl:golden-session-pathname :counter)))
+    (show-lines text 12)
+    (out "~%Recorded again, and the file the Dart tests read:")
+    (check (show "(string= text (golden-session-text (record-golden-session :counter)))"
+                 (string= text (ufl:golden-session-text (ufl:record-golden-session :counter))))
+           t "the second recording")
+    (check (show "(golden-session-pathname :counter)   ; in the installed ui-flutter"
+                 (uiop:unix-namestring
+                  (uiop:enough-pathname file (asdf:system-source-directory "ui-flutter"))))
+           "packages/ui_wire/test/golden/counter.json" "the file's place")
+    (check (show "(string= text (uiop:read-file-string file :external-format :utf-8))"
+                 (string= text (uiop:read-file-string file :external-format :utf-8)))
+           t "the committed file")
+    (out "~%A session is a script of ui-wire's suite. Its own view, in Lisp, plays it:")
+    (check (show "(conformance-report-passed-p (run-conformance-script session))"
+                 (conf:conformance-report-passed-p (conf:run-conformance-script session)))
+           t "the session under ui-wire's player")))
+
+;;; 7. The Lisp player against the Dart end --------------------------------------
+
+(defun view-script (name)
+  "The script NAME for a view end, as ui-wire publishes it, decoded."
+  (json:decode (uiop:read-file-string
+                (find name (conf:conformance-scripts :end :view)
+                      :key #'pathname-name :test #'string=)
+                :external-format :utf-8)))
+
+(defun play-in-dart (process script)
+  "Play SCRIPT against the Dart view of PROCESS. -> the report."
+  (conf:run-conformance-script
+   script :harness (ufl:make-dart-harness process :setup (gethash "setup" script))))
+
+(defun demo-dart-end ()
+  (let ((dart (ufl:find-dart)))
+    (if dart
+        (demo-dart-end-with dart)
+        (out "Not run: no dart under FLUTTER_ROOT or on PATH."))))
+
+(defun demo-dart-end-with (dart)
+  (out "One process, dart run ui_wire:conformance_harness, plays ui-wire's view scripts:")
+  (ufl:with-harness-process (process :dart dart)
+    (dolist (name '("hello" "fire-ack" "gap-resync"))
+      (let* ((script (view-script name))
+             (report (play-in-dart process script)))
+        (out "  ~12A ~2D steps  ~:[failed ~S~;passed~]" (conf:conformance-report-script report)
+             (length (gethash "steps" script)) (conf:conformance-report-passed-p report)
+             (conf:conformance-report-failures report))
+        (check (conf:conformance-report-failures report) '() name)))
+    (out "~%hello again, with an ack expected after the hello, which no view owes:")
+    (let* ((script (view-script "hello"))
+           (steps (coerce (gethash "steps" script) 'list)))
+      (setf (gethash "steps" script)
+            (coerce (list* (first steps) (json:decode "{\"expect\":{\"type\":\"ack\"}}")
+                           (rest steps))
+                    'vector))
+      (let ((failure (first (conf:conformance-report-failures (play-in-dart process script)))))
+        (check (show "(list (getf failure :step) (getf failure :got))"
+                     (list (getf failure :step) (getf failure :got)))
+               '(1 nil) "the step the wrong script fails at")))
+    (check (show "(harness-process-alive-p process)" (ufl:harness-process-alive-p process))
+           t "the process serves on")
+    (check (show "(stop-harness-process process)   ; its input ends, and so does it"
+                 (ufl:stop-harness-process process))
+           0 "the exit code"))
+  (out "~%A dart that is not there:")
+  (out "(start-harness-process :dart \"/no/such/dart\")")
+  (let* ((name nil)
+         (process (handler-bind ((ufl:dart-not-found
+                                   (lambda (c)
+                                     (report c)
+                                     (setf name (ufl:tool-not-found-name c))
+                                     (out "  taken: use-value (find-dart)")
+                                     (use-value dart c))))
+                    (ufl:start-harness-process :dart "/no/such/dart"))))
+    (unwind-protect
+         (progn
+           (check name "/no/such/dart" "the name of what was looked for")
+           (check (show "(harness-process-alive-p process)"
+                        (ufl:harness-process-alive-p process))
+                  t "the process of the other dart"))
+      (ufl:stop-harness-process process))))
+
+;;; 8. Launching the shell -------------------------------------------------------
+
+(defparameter *shell-url* "ws://127.0.0.1:7000/ws"
+  "What the stand-in is given. It does not dial, so nobody need listen.")
+
+(defun stand-in (record &rest options)
+  "The command of the program that stands for the shell: stand-in/shell.lisp in a fresh
+image of this Lisp. It writes what it was given to the file RECORD."
+  (append (process-protocol:fresh-image-command)
+          (list "--load" (uiop:native-namestring
+                          (asdf:system-relative-pathname "harness-demos-ui-flutter"
+                                                         "stand-in/shell.lisp"))
+                "--end-toplevel-options" (uiop:native-namestring record))
+          options))
+
+(defun launched-with (shell program)
+  "The arguments LAUNCH-SHELL put after PROGRAM, the stand-in's command."
+  (nthcdr (length program) (ufl:shell-command shell)))
+
+(defun await-record (shell record)
+  "Wait for SHELL, a stand-in, to end by itself. -> its exit code and the lines of RECORD."
+  (let ((code (ufl:shell-wait shell :timeout 60)))
+    (ufl:stop-shell shell)   ; nothing to stop, unless the wait ran out
+    (values code (uiop:read-file-lines record :external-format :utf-8))))
+
+(defun demo-launch-shell ()
+  (out "The program is a stand-in that writes down its standard input and its arguments.")
+  (uiop:with-temporary-file (:pathname record)
+    (let ((program (stand-in record))
+          (token "correct-horse"))
+      (out "(launch-shell url :executable program :principal \"ada\" :token \"~A\")" token)
+      (let ((shell (ufl:launch-shell *shell-url* :executable program :principal "ada"
+                                                 :token token)))
+        (check (show "(shell-command shell)   ; after the program"
+                     (launched-with shell program))
+               (list "--url=ws://127.0.0.1:7000/ws" "--connect" "--principal=ada"
+                     "--token-stdin")
+               "the command line")
+        (check (find-if (lambda (argument) (search token argument)) (ufl:shell-command shell))
+               nil "no argument holds the token")
+        (multiple-value-bind (code lines) (await-record shell record)
+          (check (show "(shell-wait shell)" code) 0 "the stand-in's exit code")
+          (out "What the program was given:")
+          (out "~{  ~A~%~}" lines)
+          (check lines '("argument --url=ws://127.0.0.1:7000/ws" "argument --connect"
+                         "argument --principal=ada" "argument --token-stdin"
+                         "input correct-horse" "end of input")
+                 "the arguments and the standard input")))
+      (out "A function keeps the token out of a backtrace too:")
+      (out "(launch-shell url :executable program :token (lambda () (incf calls) (read-token)))")
+      (let* ((calls 0)
+             (shell (ufl:launch-shell *shell-url* :executable program
+                                                  :token (lambda () (incf calls) token)))
+             (lines (nth-value 1 (await-record shell record))))
+        (check (show "calls" calls) 1 "the calls of the token function")
+        (check (find "input" lines :test #'uiop:string-prefix-p)
+               "input correct-horse" "the function's token on standard input"))
+      (out "~%A token with a line end:")
+      (out "(launch-shell url :executable program :token (format nil \"correct~~%horse\"))")
+      (handler-case (ufl:launch-shell *shell-url* :executable program
+                                                  :token (format nil "correct~%horse"))
+        (ufl:ui-flutter-error (c)
+          (let ((text (format nil "~A ~:*~S" c)))
+            (out "  UI-FLUTTER-ERROR: ~A" c)
+            (check (or (search "correct" text) (search "horse" text)) nil
+                   "the report does not show the token")))
+        (:no-error (shell)
+          (ufl:stop-shell shell)
+          (check :started :refused "a token with a line end")))
+      (out "~%A shell that is not there:")
+      (out "(launch-shell url :executable \"/no/such/ui_flutter_shell.exe\")")
+      (let* ((name nil)
+             (shell (handler-bind ((ufl:shell-not-found
+                                     (lambda (c)
+                                       (report c)
+                                       (setf name (ufl:tool-not-found-name c))
+                                       (out "  taken: use-value program")
+                                       (use-value program c))))
+                      (ufl:launch-shell *shell-url*
+                                        :executable "/no/such/ui_flutter_shell.exe"))))
+        (check name "/no/such/ui_flutter_shell.exe" "the name of what was looked for")
+        (multiple-value-bind (code lines) (await-record shell record)
+          (check code 0 "the exit code of the other program")
+          (check (show "(shell-command shell)   ; without a token" (launched-with shell program))
+                 '("--url=ws://127.0.0.1:7000/ws" "--connect") "a command without a token")
+          (check (find "input" lines :test #'uiop:string-prefix-p) nil
+                 "nothing on standard input"))))
+    (out "~%A program that stays, as the shell does until its window is closed:")
+    (let ((shell (ufl:launch-shell *shell-url* :executable (stand-in record "stay"))))
+      (unwind-protect
+           (progn
+             (check (show "(list (shell-alive-p shell) (shell-exit-code shell))"
+                          (list (ufl:shell-alive-p shell) (ufl:shell-exit-code shell)))
+                    '(t nil) "a running shell")
+             (check (show "(shell-wait shell :timeout 1)   ; it runs on"
+                          (ufl:shell-wait shell :timeout 1))
+                    nil "a wait that runs out")
+             (let ((code (ufl:stop-shell shell)))
+               (check (show "(integerp (stop-shell shell))" (integerp code)) t "an exit code")
+               (check (show "(shell-alive-p shell)" (ufl:shell-alive-p shell)) nil "stopped")
+               (check (ufl:stop-shell shell) code "stopping twice")))
+        (ufl:stop-shell shell)))))
+
 ;;; Entry points ---------------------------------------------------------------
 
 (defun run-demos ()
   "Run every section. -> true when no section stopped and no check failed."
   (setf *checks* 0 *mismatches* 0 *failed-sections* '())
   (fresh-line)   ; loading may have left a line open
-  (out "ui-wire ~A (ui-wire/ws, wire ~{~{~D.~D~}~^, ~}), ui-protocol ~A, ws-protocol ~A, http-server-protocol ~A"
-       (system-version "ui-wire") (wire:wire-versions) (system-version "ui-protocol")
-       (system-version "ws-protocol") (system-version "http-server-protocol"))
+  (out "ui-wire ~A (ui-wire/ws, wire ~{~{~D.~D~}~^, ~}), ui-flutter ~A, ui-protocol ~A, ws-protocol ~A, http-server-protocol ~A"
+       (system-version "ui-wire") (wire:wire-versions) (system-version "ui-flutter")
+       (system-version "ui-protocol") (system-version "ws-protocol")
+       (system-version "http-server-protocol"))
   (out "(~A ~A)" (lisp-implementation-type) (lisp-implementation-version))
   (section "1. A view dials a run" (demo-dial))
   (section "2. Two views on one listener" (demo-two-views))
   (section "3. The listener stops, the view comes back" (demo-away-and-back))
   (section "4. Who may dial" (demo-who-may-dial))
   (section "5. Conditions and restarts" (demo-conditions))
+  (section "6. Golden sessions" (demo-golden-sessions))
+  (section "7. The Lisp player against the Dart end" (demo-dart-end))
+  (section "8. Launching the shell" (demo-launch-shell))
   (out "~%== Summary ==")
   (out "~D self-check~:P, ~D mismatch~:*~[es~;~:;es~]; ~D section~:P stopped~@[: ~{~A~^, ~}~]"
        *checks* *mismatches* (length *failed-sections*) (reverse *failed-sections*))
   (and (zerop *mismatches*) (null *failed-sections*)))
 
-(defun serve-gallery (&optional (name :counter) &key (port 7000))
+(defun serve-gallery (&optional (name :counter) &key (port 7000) shell)
   "Run the gallery program NAME behind a listener on PORT until interrupted (Ctrl-C) or
-until the program quits. A run belongs to the thread that made it, so the run, the
-endpoint, the listener and the loop are all this thread's."
+until the program quits. SHELL: the Flutter shell to start on it and to stop at the end, a
+path or T for ui-flutter's FIND-SHELL; without it the shell's command line is printed. A
+run belongs to the thread that made it, so the run, the endpoint, the listener and the
+loop are all this thread's."
   (let* ((run (headless:make-headless-ui (gallery:gallery-program name)))
-         (listener (wws:make-wire-listener (wire:make-wire-endpoint run) :port port)))
+         (listener (wws:make-wire-listener (wire:make-wire-endpoint run) :port port))
+         (window nil))
     (unwind-protect
          (handler-case
-             (progn
-               (wws:start-wire-listener listener)
+             (let ((url (wws:wire-listener-url (wws:start-wire-listener listener))))
                (fresh-line)
-               (out "The gallery's ~(~A~) at ~A, until Ctrl-C. The shell:" name
-                    (wws:wire-listener-url listener))
-               (out "  ui_flutter_shell.exe --url=~A --connect" (wws:wire-listener-url listener))
+               (when shell
+                 (setf window (ufl:launch-shell
+                               url :executable (if (eq shell t) (ufl:find-shell) shell))))
+               (out "The gallery's ~(~A~) at ~A, until Ctrl-C. The shell~:[:~; is started.~]"
+                    name url window)
+               (unless window
+                 (out "  ui_flutter_shell.exe --url=~A --connect" url))
                (loop until (headless:ui-quit-p run)
                      do (headless:ui-step run)
                         (sleep 0.01))
                (out "The program quit."))
            #+sbcl (sb-sys:interactive-interrupt () (out "Interrupted.")))
-      (wws:stop-wire-listener listener)
-      (ui:ui-stop run))))
+      (unwind-protect (when window (ufl:stop-shell window))
+        (wws:stop-wire-listener listener)
+        (ui:ui-stop run)))))
