@@ -1,4 +1,5 @@
-;;;; schema-protocol 0.4.1: type-directed DUMP (#34) and parse of dump output (#39).
+;;;; schema-protocol 0.5.0: type-directed DUMP (#34), parse of dump output (#39),
+;;;; (:nil-is-absent t) (#35).
 
 (in-package #:harness-demos-schema-dump)
 
@@ -139,6 +140,77 @@
     (out "  dumped again: ~a~%" (to-json (schema:dump fixed)))
     (check (slot-value fixed 'id) "T-42" "use-value restart")))
 
+;;; 5 ---------------------------------------------------------------------------
+
+(schema:defschema contact ()
+  (name string)
+  (nickname string :optional t)
+  (vip boolean :optional t)
+  (tags (list string) :optional t)
+  (manager (or :null string) :optional t)
+  (:nil-is-absent t))
+
+(schema:defschema staff-contact (contact)
+  (desk string :optional t))
+
+(schema:defschema legacy-contact (contact)
+  (:nil-is-absent nil))
+
+(defmethod schema:validate-field ((schema (eql 'contact)) (slot (eql 'name)) value)
+  (if (plusp (length value))
+      value
+      (schema:schema-fail '("name") "name must not be empty" :value value :slot 'name)))
+
+(defun demo-nil-is-absent ()
+  (out "(:nil-is-absent t) on CONTACT: NIL in an optional slot is absent (0.5.0, #35).~%")
+  (let* ((c (make-instance 'contact :name "Ada" :nickname nil :vip nil :tags nil :manager :null))
+         (d (schema:dump c)))
+    (out "  JSON: ~a~%" (to-json d))
+    (check (nth-value 1 (gethash "nickname" d)) nil "NIL string slot omitted")
+    (check (nth-value 1 (gethash "vip" d)) nil "NIL boolean slot omitted")
+    (check (nth-value 1 (gethash "tags" d)) nil "NIL list slot omitted, not []")
+    (check (gethash "manager" d) :null ":null is a value and is written")
+    (check (schema:validp 'contact c) t "validate skips NIL optional slots")
+    (setf (slot-value c 'nickname) "countess")
+    (out "  after (setf nickname \"countess\"): ~a~%" (to-json (schema:dump c)))
+    (check (gethash "nickname" (schema:dump c)) "countess" "set slot is written")
+    (setf (slot-value c 'nickname) nil)
+    (out "  after (setf nickname nil):        ~a~%" (to-json (schema:dump c)))
+    (check (nth-value 1 (gethash "nickname" (schema:dump c))) nil "NIL again: omitted, no slot-makunbound"))
+  (out "~%Inherited, and turned off by an explicit (:nil-is-absent nil):~%")
+  (dolist (s '(contact staff-contact legacy-contact))
+    (out "  ~(~15a~) schema-nil-is-absent-p ~s~%" s (schema:schema-nil-is-absent-p s)))
+  (check (schema:schema-nil-is-absent-p 'staff-contact) t "child inherits")
+  (check (schema:schema-nil-is-absent-p 'legacy-contact) nil "explicit off")
+  (let ((legacy (make-instance 'legacy-contact :name "Bob" :nickname nil)))
+    (out "  legacy-contact with nickname NIL: validp ~s (NIL is not a string there)~%"
+         (schema:validp 'legacy-contact legacy))
+    (check (schema:validp 'legacy-contact legacy) nil "option off: NIL is type-checked"))
+  (let* ((json (let ((json:*json-backend* (json-backend-jzon:make-jzon-backend)))
+                 (json:decode "{\"name\":\"Cy\",\"nickname\":false,\"vip\":false}")))
+         (p (schema:parse 'contact json)))
+    (out "~%parse of {\"name\":\"Cy\",\"nickname\":false,\"vip\":false}:~%")
+    (out "  nickname ~s  vip ~s  dumped again: ~a~%"
+         (slot-value p 'nickname) (slot-value p 'vip) (to-json (schema:dump p)))
+    (check (slot-value p 'nickname) nil "false -> NIL in an optional string slot"))
+  (out "~%A required slot is unchanged: false for name still fails.~%")
+  (progn
+    (handler-case (schema:parse 'contact (table "name" nil))
+      (schema:schema-validation-error (c)
+        (out "  ~(~a~): ~a~%" (type-of c) c)
+        (check (schema:schema-issue-message (first (schema:schema-validation-error-issues c)))
+               "expected STRING" "required NIL is type-checked")))
+    (out "~%An empty name: a VALIDATE-FIELD check calls SCHEMA-FAIL; the restart repairs it.~%")
+    (out "(A type error like the one above has no restart yet: schema-protocol#43.)~%")
+    (let ((fixed (handler-bind ((schema:schema-validation-error
+                                  (lambda (c)
+                                    (out "  ~(~a~): ~a~%  handler-bind takes USE-VALUE (\"anonymous\")~%"
+                                         (type-of c) c)
+                                    (invoke-restart 'use-value "anonymous"))))
+                   (schema:parse 'contact (table "name" "")))))
+      (out "  name after the restart: ~s  dumped: ~a~%" (slot-value fixed 'name) (to-json (schema:dump fixed)))
+      (check (slot-value fixed 'name) "anonymous" "use-value restart"))))
+
 (defun run-demos ()
   (let ((*checks* 0) (*mismatches* 0) (*failed-sections* '())
         (*print-right-margin* 110))
@@ -149,6 +221,7 @@
     (section "2. dump-field methods shape the wire" (demo-methods))
     (section "3. parse takes dump output back" (demo-round-trip))
     (section "4. A validation error and its use-value restart" (demo-failure))
+    (section "5. (:nil-is-absent t): NIL in an optional slot is absent" (demo-nil-is-absent))
     (banner "Summary")
     (format t "~d results checked: ~d mismatched.~%~
                ~:[Every section ran to the end.~;Sections that stopped on an error: ~:*~{~a~^; ~}.~]~%"

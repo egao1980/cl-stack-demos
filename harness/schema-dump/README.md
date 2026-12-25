@@ -1,11 +1,12 @@
 # schema-dump: type-directed `dump` and `dump-field`
 
-`harness-demos-schema-dump` shows **schema-protocol 0.4.1** from GHCR:
+`harness-demos-schema-dump` shows **schema-protocol 0.5.0** from GHCR:
 
 - [schema-protocol#34](https://github.com/egao1980/schema-protocol/issues/34) (0.4.0): a `list` / `(list X)` slot dumps as a vector, so JSON gets an array, and NIL gives `[]` (0.3.x gave a Lisp list, and `false` for NIL). The new generic function `dump-field (schema-name slot-name value)` is called once per written slot; `eql` methods shape the wire, `call-next-method` gives the default.
 - [schema-protocol#39](https://github.com/egao1980/schema-protocol/issues/39) (0.4.1): `parse` takes those vectors back into list slots without `:coerce`, so `(parse 'x (dump obj))` works again.
+- [schema-protocol#35](https://github.com/egao1980/schema-protocol/issues/35) (0.5.0): class option `(:nil-is-absent t)`. NIL in an `:optional` slot counts as absent: `dump` leaves the key out, `validate` skips it, `parse` of `false` stores NIL. Inherited; `(:nil-is-absent nil)` turns it off. New export `schema-nil-is-absent-p`.
 
-Every result with a known answer is checked (14 checks). The code is in [`src/demo.lisp`](src/demo.lisp). [`demo-output.txt`](demo-output.txt) is the output of the last run, on macOS arm64 with SBCL 2.6.11 (compile output cut).
+Every result with a known answer is checked (27 checks). The code is in [`src/demo.lisp`](src/demo.lisp). [`demo-output.txt`](demo-output.txt) is the output of the last run, on macOS arm64 with SBCL 2.6.11 (compile output cut).
 
 ## Run
 
@@ -24,8 +25,10 @@ No network after the packages are installed. Exit 1 when a check fails.
 2. **`dump-field` methods.** On `account`: the `role` keyword dumps as `"team_admin"`; a second method calls the default and trims strings.
 3. **Round trip.** `parse` of the dumped table gives lists back, nested `mark` included; a JSON array decoded by jzon goes into a `(list string)` slot.
 4. **Failure path.** A string for a `(list string)` slot: `schema-validation-error` with its issue path and message. A `validate-field` check on `id` calls `schema-fail`; `handler-bind` takes the `use-value` restart with `"T-42"`.
+5. **`(:nil-is-absent t)`.** A `contact` with NIL in optional string, boolean and list slots dumps as `{"manager":null,"name":"Ada"}`: the NILs are left out (the list too, not `[]`), `:null` is still written, `validp` is true. Setting a slot to NIL again drops the key, no `slot-makunbound` needed. A child inherits the option; `legacy-contact` turns it off and NIL fails `validp` there. `parse` of `"nickname":false` stores NIL. Failure path: a required `name` of `false` still fails with `expected STRING`; an empty name fails a `validate-field` check and `handler-bind` takes `use-value` with `"anonymous"`.
 
 ## Issues found
 
 - [schema-protocol#39](https://github.com/egao1980/schema-protocol/issues/39): 0.4.0 `parse` refused its own dump output for list slots. Fixed in 0.4.1.
 - [schema-protocol#41](https://github.com/egao1980/schema-protocol/issues/41): `validate-field` sees each element of a sequence slot, never the whole list, so section 4 checks a scalar slot.
+- [schema-protocol#43](https://github.com/egao1980/schema-protocol/issues/43): a type mismatch in `parse` is collected after the field loop, so `use-value` / `skip-field` are not active for it. Section 5 shows the restart on a `validate-field` check instead.
