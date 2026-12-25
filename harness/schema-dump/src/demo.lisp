@@ -1,5 +1,5 @@
-;;;; schema-protocol 0.5.0: type-directed DUMP (#34), parse of dump output (#39),
-;;;; (:nil-is-absent t) (#35).
+;;;; schema-protocol 0.8.0: type-directed DUMP (#34), parse of dump output (#39),
+;;;; (:nil-is-absent t) (#35), field restarts on a type mismatch (#43).
 
 (in-package #:harness-demos-schema-dump)
 
@@ -201,7 +201,7 @@
         (check (schema:schema-issue-message (first (schema:schema-validation-error-issues c)))
                "expected STRING" "required NIL is type-checked")))
     (out "~%An empty name: a VALIDATE-FIELD check calls SCHEMA-FAIL; the restart repairs it.~%")
-    (out "(A type error like the one above has no restart yet: schema-protocol#43.)~%")
+    (out "(A type error has field restarts too since 0.8.0: section 6.)~%")
     (let ((fixed (handler-bind ((schema:schema-validation-error
                                   (lambda (c)
                                     (out "  ~(~a~): ~a~%  handler-bind takes USE-VALUE (\"anonymous\")~%"
@@ -210,6 +210,53 @@
                    (schema:parse 'contact (table "name" "")))))
       (out "  name after the restart: ~s  dumped: ~a~%" (slot-value fixed 'name) (to-json (schema:dump fixed)))
       (check (slot-value fixed 'name) "anonymous" "use-value restart"))))
+
+;;; 6 ---------------------------------------------------------------------------
+
+(schema:defschema signup ()
+  (name string)
+  (age (integer 0 150) :optional t)
+  (plan string :default "free"))
+
+(defun demo-field-restarts ()
+  (out "PARSE signals SCHEMA-FIELD-INVALID for each bad field, inside its restarts (0.8.0, #43).~%")
+  (out "Input: name false, age \"old\", plan 7.~%")
+  (let* ((source (table "name" nil "age" "old" "plan" 7))
+         (s (handler-bind ((schema:schema-field-invalid
+                             (lambda (c)
+                               (let* ((i (schema:schema-field-invalid-issue c))
+                                      (field (first (schema:schema-issue-path i))))
+                                 (out "  ~a~%" c)
+                                 (cond
+                                   ((equal field "name")
+                                    (out "    -> USE-VALUE \"guest\"~%")
+                                    (invoke-restart 'use-value "guest"))
+                                   ((equal field "age")
+                                    (out "    -> SKIP-FIELD~%")
+                                    (invoke-restart 'schema:skip-field))
+                                   (t
+                                    (out "    -> USE-DEFAULT~%")
+                                    (invoke-restart 'schema:use-default)))))))
+              (schema:parse 'signup source))))
+    (out "  result: name ~s, age bound ~s, plan ~s~%  dumped: ~a~%"
+         (slot-value s 'name) (slot-boundp s 'age) (slot-value s 'plan)
+         (to-json (schema:dump s)))
+    (check (slot-value s 'name) "guest" "use-value on a type mismatch")
+    (check (slot-boundp s 'age) nil "skip-field leaves the slot unset")
+    (check (slot-value s 'plan) "free" "use-default gives the initform")
+    (out "~%Failure path: a handler that declines. Every issue is collected and~%")
+    (out "SCHEMA-VALIDATION-ERROR comes after the last field, as before 0.8.0.~%")
+    (let* ((seen 0)
+           (err (handler-case
+                    (handler-bind ((schema:schema-field-invalid
+                                     (lambda (c) (declare (ignore c)) (incf seen))))
+                      (schema:parse 'signup source))
+                  (schema:schema-validation-error (e) e))))
+      (out "  signals seen ~d; ~(~a~): ~a" seen (type-of err) err)
+      (check seen 3 "one signal per bad field")
+      (check (mapcar (lambda (i) (first (schema:schema-issue-path i)))
+                     (schema:schema-validation-error-issues err))
+             '("name" "age" "plan") "all issues collected"))))
 
 (defun run-demos ()
   (let ((*checks* 0) (*mismatches* 0) (*failed-sections* '())
@@ -222,6 +269,7 @@
     (section "3. parse takes dump output back" (demo-round-trip))
     (section "4. A validation error and its use-value restart" (demo-failure))
     (section "5. (:nil-is-absent t): NIL in an optional slot is absent" (demo-nil-is-absent))
+    (section "6. Field restarts on a type mismatch" (demo-field-restarts))
     (banner "Summary")
     (format t "~d results checked: ~d mismatched.~%~
                ~:[Every section ran to the end.~;Sections that stopped on an error: ~:*~{~a~^; ~}.~]~%"
