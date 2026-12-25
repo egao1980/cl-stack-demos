@@ -1,0 +1,43 @@
+^D; cl-repo: wrote cl-repo.lock (8 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-uiop-focus/harness/process-inherit/src/package.lisp" (written 25 DEC 2026 10:18:06 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-uiop-focus/harness/process-inherit/src/package-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.001
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-uiop-focus/harness/process-inherit/src/demo.lisp" (written 25 DEC 2026 10:18:06 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-uiop-focus/harness/process-inherit/src/demo-tmpAAURSO1.fasl
+; compilation finished in 0:00:00.004
+SBCL 2.6.11 on Darwin, process-protocol 0.17.0, process-backend-uiop 0.7.0
+== 1. The capability
+  ok      supports-p :inherit-stdio
+== 2. :output :inherit writes straight to this process's stdout
+    (the child, on our own stdout)
+  run :output :inherit -> exit, stdout, stderr
+    -> (0 NIL #())
+  ok      exit 0, nothing captured: stdout is NIL
+  ok      launch: the handle has no streams for inherited stdio
+== 3. :input :inherit keeps a terminal a terminal
+  [ -t 0 ] with :input :inherit
+    -> "TTY"
+  [ -t 0 ] with :input nil (control)
+    -> "NOTTY"
+  ok      run under script(1): the child sees our pty as its stdin
+  ok      control: no :inherit, no terminal
+== 4. Failures
+  :process-group t with :input :inherit
+    -> "process group error: :process-group t needs a non-inherited :input (SBCL keeps a child that shares the terminal's stdin in the parent's group) (true)"
+  ok      a child sharing our terminal cannot lead its own group: process-group-error
+  timeout after 1s: continue
+    (the slow child, on our own stdout)
+  slow child, :timeout 1, continue -> exit, stdout
+    -> (0 NIL)
+  ok      the continue restart waits again; the child finishes on our stdout
+
+7 checks, 0 mismatches
