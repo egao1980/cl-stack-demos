@@ -1,4 +1,4 @@
-# CP437 filenames, Base64 line breaks, LEB128 and a Latin-1 text stream
+# CP437 filenames, Base64 line breaks, LEB128 and text streams (Latin-1, GB18030, Big5, Shift_JIS, UTF-16)
 
 The byte `#x81` represents `ü` in CP437. This example decodes the name
 `für.txt` with `:cp437` and encodes it again with the alias `:ibm437`.
@@ -31,7 +31,19 @@ the next read. A stray `#xFF` is no cut: `:drop` still signals
 `encoding-transcode-error`, and the handler replaces that read through the
 demo's `use-value` restart.
 
-Run from this directory with `encoding-protocol` 0.20.0 or later.
+The sixth example uses `make-text-stream` with multi-octet charsets
+(encoding-protocol 0.21.0), as a child process's pipe in a non-UTF-8 locale
+would need. Two GB18030 lines with CR LF (one with `𠀀`, which GBK lacks)
+are written and read back with `read-line`; the octets equal `encode`.
+On Big5, `read-char` takes the two octets of `中`, `unread-char` puts them
+back and `read-byte` then gets the first one. In UTF-16LE the CR LF line
+end is `0D 00 0A 00`. Failure paths: Shift_JIS `61 81 20 62` signals
+`encoding-transcode-error` for the bad lead `81`, the handler picks
+`use-value #\?`, and the space after it is read again (`"a? b"`).
+Writing `5€円` in Shift_JIS signals for `€`; `continue` drops it, and
+the file gets `35 89 7E`.
+
+Run from this directory with `encoding-protocol` 0.21.0 or later.
 
 ```sh
 cl-repo run -- sbcl --non-interactive --no-userinit \
