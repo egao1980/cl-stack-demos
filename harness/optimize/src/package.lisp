@@ -1,6 +1,10 @@
 (defpackage #:harness-demos-optimize
   (:use #:cl #:optimize-protocol)
   (:local-nicknames (#:conf #:optimize-protocol/conformance)
+                    (#:acceptance #:optimize-protocol/acceptance)
+                    (#:bridge #:optimize-protocol/sat)
+                    (#:sat #:sat-protocol)
+                    (#:cdcl #:sat-backend-cdcl)
                     (#:simplex #:optimize-backend-simplex)
                     (#:cassowary #:optimize-backend-cassowary)
                     (#:qp #:optimize-backend-qp))
