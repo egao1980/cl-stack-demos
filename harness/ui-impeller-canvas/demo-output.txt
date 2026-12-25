@@ -1,0 +1,73 @@
+Captured on 2026-12-25 from: cl-repo.cmd run -- sbcl --noinform --non-interactive --no-userinit --eval "(require :asdf)" --eval "(let ((*standard-output* (make-broadcast-stream))) (asdf:load-system :harness-demos-ui-impeller-canvas))" --eval "(harness-demos-ui-impeller-canvas:main)" (published canvas-backend-impeller 0.1.0, canvas-protocol 0.12.0, cl-stack-impeller 1.4.0.0, cl-stack-sdl3 3.4.22.0; the "; cl-repo:" lines of the resolver left out)
+Systems from the installed packages.
+SBCL 2.6.11, Win32
+
+== 1. A renderer on an OpenGL ES context of a hidden window ==
+canvas-backend-impeller 0.1.0
+canvas-protocol 0.12.0
+cl-stack-impeller 1.4.0.0
+cl-stack-sdl3 3.4.22.0
+image-protocol 0.4.0
+unsupported features: ((:DASHES :RECT :ROUNDED-RECT :OVAL :PATH))
+measurer capabilities: (:CLUSTER-BOXES :HIT-TESTING :WORD-RANGES :BIDI)
+resources: (:FRAMEBUFFERS 0 :FRAMEBUFFERS-MADE 0 :TEXTURES 0 :PARAGRAPHS 0 :LAYOUTS 0)
+
+== 2. Text measured on the paragraph that is drawn ==
+"Hi 😀 мир, 日本", 12 characters, size 20, wrap width 80
+width 67.24, height 81.00
+  line  0 to  5, 51.98 wide, baseline 21.98: "Hi 😀 "
+  line  5 to 11, 67.24 wide, baseline 48.98: "мир, 日"
+  line 11 to 12, 20.00 wide, baseline 75.98: "本"
+not wrapped, the character above U+FFFF is one index:
+  index 2 #\ : x 19.04, 5.48 wide (UTF-16 offset 2)
+  index 3 #\GRINNING_FACE: x 24.52, 27.46 wide (UTF-16 offset 3)
+  index 4 #\ : x 51.98, 5.48 wide (UTF-16 offset 5)
+  index 5 #\CYRILLIC_SMALL_LETTER_EM: x 57.46, 14.04 wide (UTF-16 offset 6)
+hit test in the right half of the emoji: index 3, far half T
+the word at index 6: 5 to 8, "мир"
+Arabic: the first character is at the right end, x 43.43 of 43.43, :RTL
+
+== 3. A draw list is data; its pixels read back ==
+  (:RECT 0 0 40 20 (:FILL (:RGBA 255 255 255 1) :BLUR 0))
+  (:SAVE)
+  (:TRANSLATE 4 4)
+  (:RECT 0 0 12 12 (:FILL (:RGBA 61 99 221 1) :BLUR 0))
+  (:RESTORE)
+  (:RECT 40 0 40 20 (:FILL (:RGBA 255 0 0 1/5) :BLUR 0))
+an array of 40 by 80 by 4, row 0 at the top
+  x 10, y 10: (61 99 221 255) in the blue square
+  x 30, y 10: (255 255 255 255) on the white
+  x 60, y 10: (51 0 0 51) red at one fifth: premultiplied
+  x 60, y 30: (0 0 0 0) below, where nothing is drawn
+  the same red in the image-protocol image: (255 0 0 51), straight
+
+== 4. A dashed rounded rect is refused, and the restarts answer ==
+nobody answers: the error reaches the caller
+
+answered with skip-operation:
+CANVAS-PROTOCOL:UNSUPPORTED-DRAW-OPERATION
+  operation 1, :ROUNDED-RECT, feature :DASHES
+  restarts: skip-operation, use-placeholder
+  drawn: (:RECT 0 0 60 60 (:FILL (:RGBA 255 255 255 1) :BLUR 0))
+  pixels that are not white: 0
+
+answered with use-placeholder, the outline of its box:
+  drawn: (:RECT 0 0 60 60 (:FILL (:RGBA 255 255 255 1) :BLUR 0))
+         (:RECT 10 10 40 40 (:STROKE (:RGBA 24 24 27 1) :WIDTH 1 :CAP :BUTT :JOIN :MITER :MITER-LIMIT 4 :DASHES NIL :DASH-OFFSET 0 :BLUR 0))
+  pixels that are not white: 160
+
+== 5. canvas-protocol's conformance, through this renderer ==
+run-draw-conformance: 41 cases, 0 failures
+run-measurer-conformance: 9 texts, 0 failures
+
+== 6. The eight scenes of the video as one picture ==
+one draw list of 818 operations of 17 kinds
+frame.png: 1600 by 2400 pixels
+resources: (:FRAMEBUFFERS 1 :FRAMEBUFFERS-MADE 6 :TEXTURES 6 :PARAGRAPHS 92 :LAYOUTS 0)
+
+== 7. Released ==
+resources: (:FRAMEBUFFERS 0 :FRAMEBUFFERS-MADE 7 :TEXTURES 0 :PARAGRAPHS 0 :LAYOUTS 0)
+drawing with it now: CANVAS-BACKEND-IMPELLER:IMPELLER-OBJECT-RELEASED
+
+== Summary ==
+13 checks, 0 mismatches
