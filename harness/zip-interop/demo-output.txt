@@ -1,5 +1,5 @@
-; cl-repo run, compression-protocol 0.14.0 + compression-backend-chipz 0.6.2 from GHCR (load and compile lines dropped)
-compression-protocol 0.14.0 (SBCL 2.6.11, Darwin): zip deflate + dates, read by CPython zipfile; trailing data; tar modes + dates
+; cl-repo run, compression-protocol 0.15.0 + compression-backend-chipz 0.6.2 from GHCR (load and compile lines dropped)
+compression-protocol 0.15.0 (SBCL 2.6.11, Darwin): zip deflate + dates, read by CPython zipfile; trailing data; tar modes + dates; streaming tar
 
 ==============================================================================
 == 1. One set of entries, stored and deflated
@@ -110,5 +110,50 @@ WARNING: 25 octets of trailing data at offset 52, after the last bzip2 stream
     :mode #o10000000 -> archive-error: compression error: tar entry a: mode 2097152 is not an integer in [0, #o7777777]
     :date 1969-12-31 -> archive-error: compression error: tar entry a: date 2208902400 is not a universal time from 1970 on
 
+==============================================================================
+== 6. A tar walked entry by entry from a stream (compression-protocol 0.15.0)
+==============================================================================
+  layer.tar 4198400 octets, layer.tar.gz 4421737 octets, on disk; models/weights.bin is 4194304 octets, CRC-32 5F234446.
+  Each walk reads a file stream front to back; no entry is held whole.
+
+  (do-archive-stream ((entry stream) in :format :tar.gz) …), 64 KiB read-sequence:
+    entry                     size      read  CRC-32
+    notes.txt                   28        28  1F5B6088
+    models/                      0         0  00000000
+    models/weights.bin     4194304   4194304  5F234446
+    after.txt                   27        27  D9928FE6
+
+  (do-archive-stream ((entry stream) in :format :tar) …), 64 KiB read-sequence:
+    entry                     size      read  CRC-32
+    notes.txt                   28        28  1F5B6088
+    models/                      0         0  00000000
+    models/weights.bin     4194304   4194304  5F234446
+    after.txt                   27        27  D9928FE6
+    the walk consed 21.2 KiB for a 4096 KiB entry
+
+  The same walk reading at most 16 octets of each entry: the rest is skipped.
+    entry                     size      read  CRC-32
+    notes.txt                   28        16  B4791CB5
+    models/                      0         0  00000000
+    models/weights.bin     4194304        16  A0B736A5
+    after.txt                   27        16  67A11700
+
+  CPython 3.15.2, tarfile.open("layer.tar.gz") sees the same entries:
+    notes.txt                   28
+    models                       0
+    models/weights.bin     4194304
+    after.txt                   27
+
+  Failures
+    cut.tar, cut 2 MiB into models/weights.bin
+      entries handed out: notes.txt, models/, models/weights.bin
+      -> archive-error: compression error: corrupt tar: entry at 1536 has size 4194304, past the end of the archive or negative
+    layer.tar, :max-size 1 MiB
+      entries handed out: notes.txt, models/
+      -> compression-limit-exceeded: decompressed data (:TAR) exceeds 1,048,576 bytes
+    layer.tar, :format :zip
+      entries handed out: none
+      -> archive-error: compression error: cannot stream a zip archive: its central directory is at the end; use OPEN-ARCHIVE
+
 Parity (compression-protocol tests): 5 of 5 entries agree with zipfile both ways.
-130 checks, 0 mismatches
+153 checks, 0 mismatches

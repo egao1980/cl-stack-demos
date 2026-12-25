@@ -1,8 +1,9 @@
 ;;;; compression-protocol 0.10.0's zip writer (compression-protocol#23):
 ;;;; the same entries written stored and deflated, read back here, then
 ;;;; opened by CPython zipfile through uv; 0.12.0 (#39): junk after a bzip2
-;;;; stream. RUN-DEMOS returns NIL when a check differs or a section stops
-;;;; on an error.
+;;;; stream; 0.14.0: tar modes and dates; 0.15.0 (#48): tar entries
+;;;; streamed from a file stream. RUN-DEMOS returns NIL when a check differs
+;;;; or a section stops on an error.
 
 (in-package #:harness-demos-zip-interop)
 
@@ -357,9 +358,128 @@
           (out "    ~a -> ~a~%" label outcome)
           (check (stringp outcome) t label))))))
 
+;;; compression-protocol 0.15.0 (#48): a tar walked entry by entry from a stream.
+
+(defparameter +big-size+ (* 4 1024 1024)
+  "models/weights.bin: 4 MiB, more than the walk may cons.")
+
+(defun stream-entries (blob)
+  (list (list "notes.txt" "streamed, never loaded whole")
+        (list "models/" :directory)
+        (list "models/weights.bin" blob)
+        (list "after.txt" "the entry after the big one")))
+
+(defun write-octets (path octets)
+  (with-open-file (s path :direction :output :element-type '(unsigned-byte 8)
+                          :if-exists :supersede)
+    (write-sequence octets s))
+  path)
+
+(defun walk-file (path format &key max-size head)
+  "DO-ARCHIVE-STREAM over PATH, read in 64 KiB blocks (HEAD: at most 16 octets
+per entry, the rest left unread). → list of (name size octets-read crc-32)."
+  (let ((buf (make-array 65536 :element-type '(unsigned-byte 8)))
+        (rows '()))
+    (with-open-file (in path :element-type '(unsigned-byte 8))
+      (zip:do-archive-stream ((e s) in :format format :max-size max-size)
+        (let ((n 0) (crc 0))
+          (loop for got = (read-sequence buf s :end (if head 16 nil))
+                while (plusp got)
+                do (setf crc (zip:crc32 buf :end got :crc crc))
+                   (incf n got)
+                until head)
+          (push (list (zip:archive-entry-name e) (zip:archive-entry-uncompressed-size e) n crc) rows))))
+    (nreverse rows)))
+
+(defun consed (thunk)
+  "THUNK's value and the octets it consed (NIL off SBCL)."
+  #+sbcl (let ((before (sb-ext:get-bytes-consed)))
+           (values (funcall thunk) (- (sb-ext:get-bytes-consed) before)))
+  #-sbcl (values (funcall thunk) nil))
+
+(defun print-rows (rows)
+  (out "    ~20a ~9@a ~9@a  ~a~%" "entry" "size" "read" "CRC-32")
+  (dolist (r rows)
+    (destructuring-bind (name size n crc) r
+      (out "    ~20a ~9d ~9d  ~8,'0x~%" name size n crc))))
+
+(defun walk-names (path &rest keys)
+  "Entry names handed to the function before the walk of PATH stopped, and
+the condition it stopped on (NIL when it finished)."
+  (let ((seen '()))
+    (handler-case
+        (with-open-file (in path :element-type '(unsigned-byte 8))
+          (apply #'zip:map-archive-stream
+                 (lambda (e s)
+                   (push (zip:archive-entry-name e) seen)
+                   (loop with buf = (make-array 65536 :element-type '(unsigned-byte 8))
+                         until (zerop (read-sequence buf s))))
+                 in keys)
+          (values (nreverse seen) nil))
+      (zip:compression-error (c) (values (nreverse seen) c)))))
+
+(defun section-stream (dir)
+  (let* ((blob (random-octets +big-size+))
+         (blob-crc (zip:crc32 blob))
+         (entries (stream-entries blob))
+         (names '("notes.txt" "models/" "models/weights.bin" "after.txt"))
+         (bytes (zip:write-archive-bytes entries :format :tar :date +tar-date+))
+         (tar (write-octets (merge-pathnames "layer.tar" dir) bytes))
+         (tgz (write-octets (merge-pathnames "layer.tar.gz" dir)
+                            (zip:write-archive-bytes entries :format :tar.gz :date +tar-date+)))
+         ;; Headers and data of notes.txt and models/, then weights.bin's header: 2048.
+         (cut (write-octets (merge-pathnames "cut.tar" dir)
+                            (subseq bytes 0 (+ 2048 (floor +big-size+ 2))))))
+    (out "  layer.tar ~d octets, layer.tar.gz ~d octets, on disk; models/weights.bin is ~d octets, CRC-32 ~8,'0x.~%"
+         (length bytes) (with-open-file (s tgz :element-type '(unsigned-byte 8)) (file-length s))
+         +big-size+ blob-crc)
+    (out "  Each walk reads a file stream front to back; no entry is held whole.~%")
+    (dolist (case (list (list :tar.gz tgz) (list :tar tar)))
+      (destructuring-bind (format path) case
+        (multiple-value-bind (rows bytes-consed) (consed (lambda () (walk-file path format)))
+          (out "~%  (do-archive-stream ((entry stream) in :format ~(~s~)) …), 64 KiB read-sequence:~%" format)
+          (print-rows rows)
+          (check (mapcar #'first rows) names (format nil "~a names" format))
+          (check (third (third rows)) +big-size+ (format nil "~a octets read" format))
+          (check (fourth (third rows)) blob-crc (format nil "~a CRC-32" format))
+          (when (and bytes-consed (eq format :tar))
+            (out "    the walk consed ~,1f KiB for a ~d KiB entry~%"
+                 (/ bytes-consed 1024) (floor +big-size+ 1024))
+            (check (< bytes-consed (* 1024 1024)) t "walk conses under 1 MB")))))
+    (let ((rows (walk-file tar :tar :head t)))
+      (out "~%  The same walk reading at most 16 octets of each entry: the rest is skipped.~%")
+      (print-rows rows)
+      (check (mapcar #'first rows) names "head walk names")
+      (check (mapcar #'third rows) '(16 0 16 16) "head walk octets read"))
+    (let ((view (tarfile-view tgz)))
+      (if (null view)
+          (check nil t "uv ran")
+          (progn
+            (out "~%  CPython ~a, tarfile.open(~s) sees the same entries:~%"
+                 (gethash "python" view) (file-namestring tgz))
+            (loop for info across (gethash "entries" view)
+                  for name in names
+                  for size in (list 28 0 +big-size+ 27)
+                  do (out "    ~20a ~9d~%" (gethash "name" info) (gethash "size" info))
+                     (check (gethash "name" info) (string-right-trim "/" name) "tarfile name")
+                     (check (gethash "size" info) size "tarfile size")))))
+    (out "~%  Failures~%")
+    (dolist (case (list (list "cut.tar, cut 2 MiB into models/weights.bin" cut '() 'zip:archive-error
+                              '("notes.txt" "models/" "models/weights.bin"))
+                        (list "layer.tar, :max-size 1 MiB" tar (list :max-size (* 1024 1024))
+                              'zip:compression-limit-exceeded '("notes.txt" "models/"))
+                        (list "layer.tar, :format :zip" tar (list :format :zip)
+                              'zip:compression-error '())))
+      (destructuring-bind (label path keys type expected) case
+        (multiple-value-bind (seen c) (apply #'walk-names path keys)
+          (out "    ~a~%      entries handed out: ~:[none~;~:*~{~a~^, ~}~]~%      -> ~(~a~): ~a~%"
+               label seen (and c (type-of c)) c)
+          (check (typep c type) t label)
+          (check seen expected (format nil "~a entries" label)))))))
+
 (defun run-demos ()
   (setf *checks* 0 *mismatches* 0 *failed-sections* '())
-  (out "compression-protocol ~a (~a ~a, ~a): zip deflate + dates, read by CPython zipfile; trailing data; tar modes + dates~%"
+  (out "compression-protocol ~a (~a ~a, ~a): zip deflate + dates, read by CPython zipfile; trailing data; tar modes + dates; streaming tar~%"
        (asdf:component-version (asdf:find-system "compression-protocol"))
        (lisp-implementation-type) (lisp-implementation-version) (software-type))
   (let* ((dir (uiop:ensure-directory-pathname
@@ -379,7 +499,9 @@
            (section "4. Junk after a bzip2 stream (compression-protocol 0.12.0)"
              (section-trailing dir))
            (section "5. Tar modes and dates (compression-protocol 0.14.0)"
-             (section-tar dir)))
+             (section-tar dir))
+           (section "6. A tar walked entry by entry from a stream (compression-protocol 0.15.0)"
+             (section-stream dir)))
       (uiop:delete-directory-tree dir :validate t :if-does-not-exist :ignore)))
   (out "~&~%Parity (compression-protocol tests): 5 of 5 entries agree with zipfile both ways.~%")
   (out "~d checks, ~d mismatches~@[, sections stopped: ~{~a~^; ~}~]~%"
