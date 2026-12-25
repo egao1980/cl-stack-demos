@@ -6,6 +6,11 @@
   :depends-on ((:version "ui-protocol" "0.9.0")
                "ui-protocol/headless"
                (:version "canvas-protocol" "0.9.1")
+               ;; the desk over MCP: lisp-mcp is the server, this system its client
+               (:version "lisp-mcp" "0.29.0")
+               (:version "repl-protocol" "0.14.5")
+               (:version "mcp-protocol" "0.9.0")
+               (:version "mcp-backend-stdio" "0.5.0")
                (:version "ui-backend-tui" "0.1.0")
                (:version "ui-backend-iup" "0.1.1")
                (:version "cl-stack-iup" "4.0.0.2")
@@ -39,4 +44,5 @@
                (:file "session")
                (:file "stages")
                (:file "agent")
+               (:file "mcp")
                (:file "main")))

@@ -1,4 +1,3 @@
-
 === 1. Headless: what an agent reads ===
   facts: none; chosen: tickets = table
   chosen at the end: tickets = table
@@ -252,42 +251,180 @@
     desk_read: 
     desk: the window as text, 18 lines
     desk_act: desk/tickets activate 3
-2026-12-25T12:34:42.351184Z INFO COMMON-LISP-USER - ui-act run=agent-claude key-path="(desk tickets)" action=ACTIVATE caller=agent payload=(3)
+2026-12-25T13:56:00.455594Z INFO COMMON-LISP-USER - ui-act run=agent-claude key-path="(desk tickets)" action=ACTIVATE caller=agent payload=(3)
     desk: done. Ticket #4 is open in the form.
     desk_read: 
     desk: the window as text, 25 lines
     desk_act: desk/ticket/assignee change "Ada"
-2026-12-25T12:34:45.259727Z INFO COMMON-LISP-USER - ui-act run=agent-claude key-path="(desk ticket assignee)" action=CHANGE caller=agent payload=(Ada)
+2026-12-25T13:56:03.15372Z INFO COMMON-LISP-USER - ui-act run=agent-claude key-path="(desk ticket assignee)" action=CHANGE caller=agent payload=(Ada)
     desk: done. Ticket #4 went to Ada.
-    desk_read: 
-    desk: the window as text, 25 lines
     desk_act: desk/ticket/actions/resolve click
-2026-12-25T12:34:47.4863Z INFO COMMON-LISP-USER - ui-act run=agent-claude key-path="(desk ticket actions resolve)" action=CLICK caller=agent
+2026-12-25T13:56:04.654891Z INFO COMMON-LISP-USER - ui-act run=agent-claude key-path="(desk ticket actions resolve)" action=CLICK caller=agent
     desk: done. Ticket #4 is resolved.
     desk_act: desk/tickets activate 5
-2026-12-25T12:34:48.809116Z INFO COMMON-LISP-USER - ui-act run=agent-claude key-path="(desk tickets)" action=ACTIVATE caller=agent payload=(5)
+2026-12-25T13:56:07.053715Z INFO COMMON-LISP-USER - ui-act run=agent-claude key-path="(desk tickets)" action=ACTIVATE caller=agent payload=(5)
     desk: done. Ticket #6 is open in the form.
-    desk_read: 
-    desk_read: 
-    desk_act: desk/ticket/actions/delete click    desk_read: 
     desk_act: desk/ticket/actions/delete click
     person asked: ui-protocol: :CLICK at ("desk" "ticket" "actions" "delete") needs approval -> approve
-    desk: the window as text, 25 lines
-2026-12-25T12:34:51.577235Z INFO COMMON-LISP-USER - ui-act run=agent-claude key-path="(desk ticket actions delete)" action=CLICK caller=agent
+2026-12-25T13:56:08.302423Z INFO COMMON-LISP-USER - ui-act run=agent-claude key-path="(desk ticket actions delete)" action=CLICK caller=agent
     desk: done. Ticket #6 is open in the form.
     desk_read: 
     desk: the window as text, 26 lines
     desk_act: desk/confirm dismiss "Delete"
-2026-12-25T12:34:54.619555Z INFO COMMON-LISP-USER - ui-act run=agent-claude key-path="(desk confirm)" action=DISMISS caller=agent payload=(Delete)
+2026-12-25T13:56:11.026852Z INFO COMMON-LISP-USER - ui-act run=agent-claude key-path="(desk confirm)" action=DISMISS caller=agent payload=(Delete)
     desk: done. Ticket #6 is deleted.
-    desk_read: 
-    desk: the window as text, 17 lines
-    claude-opus-5-6: I assigned ticket #4 (Payroll export fails) to Ada, who had one open ticket and whom the desk accepted without showing any workload limit, then resolved it, and deleted the already resolved ticket #6 (Badge reader offline) by answering the desk's confirmation with Delete as you instructed.
+    claude-opus-5-6: I assigned ticket #4 (Payroll export fails) to Ada, who had only one open ticket and whom the desk accepted, then resolved it, and deleted the already resolved ticket #6 (Badge reader offline), answering the desk's confirmation with Delete as you instructed.
   agent-claude: goal reached; the person was asked 1 time
   agent-claude.mp4: the page filmed in headless Chrome
 
-=== 8. Recordings ===
+=== 8. MCP client: scripted, through lisp-mcp ===
+  lisp-mcp spawned an image; it serves the desk at a local URL
+    goal: Ticket #4 (Payroll export fails) is urgent. Assign it to a person who can take one more open ticket, then resolve it. After that delete ticket #6, which is already resolved, and answer the desk's own confirmation question yourself with Delete. Read the desk first, act only through the tools, and finish with one sentence on what you did.
+    ui-list: {}
+    lisp-mcp: desk  "Ticket desk"  webview-backend  running  policy
+    ui-tree: {"depth":2,"run":"desk"}
+    lisp-mcp: window "Ticket desk" [desk]
+  group [desk bar]
+    combobox "Show" [desk bar filter] = "all"
+    combobox "Layout" [desk bar layout] = "table"
+... 7 more lines
+    ui-find: {"contains":"layout","role":"combobox","run":"desk"}
+    lisp-mcp: ["desk","bar","layout"]  combobox "Layout" = "table"
+    ui-act: {"action":"activate","path":["desk","tickets"],"run":"desk","value":3}
+    lisp-mcp: activate ["desk","tickets"] in desk: 19 ops
+changed: ["desk","ticket"] ["desk","note"]
+closed: ["desk","ticket"]
+group "Ticket #4 (open)" [desk ticket]
+... 8 more lines
+    desk: text "Ticket #4 is open in the form." [desk note]
+    ui-act: {"action":"change","path":["desk","ticket","assignee"],"run":"desk","value":"Ada"}
+    lisp-mcp: change ["desk","ticket","assignee"] in desk: 5 ops
+changed: ["desk","bar","summary"] ["desk","tickets"] ["desk","ticket","actions","resolve"] ["desk","ticket","hint"] ["desk","note"]
+text "6 tickets, 5 open, 1 urgent" [desk bar summary]
+table "Tickets" [desk tickets]
+... 3 more lines
+    desk: text "Ticket #4 went to Ada." [desk note]
+    ui-act: {"action":"activate","path":["desk","tickets"],"run":"desk","value":4}
+    lisp-mcp: activate ["desk","tickets"] in desk: 8 ops
+changed: ["desk","ticket"] ["desk","note"]
+group "Ticket #5 (open)" [desk ticket]
+  textbox "Title" [desk ticket title] = "Printer on floor 2 jams again"
+... 7 more lines
+    desk: text "Ticket #5 is open in the form." [desk note]
+    ui-act: {"action":"change","path":["desk","ticket","assignee"],"run":"desk","value":"Ada"}
+    lisp-mcp: change ["desk","ticket","assignee"] in desk: 2 ops
+changed: ["desk","ticket","assignee"] ["desk","note"]
+combobox "Assignee" [desk ticket assignee] = ""
+text "Ada already holds 2 open tickets." [desk note]
+    desk: text "Ada already holds 2 open tickets." [desk note]
+    ui-act: {"action":"activate","path":["desk","tickets"],"run":"desk","value":3}
+    lisp-mcp: activate ["desk","tickets"] in desk: 8 ops
+changed: ["desk","ticket"] ["desk","note"]
+group "Ticket #4 (open)" [desk ticket]
+  textbox "Title" [desk ticket title] = "Payroll export fails"
+... 7 more lines
+    desk: text "Ticket #4 is open in the form." [desk note]
+    ui-act: {"action":"click","path":["desk","ticket","actions","resolve"],"run":"desk"}
+    lisp-mcp: click ["desk","ticket","actions","resolve"] in desk: 10 ops
+changed: ["desk","bar","summary"] ["desk","tickets"] ["desk","ticket"] ["desk","note"]
+closed: ["desk","ticket","actions","resolve"]
+text "6 tickets, 4 open, 1 urgent" [desk bar summary]
+... 10 more lines
+    desk: text "Ticket #4 is resolved." [desk note]
+    ui-act: {"action":"activate","path":["desk","tickets"],"run":"desk","value":5}
+    lisp-mcp: activate ["desk","tickets"] in desk: 4 ops
+changed: ["desk","ticket"] ["desk","note"]
+group "Ticket #6 (resolved)" [desk ticket]
+  textbox "Title" [desk ticket title] = "Badge reader offline"
+... 7 more lines
+    desk: text "Ticket #6 is open in the form." [desk note]
+    ui-act: {"action":"click","path":["desk","ticket","actions","delete"],"run":"desk"}
+    lisp-mcp asks the person: lisp-mcp wants to click ["desk","ticket","actions","delete"] in the UI run desk, and the run's policy asks first. Allow it?
+    person: accept
+    lisp-mcp: click ["desk","ticket","actions","delete"] in desk: 2 ops
+changed: ["desk","confirm"]
+alert "Delete" [desk confirm] = "Delete ticket #6, \"Badge reader offline\"?"
+    desk: text "Ticket #6 is open in the form." [desk note]
+    ui-act: {"action":"dismiss","path":["desk","confirm"],"run":"desk","value":"Delete"}
+    lisp-mcp: dismiss ["desk","confirm"] in desk: 9 ops
+changed: ["desk","bar","summary"] ["desk","tickets"] ["desk","ticket"] ["desk","note"]
+closed: ["desk","ticket"] ["desk","confirm"]
+text "5 tickets, 4 open, 1 urgent" [desk bar summary]
+... 3 more lines
+    desk: text "Ticket #6 is deleted." [desk note]
+  mcp-scripted.mp4: the page filmed in headless Chrome
+  mcp-scripted: goal reached; the person was asked 1 time
+
+=== 9. MCP client: Claude, through lisp-mcp ===
+  lisp-mcp spawned an image; it serves the desk at a local URL
+    goal: Ticket #4 (Payroll export fails) is urgent. Assign it to a person who can take one more open ticket, then resolve it. After that delete ticket #6, which is already resolved, and answer the desk's own confirmation question yourself with Delete. Read the desk first, act only through the tools, and finish with one sentence on what you did.
+    ui-tree: {"run":"desk"}
+    lisp-mcp: window "Ticket desk" [desk]
+  group [desk bar]
+    combobox "Show" [desk bar filter] = "all"
+    combobox "Layout" [desk bar layout] = "table"
+... 7 more lines
+    ui-tree: {"run":"desk","verbose":true}
+    ui-tree: {"run":"desk","verbose":true}
+    ui-tree: {"path":["desk","tickets"],"run":"desk","verbose":true}
+    lisp-mcp: (:role :table :name "Tickets" :class ui-protocol:table :path ("desk" "tickets") :columns
+ ((:header "#" :name "id" :sortable common-lisp:nil :align common-lisp:nil)
+  (:header "Title" :name "title" :sortable common-lisp:nil :align common-lisp:nil)
+  (:header "Priority" :name "priority" :sortable common-lisp:nil :align common-lisp:nil)
+... 10 more lines
+    lisp-mcp: ((:role :window :name "Ticket desk" :class ui-protocol:window :path ("desk") :actions (:close)
+  :children
+  ((:role :group :class ui-protocol:stack :path ("desk" "bar") :actions common-lisp:nil :children
+    ((:role :combobox :name "Show" :class ui-protocol:select-input :path ("desk" "bar" "filter")
+... 29 more lines
+    ui-act: {"action":"activate","path":["desk","tickets"],"run":"desk","value":3}
+    lisp-mcp: activate ["desk","tickets"] in desk: 19 ops
+changed: ["desk","ticket"] ["desk","note"]
+closed: ["desk","ticket"]
+group "Ticket #4 (open)" [desk ticket]
+... 8 more lines
+    ui-tree: {"path":["desk","ticket"],"run":"desk","verbose":true}
+    lisp-mcp: (:role :group :name "Ticket #4 (open)" :class ui-protocol:card :path ("desk" "ticket") :actions
+ common-lisp:nil :children
+ ((:role :textbox :name "Title" :class ui-protocol:text-input :path ("desk" "ticket" "title")
+   :value "Payroll export fails" :actions (:change :focus))
+... 13 more lines
+    ui-act: {"action":"change","path":["desk","ticket","assignee"],"run":"desk","value":"Cy"}
+    lisp-mcp: change ["desk","ticket","assignee"] in desk: 5 ops
+changed: ["desk","bar","summary"] ["desk","tickets"] ["desk","ticket","actions","resolve"] ["desk","ticket","hint"] ["desk","note"]
+text "6 tickets, 5 open, 1 urgent" [desk bar summary]
+table "Tickets" [desk tickets]
+... 3 more lines
+    ui-act: {"action":"click","path":["desk","ticket","actions","resolve"],"run":"desk"}
+    lisp-mcp: click ["desk","ticket","actions","resolve"] in desk: 10 ops
+changed: ["desk","bar","summary"] ["desk","tickets"] ["desk","ticket"] ["desk","note"]
+closed: ["desk","ticket","actions","resolve"]
+text "6 tickets, 4 open, 1 urgent" [desk bar summary]
+... 10 more lines
+    ui-act: {"action":"activate","path":["desk","tickets"],"run":"desk","value":5}
+    lisp-mcp: activate ["desk","tickets"] in desk: 5 ops
+changed: ["desk","ticket"] ["desk","note"]
+group "Ticket #6 (resolved)" [desk ticket]
+  textbox "Title" [desk ticket title] = "Badge reader offline"
+... 7 more lines
+    ui-act: {"action":"click","path":["desk","ticket","actions","delete"],"run":"desk"}
+    lisp-mcp asks the person: lisp-mcp wants to click ["desk","ticket","actions","delete"] in the UI run desk, and the run's policy asks first. Allow it?
+    person: accept
+    lisp-mcp: click ["desk","ticket","actions","delete"] in desk: 2 ops
+changed: ["desk","confirm"]
+alert "Delete" [desk confirm] = "Delete ticket #6, \"Badge reader offline\"?"
+    ui-act: {"action":"dismiss","path":["desk","confirm"],"run":"desk","value":"Delete"}
+    lisp-mcp: dismiss ["desk","confirm"] in desk: 9 ops
+changed: ["desk","bar","summary"] ["desk","tickets"] ["desk","ticket"] ["desk","note"]
+closed: ["desk","ticket"] ["desk","confirm"]
+text "5 tickets, 4 open, 1 urgent" [desk bar summary]
+... 3 more lines
+    claude-opus-5-6: I assigned ticket #4 (Payroll export fails) to Cy, who had no open tickets, and resolved it, then deleted the already resolved ticket #6 (Badge reader offline), answering the desk's confirmation with Delete as you asked.
+  mcp-claude.mp4: the page filmed in headless Chrome
+  mcp-claude: goal reached; the person was asked 1 time
+
+=== 10. Recordings ===
   recordings/index.html
 
 === Summary ===
-  65 checks, 0 mismatches, 0 sections stopped
+  71 checks, 0 mismatches, 0 sections stopped

@@ -19,10 +19,14 @@ A small ticket desk written once against `ui-protocol` and run on the headless, 
 
 - **A second view class.** `:wallboard` is a read-only tree of the same model, pushed to a view through an in-process transport.
 - **An agent under a policy.** The agent's access is a `policy-protocol` policy: everything is permitted, the form's Delete button is asked of a person first. The desk's capacity rule answers the agent as it answers a person.
+- **The same desk over MCP** ([`src/mcp.lisp`](src/mcp.lisp)). lisp-mcp runs as a server over stdio and spawns an image; the image loads this system and serves the desk as a web page (`serve-desk`). From then on the demo is only an MCP client and uses the server's `ui` tools:
+  - `ui-list` names the run, `ui-tree` prints it, a line of `ui-find` starts with the path the next call takes, `ui-act` acts and answers with what changed;
+  - the policy's question about the delete arrives as an MCP input request (`elicitation/create`), which the client's person accepts; the server cannot approve on its own;
+  - the Claude run gives the model `ui-tree`, `ui-find` and `ui-act` with the descriptions and input schemas the server lists, so nothing about the tools is written in the demo.
 
 ## Run it
 
-Needs SBCL and `cl-repo`. The recorded run also needs Chrome or Chromium and `ffmpeg`; without them the films are skipped and the checks still run. The Claude section needs `ANTHROPIC_API_KEY` and is skipped without it. Window capture of the native backend is macOS only.
+Needs SBCL and `cl-repo`. The recorded run also needs Chrome or Chromium and `ffmpeg`; without them the films are skipped and the checks still run. The Claude section needs `ANTHROPIC_API_KEY` and is skipped without it. Window capture of the native backend is macOS only. The MCP sections need Roswell: lisp-mcp spawns the desk's image with `ros run`.
 
 ```sh
 cl-repo sync
@@ -52,10 +56,12 @@ In [`recordings/`](recordings/): open `index.html` for the films side by side.
 | `iup.mp4` | The native window after each step, captured by window number (`screencapture -l`), so only that window is in the frame |
 | `agent-scripted.mp4` | Two panes: the desk, and beside it the agent's transcript (the goal, each tool call, the desk's answer, the person's approval) while the scripted tool calls run |
 | `agent-claude.mp4` | The same two panes while Claude works, ending with its last sentence |
+| `mcp-scripted.mp4` | The desk served from the image lisp-mcp spawned, and beside it each MCP `tools/call` with the server's answer, the input request and the person's answer |
+| `mcp-claude.mp4` | The same while Claude works through the server's tools |
 
 The web films show canvas-protocol's default theme (0.9.1). The transcript pane is put into the desk's own page by the film's browser, outside the element the run's commits replace, and is drawn with the theme's custom properties.
 
-The Claude run is not deterministic: its tool calls and its last sentence differ between runs. The checks are on the outcome (ticket #4 resolved with an assignee, ticket #6 deleted, the person asked once).
+The Claude runs are not deterministic: its tool calls and its last sentence differ between runs. The checks are on the outcome (ticket #4 resolved with an assignee, ticket #6 deleted, the person asked once).
 
 ## What the demo ran into
 
