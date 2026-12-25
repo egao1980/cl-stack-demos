@@ -3,8 +3,8 @@
   :description "Demo of private DNS: dns-backend-doh 0.1.0 and dns-backend-dot 0.1.0 on dns-protocol 0.3.0 and http-backend-async 0.5.0 (dns-protocol#3) against loopback DoH (http-server-protocol router on Hunchentoot and the HTTP/2 backend, TLS from a demo CA made with crypto-protocol, a bearer-token route, mutual TLS per route and per listener) and DoT (io-socket tls-accept) servers for a fake zone: bootstrap address, token, SPKI pin, POST and GET, HTTP/1.1 and HTTP/2, 401 and mutual TLS refusals with restarts, wrong pin / name / CA, EDNS padding on the wire, DoT reuse and pipelining, failover, strict and opportunistic privacy, a plain-DNS listener that sees nothing in strict mode, dnspython DoH / DoT cross-checks"
   :author "Nikolai Matiushev"
   :license "MIT"
-  :depends-on ((:version "dns-protocol" "0.3.0")
-               (:version "dns-backend-doh" "0.1.0")
+  :depends-on ((:version "dns-protocol" "0.11.0")
+               (:version "dns-backend-doh" "0.3.0")
                (:version "dns-backend-dot" "0.1.0")
                (:version "http-backend-async" "0.5.0")
                "dns-backend-stub"
@@ -28,4 +28,5 @@
                (:file "pki")
                (:file "servers")
                (:file "python")
-               (:file "demo")))
+               (:file "demo")
+               (:file "ddr")))
