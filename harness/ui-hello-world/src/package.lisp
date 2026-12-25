@@ -8,4 +8,4 @@
                     (#:logic #:logic-protocol)
                     (#:log #:stack-log)
                     (#:bt #:bordeaux-threads))
-  (:export #:hello #:tour #:main))
+  (:export #:hello #:tour #:main #:script #:make-stepped-run #:run-with-loop))
