@@ -1,0 +1,517 @@
+; cl-repo: dependencies from cl-repo.lock (6 packages)
+logic-protocol 0.9.0 (logic-protocol/optimize), logic-backend-datalog 0.8.1,
+optimize-protocol 0.5.0, optimize-backend-cassowary 0.1.0, optimize-backend-simplex 0.2.0 (SBCL 2.6.11)
+
+=== 1. A layout stated as rules: application facts in, the problem's vocabulary out ===
+
+The application states what it knows, 17 facts: panels, which are visible,
+their minimum widths, the window, a mode, and a preferred width with a
+weight per mode and panel.
+
+    (panel sidebar)
+    (panel editor)
+    (panel preview)
+    (visible sidebar)
+    (visible editor)
+    (visible preview)
+    (min-width sidebar 200)
+    (min-width editor 300)
+    (min-width preview 150)
+    (window-width 900)
+    (mode wide)
+    (prefers wide sidebar 220 4)
+    (prefers wide editor 400 1)
+    (prefers wide preview 180 2)
+    (prefers compact sidebar 200 4)
+    (prefers compact editor 400 1)
+    (prefers compact preview 150 2)
+
+8 rules derive the optimization problem. A variable and a row are named by
+a pair of constants (width sidebar, min-width sidebar), so one rule states a
+constraint for every panel. A row is a relation and a right-hand side; its
+terms are facts of their own. The preference is a soft row: level :weak with
+the weight ?g.
+
+    (rule (shown ?p) :- (panel ?p) (visible ?p))
+    (rule (:variable width ?p) :- (shown ?p))
+    (rule (:row min-width ?p :>= ?m) :- (shown ?p) (min-width ?p ?m))
+    (rule (:term min-width ?p width ?p 1) :- (shown ?p) (min-width ?p ?m))
+    (rule (:row fill window := ?w) :- (window-width ?w))
+    (rule (:term fill window width ?p 1) :- (shown ?p) (window-width ?w))
+    (rule (:row prefer ?p := ?w :weak ?g) :- (shown ?p) (mode ?m) (prefers ?m ?p ?w ?g))
+    (rule (:term prefer ?p width ?p 1) :- (shown ?p) (mode ?m) (prefers ?m ?p ?w ?g))
+
+bridge:+vocabulary+ is (:variable :row :term). (problem-facts program), the facts of
+those three relations in the program's model, sorted by logic:fact<:
+
+    (:row fill window := 900)
+    (:row min-width editor :>= 300)
+    (:row min-width preview :>= 150)
+    (:row min-width sidebar :>= 200)
+    (:row prefer editor := 400 :weak 1)
+    (:row prefer preview := 180 :weak 2)
+    (:row prefer sidebar := 220 :weak 4)
+    (:term fill window width editor 1)
+    (:term fill window width preview 1)
+    (:term fill window width sidebar 1)
+    (:term min-width editor width editor 1)
+    (:term min-width preview width preview 1)
+    (:term min-width sidebar width sidebar 1)
+    (:term prefer editor width editor 1)
+    (:term prefer preview width preview 1)
+    (:term prefer sidebar width sidebar 1)
+    (:variable width editor)
+    (:variable width preview)
+    (:variable width sidebar)
+
+19 facts: 3 variables, 7 rows (3 of them soft) and 9 terms. No Lisp code
+built a constraint: the problem is whatever the rules derive now.
+
+=== 2. A fact session on the Cassowary backend: values by pair, the problem as data ===
+
+(make-fact-session program :backend cassowary-backend) reads the vocabulary,
+checks it and makes an optimize-protocol session. It does not solve:
+
+  (fact-values fs) before the first answer: nil
+
+(update-facts fs) with no facts solves the problem as it stands. Three values:
+the values that moved, the status, the changes made to the session.
+
+    width editor: none -> 500
+    width preview: none -> 180
+    width sidebar: none -> 220
+  status :OPTIMAL, changes nil
+
+(fact-values fs), the values by pair, and one of them with (fact-value fs 'width 'editor):
+
+    (width editor 500)
+    (width preview 180)
+    (width sidebar 220)
+    500
+
+The sidebar and the preview have their preferred widths; the editor, whose
+preference weighs least, takes the rest of the 900.
+
+(fact-session-problem fs) is an ordinary optimize-protocol problem. Its form:
+
+    (:problem :variables (#:width.editor #:width.preview #:width.sidebar) :constraints
+     ((:constraint #:fill.window
+       (= (+ (* 1 #:width.editor) (* 1 #:width.preview) (* 1 #:width.sidebar)) 900))
+      (:constraint #:min-width.editor (>= (+ (* 1 #:width.editor)) 300))
+      (:constraint #:min-width.preview (>= (+ (* 1 #:width.preview)) 150))
+      (:constraint #:min-width.sidebar (>= (+ (* 1 #:width.sidebar)) 200))
+      (:constraint #:prefer.editor (= (+ (* 1 #:width.editor)) 400) :strength (:weak 1))
+      (:constraint #:prefer.preview (= (+ (* 1 #:width.preview)) 180) :strength (:weak 2))
+      (:constraint #:prefer.sidebar (= (+ (* 1 #:width.sidebar)) 220) :strength (:weak 4)))
+     :objective nil)
+
+The symbols are uninterned and made by the bridge, which keeps the map both
+ways:
+
+  (variable-symbol fs 'width 'sidebar)  #:width.sidebar
+  (variable-key fs that)                (width sidebar)
+  (row-symbol fs 'min-width 'sidebar)   #:min-width.sidebar
+  (row-key fs that)                     (min-width sidebar)
+
+(name-facts fs), the same map as facts, for criteria and other programs:
+
+    (:variable-name #:width.editor width editor)
+    (:variable-name #:width.preview width preview)
+    (:variable-name #:width.sidebar width sidebar)
+    (:row-name #:fill.window fill window)
+    (:row-name #:min-width.editor min-width editor)
+    (:row-name #:min-width.preview min-width preview)
+    (:row-name #:min-width.sidebar min-width sidebar)
+    (:row-name #:prefer.editor prefer editor)
+    (:row-name #:prefer.preview prefer preview)
+    (:row-name #:prefer.sidebar prefer sidebar)
+
+=== 3. Fact deltas: hide a panel, resize, show it again, change the mode ===
+
+update-facts is one step: the facts go into the program, the delta of its
+model goes into the session, the session solves again. Each step returns the
+changes it made to the session, as data.
+
+Hide the preview: one application fact retracted.
+
+  (update-facts fs :retract '((visible preview)))
+  changes:
+    (:remove-row fill window)
+    (:remove-row min-width preview)
+    (:remove-row prefer preview)
+    (:remove-variable width preview)
+    (:add-row fill window)
+  values that moved:
+    width editor: 500 -> 680
+  status :OPTIMAL
+
+The preview's variable and its two rows went. The row `fill window' lost a
+term, so it was removed and added. The rows of the sidebar and the editor are
+not in the list: untouched rows are not rebuilt. A variable that went is not
+among the moved values; (fact-value fs 'width 'preview) is now nil.
+
+Resize the window to 700: one fact retracted, one asserted.
+
+  (update-facts fs :retract '((window-width 900)) :assert '((window-width 700)))
+  changes:
+    (:remove-row fill window)
+    (:add-row fill window)
+  values that moved:
+    width editor: 680 -> 480
+  status :OPTIMAL
+
+Show the preview again.
+
+  (update-facts fs :assert '((visible preview)))
+  changes:
+    (:remove-row fill window)
+    (:add-variable width preview :real)
+    (:add-row fill window)
+    (:add-row min-width preview)
+    (:add-row prefer preview)
+  values that moved:
+    width editor: 480 -> 300
+    width preview: none -> 180
+  status :OPTIMAL
+
+The editor is down to its minimum of 300. The pair `prefer preview' has the
+symbol it had before it was hidden: yes (eq).
+
+Change the mode: only soft rows depend on it.
+
+  (update-facts fs :retract '((mode wide)) :assert '((mode compact)))
+  changes:
+    (:remove-row prefer preview)
+    (:remove-row prefer sidebar)
+    (:add-row prefer preview)
+    (:add-row prefer sidebar)
+  values that moved:
+    width editor: 300 -> 350
+    width sidebar: 220 -> 200
+    width preview: 180 -> 150
+  status :OPTIMAL
+
+The editor prefers 400 in both modes: its row did not change and is not in
+the list. The sidebar's row changed, so it is a new constraint under the same
+symbol: yes (eq).
+
+After four deltas the session reflects the program's model exactly:
+  (equal (fact-session-facts fs) (problem-facts program))  T
+
+=== 4. An impossible layout: the core explained down to facts and rules ===
+
+(explain-core fs) while the layout can hold: nil
+
+The window shrinks to 600. The minimum widths add up to 650.
+
+  (update-facts fs :retract '((window-width 700)) :assert '((window-width 600)))
+  changes:
+    (:remove-row fill window)
+    (:add-row fill window)
+  values that moved:
+    (no value moved)
+  status :INFEASIBLE
+
+No condition: an infeasible problem is a status. The last values stay, for an
+application that keeps drawing the layout it had:
+
+    (width editor 350)
+    (width sidebar 200)
+    (width preview 150)
+
+(explain-core fs) asks the session for an irreducible infeasible core and
+explains each of its rows, and their terms, with the program's own proofs.
+
+(core-explanation-ids ce), the core as optimize-protocol gave it:
+
+    (#:min-width.editor #:min-width.sidebar #:min-width.preview #:fill.window)
+
+(core-explanation-text ce): each row of the core, and under it the
+application facts it was derived from:
+
+    infeasible: 4 rows cannot hold together
+      (:row min-width editor :>= 300)
+        (min-width editor 300)
+        (panel editor)
+        (visible editor)
+      (:row min-width sidebar :>= 200)
+        (min-width sidebar 200)
+        (panel sidebar)
+        (visible sidebar)
+      (:row min-width preview :>= 150)
+        (min-width preview 150)
+        (panel preview)
+        (visible preview)
+      (:row fill window := 600)
+        (panel editor)
+        (panel preview)
+        (panel sidebar)
+        (visible editor)
+        (visible preview)
+        (visible sidebar)
+        (window-width 600)
+
+(core-explanation-base-facts ce), the application facts behind the conflict,
+each once:
+
+    (min-width editor 300)
+    (min-width preview 150)
+    (min-width sidebar 200)
+    (panel editor)
+    (panel preview)
+    (panel sidebar)
+    (visible editor)
+    (visible preview)
+    (visible sidebar)
+    (window-width 600)
+
+(core-explanation-rules ce), the rules the proofs apply:
+
+    (rule (:row fill window := ?w) :- (window-width ?w))
+    (rule (:row min-width ?p :>= ?m) :- (shown ?p) (min-width ?p ?m))
+    (rule (shown ?p) :- (panel ?p) (visible ?p))
+    (rule (:term fill window width ?p 1) :- (shown ?p) (window-width ?w))
+    (rule (:term min-width ?p width ?p 1) :- (shown ?p) (min-width ?p ?m))
+
+10 of the 17 application facts and 5 of the 8 rules are named: no mode, no
+preference. An application, or an agent, changes one of the named facts.
+
+Here: (visible preview) is one of them. Hide the preview.
+
+  (update-facts fs :retract '((visible preview)))
+  changes:
+    (:remove-row fill window)
+    (:remove-row min-width preview)
+    (:remove-row prefer preview)
+    (:remove-variable width preview)
+    (:add-row fill window)
+  values that moved:
+    width editor: 350 -> 400
+  status :OPTIMAL
+
+The session recovered without being rebuilt; (explain-core fs) is nil again.
+
+    (width editor 400)
+    (width sidebar 200)
+
+=== 5. Integer and Boolean variables with an objective, on the simplex backend ===
+
+A choice problem from facts: which optional panels fit a side strip of 400,
+and how many buttons. (optional PANEL WIDTH WORTH), (repeated THING WIDTH
+WORTH AT-MOST):
+
+    (optional minimap 120 4)
+    (optional outline 180 6)
+    (optional terminal 250 9)
+    (repeated button 48 1 5)
+    (width-budget 400)
+
+The rules give the variables a kind, :boolean and :integer. A Boolean has its
+range from optimize-protocol; the integer's bounds are rows, like any bound:
+
+    (rule (:variable show ?p :boolean) :- (optional ?p ?w ?v))
+    (rule (:variable copies ?t :integer) :- (repeated ?t ?w ?v ?most))
+    (rule (:row budget strip :<= ?b) :- (width-budget ?b))
+    (rule (:term budget strip show ?p ?w) :- (optional ?p ?w ?v) (width-budget ?b))
+    (rule (:term budget strip copies ?t ?w) :- (repeated ?t ?w ?v ?most) (width-budget ?b))
+    (rule (:row at-least ?t :>= 0) :- (repeated ?t ?w ?v ?most))
+    (rule (:term at-least ?t copies ?t 1) :- (repeated ?t ?w ?v ?most))
+    (rule (:row at-most ?t :<= ?most) :- (repeated ?t ?w ?v ?most))
+    (rule (:term at-most ?t copies ?t 1) :- (repeated ?t ?w ?v ?most))
+
+The objective is not a fact in 0.9.0. It is an argument, here built from a
+query of the same program, each variable written as its pair:
+
+    (:maximize
+     (+ (* 4 (show minimap)) (* 6 (show outline)) (* 9 (show terminal)) (* 1 (copies button))))
+
+(make-fact-session program :backend simplex-backend :objective objective),
+then (fact-session-problem fs):
+
+    (:problem :variables
+     ((#:copies.button :kind :integer) (#:show.minimap :kind :boolean)
+      (#:show.outline :kind :boolean) (#:show.terminal :kind :boolean))
+     :constraints
+     ((:constraint #:at-least.button (>= (+ (* 1 #:copies.button)) 0))
+      (:constraint #:at-most.button (<= (+ (* 1 #:copies.button)) 5))
+      (:constraint #:budget.strip
+       (<=
+        (+ (* 48 #:copies.button) (* 120 #:show.minimap) (* 180 #:show.outline)
+           (* 250 #:show.terminal))
+        400)))
+     :objective
+     (:maximize
+      (+ (* 4 #:show.minimap) (* 6 #:show.outline) (* 9 #:show.terminal) (* 1 #:copies.button))))
+
+  (update-facts fs)
+  changes:
+    (none)
+  values that moved:
+    copies button: none -> 0
+    show minimap: none -> 1
+    show outline: none -> 0
+    show terminal: none -> 1
+  status :OPTIMAL
+
+The minimap and the terminal, worth 13, in 370 of the 400. All 25 choices that
+fit, tried one by one: the best is worth 13 and the next 12, so it is the only
+optimum.
+
+A fact delta works here as in section 3. The budget grows to 500:
+
+  (update-facts fs :retract '((width-budget 400)) :assert '((width-budget 500)))
+  changes:
+    (:remove-row budget strip)
+    (:add-row budget strip)
+  values that moved:
+    copies button: 0 -> 1
+    show minimap: 1 -> 0
+    show outline: 0 -> 1
+  status :OPTIMAL
+
+The outline replaces the minimap and one button fits: worth 16 (the next
+choice is worth 15).
+
+The Cassowary backend has no integers. The same facts on it:
+
+  (make-fact-session program :backend cassowary-backend)
+  OPTIMIZE-UNSUPPORTED signalled; what the backend lacks: (:INTEGER)
+
+It is optimize-protocol's own condition, passed through: the bridge loads no
+backend and knows none.
+
+=== 6. Good enough: acceptance criteria that speak of a pair ===
+
+The layout of section 1 in a window of 700, solved by the fact session:
+
+    (width editor 300)
+    (width preview 180)
+    (width sidebar 220)
+
+Whether an answer will do for a purpose is judged by
+optimize-protocol/acceptance, with criteria in Datalog. Its facts name
+variables by optimize-protocol's symbols; (name-facts fs) ties those to the
+pairs, so that a criteria rule can say `the width of the editor':
+
+    (rule (:cramped) :- (:variable-name ?x width editor) (:measured :value ?x ?lo ?hi) (< ?hi 300))
+
+judge takes a solution, and a session gives values, not a solution. So the
+session's problem is solved once more, here on the exact simplex backend:
+
+  (judge (solve (fact-session-problem fs) :backend simplex-backend)
+         :criteria (editor-at-least 300) :facts (name-facts fs))
+
+    accepted: status :optimal, accuracy 0
+      held (:answered)
+      held (not (:cramped))
+      no estimate, not judged for coarseness: :value width.editor, :value width.preview, :value width.sidebar
+
+A stricter purpose, an editor of at least 400, the width it prefers:
+
+    not accepted: status :optimal, accuracy 0
+      held (:answered)
+      failed (not (:cramped))
+        (:measured :value width.editor 300 300)
+        (:variable-name width.editor width editor)
+      no estimate, not judged for coarseness: :value width.editor, :value width.preview, :value width.sidebar
+
+The refusal names the measured width and the name fact that tied it to the
+pair. The bridge added no acceptance code: only the 10 name facts.
+
+=== 7. A wrong fact: LOGIC-OPTIMIZE-ERROR and CONTINUE; the answer as facts ===
+
+The vocabulary is checked as a whole before the session is touched. A wrong
+fact is a LOGIC-OPTIMIZE-ERROR, a logic-protocol:logic-error, with a reason
+and the offending facts.
+
+Not handled. Somebody asserts a second :variable fact for the editor:
+
+  (update-facts fs :assert '((:variable width editor :integer)))
+  LOGIC-OPTIMIZE-ERROR signalled, a logic-error: yes; its program is ours: yes
+  reason :CONFLICTING-VARIABLE, facts:
+    (:variable width editor)
+    (:variable width editor :integer)
+
+The handler unwound. The session is as it was (same facts reflected, same
+values): yes. The program has the write, so the two differ until the
+fact is put right; then (synchronize fs) catches up from the model:
+
+  (logic-protocol:update program :retract '((:variable width editor :integer)))
+  (synchronize fs)  nil: nothing to change
+
+Handled with the restart CONTINUE: go on without the offending facts. A row
+with a right-hand side that is not a number, and its term:
+
+  (update-facts fs :assert '((:row max-width sidebar :<= wide)
+                             (:term max-width sidebar width sidebar 1)))
+  LOGIC-OPTIMIZE-ERROR: reason :MALFORMED-FACT, facts:
+    (:row max-width sidebar :<= wide)
+  the handler invokes CONTINUE
+  LOGIC-OPTIMIZE-ERROR: reason :UNKNOWN-ROW, facts:
+    (:term max-width sidebar width sidebar 1)
+  the handler invokes CONTINUE
+  values that moved: nil, status :OPTIMAL, changes nil
+
+Two conditions: without the malformed row its term had no row. The remaining
+set is checked again from the first reason each time. The session went on
+with the good facts and does not reflect the two it left out: the program
+holds 21 vocabulary facts, the session 19.
+
+The row is put right in the program, and synchronize offers the term again:
+
+  (logic-protocol:update program :retract '((:row max-width sidebar :<= wide))
+                                 :assert '((:row max-width sidebar :<= 210)))
+  (synchronize fs)  ((:add-row max-width sidebar))
+  (update-facts fs)
+  changes:
+    (none)
+  values that moved:
+    width editor: 300 -> 310
+    width sidebar: 220 -> 210
+  status :OPTIMAL
+
+The answer as facts. (value-facts fs) are ground atoms; the bridge never
+asserts them, the caller does, into this program or another:
+
+    (:value width editor 310)
+    (:value width preview 180)
+    (:value width sidebar 210)
+
+A second program with those facts and two rules of its own:
+
+    (rule (roomy ?p) :- (:value width ?p ?w) (>= ?w 250))
+    (rule (tight ?p) :- (:value width ?p ?w) (< ?w 200))
+
+  (query second-program '(roomy ?p))  (((?p . editor)))
+  (query second-program '(tight ?p))  (((?p . preview)))
+
+=== 8. Measured: 10, 100 and 500 panels ===
+
+The rules of section 1 over N panels in a window of 150 N, on the Cassowary
+backend. One run each, wall-clock, on a machine busy with other work: read the
+numbers as orders of magnitude.
+
+  make     make-fact-session: the model, the checks, the session (no solve)
+  first    (update-facts fs): the first solve
+  delta    (update-facts fs :retract '((visible p000))): one fact; it removes a
+           variable and two rows and rebuilds the row `fill window' (N - 1 terms)
+  narrow   the window down to 50 N: two facts, the answer is :infeasible
+  any core (explain-core fs :minimal nil): a core as the backend has it, and its proofs
+  core     (explain-core fs): the irreducible core and its proofs
+
+  panels  facts  vocabulary  make         first        delta        narrow       any core     core          core rows  base facts
+      10     42          61  0.2 ms       0.1 ms       0.2 ms       0.1 ms       0.4 ms       0.7 ms               10          28
+     100    402         601  1.7 ms       2.7 ms       1.2 ms       2.3 ms       4.4 ms       119.0 ms            100         298
+     500   2002        3001  9.6 ms       70.3 ms      11.5 ms      37.2 ms      31.0 ms      11180.7 ms          500        1498
+
+`vocabulary' is the derived :variable, :row and :term facts at the start. The
+core is the row `fill window' and the minimum of every panel still shown, N rows;
+its base facts are three per panel and the window. Here the backend's own core
+is already irreducible, and proving that is what the last column pays for: the
+time is optimize-protocol's (session-infeasible-core session :minimal t), not
+the proofs.
+
+=== Summary ===
+
+90 results checked against their expected values: 0 mismatched.
+Every section ran to the end.
