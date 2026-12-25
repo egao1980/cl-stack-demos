@@ -1,0 +1,44 @@
+Captured on 2026-12-25 from: cl-repo.cmd run -- sbcl --non-interactive --no-userinit --eval "(require :asdf)" --eval "(asdf:load-system :harness-demos-ui-impeller-frame)" --eval "(harness-demos-ui-impeller-frame:main)" (published cl-stack-sdl3 3.4.22.0 and cl-stack-impeller 1.4.0.0)
+Systems from the installed packages.
+SBCL 2.6.11, Win32 10.0.26300
+
+== 1. Two native libraries, loaded by ASDF load ==
+cl-stack-sdl3 3.4.22.0: SDL3.dll, library version 3.4.22, windows-amd64
+cl-stack-impeller 1.4.0.0: impeller.dll, library version 1.4.0, windows-amd64
+
+== 2. A paragraph laid out with no window and no graphics context ==
+text: "Impeller from SBCL — Привет, 日本語, مرحبا", font size 24.0
+width 2000: height 32.0, 1 line
+width  120: height 160.0, 5 lines
+
+== 3. A hidden SDL window with an OpenGL ES 3.0 context ==
+SDL video driver: windows
+GL_VERSION: OpenGL ES 3.2 NVIDIA 610.88
+
+== 4. One frame drawn by Impeller into an owned framebuffer ==
+read back: 400 by 300 pixels, row 0 at the top
+pixel at row 60, column 60 (centre of the rectangle): (217 25 25 255)
+pixel at row 0, column 0 (corner): (255 255 255 255)
+red pixels: 10000 (the rectangle is 100 by 100)
+non-white pixels in the paragraph's box (380 by 64 at 10, 130): 2700
+from the start of SDL to the pixels: 254 ms
+
+== 5. The same display list presented, then everything released ==
+drawn to the window's framebuffer: T
+swapped: T
+released: the framebuffer T
+released: the display list, the paragraph, the Impeller context
+released: the GL context
+released: the window
+SDL closed: T
+
+== 6. The picture as a PNG file (image-protocol, image-backend-lisp) ==
+frame.png: 7868 octets
+
+== 7. The event loop woken from a second thread ==
+on the second thread: sdl3-main-thread-p NIL, push-user-event T
+wait-event on the first thread: (:TYPE :USER :CODE 42 :WINDOW-ID 0)
+SDL closed: T
+
+== Summary ==
+19 checks, 0 mismatches
