@@ -1,0 +1,20 @@
+# cl-repo test, client 0.40.0, Darwin arm64
+; cl-repo: wrote cl-repo.lock (7 packages)
+; cl-repo: testing harness-image-setup in a fresh image (SBCL 2.6.11)
+; cl-repo: test image: SBCL 2.6.11
+== 1. The test image exports its setup
+CL_REPO_IMAGE_SETUP = ~/.cache/common-lisp/cl-repo/image-setup/61ee4c0b13ae34629410504aefdf2bf323dbc77de8df4860d4f8ee1eb095e9a2.lisp
+parent alexandria: ~/.local/share/cl-repository/systems/alexandria/1.0.1/alexandria.asd
+parent fasl:       ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/alexandria/1.0.1/alexandria.asd
+== 2. A plain child SBCL loads it
+child finds harness-image-setup: T
+child alexandria: ~/.local/share/cl-repository/systems/alexandria/1.0.1/alexandria.asd
+child fasl:       ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/alexandria/1.0.1/alexandria.asd
+[ok] same systems, same fasl path as the test image
+== 3. The same child without the file
+child finds harness-image-setup: NIL
+child alexandria: NIL
+[ok] without the file the child does not see the project
+== 4. No setup file: condition and restart
+signalled HARNESS-IMAGE-SETUP:NO-IMAGE-SETUP: CL_REPO_IMAGE_SETUP names no file (""): start this image with cl-repo test or cl-repo run
+[ok] USE-VALUE restart supplied ~/.cache/common-lisp/cl-repo/image-setup/61ee4c0b13ae34629410504aefdf2bf323dbc77de8df4860d4f8ee1eb095e9a2.lisp

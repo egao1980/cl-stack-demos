@@ -46,6 +46,17 @@ CL_REPO_DYNAMIC_SPACE_MB=1024 cl-repo test --system harness-test-heap
 
 The test checks the runtime size against 805306368 bytes. See [captured output](test-heap/demo-output.txt) and [cl-repository #202](https://github.com/egao1980/cl-repository/issues/202).
 
+## A child Lisp inherits the test image's setup
+
+[The image-setup demo](image-setup/demo.lisp) runs under `cl-repo test` (client 0.40.0 or later). The test image exports `CL_REPO_IMAGE_SETUP`, a Lisp file with the image's registry, pinned tree and fasl settings. The demo starts a plain SBCL child with no init files and no cl-repo package, loads that file, and checks that the child finds the project and resolves alexandria to the same `.asd` and the same fasl path as the test image. The same child without the file finds neither. A missing file signals `no-image-setup` with a `use-value` restart.
+
+```sh
+cd harness/cl-repo/image-setup
+cl-repo test
+```
+
+See [captured output](image-setup/demo-output.txt) and [cl-repository #527](https://github.com/egao1980/cl-repository/issues/527).
+
 ## Run
 
 ```bash
