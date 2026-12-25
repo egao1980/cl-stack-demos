@@ -1,6 +1,6 @@
 ; cl-repo: dependencies from cl-repo.lock (6 packages)
 logic-protocol 0.9.0 (logic-protocol/optimize), logic-backend-datalog 0.8.1,
-optimize-protocol 0.5.0, optimize-backend-cassowary 0.1.0, optimize-backend-simplex 0.2.0 (SBCL 2.6.11)
+optimize-protocol 0.6.0, optimize-backend-cassowary 0.1.0, optimize-backend-simplex 0.3.0 (SBCL 2.6.11)
 
 === 1. A layout stated as rules: application facts in, the problem's vocabulary out ===
 
@@ -501,8 +501,8 @@ numbers as orders of magnitude.
 
   panels  facts  vocabulary  make         first        delta        narrow       any core     core          core rows  base facts
       10     42          61  0.2 ms       0.1 ms       0.2 ms       0.1 ms       0.4 ms       0.7 ms               10          28
-     100    402         601  1.7 ms       2.7 ms       1.2 ms       2.3 ms       4.4 ms       119.0 ms            100         298
-     500   2002        3001  9.6 ms       70.3 ms      11.5 ms      37.2 ms      31.0 ms      11180.7 ms          500        1498
+     100    402         601  1.7 ms       2.8 ms       1.2 ms       2.4 ms       4.1 ms       125.8 ms            100         298
+     500   2002        3001  9.5 ms       75.1 ms      13.2 ms      38.6 ms      31.8 ms      11827.9 ms          500        1498
 
 `vocabulary' is the derived :variable, :row and :term facts at the start. The
 core is the row `fill window' and the minimum of every panel still shown, N rows;
@@ -511,7 +511,98 @@ is already irreducible, and proving that is what the last column pays for: the
 time is optimize-protocol's (session-infeasible-core session :minimal t), not
 the proofs.
 
+=== 9. The region of a problem from facts: ranges, entailment, projection, by pair ===
+
+optimize-protocol 0.6.0 asks about the region of a problem: what its required
+rows allow, wishes aside. (fact-session-problem fs) is an ordinary problem, so
+it can be asked; variable-symbol and row-key translate. The layout of section 1,
+window 900, solved on the Cassowary session:
+
+    (width editor 500)
+    (width preview 180)
+    (width sidebar 220)
+
+That is one answer. (implied-bounds problem (variable-symbol fs 'width p)), on
+the exact simplex backend, is the range of all of them:
+
+    width sidebar   200, 450, :bounds
+    width editor    300, 550, :bounds
+    width preview   150, 400, :bounds
+
+Can the editor ever be wider than 550? (entails-p problem claim), every symbol
+printed as its pair:
+
+  claim (<= (width editor) 550) => t
+  (check-entailment problem claim evidence) => t
+
+The evidence is a multiplier for each row it needs. Under each row, the
+application facts from which the program derives it and its terms
+(logic-protocol:explain, proof-base-facts):
+
+     1 x (fill window)
+           (panel editor)
+           (panel preview)
+           (panel sidebar)
+           (visible editor)
+           (visible preview)
+           (visible sidebar)
+           (window-width 900)
+    -1 x (min-width preview)
+           (min-width preview 150)
+           (panel preview)
+           (visible preview)
+    -1 x (min-width sidebar)
+           (min-width sidebar 200)
+           (panel sidebar)
+           (visible sidebar)
+
+900 less the minimums of the sidebar and the preview. No preference and no mode
+is behind it, and neither is the editor's own minimum.
+
+The sidebar and the editor alone, (project problem (list sidebar editor)):
+
+    (:problem :variables (((width editor) :lower 300) ((width sidebar) :lower 200)) :constraints
+     ((<= (+ (* 1 (width editor)) (* 1 (width sidebar))) 750)) :objective nil)
+
+The preview is gone from it and has left its 150 behind: 750, not 900.
+
+A fact goes, and with it a reason. Hide the preview:
+
+  (update-facts fs :retract '((visible preview)))
+  changes:
+    (:remove-row fill window)
+    (:remove-row min-width preview)
+    (:remove-row prefer preview)
+    (:remove-variable width preview)
+    (:add-row fill window)
+  values that moved:
+    width editor: 500 -> 680
+  status :OPTIMAL
+
+    width editor    300, 700, :bounds
+
+  the old evidence on the new problem:  nil, :malformed
+  the claim, asked again:               nil, at (width editor 700), (width sidebar 200)
+
+The evidence names the row `min-width preview', which the problem no longer has.
+
+An impossible window: the region is empty, and the evidence for any claim is the
+contradiction.
+
+  (update-facts fs :retract '((window-width 900)) :assert '((window-width 450)))
+  changes:
+    (:remove-row fill window)
+    (:add-row fill window)
+  values that moved:
+    (no value moved)
+  status :INFEASIBLE
+
+    width editor    nil, nil, :infeasible
+
+  evidence (:infeasible :multipliers (((fill window) . 1) ((min-width editor) . -1) ((min-width sidebar) . -1)))
+  the same rows as the core of (explain-core fs), section 4:  t
+
 === Summary ===
 
-90 results checked against their expected values: 0 mismatched.
+106 results checked against their expected values: 0 mismatched.
 Every section ran to the end.

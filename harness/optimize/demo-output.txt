@@ -1,87 +1,6 @@
-; cl-repo: ensure deps for local harness-demos-optimize → optimize-backend-simplex
-; cl-repo: found optimize-backend-simplex:0.2.0 in https://ghcr.io (CL-REPO)
-Pulling egao1980/cl-systems/optimize-backend-simplex:0.2.0 from https://ghcr.io...
-  Recorded file manifest (19 files)
-Installed optimize-backend-simplex 0.2.0 to C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-simplex/0.2.0/
-; cl-repo: wrote cl-repo.lock (11 packages)
-; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-protocol/0.5.0/src/sat/package.lisp" (written 25 DEC 2026 01:42:13 AM):
-
-; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-protocol/0.5.0/src/sat/package-tmpGHU3ALSV.fasl
-; compilation finished in 0:00:00.002
-; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-protocol/0.5.0/src/sat/bridge.lisp" (written 25 DEC 2026 01:42:13 AM):
-
-; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-protocol/0.5.0/src/sat/bridge-tmpAAURSO1.fasl
-; compilation finished in 0:00:00.005
-; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-protocol/0.5.0/src/sat/to-sat.lisp" (written 25 DEC 2026 01:42:13 AM):
-
-; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-protocol/0.5.0/src/sat/to-sat-tmp5GEXGEG5.fasl
-; compilation finished in 0:00:00.011
-; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-protocol/0.5.0/src/sat/from-sat.lisp" (written 25 DEC 2026 01:42:13 AM):
-
-; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-protocol/0.5.0/src/sat/from-sat-tmpAR3FSGEY.fasl
-; compilation finished in 0:00:00.010
-; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-protocol/0.5.0/src/sat/backend.lisp" (written 25 DEC 2026 01:42:13 AM):
-
-; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-protocol/0.5.0/src/sat/backend-tmpJAIDFZTC.fasl
-; compilation finished in 0:00:00.020
-; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-simplex/0.2.0/src/package.lisp" (written 25 DEC 2026 02:12:31 AM):
-
-; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-backend-simplex/0.2.0/src/package-tmp8V3J6PE9.fasl
-; compilation finished in 0:00:00.002
-; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-simplex/0.2.0/src/simplex.lisp" (written 25 DEC 2026 02:12:31 AM):
-
-; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-backend-simplex/0.2.0/src/simplex-tmp9V47YWQF.fasl
-; compilation finished in 0:00:00.183
-; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-cassowary/0.1.0/src/package.lisp" (written 24 DEC 2026 06:06:06 PM):
-
-; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-backend-cassowary/0.1.0/src/package-tmp9BN22RMA.fasl
-; compilation finished in 0:00:00.002
-; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-cassowary/0.1.0/src/tableau.lisp" (written 24 DEC 2026 06:06:06 PM):
-
-; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-backend-cassowary/0.1.0/src/tableau-tmp1CXFJSK9.fasl
-; compilation finished in 0:00:00.106
-; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-cassowary/0.1.0/src/cassowary.lisp" (written 24 DEC 2026 06:06:06 PM):
-
-; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-backend-cassowary/0.1.0/src/cassowary-tmpX4BRKI0R.fasl
-; compilation finished in 0:00:00.013
-; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-qp/0.1.0/src/package.lisp" (written 24 DEC 2026 08:33:06 PM):
-
-; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-backend-qp/0.1.0/src/package-tmpQ371UGST.fasl
-; compilation finished in 0:00:00.002
-; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-qp/0.1.0/src/linear-algebra.lisp" (written 24 DEC 2026 08:33:06 PM):
-
-; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-backend-qp/0.1.0/src/linear-algebra-tmp2OWI3Q7U.fasl
-; compilation finished in 0:00:00.063
-; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-qp/0.1.0/src/active-set.lisp" (written 24 DEC 2026 08:33:06 PM):
-
-; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-backend-qp/0.1.0/src/active-set-tmp9KKTJMYV.fasl
-; compilation finished in 0:00:00.022
-; compiling file "C:/Users/egao1/.local/share/cl-repository/systems/optimize-backend-qp/0.1.0/src/qp.lisp" (written 24 DEC 2026 08:33:06 PM):
-
-; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/optimize-backend-qp/0.1.0/src/qp-tmpJU0JWO19.fasl
-; compilation finished in 0:00:00.056
-; compiling file "D:/work/cl-workspace/lane-cl-stack-demos-optimize-op3-4e9a/harness/optimize/src/package.lisp" (written 25 DEC 2026 01:54:24 AM):
-
-; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/D/work/cl-workspace/lane-cl-stack-demos-optimize-op3-4e9a/harness/optimize/src/package-tmpZX2WN8N4.fasl
-; compilation finished in 0:00:00.002
-; compiling file "D:/work/cl-workspace/lane-cl-stack-demos-optimize-op3-4e9a/harness/optimize/src/demo.lisp" (written 25 DEC 2026 01:54:51 AM):
-
-; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/D/work/cl-workspace/lane-cl-stack-demos-optimize-op3-4e9a/harness/optimize/src/demo-tmpOU81XRV0.fasl
-; compilation finished in 0:00:00.119
-; compiling file "D:/work/cl-workspace/lane-cl-stack-demos-optimize-op3-4e9a/harness/optimize/src/layout.lisp" (written 25 DEC 2026 01:44:23 AM):
-
-; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/D/work/cl-workspace/lane-cl-stack-demos-optimize-op3-4e9a/harness/optimize/src/layout-tmpY2ML9CFA.fasl
-; compilation finished in 0:00:00.096
-; compiling file "D:/work/cl-workspace/lane-cl-stack-demos-optimize-op3-4e9a/harness/optimize/src/quadratic.lisp" (written 25 DEC 2026 01:44:23 AM):
-
-; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/D/work/cl-workspace/lane-cl-stack-demos-optimize-op3-4e9a/harness/optimize/src/quadratic-tmpX2JYJDQE.fasl
-; compilation finished in 0:00:00.148
-; compiling file "D:/work/cl-workspace/lane-cl-stack-demos-optimize-op3-4e9a/harness/optimize/src/integer.lisp" (written 25 DEC 2026 01:55:46 AM):
-
-; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/D/work/cl-workspace/lane-cl-stack-demos-optimize-op3-4e9a/harness/optimize/src/integer-tmpOPCILR65.fasl
-; compilation finished in 0:00:00.068
-optimize-protocol 0.5.0, optimize-backend-simplex 0.2.0, optimize-backend-cassowary 0.1.0, optimize-backend-qp 0.1.0 (SBCL 2.6.11)
-sat-protocol 0.7.1, sat-backend-cdcl 0.5.1, logic-protocol 0.8.1, logic-backend-datalog 0.8.1
+; cl-repo: dependencies from cl-repo.lock (11 packages)
+optimize-protocol 0.6.0, optimize-backend-simplex 0.3.0, optimize-backend-cassowary 0.1.0, optimize-backend-qp 0.1.0 (SBCL 2.6.11)
+sat-protocol 0.7.1, sat-backend-cdcl 0.5.1, logic-protocol 0.9.0, logic-backend-datalog 0.8.1
 
 ==============================================================================
 == 1. A production plan: data in, exact optimum and duals out
@@ -108,12 +27,12 @@ PROBLEM-ROWS, the normal form every backend and the checker share
   (:lower tables)        1 tables >= 0
   (:lower shelves)       1 shelves >= 0
 
-SOLVE on a simplex-backend, capabilities (:LINEAR :INTEGER :EXACT :DUALS :CERTIFICATE):
+SOLVE on a simplex-backend, capabilities (:LINEAR :INTEGER :EXACT :DUALS :CERTIFICATE :BOUNDS):
   status     :OPTIMAL
   values     chairs = 0, tables = 21, shelves = 12
   objective  2010
   duals      carpentry 13, wood 3, (:lower chairs) -5
-  statistics (:ITERATIONS 5 :PIVOTS 4), 10.0 ms
+  statistics (:ITERATIONS 5 :PIVOTS 4), 6.7 ms
 
 A dual is what one more unit of a row's right-hand side is worth:
   one more unit of carpentry changes the profit by 13
@@ -210,7 +129,7 @@ No backend: OPTIMIZE-NO-BACKEND, and the restart USE-BACKEND supplies one.
 An integer variable needs a backend with :INTEGER. The simplex backend has it
 since 0.2.0 (section 16); the Cassowary backend does not:
   PROBLEM-REQUIREMENTS (:LINEAR :INTEGER)
-  OPTIMIZE-UNSUPPORTED: The backend #<CASSOWARY:CASSOWARY-BACKEND {11028A9B63}> lacks :INTEGER for this problem
+  OPTIMIZE-UNSUPPORTED: The backend #<CASSOWARY:CASSOWARY-BACKEND {110254DD03}> lacks :INTEGER for this problem
     missing (:INTEGER)
 
 A budget counts simplex iterations. Unhandled, the answer is a :BUDGET
@@ -228,15 +147,15 @@ One run each; the check is CHECK-CERTIFICATE on the answer.
 
   variables  constraints  rows  status    iterations  solve       check
           5            5    15  :OPTIMAL           7  0.0 ms      0.0 ms
-         10           10    30  :OPTIMAL          16  0.4 ms      0.1 ms
-         20           20    60  :OPTIMAL         102  16.4 ms     0.2 ms
-         30           40   100  :OPTIMAL         266  148.5 ms    0.3 ms
-         40           60   140  :OPTIMAL         318  1451.5 ms   10.4 ms
-         60           80   200  :OPTIMAL         808  6409.1 ms   18.6 ms
+         10           10    30  :OPTIMAL          16  0.3 ms      0.0 ms
+         20           20    60  :OPTIMAL         102  8.0 ms      0.1 ms
+         30           40   100  :OPTIMAL         266  86.8 ms     0.3 ms
+         40           60   140  :OPTIMAL         318  847.3 ms    6.0 ms
+         60           80   200  :OPTIMAL         808  3714.1 ms   13.7 ms
 
 The reference backend on the small ones (it enumerates bases):
-  2x3: reference 0.5 ms, objective 74; simplex objective 74
-  3x3: reference 11.9 ms, objective 828/5; simplex objective 828/5
+  2x3: reference 0.3 ms, objective 74; simplex objective 74
+  3x3: reference 4.8 ms, objective 828/5; simplex objective 828/5
 
 ==============================================================================
 == 7. Strengths and :LEX objectives, by stages and natively
@@ -255,7 +174,7 @@ PROBLEM-SOFT-ROWS, (id relation terms rhs level weight):
   (CY-WANTS-8 >= ((CY . 1)) 8 :WEAK 1000000)
   (ANA-WANTS-9 >= ((ANA . 1)) 9 :WEAK 1)
 
-Capabilities: simplex (:LINEAR :INTEGER :EXACT :DUALS :CERTIFICATE)
+Capabilities: simplex (:LINEAR :INTEGER :EXACT :DUALS :CERTIFICATE :BOUNDS)
               cassowary (:LINEAR :EXACT :STRENGTHS :LEX :SESSIONS)
 The simplex backend has neither :STRENGTHS nor :LEX: SOLVE runs it by
 stages (required rows, one stage per level, one per objective), each
@@ -477,10 +396,10 @@ Constraints are counted on the final SESSION-PROBLEM, the wish included.
 
                      constraints            | cassowary session (300 moves)   | simplex, re-solving
   panels  variables  req strong medium weak | first     ms/move  pivots/move | first     ms/move  moves  agree  times slower
-       3          6    7      1      2    3 | 0.126     0.007           0.13 | 0.140     0.180       20  yes            27
-      10         20   21      1      9   10 | 1.72      0.024           0.24 | 1.02      1.39        20  yes            57
-      30         60   61      1     29   30 | 73.2      0.091           0.31 | 12.8      19.1        20  yes           209
-     100        200  201      1     99  100 | 2922      1.12            1.01 | 522       472          7  yes           422
+       3          6    7      1      2    3 | 0.084     0.004           0.13 | 0.078     0.084       20  yes            24
+      10         20   21      1      9   10 | 1.70      0.014           0.24 | 0.556     0.834       20  yes            60
+      30         60   61      1     29   30 | 43.2      0.059           0.31 | 8.34      10.9        20  yes           184
+     100        200  201      1     99  100 | 1821      0.760           1.01 | 314       316         12  yes           415
 
 Times are in ms. "first" is the first UPDATE of a fresh session, which
 solves the whole row. "agree": both sessions end on the same SESSION-PROBLEM
@@ -493,10 +412,10 @@ The same rows in a window too narrow for the minimums (40 a panel):
 UPDATE answers :INFEASIBLE, then SESSION-INFEASIBLE-CORE (irreducible).
 
   panels  required rows  update    core ids  core time
-       3              7  0.099            7  0.387
-      10             21  0.700           21  4.39
-      30             61  5.99            61  71.7
-     100            201  52.0           201  1939
+       3              7  0.056            7  0.208
+      10             21  0.417           21  2.54
+      30             61  3.51            61  58.0
+     100            201  51.6           201  1366
 
 ==============================================================================
 == 11. A quadratic objective: least squares, a projection, KKT certificates
@@ -525,7 +444,7 @@ SOLVE on a qp-backend, capabilities (:LINEAR :QUADRATIC :EXACT :DUALS :CERTIFICA
   status     :OPTIMAL
   values     intercept = 9/10, slope = 9/10
   objective  7/10
-  statistics (:ITERATIONS 2 :PHASE-1 0 :PHASE-2 2), 3.5 ms
+  statistics (:ITERATIONS 2 :PHASE-1 0 :PHASE-2 2), 1.9 ms
 Exact rationals: y = 9/10 + 9/10 x, residuals squared 7/10. No constraint is
 tight, so there are no duals. The reference backend (every set of rows
 taken as equalities, the KKT system solved exactly) gives the same point.
@@ -786,7 +705,7 @@ read. (:minimize (* x y)) on 1 <= x, y <= 4:
 
 SOLVE refuses it before the backend runs, with OPTIMIZE-NON-CONVEX, an
 OPTIMIZE-UNSUPPORTED:
-  The objective 0 of this problem is not convex (its quadratic part has the wrong sign along ((X . -1) (Y . 1))), and the backend #<QP:QP-BACKEND {1104D51A13}> lacks :NONCONVEX
+  The objective 0 of this problem is not convex (its quadratic part has the wrong sign along ((X . -1) (Y . 1))), and the backend #<QP:QP-BACKEND {1102247223}> lacks :NONCONVEX
   missing (:NONCONVEX), objective 0, direction ((X . -1) (Y . 1))
   restarts offered: USE-BACKEND, USE-VALUE
 The handler called USE-VALUE with a convex problem, x y + x^2 + y^2 on the
@@ -851,11 +770,11 @@ an exact answer, not the answers.
 
                        | squared, qp by stages                                      | absolute
   panels   req   weak  | solve     iterations  phase-1  phase-2  at min  proved     | simplex   cassowary
-       3     4      3  | 0.052              7        5        2       0  yes        | 0.048     0.049
-      10    11     10  | 0.298             17       12        5       3  yes        | 0.318     0.228
-      30    31     30  | 8.00              42       32       10       8  yes        | 0.902     1.19
-     100   101    100  | 782              131      102       29      27  yes        | 8.22      10.6
-     200   201    200  | 12384            257      202       55      53  yes        | 30.2      42.8
+       3     4      3  | 0.036              7        5        2       0  yes        | 0.028     0.029
+      10    11     10  | 0.181             17       12        5       3  yes        | 0.111     0.113
+      30    31     30  | 4.46              42       32       10       8  yes        | 0.480     0.699
+     100   101    100  | 495              131      102       29      27  yes        | 3.85      5.76
+     200   201    200  | 7865             257      202       55      53  yes        | 15.9      24.8
      300  not run: the solve at 200 panels took more than 3 s
 
 Times are in ms, one run each. "iterations", "phase-1" and "phase-2" are
@@ -875,10 +794,10 @@ same kind of step.
 
           | qp, re-solving, squared            | cassowary session, absolute |
   panels  | first     ms/move  moves  proved   | first     ms/move  agree    | times slower
-       3  | 0.095     0.056       10  yes      | 0.024     0.016    yes      |            4
-      10  | 0.297     0.287       10  yes      | 0.131     0.030    yes      |            9
-      30  | 6.68      7.66        10  yes      | 1.07      0.116    yes      |           66
-     100  | 803       707          5  yes      | 5.89      0.314    yes      |         2250
+       3  | 0.057     0.033       10  yes      | 0.015     0.009    yes      |            4
+      10  | 0.196     0.182       10  yes      | 0.087     0.021    yes      |            9
+      30  | 4.58      4.89        10  yes      | 0.633     0.059    yes      |           84
+     100  | 515       494          8  yes      | 5.50      0.234    yes      |         2111
      200  | not run: one solve took more than 1 s
 
 "first" is the first UPDATE. "proved": the certificate made by hand for the
@@ -896,10 +815,10 @@ CHECK-CERTIFICATE on its KKT certificate.
   variables  constraints  rows  status    iterations  phase-1  phase-2  duals  solve       check
           5            5    15  :OPTIMAL           6        0        6      4  0.1 ms      0.0 ms
          10           10    30  :OPTIMAL           9        0        9      7  0.2 ms      0.0 ms
-         20           20    60  :OPTIMAL          40       22       18     10  6.9 ms      0.1 ms
-         30           40   100  :OPTIMAL          23        0       23     18  39.5 ms     0.3 ms
-         40           60   140  :OPTIMAL          25        0       25     23  161.4 ms    2.5 ms
-         60           80   200  :OPTIMAL          31        0       31     29  109.4 ms    0.4 ms
+         20           20    60  :OPTIMAL          40       22       18     10  6.4 ms      0.1 ms
+         30           40   100  :OPTIMAL          23        0       23     18  24.9 ms     0.2 ms
+         40           60   140  :OPTIMAL          25        0       25     23  103.8 ms    2.4 ms
+         60           80   200  :OPTIMAL          31        0       31     29  102.5 ms    0.4 ms
 
 The regions are those of the table in section 6; the objectives are not (a
 linear one there, a distance here), so the two tables are not a race.
@@ -1173,12 +1092,12 @@ constraints and bounds. Where both prove an optimum the objectives are equal.
 
                                     | branch and bound                                    | SAT bridge
   problem                 vars rows | status     objective  nodes  iterations  time       | status     objective  time
-  knapsack, 10 items        10   21 | :OPTIMAL   220           39         523  0.6 ms     | :OPTIMAL   220        1.6 ms
-  knapsack, 20 items        20   41 | :OPTIMAL   424          207        7323  18.2 ms    | :OPTIMAL   424        1348.7 ms
-  knapsack, 30 items        30   61 | :OPTIMAL   661           55        2649  9.1 ms     | :FEASIBLE  636        5036.1 ms
-  assignment 4x4, hours     16   41 | :OPTIMAL   21            20         481  4.1 ms     | :OPTIMAL   21         1.4 ms
-  set cover, 12 by 10       10   32 | :OPTIMAL   29             1          19  0.1 ms     | :OPTIMAL   29         0.2 ms
-  set cover, 30 by 20       20   70 | :OPTIMAL   57            21        3049  229.5 ms   | :OPTIMAL   57         3.0 ms
+  knapsack, 10 items        10   21 | :OPTIMAL   220           39         523  0.7 ms     | :OPTIMAL   220        1.6 ms
+  knapsack, 20 items        20   41 | :OPTIMAL   424          207        7323  17.9 ms    | :OPTIMAL   424        1005.4 ms
+  knapsack, 30 items        30   61 | :OPTIMAL   661           55        2649  8.5 ms     | :FEASIBLE  636        3754.7 ms
+  assignment 4x4, hours     16   41 | :OPTIMAL   21            20         481  2.3 ms     | :OPTIMAL   21         0.8 ms
+  set cover, 12 by 10       10   32 | :OPTIMAL   29             1          19  0.1 ms     | :OPTIMAL   29         0.1 ms
+  set cover, 30 by 20       20   70 | :OPTIMAL   57            21        3049  181.3 ms   | :OPTIMAL   57         3.0 ms
 
 The bridge's run on 30 items was stopped at 100000 SAT decisions (:budget): it holds
 a point and the trivial bound. Without a budget it was stopped by hand after a
@@ -1187,7 +1106,263 @@ encoding and easy for a relaxation; rows of ones (assignment, cover) are the
 other way round.
 
 ==============================================================================
+== 22. Implied bounds: the range a width can take
+==============================================================================
+The layout of section 8 in a window of 800. The question is not where the
+panels go but where they can go: the region is every point the required
+constraints allow, and the wishes have no part in it. PROBLEM-REGION keeps 8
+of the 11 constraints. (implied-bounds layout x) => lower, upper, status:
+
+  nav.width                   120, 264, :bounds
+  main.width                  400, 544, :bounds
+  nav.width + side.width      240, 384, :bounds
+  main.width - nav.width      136, 424, :bounds
+  nav.width / 800             3/20, 33/100, :bounds
+
+The largest nav, 264, is what 800 leaves beside the gaps, a main of 400 and a
+side of 120. The wish for 240 did not narrow anything.
+
+Without the constraint WINDOW: how wide must a window be? No upper side:
+
+  side.left + side.width      656, nil, :bounds
+
+656 is the narrowest window. In one of 600 the region is empty, and an empty
+region has no bounds:
+
+  nav.width, window 600       nil, nil, :infeasible
+
+==============================================================================
+== 23. Entailment: a constraint that follows, and evidence a checker reads
+==============================================================================
+Is nav never wider than 264 in a window of 800?
+
+  (entails-p layout '(<= nav.width 264)) => t, evidence, t
+  evidence:
+
+(:entailed :at-most
+ ((nav-main . -1) (origin . -1) (main-side . -1) (min-main . -1) (window . 1)
+  (min-side . -1)))
+
+The multipliers are over the ids of the layout's rows. Read back:
+
+      -1 x nav-main   (= main.left (+ nav.left nav.width 8))
+      -1 x origin     (= nav.left 0)
+      -1 x main-side  (= side.left (+ main.left main.width 8))
+      -1 x min-main   (>= main.width 400)
+       1 x window     (= (+ side.left side.width) 800)
+      -1 x min-side   (>= side.width 120)
+    add up to: nav.width 1, right-hand side 264
+
+CHECK-ENTAILMENT does that sum. It has no backend and searches nothing:
+
+  this evidence for nav.width <= 264            t
+  for the weaker nav.width <= 300               t
+  for the stronger nav.width <= 200             nil, :too-weak
+  for side.width <= 264                         nil, :not-a-combination
+  for the layout in a window of 900             nil, :too-weak
+
+Tampered with:
+
+  the sign of min-side turned                   nil, :dual-sign
+  min-side left out                             nil, :not-a-combination
+  a wish named as a reason                      nil, :malformed
+
+A constraint that does not follow comes with a point where it fails:
+
+  (entails-p layout '(<= nav.width 200)) => nil, evidence, t
+  evidence :not-entailed, at
+    nav.left 0, nav.width 264, main.left 272, main.width 400, side.left 680, side.width 120
+
+  the counterexample                            t
+  for nav.width <= 300, which holds there       nil, :not-violated
+  with nav.width moved to 300                   nil, :infeasible-point
+
+An equality has two halves, and nobody wrote this one down:
+
+  (entails-p layout '(= (+ nav.width main.width side.width) 784)) => t
+  evidence:
+
+(:entailed :at-most
+ ((nav-main . -1) (origin . -1) (main-side . -1) (window . 1)) :at-least
+ ((nav-main . -1) (origin . -1) (main-side . -1) (window . 1)))
+
+  both halves                                   t
+  one half alone                                nil, :malformed
+
+An empty region entails everything; the evidence is the contradiction, the
+certificate SOLVE gives for an infeasible problem:
+
+  (entails-p narrow '(= nav.width 1)) => t, :infeasible
+      -1 x min-nav    (>= nav.width 120)
+      -1 x nav-main   (= main.left (+ nav.left nav.width 8))
+      -1 x origin     (= nav.left 0)
+      -1 x main-side  (= side.left (+ main.left main.width 8))
+      -1 x min-main   (>= main.width 400)
+       1 x window     (= (+ side.left side.width) 600)
+      -1 x min-side   (>= side.width 120)
+    add up to: 0, right-hand side -56
+
+  the contradiction                             t
+  CHECK-CERTIFICATE on it                       t
+
+==============================================================================
+== 24. Projection: some of the variables alone, in one canonical form
+==============================================================================
+What does the layout say about nav and side alone? The edges and main are
+eliminated; 8 rows over 6 variables become:
+
+  (project layout '(nav.width side.width)) => problem, :projected
+
+(:problem :variables ((nav.width :lower 120) (side.width :lower 120))
+ :constraints ((<= (+ (* 1 nav.width) (* 1 side.width)) 384)) :objective nil)
+
+The maximum of 400 for side is not in it: 384 - 120 is less. The form is
+canonical, so equal projections are EQUAL data. The same window described by
+somebody else:
+
+(:problem :variables (nav.width side.width middle) :constraints
+ ((>= 1600 (+ (* 2 nav.width) (* 2 middle) (* 2 side.width) 32))
+  (<= 1 (* 1/400 middle)) (>= (- nav.width 120) 0) (<= 60 (* 1/2 side.width))
+  (<= (+ nav.width (* 2 side.width)) 2000))
+ :objective nil)
+
+  its projection has an EQUAL PROBLEM-FORM:  t
+  the same, written for a window of 801:     nil
+
+An equality nobody wrote. Three labels of a form, each ending no later than the
+next, and the last no later than the first:
+
+  (project form '(label.1 field.left)) => problem, :projected
+
+(:problem :variables (label.1 (field.left :lower 98 :upper 200)) :constraints
+ ((= (+ (* 1 label.1) (* -1 field.left)) -8)) :objective nil)
+
+The labels end together, 8 before the fields. label.1 is given by field.left,
+so its own bound of 90 is said as field.left >= 98.
+
+At the narrowest window nothing can move, and below it nothing is left:
+
+  (project layout-656 '(nav.width main.width)) => problem, :projected
+
+(:problem :variables
+ ((nav.width :lower 120 :upper 120) (main.width :lower 400 :upper 400))
+ :constraints nil :objective nil)
+
+  (project layout-600 '(nav.width main.width)) => problem, :infeasible
+
+(:problem :variables (nav.width main.width) :constraints ((<= 0 -1))
+ :objective nil)
+
+Integer variables are read as real. A panel of whole columns of 96, from 200 to
+500 wide; (problem-integer-variables grid) is (columns), so take care:
+
+  (project grid '(width)) => problem, :projected
+
+(:problem :variables ((width :lower 200 :upper 500)) :constraints nil
+ :objective nil)
+
+  narrowest and widest with whole columns (SOLVE):  288 and 480
+  (entails-p grid '(<= width 480)):                 nil, at columns 125/24, width 500
+
+A true entailment holds for whole columns too. This false one holds for them all
+the same: its counterexample has a fraction of a column.
+
+==============================================================================
+== 25. Why a row of a projection holds
+==============================================================================
+A projection does not say where its rows come from. ENTAILS-P on the original
+does, a row at a time. The two dividers of the layout:
+
+(:problem :variables ((main.left :lower 128) (side.left :upper 680))
+ :constraints ((<= (+ (* 1 main.left) (* -1 side.left)) -408)) :objective nil)
+
+  (<= (+ (* 1 main.left) (* -1 side.left)) -408)
+      -1 x main-side  (= side.left (+ main.left main.width 8))
+      -1 x min-main   (>= main.width 400)
+    add up to: main.left 1, side.left -1, right-hand side -408
+
+  (>= (+ (* 1 main.left)) 128)
+       1 x nav-main   (= main.left (+ nav.left nav.width 8))
+       1 x origin     (= nav.left 0)
+       1 x min-nav    (>= nav.width 120)
+    add up to: main.left 1, right-hand side 128
+
+  (<= (+ (* 1 side.left)) 680)
+       1 x window     (= (+ side.left side.width) 800)
+      -1 x min-side   (>= side.width 120)
+    add up to: side.left 1, right-hand side 680
+
+The evidence names what to change. The last divider's limit rests on WINDOW and
+MIN-SIDE; without MIN-SIDE it is gone, without MAX-SIDE it stands:
+
+  side.left <= 680 without min-side:  nil
+  side.left <= 680 without max-side:  t
+
+==============================================================================
+== 26. The region: conditions and restarts
+==============================================================================
+There is no nearly entailed. A backend without :EXACT is refused (here a
+stand-in that declares (:linear)), and USE-BACKEND goes on with another:
+
+  implied-bounds: OPTIMIZE-UNSUPPORTED, missing (:exact), restarts (use-backend)
+    (USE-BACKEND simplex) => 120, 264, :bounds
+  entails-p: OPTIMIZE-UNSUPPORTED, missing (:exact), restarts (use-backend)
+    (USE-BACKEND simplex) => t
+  project: OPTIMIZE-UNSUPPORTED, missing (:exact), restarts (use-backend)
+    (USE-BACKEND simplex) => ((nav.width :lower 120 :upper 264)), :projected
+
+A backend that is exact and has no duals answers without evidence (the
+stand-in of section 9):
+
+  (entails-p layout '(<= nav.width 264)) => t, nil, t
+
+A soft constraint is not something a region entails, and names are checked
+before a backend is looked for:
+
+  entails-p: OPTIMIZE-SYNTAX-ERROR, form (:constraint c (<= nav.width 264) :strength :weak)
+  project: OPTIMIZE-SYNTAX-ERROR, form footer
+
+A budget. Eliminating a variable pairs each row below it with each row above it.
+Four panels end before a guide line and four start after it; without the guide
+that is 4 x 4 rows.
+
+  no budget:   16 constraints
+  :budget 12:  OPTIMIZE-BUDGET-EXCEEDED signalled 1 time, not handled => nil, :budget
+  :budget 12:  signalled 1 time, (STORE-VALUE 100) => :projected, EQUAL to the answer without a budget: t
+
+NIL is not "no" when nothing was decided. The third value of ENTAILS-P tells:
+
+  (entails-p guide '(<= end1 start1) :budget 0) => nil, nil, nil
+
+==============================================================================
+== 27. Times of bounds, entailment and projection
+==============================================================================
+Rows of panels (section 10), each at least 40 wide. The bounds of the first width
+by IMPLIED-BOUNDS, and by two SOLVEs; ENTAILS-P that it stays under its upper
+bound; PROJECT on the first two widths. Times in ms, one run each.
+
+                | implied-bounds     | two solves         | entails-p  project
+  panels  rows  | iterations  time   | iterations  time   | time       time
+       3     7  |          9  0.010  |         15  0.026  | 0.007      0.039
+      10    21  |         23  0.034  |         43  0.107  | 0.090      1.92
+      30    61  |         63  0.217  |        123  0.502  | 0.199      0.520
+     100   201  |        203  4.71   |        403  9.64   | 4.57       8.82
+
+Dense problems (section 6): N variables in [0, 10], N rows with nearly every
+variable in each, all but two variables eliminated. The bounds of the two on the
+result are compared with those on the original.
+
+  variables  constraints  kept  rows of the result  project
+          4            4     2                   4  0.2 ms
+          5            5     2                   5  0.6 ms
+          6            6     2                   5  1.6 ms
+          7            7     2                   4  11.9 ms
+          8            8     2                   5  9.7 ms
+          9            9     2                   4  54.3 ms
+         10           10     2                   4  226.4 ms
+
+==============================================================================
 == Summary
 ==============================================================================
-440 results checked against their expected values: 0 mismatched.
+551 results checked against their expected values: 0 mismatched.
 Every section ran to the end.
