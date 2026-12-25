@@ -132,8 +132,8 @@
   (handler-case (srv:match-route *router* :get "/users/%C3%28")
     (srv:route-bad-path (c)
       (incf *checks*)
-      (out "  ~a~%  cause: ~a ~a~%" (type-of c) (type-of (srv:route-error-cause c))
-           (srv:route-error-cause c)))))
+      (out "  ~a~%  cause: ~a ~a~%" (type-of c) (type-of (srv:http-server-error-cause c))
+           (srv:http-server-error-cause c)))))
 
 ;;; 7. Mounts -------------------------------------------------------------------------------------
 

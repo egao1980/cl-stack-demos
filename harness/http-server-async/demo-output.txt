@@ -1,9 +1,9 @@
-http-server-backend-async 0.1.0, http-server-protocol 0.10.0,
-http-protocol 0.12.0, io-socket 0.13.0, event-backend-libuv 0.2.14; client http-backend-async 0.8.1
+http-server-backend-async 0.2.0, http-server-protocol 0.11.0,
+http-protocol 0.13.0, io-socket 0.16.0, event-backend-libuv 0.2.14; client http-backend-async 0.8.1
 (SBCL 2.6.11)
 
 == 1. serve :backend (make-async-backend) on port 0 ==
-  HTTP-SERVER-BACKEND-ASYNC:ASYNC-SERVER on 127.0.0.1:59491 (the port the OS chose), running-p T
+  HTTP-SERVER-BACKEND-ASYNC:ASYNC-SERVER on 127.0.0.1:54241 (the port the OS chose), running-p T
   GET /hello → 200 "hello from the async backend"
   POST /echo with a Content-Length body → 200 "POST /echo: 13 octets, content-length 13, \"café au lait\""
   GET /env?q=1 → 200 "http" :HTTP/1.1 "/env?q=1" "q=1"  (url-scheme, protocol, request-uri, query)
@@ -78,7 +78,7 @@ An app error before the head: one 500, the connection stays usable.
     Connection: close\r\n
     \r\n
     hello from the async backend
-  server log: async-server 59491: the app failed before its head
+  server log: 2026-12-25T22:38:40.921252Z ERROR COMMON-LISP-USER - app error peer-addr=127.0.0.1 peer-port=54249 method=GET target=/early trace-id=a4f8a3f2f8f1c089916a905612e8f4c4 span-id=918046fd6c062d3d server-port=54241 error="the app failed before its head"
 
 An app error after the head: no last chunk, the connection is closed,
 so the client cannot take a cut body for a whole one.
@@ -90,7 +90,7 @@ so the client cannot take a cut body for a whole one.
     8\r\n
     partial \r\n
     
-  server log: async-server 59491: the app failed after its head (after the response head; connection aborted)
+  server log: 2026-12-25T22:38:40.925682Z ERROR COMMON-LISP-USER - app error after the response head; connection aborted peer-addr=127.0.0.1 peer-port=54250 method=GET target=/late trace-id=afd8ec1c118840ee7a3b76959933d054 span-id=03cc88d8a53f2db1 server-port=54241 error="the app failed after its head"
 
 Bad framing (http-protocol's codec refuses it): 400, Connection: close, the app never runs.
   Content-Length and Transfer-Encoding   → HTTP/1.1 400 Bad Request, connection closed
@@ -113,9 +113,13 @@ STYLE-WARNING: Generic function HTTP2/CORE:GET-PEER-WINDOW-SIZE clobbers an earl
 STYLE-WARNING: Generic function HTTP2/CORE::GET-OUTPUT-BUFFER clobbers an earlier FTYPE proclamation (FUNCTION (T) (VALUES (VECTOR (UNSIGNED-BYTE 8)) &REST T)) for the same name with (FUNCTION (T) *).
 STYLE-WARNING: Generic function HTTP2/CORE::GET-FLUSH-MARK clobbers an earlier FTYPE proclamation (FUNCTION (T) (VALUES (MOD 35184372088833) &REST T)) for the same name with (FUNCTION (T) *).
 WARNING: redefining HTTP2/CORE:DO-PONG in DEFGENERIC
-  GET https://127.0.0.1:59512/env (client :verify nil) → 200 "https" :HTTP/1.1 "/env" NIL
+  GET https://127.0.0.1:54267/env (client :verify nil) → 200 "https" :HTTP/1.1 "/env" NIL
   plain HTTP on the TLS port → 0 reply octets, connection closed
-  server log: async-server 59512: connection closed: A failure in the SSL library occurred on handle #.(SB-SYS:INT-SAP #X7956F75800) (SSL_get_error: 1). ERR_print_errors(): 00F0186D01000000:error:0A00009C:SSL routines:tls_validate_record_header:http request:ssl/record/methods/tlsany_meth.c:68:
+  server log: 2026-12-25T22:38:40.926776Z WARN COMMON-LISP-USER - request refused peer-addr=127.0.0.1 peer-port=54251 method=POST target=/echo trace-id=6c606b343b9ea6595eea1d8aaf653ca0 span-id=8f488832bf28cde1 server-port=54241 status=400 reason="both content-length and transfer-encoding"
+  server log: 2026-12-25T22:38:40.927095Z WARN COMMON-LISP-USER - request refused peer-addr=127.0.0.1 peer-port=54252 method=POST target=/echo trace-id=09fd2f1691f898fbefd4feafabe70953 span-id=179d547151b9ea66 server-port=54241 status=400 reason="repeated content-length field"
+  server log: 2026-12-25T22:38:40.927263Z WARN COMMON-LISP-USER - request refused peer-addr=127.0.0.1 peer-port=54253 server-port=54241 status=400 reason="HTTP/1.1 request needs exactly one header field host"
+  server log: 2026-12-25T22:38:40.927427Z WARN COMMON-LISP-USER - request refused peer-addr=127.0.0.1 peer-port=54254 server-port=54241 status=505 reason="HTTP version not supported"
+  server log: 2026-12-25T22:38:43.098055Z INFO COMMON-LISP-USER - connection closed peer-addr=127.0.0.1 peer-port=54269 server-port=54267 reason="A failure in the SSL library occurred on handle #.(SB-SYS:INT-SAP #X7B64431800) (SSL_get_error: 1). ERR_print_errors(): 00F0426D01000000:error:0A00009C:SSL routines:tls_validate_record_header:http request:ssl/record/methods/tlsany_meth.c:68:\n"
 
 Half a TLS config is refused before anything binds:
   serve :ssl-cert only → HTTP-SERVER-START-ERROR: http-server error: async TLS needs both :ssl-cert and :ssl-key
@@ -124,13 +128,13 @@ Half a TLS config is refused before anything binds:
 (stop server :soft t) while a request is running: the reply finishes, then the server ends.
   stop :soft t returned after 0.4 s, running-p NIL
   the running request still got: "slow reply done"
-  start again binds the same port: 59516, running-p T
+  start again binds the same port: 54271, running-p T
 
 == 8. Bind failure: condition and restart ==
-Port 59520 is taken by a running async server. SERVE on it again:
-  signalled HTTP-SERVER-BIND-ERROR: http-server error: async: cannot listen on 127.0.0.1:59520: Socket error 48: listen on 127.0.0.1:59520 failed: Socket error in "bind": EADDRINUSE (Address already in use)
+Port 54276 is taken by a running async server. SERVE on it again:
+  signalled HTTP-SERVER-BIND-ERROR: http-server error: async: cannot listen on 127.0.0.1:54276: Socket error 48: listen on 127.0.0.1:54276 failed: Socket error in "bind": EADDRINUSE (Address already in use)
   restarts: use-other-port, continue, abort, abort, exit
   handler-bind invokes USE-OTHER-PORT 0
-  the second server listens on 59521; GET /hello → 200
+  the second server listens on 54277; GET /hello → 200
 
 14 checks, 0 mismatches
