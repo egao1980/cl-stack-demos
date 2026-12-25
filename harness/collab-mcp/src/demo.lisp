@@ -1,12 +1,15 @@
 (in-package #:harness-demos-collab-mcp)
 
-;;; collab-mcp 0.3.0 (collab-mcp#1, #5, #6): one MCP tool, collab, with an op
-;;; argument, served over streamable HTTP with a bearer token per machine.
-;;; Two clients, mac and win, share lanes, version reservations, a board and
-;;; a work queue on one memory store. The store clock is fixed, so the output
-;;; is the same on every run. The server keeps records and never runs a task.
+;;; collab-mcp 0.4.0 (collab-mcp#10, #8): one MCP tool, collab, with an op
+;;; argument, served over streamable HTTP with no token, on loopback and a
+;;; second address. Two clients, mac (127.0.0.1) and win (through ::1 with
+;;; Host mini-me.local, as a LAN machine reaches NAME.local), share lanes,
+;;; version reservations, a board and a work queue on one memory store. The
+;;; Host / Origin guard stays on. The store clock is fixed, so the output is
+;;; the same on every run. The server keeps records and never runs a task.
 ;;; Section 8 runs the command line as a launcher script would: serve --db on
-;;; a SQLite file, call OP key=value, SIGTERM, serve again on the same file.
+;;; a SQLite file with --host and --allow-host, call OP key=value, SIGTERM,
+;;; serve again on the same file.
 
 (defvar *checks* '() "(claim . ok) of every CHECK, newest first.")
 (defvar *server* nil)
@@ -45,12 +48,20 @@
 
 ;;; Talking to the tool
 
-(defun connect (token)
-  (let ((client (mcp:mcp-connect :url (cm:collab-server-url *server*) :name "demo-agent"
+(defun connect (&key url host)
+  "An initialized MCP client of *SERVER*: URL (default its loopback URL), HOST a Host header to send."
+  (let ((client (mcp:mcp-connect :url (or url (cm:collab-server-url *server*)) :name "demo-agent"
                                  :era :legacy
-                                 :headers (and token `(("Authorization" . ,(format nil "Bearer ~A" token)))))))
+                                 :headers (and host `(("Host" . ,host))))))
     (mcp:mcp-initialize client)
     client))
+
+(defun v6-url ()
+  (format nil "http://[::1]:~D/mcp" (cm:collab-server-port *server*)))
+
+(defun local-host ()
+  "The Host a LAN machine sends for http://mini-me.local:PORT/mcp."
+  (format nil "mini-me.local:~D" (cm:collab-server-port *server*)))
 
 (defun collab (client op &rest kvs)
   "Call the collab tool: -> (values structuredContent isError text)."
@@ -76,29 +87,20 @@
 
 ;;; Sections
 
-(defun section-tokens ()
-  (banner "1. Token files and the server")
-  (let* ((own (merge-pathnames "own/token" *dir*))
-         (pairs (cm:ensure-token-file own)))
-    (say "ensure-token-file ~A -> ~D token, principal ~S" (shown own) (length pairs) (cdr (first pairs)))
-    (check "a missing file is created with one 64-hex token for principal local"
-           (and (= 1 (length pairs)) (= 64 (length (car (first pairs))))
-                (every (lambda (c) (digit-char-p c 16)) (car (first pairs)))
-                (equal "local" (cdr (first pairs)))))
-    (check "a second call reads the same file and leaves it alone"
-           (equal pairs (cm:ensure-token-file own))))
-  (let ((lan (merge-pathnames "lan-tokens" *dir*)))
-    (with-open-file (out lan :direction :output :if-exists :supersede)
-      (format out "# one token per machine~%tok-mac-not-a-secret mac~%tok-win-not-a-secret   win~%"))
-    (say "read-token-file ~A -> ~S" (shown lan) (cm:read-token-file lan))
-    (setf *server* (cm:start-server (collab-protocol:make-memory-store :clock (lambda () 1000))
-                                    :port 0 :token-file lan :state-dir *dir*))
-    (say "start-server: ~A (port picked by the OS)"
-         (substitute-port (cm:collab-server-url *server*)))
-    (check "loopback by default" (equal "127.0.0.1" (cm:collab-server-host *server*)))
-    (let ((status (cm:server-status :state-dir *dir*)))
-      (say "server-status -> :state ~S :version ~S" (getf status :state) (getf status :version))
-      (check "status finds it up through /health" (eq :up (getf status :state))))))
+(defun section-server ()
+  (banner "1. The server: no token, loopback plus a second address, one more Host name")
+  (setf *server* (cm:start-server (collab-protocol:make-memory-store :clock (lambda () 1000))
+                                  :port 0 :hosts '("::1") :allow-hosts '("mini-me.local")
+                                  :state-dir *dir*))
+  (say "start-server :port 0 :hosts (\"::1\") :allow-hosts (\"mini-me.local\"): ~A (port picked by the OS)"
+       (substitute-port (cm:collab-server-url *server*)))
+  (say "listening on ~{~A~^, ~}" (cm:collab-server-hosts *server*))
+  (check "loopback first, then the named address; never all interfaces"
+         (equal '("127.0.0.1" "::1") (cm:collab-server-hosts *server*)))
+  (check "no token file is made" (null (probe-file (merge-pathnames "token" *dir*))))
+  (let ((status (cm:server-status :state-dir *dir*)))
+    (say "server-status -> :state ~S :version ~S" (getf status :state) (getf status :version))
+    (check "status finds it up through /health" (eq :up (getf status :state)))))
 
 (defun substitute-port (url)
   (let ((p (princ-to-string (cm:collab-server-port *server*))))
@@ -106,16 +108,24 @@
       (if at (concatenate 'string (subseq url 0 at) "PORT" (subseq url (+ at (length p)))) url))))
 
 (defun section-hello (mac win)
-  (banner "2. hello: the principal comes from the token")
+  (banner "2. hello: no token, so no principal; the host a caller states is taken as given")
   (let ((ops (jget (ok-call mac "ops") "ops")))
     (say "ops -> ~D ops: ~{~A~^ ~}" (length ops) (coerce ops 'list))
     (check "one tool, 20 ops" (= 20 (length ops))))
   (let ((a (ok-call mac "hello" "host" "mac" "os" "darwin" "offers" (mcp:json-object "os" "darwin")))
-        (b (ok-call win "hello" "host" "win" "os" "windows" "offers" (mcp:json-object "os" "windows"))))
-    (say "mac hello -> principal ~S, server ~A ~A" (jget a "principal") (jget a "server") (jget a "version"))
-    (say "win hello -> principal ~S" (jget b "principal"))
-    (check "each machine is its token's principal"
-           (and (equal "mac" (jget a "principal")) (equal "win" (jget b "principal"))))))
+        (b (ok-call win "hello" "host" "win" "os" "windows"
+                    "offers" (mcp:json-object "os" "windows" "GPU-Model" "rtx"))))
+    (say "mac hello via http://127.0.0.1:PORT/mcp -> host ~S, principal ~S, server ~A ~A"
+         (jget a "host" "id") (jget a "principal") (jget a "server") (jget a "version"))
+    (say "win hello via http://[::1]:PORT/mcp, Host mini-me.local:PORT -> host ~S, principal ~S"
+         (jget b "host" "id") (jget b "principal"))
+    (check "no principal without a token"
+           (and (eq :null (jget a "principal")) (eq :null (jget b "principal"))))
+    (say "win offers back: os ~S, GPU-Model ~S (a name the server does not know stays a string)"
+         (jget b "host" "offers" "os") (jget b "host" "offers" "GPU-Model"))
+    (check "member names come back as sent, none interned"
+           (and (equal "rtx" (jget b "host" "offers" "GPU-Model"))
+                (null (find-symbol "GPU-MODEL" :keyword))))))
 
 (defun section-lanes (mac win)
   (banner "3. Lanes and gap: may the mac's server restart now?")
@@ -190,7 +200,7 @@
       (check "the taker reports the outcome" (equal "done" (jget done "state"))))))
 
 (defun section-failures (mac)
-  (banner "6. Failure paths: tool errors that teach, and a restart for a missing token")
+  (banner "6. Failure paths: tool errors that teach, and a restart for a refused Host")
   (multiple-value-bind (data error text) (collab mac "reserv")
     (say "op reserv -> tool error ~S; text lists the ops: ~A" (jget data "error")
          (and text (search "release-version" text) t))
@@ -202,23 +212,24 @@
            (and (eq t error) (equal "bad-arguments" (jget data "error"))
                 (search "lnae" (jget data "message")))))
   (let ((attempts 0))
-    (flet ((connect-with-token (token)
+    (flet ((connect-as (host)
              (loop
-               (restart-case (return (connect token))
-                 (use-token (new)
-                   :report "Connect again with another bearer token."
-                   (setf token new))))))
+               (restart-case (return (connect :url (v6-url) :host host))
+                 (use-host (new)
+                   :report "Connect again with another Host name."
+                   (setf host new))))))
       (let ((client (handler-bind ((mcp:mcp-error
                                      (lambda (c)
                                        (incf attempts)
-                                       (say "no token: signalled ~S: ~A" (type-of c) c)
+                                       (say "Host evil.example: signalled ~S: ~A" (type-of c)
+                                            (substitute-port (princ-to-string c)))
                                        (when (= attempts 1)
-                                         (say "handler: invoke USE-TOKEN with the win token")
-                                         (invoke-restart 'use-token "tok-win-not-a-secret")))))
-                      (connect-with-token nil))))
-        (check "401 surfaced as MCP-ERROR, the USE-TOKEN restart connected" (= attempts 1))
-        (check "and the caller is win"
-               (equal "win" (jget (ok-call client "hello" "host" "win") "principal")))))))
+                                         (say "handler: invoke USE-HOST with mini-me.local:PORT")
+                                         (invoke-restart 'use-host (local-host))))))
+                      (connect-as "evil.example"))))
+        (check "a foreign Host is refused with no token (403 as MCP-ERROR); USE-HOST connected"
+               (= attempts 1))
+        (check "and the client works" (equal "win" (jget (ok-call client "hello" "host" "win") "host" "id")))))))
 
 (defun section-cli ()
   (banner "7. Command line: status, a usage error, status after stop")
@@ -255,11 +266,12 @@
             (string-trim '(#\Newline) (get-output-stream-string err)))))
 
 (defun serve-in-thread (dir db)
-  "`collab-mcp serve --db DB` in a thread of this image, as launchd runs it.
-→ the thread, once /health answers."
+  "`collab-mcp serve --db DB --host ::1 --allow-host mini-me.local` in a thread
+of this image, as launchd runs it. → the thread, once /health answers."
   (let ((thread (concurrency-protocol:make-thread
                  (lambda ()
                    (cm:main (list "serve" "--db" (namestring db) "--port" "0"
+                                  "--host" "::1" "--allow-host" "mini-me.local"
                                   "--state-dir" (namestring dir)
                                   "--log" (namestring (merge-pathnames "server.log" dir)))))
                  :name "collab-mcp serve")))
@@ -277,7 +289,7 @@
   (run-main (list* "call" op "--state-dir" (namestring dir) pairs)))
 
 (defun section-serve-db ()
-  (banner "8. serve --db and call (0.2.0): records in SQLite, one call per command")
+  (banner "8. serve --db --host ::1 --allow-host mini-me.local, and call: records in SQLite, no token")
   (let* ((dir (uiop:ensure-directory-pathname (merge-pathnames "serve/" *dir*)))
          (db (merge-pathnames "collab.sqlite" *dir*))
          (thread (serve-in-thread dir db)))
@@ -287,6 +299,14 @@
       (say "call announce lane=cli-1 item=demo#1 -> ~D, ~A" code
            (if (search "\"item\":\"demo#1\"" out) "announcement for demo#1" out))
       (check "call prints the result and exits 0" (eql 0 code)))
+    (let* ((url (getf (cm:server-status :state-dir dir) :url))
+           (v6 (let ((at (search "127.0.0.1" url)))
+                 (concatenate 'string (subseq url 0 at) "[::1]" (subseq url (+ at 9))))))
+      (multiple-value-bind (code out) (run-main (list "call" "list" "--url" v6 "repo=demo"))
+        (say "call list --url http://[::1]:PORT/mcp (no token, no state dir) -> ~D, ~A" code
+             (if (search "\"lane\":\"cli-1\"" out) "sees cli-1" out))
+        (check "a second client through the --host address, no token"
+               (and (eql 0 code) (search "\"lane\":\"cli-1\"" out)))))
     (multiple-value-bind (code out) (call dir "reserve" "repo=demo" "version=1.0.0" "lane=cli-1")
       (say "call reserve demo 1.0.0 lane=cli-1 -> ~D~:[~;, reserved~]" code (search "\"1.0.0\"" out)))
     (multiple-value-bind (code out) (call dir "reserve" "repo=demo" "version=1.0.0" "lane=cli-2")
@@ -329,14 +349,14 @@
         (*server* nil)
         (stopped nil))
     (ensure-directories-exist *dir*)
-    (banner (format nil "collab-mcp ~A: the collab tool over MCP, two machines"
+    (banner (format nil "collab-mcp ~A: the collab tool over MCP, two machines, no token"
                     (asdf:component-version (asdf:find-system "collab-mcp"))))
     (unwind-protect
          (progn
-           (section-tokens)
+           (section-server)
            (with-async-http ()
-             (let ((mac (connect "tok-mac-not-a-secret"))
-                   (win (connect "tok-win-not-a-secret")))
+             (let ((mac (connect))
+                   (win (connect :url (v6-url) :host (local-host))))
                (section-hello mac win)
                (progn (section-lanes mac win) (section-items mac))
                (section-versions mac win)
