@@ -1,6 +1,6 @@
 (in-package #:harness-demos-collab-mcp)
 
-;;; collab-mcp 0.4.0 (collab-mcp#10, #8): one MCP tool, collab, with an op
+;;; collab-mcp 0.5.0 (collab-mcp#12, #10, #8): one MCP tool, collab, with an op
 ;;; argument, served over streamable HTTP with no token, on loopback and a
 ;;; second address. Two clients, mac (127.0.0.1) and win (through ::1 with
 ;;; Host mini-me.local, as a LAN machine reaches NAME.local), share lanes,
@@ -9,7 +9,7 @@
 ;;; the same on every run. The server keeps records and never runs a task.
 ;;; Section 8 runs the command line as a launcher script would: serve --db on
 ;;; a SQLite file with --host and --allow-host, call OP key=value, SIGTERM,
-;;; serve again on the same file.
+;;; serve again on the same file; 8b deletes scratch records there.
 
 (defvar *checks* '() "(claim . ok) of every CHECK, newest first.")
 (defvar *server* nil)
@@ -111,7 +111,7 @@
   (banner "2. hello: no token, so no principal; the host a caller states is taken as given")
   (let ((ops (jget (ok-call mac "ops") "ops")))
     (say "ops -> ~D ops: ~{~A~^ ~}" (length ops) (coerce ops 'list))
-    (check "one tool, 20 ops" (= 20 (length ops))))
+    (check "one tool, 23 ops" (= 23 (length ops))))
   (let ((a (ok-call mac "hello" "host" "mac" "os" "darwin" "offers" (mcp:json-object "os" "darwin")))
         (b (ok-call win "hello" "host" "win" "os" "windows"
                     "offers" (mcp:json-object "os" "windows" "GPU-Model" "rtx"))))
@@ -205,7 +205,7 @@
     (say "op reserv -> tool error ~S; text lists the ops: ~A" (jget data "error")
          (and text (search "release-version" text) t))
     (check "an unknown op is a tool error that names every op"
-           (and (eq t error) (equal "unknown-op" (jget data "error")) (= 20 (length (jget data "ops"))))))
+           (and (eq t error) (equal "unknown-op" (jget data "error")) (= 23 (length (jget data "ops"))))))
   (multiple-value-bind (data error) (collab mac "release" "lnae" "lane-a")
     (say "release lnae: lane-a -> ~S: ~A" (jget data "error") (jget data "message"))
     (check "a misspelt argument is refused, nothing released"
@@ -288,6 +288,48 @@ of this image, as launchd runs it. → the thread, once /health answers."
 (defun call (dir op &rest pairs)
   (run-main (list* "call" op "--state-dir" (namestring dir) pairs)))
 
+(defun deleted-p (out)
+  (and (search "\"deleted\":true" out) t))
+
+(defun section-delete (dir)
+  "collab-mcp 0.5.0 (collab-mcp#12): clear scratch records out of the --db store
+with call, the way a launcher script does it."
+  (banner "8b. Delete ops on the SQLite store: delete-reservation, delete-message, delete-task")
+  (multiple-value-bind (code out) (call dir "delete-reservation" "repo=demo" "version=1.0.0")
+    (say "call delete-reservation repo=demo version=1.0.0 -> ~D, ~A" code out)
+    (check "a held reservation goes, whoever holds it" (and (eql 0 code) (deleted-p out))))
+  (multiple-value-bind (code out) (call dir "reserve" "repo=demo" "version=1.0.0" "lane=cli-3")
+    (say "call reserve demo 1.0.0 lane=cli-3 -> ~D~:[~;, reserved~]" code (search "\"1.0.0\"" out))
+    (check "so another lane may reserve it" (eql 0 code)))
+  (multiple-value-bind (code out) (call dir "post" "topic=everyone" "text=scratch: test post")
+    (declare (ignore code))
+    (let* ((at (search "\"cursor\":" out))
+           (cursor (and at (parse-integer out :start (+ at 9) :junk-allowed t))))
+      (say "call post scratch -> cursor ~D" cursor)
+      (multiple-value-bind (code out) (call dir "delete-message" (format nil "cursor:=~D" cursor))
+        (say "call delete-message cursor:=~D -> ~D, ~A" cursor code out)
+        (check "the scratch post goes" (and (eql 0 code) (deleted-p out))))
+      (multiple-value-bind (code out) (call dir "read" (format nil "after:=~D" (1- cursor)))
+        (say "call read after:=~D -> ~D, ~:[still there~;gone~]" (1- cursor) code
+             (search "\"messages\":[]" out)))
+      (multiple-value-bind (code out) (call dir "delete-message" (format nil "cursor:=~D" cursor))
+        (say "call delete-message cursor:=~D again -> ~D, ~A" cursor code out)
+        (check "deleting it again answers false, not an error"
+               (and (eql 0 code) (search "\"deleted\":false" out))))))
+  (call dir "task-post" "what=scratch task" "asker=cli-1")
+  (multiple-value-bind (code out) (call dir "delete-task" "id:=1")
+    (say "call delete-task id:=1 -> ~D, ~A" code out)
+    (check "the scratch task goes" (and (eql 0 code) (deleted-p out))))
+  (multiple-value-bind (code out) (call dir "delete-task" "id=1")
+    (say "call delete-task id=1 (a string) -> ~D, ~A" code
+         (if (search "\"error\":\"bad-arguments\"" out) "{\"error\":\"bad-arguments\",…} on stdout" out))
+    (check "a bad argument is refused with exit 4, nothing deleted"
+           (and (eql 4 code) (search "bad-arguments" out))))
+  (multiple-value-bind (code out) (call dir "list" "repo=demo")
+    (say "call list repo=demo -> ~D, ~A" code
+         (if (search "\"lane\":\"cli-1\"" out) "cli-1 is still there" out))
+    (check "the rest of the store stays" (search "\"lane\":\"cli-1\"" out))))
+
 (defun section-serve-db ()
   (banner "8. serve --db --host ::1 --allow-host mini-me.local, and call: records in SQLite, no token")
   (let* ((dir (uiop:ensure-directory-pathname (merge-pathnames "serve/" *dir*)))
@@ -337,7 +379,8 @@ of this image, as launchd runs it. → the thread, once /health answers."
         (check "announcements survive a restart in the --db file" (search "\"lane\":\"cli-1\"" out)))
       (multiple-value-bind (code out) (call dir "reserve" "repo=demo" "version=1.0.0" "lane=cli-3")
         (say "call reserve demo 1.0.0 lane=cli-3 -> ~D~:[~;, still version-held~]" code (search "version-held" out))
-        (check "reservations survive too" (and (eql 4 code) (search "version-held" out))))
+        (check "reservations survive too" (and (eql 4 code) (search "version-held" out)))
+        (section-delete dir))
       (term-and-join thread))))
 
 (defun run-demos ()

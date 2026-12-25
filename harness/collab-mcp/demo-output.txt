@@ -1,9 +1,9 @@
 ; cl-repo: ensure deps for local harness-demos-collab-mcp → collab-mcp
 ; cl-repo: installed cffi-toolchain 0.24.1.99.1 is another package's image; resolving it again
-; cl-repo: found collab-mcp:0.4.0 in https://ghcr.io (CL-REPO)
-Pulling egao1980/cl-systems/collab-mcp:0.4.0 from https://ghcr.io...
-  Recorded file manifest (29 files)
-Installed collab-mcp 0.4.0 to /Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.4.0/
+; cl-repo: found collab-mcp:0.5.0 in https://ghcr.io (CL-REPO)
+Pulling egao1980/cl-systems/collab-mcp:0.5.0 from https://ghcr.io...
+  Recorded file manifest (30 files)
+Installed collab-mcp 0.5.0 to /Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.5.0/
 WARNING: redefining PERFORM (#<STANDARD-CLASS ASDF/LISP-ACTION:TEST-OP> #<SB-MOP:EQL-SPECIALIZER #<SYSTEM "collab-mcp/tests">>) in DEFMETHOD
 ; cl-repo: wrote cl-repo.lock (110 packages)
 This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
@@ -50,49 +50,49 @@ WARNING:
    redefining DEFTYPE type to be a class: DBD.SQLITE3:<DBD-SQLITE3-CONNECTION>
 WARNING: redefining DEFTYPE type to be a class: DBD.SQLITE3:<DBD-SQLITE3-QUERY>
 ;;; Computing Hangul syllable names
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.4.0/src/package.lisp" (written 25 DEC 2026 05:16:34 PM):
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.5.0/src/package.lisp" (written 25 DEC 2026 06:59:05 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.4.0/src/package-tmpAAURSO1.fasl
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.5.0/src/package-tmpAAURSO1.fasl
 ; compilation finished in 0:00:00.001
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.4.0/src/conditions.lisp" (written 25 DEC 2026 05:16:34 PM):
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.5.0/src/conditions.lisp" (written 25 DEC 2026 06:59:05 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.4.0/src/conditions-tmp5GEXGEG5.fasl
-; compilation finished in 0:00:00.004
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.4.0/src/wire.lisp" (written 25 DEC 2026 05:16:34 PM):
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.5.0/src/conditions-tmp5GEXGEG5.fasl
+; compilation finished in 0:00:00.003
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.5.0/src/wire.lisp" (written 25 DEC 2026 06:59:05 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.4.0/src/wire-tmpAR3FSGEY.fasl
-; compilation finished in 0:00:00.010
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.4.0/src/ops.lisp" (written 25 DEC 2026 05:16:34 PM):
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.5.0/src/wire-tmpAR3FSGEY.fasl
+; compilation finished in 0:00:00.009
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.5.0/src/ops.lisp" (written 25 DEC 2026 06:59:05 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.4.0/src/ops-tmpJAIDFZTC.fasl
-; compilation finished in 0:00:00.020
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.4.0/src/tool.lisp" (written 25 DEC 2026 05:16:34 PM):
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.5.0/src/ops-tmpJAIDFZTC.fasl
+; compilation finished in 0:00:00.021
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.5.0/src/tool.lisp" (written 25 DEC 2026 06:59:05 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.4.0/src/tool-tmp8V3J6PE9.fasl
-; compilation finished in 0:00:00.004
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.4.0/src/tokens.lisp" (written 25 DEC 2026 05:16:34 PM):
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.5.0/src/tool-tmp8V3J6PE9.fasl
+; compilation finished in 0:00:00.005
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.5.0/src/tokens.lisp" (written 25 DEC 2026 06:59:05 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.4.0/src/tokens-tmp9V47YWQF.fasl
-; compilation finished in 0:00:00.002
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.4.0/src/server.lisp" (written 25 DEC 2026 05:16:34 PM):
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.5.0/src/tokens-tmp9V47YWQF.fasl
+; compilation finished in 0:00:00.003
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.5.0/src/server.lisp" (written 25 DEC 2026 06:59:05 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.4.0/src/server-tmp9BN22RMA.fasl
-; compilation finished in 0:00:00.019
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.4.0/src/cli.lisp" (written 25 DEC 2026 05:16:34 PM):
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.5.0/src/server-tmp9BN22RMA.fasl
+; compilation finished in 0:00:00.017
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.5.0/src/cli.lisp" (written 25 DEC 2026 06:59:05 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.4.0/src/cli-tmp1CXFJSK9.fasl
-; compilation finished in 0:00:00.016
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-collab-lan/harness/collab-mcp/src/package.lisp" (written 25 DEC 2026 05:14:52 PM):
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/collab-mcp/0.5.0/src/cli-tmp1CXFJSK9.fasl
+; compilation finished in 0:00:00.014
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-focus-collab/harness/collab-mcp/src/package.lisp" (written 25 DEC 2026 06:57:52 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-collab-lan/harness/collab-mcp/src/package-tmpX4BRKI0R.fasl
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-focus-collab/harness/collab-mcp/src/package-tmpX4BRKI0R.fasl
 ; compilation finished in 0:00:00.000
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-collab-lan/harness/collab-mcp/src/demo.lisp" (written 25 DEC 2026 05:16:07 PM):
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-focus-collab/harness/collab-mcp/src/demo.lisp" (written 25 DEC 2026 06:58:43 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-collab-lan/harness/collab-mcp/src/demo-tmpQ371UGST.fasl
-; compilation finished in 0:00:00.024
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-focus-collab/harness/collab-mcp/src/demo-tmpQ371UGST.fasl
+; compilation finished in 0:00:00.025
 
 ========================================================================
-== collab-mcp 0.4.0: the collab tool over MCP, two machines, no token
+== collab-mcp 0.5.0: the collab tool over MCP, two machines, no token
 ========================================================================
 
 ========================================================================
@@ -102,15 +102,15 @@ WARNING: redefining DEFTYPE type to be a class: DBD.SQLITE3:<DBD-SQLITE3-QUERY>
   listening on 127.0.0.1, ::1
   ok   loopback first, then the named address; never all interfaces
   ok   no token file is made
-  server-status -> :state :UP :version "0.4.0"
+  server-status -> :state :UP :version "0.5.0"
   ok   status finds it up through /health
 
 ========================================================================
 == 2. hello: no token, so no principal; the host a caller states is taken as given
 ========================================================================
-  ops -> 20 ops: ops hello announce heartbeat release list who reserve release-version published repo-created post read wait task-post task-take task-result task-release task-list gap
-  ok   one tool, 20 ops
-  mac hello via http://127.0.0.1:PORT/mcp -> host "mac", principal :NULL, server collab-mcp 0.4.0
+  ops -> 23 ops: ops hello announce heartbeat release list who reserve release-version delete-reservation published repo-created post read wait delete-message task-post task-take task-result task-release task-list delete-task gap
+  ok   one tool, 23 ops
+  mac hello via http://127.0.0.1:PORT/mcp -> host "mac", principal :NULL, server collab-mcp 0.5.0
   win hello via http://[::1]:PORT/mcp, Host mini-me.local:PORT -> host "win", principal :NULL
   ok   no principal without a token
   win offers back: os "windows", GPU-Model "rtx" (a name the server does not know stays a string)
@@ -172,7 +172,7 @@ WARNING: redefining DEFTYPE type to be a class: DBD.SQLITE3:<DBD-SQLITE3-QUERY>
 ========================================================================
 == 7. Command line: status, a usage error, status after stop
 ========================================================================
-  main status -> 0: collab-mcp 0.4.0: up on http://127.0.0.1:PORT/mcp, pid PID
+  main status -> 0: collab-mcp 0.5.0: up on http://127.0.0.1:PORT/mcp, pid PID
   ok   status is 0 while it is up
   main restart -> 2, stderr: collab-mcp: unknown command restart
   ok   an unknown command is usage error 2
@@ -204,5 +204,25 @@ WARNING: redefining DEFTYPE type to be a class: DBD.SQLITE3:<DBD-SQLITE3-QUERY>
   ok   reservations survive too
 
 ========================================================================
-== 33 checks, 0 failed
+== 8b. Delete ops on the SQLite store: delete-reservation, delete-message, delete-task
+========================================================================
+  call delete-reservation repo=demo version=1.0.0 -> 0, {"deleted":true}
+  ok   a held reservation goes, whoever holds it
+  call reserve demo 1.0.0 lane=cli-3 -> 0, reserved
+  ok   so another lane may reserve it
+  call post scratch -> cursor 1
+  call delete-message cursor:=1 -> 0, {"deleted":true}
+  ok   the scratch post goes
+  call read after:=0 -> 0, gone
+  call delete-message cursor:=1 again -> 0, {"deleted":false}
+  ok   deleting it again answers false, not an error
+  call delete-task id:=1 -> 0, {"deleted":true}
+  ok   the scratch task goes
+  call delete-task id=1 (a string) -> 4, {"error":"bad-arguments",…} on stdout
+  ok   a bad argument is refused with exit 4, nothing deleted
+  call list repo=demo -> 0, cli-1 is still there
+  ok   the rest of the store stays
+
+========================================================================
+== 40 checks, 0 failed
 ========================================================================
