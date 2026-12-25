@@ -115,7 +115,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`unix-sockets/`](unix-sockets/) | Unix-domain sockets and TLS stream details. | [README](unix-sockets/README.md) |
 | [`dns/`](dns/) | DNS lookups against a small local zone; record types in one form and the privacy policy (dns-protocol 0.5.0); the answer cache (0.7.0); SVCB and HTTPS records (0.8.0); serve-stale, RFC 8767 (0.10.0); designated resolvers, RFC 9462 (0.11.0), over DoT with dns-backend-dot 0.4.0. | [README](dns/README.md) |
 | [`dns-system/`](dns-system/) | The OS resolver (dns-backend-system 0.1.0): getaddrinfo for A/AAAA, `res_nquery` for other types, NXDOMAIN with `use-value`, a timeout with `retry` through the seam. | [README](dns-system/README.md) |
-| [`private-dns/`](private-dns/) | DNS over HTTPS and DNS over TLS on loopback. | [README](private-dns/README.md) |
+| [`private-dns/`](private-dns/) | DNS over HTTPS and DNS over TLS on loopback; designated resolvers over DoH, RFC 9462 (dns-backend-doh 0.3.0). | [README](private-dns/README.md) |
 | [`mime-multipart/`](mime-multipart/) | Nested MIME messages and browser form uploads. | [README](mime-multipart/README.md) |
 | [`s3-minio/`](s3-minio/) | S3 object storage against a live MinIO server. | [README](s3-minio/README.md) |
 | [`s3-credentials/`](s3-credentials/) | SHA-1, TOTP and the AWS credential chain, with no AWS account. | [README](s3-credentials/README.md) |
