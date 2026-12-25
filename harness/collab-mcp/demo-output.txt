@@ -1,0 +1,94 @@
+; cl-repo: dependencies from cl-repo.lock (102 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+;;; Computing Hangul syllable names
+
+========================================================================
+== collab-mcp 0.1.0: the collab tool over MCP, two machines
+========================================================================
+
+========================================================================
+== 1. Token files and the server
+========================================================================
+  ensure-token-file <tmp>/own/token -> 1 token, principal "local"
+  ok   a missing file is created with one 64-hex token for principal local
+  ok   a second call reads the same file and leaves it alone
+  read-token-file <tmp>/lan-tokens -> (("tok-mac-not-a-secret" . "mac")
+                                       ("tok-win-not-a-secret" . "win"))
+  start-server: http://127.0.0.1:PORT/mcp (port picked by the OS)
+  ok   loopback by default
+  server-status -> :state :UP :version "0.1.0"
+  ok   status finds it up through /health
+
+========================================================================
+== 2. hello: the principal comes from the token
+========================================================================
+  ops -> 20 ops: ops hello announce heartbeat release list who reserve release-version published repo-created post read wait task-post task-take task-result task-release task-list gap
+  ok   one tool, 20 ops
+  mac hello -> principal "mac", server collab-mcp 0.1.0
+  win hello -> principal "win"
+  ok   each machine is its token's principal
+
+========================================================================
+== 3. Lanes and gap: may the mac's server restart now?
+========================================================================
+  who repo collab-mcp -> lane-a, lane-w
+  ok   who sees lanes of both hosts
+  gap mac -> idle NIL, busy lane-a
+  ok   a working lane keeps the host busy
+  after heartbeat lane-a idle: gap mac -> idle T
+  ok   every mac lane idle: restart window open (win's working lane does not count)
+
+========================================================================
+== 4. Version reservations: a refusal, then next: true
+========================================================================
+  lane-a reserve collab-mcp 0.2.0 -> 0.2.0
+  lane-w reserve 0.2.0 -> tool error "version-held": Version 0.2.0 of collab-mcp is held by lane "lane-a".
+  ok   a held version is a tool error named after the condition
+  lane-w reserve 0.2.0 next: true -> 0.3.0 (restart take-next-version)
+  ok   next: true reserves the next free version
+  published collab-mcp 0.2.0 -> board notice on repo:collab-mcp: collab-mcp 0.2.0 is published.
+
+========================================================================
+== 5. Board and work queue: data in, data out, nothing run
+========================================================================
+  win read lane:lane-w -> ("rebase on main, 0.2.0 is out"), cursor 2
+  ok   the topic filter returns the lane's message
+  task-post #1 what "(uiop:quit 1)" needs os windows
+  mac task-take -> :NULL (its offers do not fit)
+  ok   a host only gets tasks its offers fit
+  win task-take -> #1 state taken, what "(uiop:quit 1)"
+  ok   the task text comes back verbatim, as data
+  task-result pass -> state done, outcome pass
+  ok   the taker reports the outcome
+
+========================================================================
+== 6. Failure paths: tool errors that teach, and a restart for a missing token
+========================================================================
+  op reserv -> tool error "unknown-op"; text lists the ops: T
+  ok   an unknown op is a tool error that names every op
+  release lnae: lane-a -> "bad-arguments": op release: unknown argument lnae; release takes lane
+  ok   a misspelt argument is refused, nothing released
+  no token: signalled MCP-PROTOCOL:MCP-ERROR: HTTP 401 Authorization: Bearer <token> required [-32603]
+  handler: invoke USE-TOKEN with the win token
+  ok   401 surfaced as MCP-ERROR, the USE-TOKEN restart connected
+  ok   and the caller is win
+
+========================================================================
+== 7. Command line: status, a usage error, status after stop
+========================================================================
+  main status -> 0: collab-mcp 0.1.0: up on http://127.0.0.1:PORT/mcp, pid PID
+  ok   status is 0 while it is up
+  main restart -> 2, stderr: collab-mcp: unknown command restart
+  ok   an unknown command is usage error 2
+  after stop-server: main status -> 3: collab-mcp: down
+  ok   status is 3 once it is down
+
+========================================================================
+== 22 checks, 0 failed
+========================================================================
