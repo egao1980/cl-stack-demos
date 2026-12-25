@@ -6,7 +6,7 @@ SBCL is free software, provided as is, with absolutely no warranty.
 It is mostly in the public domain; some portions are provided under
 BSD-style licenses.  See the CREDITS and COPYING files in the
 distribution for more information.
-cli-protocol 0.6.1 + cli-backend-clingon 0.5.0 (SBCL 2.6.11, Darwin): shell completion
+cli-protocol 0.7.0 + cli-backend-clingon 0.5.0 (SBCL 2.6.11, Darwin): shell completion
 
 ==============================================================================
 == 1. emit-completion: one tree, two shells
@@ -184,6 +184,29 @@ cli-protocol 0.6.1 + cli-backend-clingon 0.5.0 (SBCL 2.6.11, Darwin): shell comp
   zsh -n _notes (dynamic) -> exit 0
 
 ==============================================================================
+== 12. Another shell from outside: the completion model, register-completion-shell
+==============================================================================
+  write-completion method for :lines defined in this demo; not registered yet
+  emit-completion :lines -> cli-usage-error: no completion writer for shell :LINES (known: bash, zsh, fish, powershell)
+  (register-completion-shell :lines :aliases '(:ln)) -> :LINES
+  completion-shells -> (:bash :zsh :fish :powershell :lines)
+
+  emit-completion app "LN" (alias, any case):
+    | notes [command] --config --quiet -q --help --version
+    | notes new [none] --title -t --help
+    | notes export [file] --format -f --out-dir -o --help
+    | notes sync [choice] --help
+
+  the model behind it, node "notes export":
+    ("--format" "-f")    value :choice    choices ("html" "pdf" "epub") help "Output format"
+    ("--out-dir" "-o")   value :directory choices NIL help "Output directory"
+    ("--help")           value :flag      choices NIL help "Show usage and exit"
+
+  emit-completion :tcsh -> cli-usage-error: no completion writer for shell :TCSH (known: bash, zsh, fish, powershell, lines)
+  with (use-value "ln") -> 4 lines
+  emit-completion :ln :dynamic t -> cli-usage-error: no dynamic completion writer for shell :LINES (known: bash, zsh, fish, powershell, lines)
+
+==============================================================================
 == Parity
 ==============================================================================
   cli-protocol's own tests replay Click 8.5's completions for the same tree
@@ -191,4 +214,4 @@ cli-protocol 0.6.1 + cli-backend-clingon 0.5.0 (SBCL 2.6.11, Darwin): shell comp
   pwsh 19 of 23 (PowerShell falls back to path completion).
   complete-words (the dynamic answer): 23 of 23 agree.
 
-70 checks, 0 mismatches
+80 checks, 0 mismatches

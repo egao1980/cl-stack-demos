@@ -1,12 +1,12 @@
 # CLI demo: shell completion, static and dynamic
 
-`harness-demos-cli-completion` is a tour of **cli-protocol 0.6.1** (with cli-backend-clingon 0.5.0) from GHCR: `emit-completion` ([cli-protocol#14](https://github.com/egao1980/cli-protocol/issues/14)), its typed conditions ([cli-protocol#25](https://github.com/egao1980/cli-protocol/issues/25)) and dynamic completion, values computed at TAB time ([cli-protocol#17](https://github.com/egao1980/cli-protocol/issues/17)), the Click shell-completion job behind the [Python to Common Lisp](https://egao1980.github.io/python-to-cl/) CLI page.
+`harness-demos-cli-completion` is a tour of **cli-protocol 0.7.0** (with cli-backend-clingon 0.5.0) from GHCR: `emit-completion` ([cli-protocol#14](https://github.com/egao1980/cli-protocol/issues/14)), its typed conditions ([cli-protocol#25](https://github.com/egao1980/cli-protocol/issues/25)) and dynamic completion, values computed at TAB time ([cli-protocol#17](https://github.com/egao1980/cli-protocol/issues/17)), and a shell added from outside on the exported completion model ([cli-protocol#27](https://github.com/egao1980/cli-protocol/issues/27)), the Click shell-completion job behind the [Python to Common Lisp](https://egao1980.github.io/python-to-cl/) CLI page.
 
 The static app is `notes`: a `--config FILE` option, a `-q` flag, and three subcommands. `export` has a choice option `--format html|pdf|epub`, a directory option `--out-dir` and file arguments; `sync` takes `origin` or `backup`.
 
 The dynamic app ([`src/notes.lisp`](src/notes.lisp), system `harness-demos-cli-completion/notes`) is also `notes`, with callbacks that read the current directory at TAB time: `sync` offers the remotes in `./remotes` (URL as help), `open` the `./*.md` note names, and `open --tag` the lines of `./tags`.
 
-Every result with a known answer is checked (70 checks). [`demo-output.txt`](demo-output.txt) is the last run, on macOS arm64 with SBCL 2.6.11, home and temp paths replaced by `~` and `<tmp>`.
+Every result with a known answer is checked (80 checks). [`demo-output.txt`](demo-output.txt) is the last run, on macOS arm64 with SBCL 2.6.11, home and temp paths replaced by `~` and `<tmp>`.
 
 ## Run
 
@@ -32,5 +32,6 @@ Needs `bash` on `PATH`; `/bin/bash` and `zsh` are used when present, skipped oth
 9. **A failing callback.** No `./tags`: `open` fails inside the `--tag` callback and `complete-words` signals `cli-completion-error` with the `file-does-not-exist` as cause. The first `continue` restart is "Drop this completion source." (before 0.6.1 it was OPEN's own "Retry opening", which looped: [cli-protocol#39](https://github.com/egao1980/cli-protocol/issues/39), found by this demo). With `continue` the source is dropped; after writing `./tags` its lines come back.
 10. **bash calls the program back.** `emit-completion :bash :dynamic t`, a `bin/notes` sh wrapper that starts SBCL and calls `cli:main`, the raw answer (`_NOTES_COMPLETE=bash COMP_WORDS=… COMP_CWORD=… notes` → `KIND<TAB>VALUE<TAB>HELP` lines, exit 0), then 8 TABs in a real `bash --norc`, about 0.2 s each. The `--tag` TAB with no `./tags` gives nothing and returns. After writing `./tags` and adding a remote, the same script offers them.
 11. **Four shells.** Dynamic scripts for bash, zsh, fish and PowerShell; `zsh -n` on the zsh one.
+12. **Another shell.** A `write-completion` method for `:lines` written in the demo with exports only (`completion-nodes`, node and entry readers). Before registration `emit-completion :lines` is a `cli-usage-error`; after `(register-completion-shell :lines :aliases '(:ln))` it shows in `completion-shells` and `"LN"` (alias, any case) writes one line per node. The `notes export` entries show the model (choice, directory, flag). Unknown `:tcsh` now lists `lines`, and `use-value "ln"` picks it; `:dynamic t` on it is a `cli-usage-error` (no dynamic writer).
 
 Parity (cli-protocol's own tests, `tests/completion/click_reference.py`, Click 8.5, same tree, 23 cases): bash 23 of 23 agree. pwsh 19 of 23 (PowerShell falls back to path completion). `complete-words`: 23 of 23.

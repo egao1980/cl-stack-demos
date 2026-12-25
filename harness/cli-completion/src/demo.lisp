@@ -463,6 +463,62 @@
                    (check code 0 "zsh -n dynamic")))
             (uiop:delete-directory-tree dir :validate t)))))))
 
+;;; Another shell (cli-protocol 0.7.0, #27) ---------------------------------
+
+;;; A shell defined here, outside cli-protocol, with its exports only: one
+;;; line per command node, "path [argument-kind] option names".
+(defmethod cli:write-completion ((shell (eql :lines)) command stream &key prog-name)
+  (dolist (node (cli:completion-nodes command prog-name))
+    (format stream "~a [~(~a~)]~{ ~a~}~%"
+            (cli:completion-node-path node)
+            (cli:completion-node-argument-kind node)
+            (loop for e in (cli:completion-node-entries node)
+                  append (cli:completion-entry-names e)))))
+
+(defun section-another-shell (app)
+  (out "  write-completion method for :lines defined in this demo; not registered yet~%")
+  (handler-case (cli:emit-completion app :lines)
+    (cli:cli-usage-error (e)
+      (out "  emit-completion :lines -> ~(~a~): ~a~%" (type-of e) e)
+      (check (and (search "lines" (princ-to-string e)) t) nil "unregistered shell not listed")))
+  (let ((name (cli:register-completion-shell :lines :aliases '(:ln))))
+    (out "  (register-completion-shell :lines :aliases '(:ln)) -> ~s~%" name)
+    (check name :lines "register returns the name"))
+  (out "  completion-shells -> ~(~s~)~%~%" (cli:completion-shells))
+  (check (cli:completion-shells) '(:bash :zsh :fish :powershell :lines) "lines listed last")
+  (let ((script (cli:emit-completion app "LN")))
+    (out "  emit-completion app \"LN\" (alias, any case):~%")
+    (dolist (l (lines script)) (out "    | ~a~%" l))
+    (check (length (lines script)) (length (cli:completion-nodes app)) "one line per node")
+    (check (first (lines script)) "notes [command] --config --quiet -q --help --version"
+           "root line"))
+  (terpri)
+  (out "  the model behind it, node \"notes export\":~%")
+  (let ((node (find "notes export" (cli:completion-nodes app)
+                    :key #'cli:completion-node-path :test #'string=)))
+    (dolist (e (cli:completion-node-entries node))
+      (out "    ~(~20s~) value ~(~10s~) choices ~s help ~s~%"
+           (cli:completion-entry-names e) (cli:completion-entry-value e)
+           (cli:completion-entry-choices e) (cli:completion-entry-help e)))
+    (check (mapcar #'cli:completion-entry-value (cli:completion-node-entries node))
+           '(:choice :directory :flag) "export entry kinds")
+    (check (cli:completion-node-argument-kind node) :file "export takes files"))
+  (terpri)
+  (handler-case (cli:emit-completion app :tcsh)
+    (cli:cli-usage-error (e)
+      (out "  emit-completion :tcsh -> ~(~a~): ~a~%" (type-of e) e)
+      (check (and (search "lines" (princ-to-string e)) t) t "error lists the new shell")))
+  (let ((script (handler-bind ((cli:cli-usage-error
+                                 (lambda (c) (declare (ignore c))
+                                   (invoke-restart 'use-value "ln"))))
+                  (cli:emit-completion app :tcsh))))
+    (out "  with (use-value \"ln\") -> ~d lines~%" (length (lines script)))
+    (check script (cli:emit-completion app :lines) "use-value picks the new shell"))
+  (handler-case (cli:emit-completion app :ln :dynamic t)
+    (cli:cli-usage-error (e)
+      (out "  emit-completion :ln :dynamic t -> ~(~a~): ~a~%" (type-of e) e)
+      (check (and (search "dynamic" (princ-to-string e)) t) t "no dynamic writer for lines"))))
+
 (defun run-demos ()
   (setf *checks* 0 *mismatches* 0 *failed-sections* '())
   (out "cli-protocol ~a + cli-backend-clingon ~a (~a ~a, ~a): shell completion~%"
@@ -481,6 +537,8 @@
   (section "9. Dynamic: a failing callback, cli-completion-error, continue" (section-callback-error))
   (section "10. Dynamic: bash calls the program back on each TAB" (section-live-bash))
   (section "11. Dynamic scripts for four shells" (section-dynamic-scripts))
+  (section "12. Another shell from outside: the completion model, register-completion-shell"
+    (section-another-shell (make-app)))
   (banner "Parity")
   (out "  cli-protocol's own tests replay Click 8.5's completions for the same tree~%")
   (out "  (tests/completion/click_reference.py, 23 cases): bash 23 of 23 agree.~%")
