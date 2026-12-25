@@ -1,0 +1,119 @@
+; cl-repo: cl-repo.lock is not current (harness-demos-a2a-wire.asd changed); resolving
+; cl-repo: wrote cl-repo.lock (29 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/schema-protocol/0.3.6/src/package.lisp" (written 17 DEC 2026 11:44:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/schema-protocol/0.3.6/src/package-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.001
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/schema-protocol/0.3.6/src/conditions.lisp" (written 17 DEC 2026 11:44:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/schema-protocol/0.3.6/src/conditions-tmpAAURSO1.fasl
+; compilation finished in 0:00:00.006
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/schema-protocol/0.3.6/src/formats.lisp" (written 17 DEC 2026 11:44:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/schema-protocol/0.3.6/src/formats-tmp5GEXGEG5.fasl
+; compilation finished in 0:00:00.004
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/schema-protocol/0.3.6/src/mop.lisp" (written 17 DEC 2026 11:44:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/schema-protocol/0.3.6/src/mop-tmpAR3FSGEY.fasl
+; compilation finished in 0:00:00.029
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/schema-protocol/0.3.6/src/enum.lisp" (written 17 DEC 2026 11:44:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/schema-protocol/0.3.6/src/enum-tmpJAIDFZTC.fasl
+; compilation finished in 0:00:00.007
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/schema-protocol/0.3.6/src/types.lisp" (written 17 DEC 2026 11:44:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/schema-protocol/0.3.6/src/types-tmp8V3J6PE9.fasl
+; compilation finished in 0:00:00.031
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/schema-protocol/0.3.6/src/protocol.lisp" (written 17 DEC 2026 11:44:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/schema-protocol/0.3.6/src/protocol-tmp9V47YWQF.fasl
+; compilation finished in 0:00:00.038
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/schema-protocol/0.3.6/src/defschema.lisp" (written 17 DEC 2026 11:44:06 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/schema-protocol/0.3.6/src/defschema-tmp9BN22RMA.fasl
+; compilation finished in 0:00:00.009
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/a2a-protocol/0.8.0/src/package.lisp" (written 25 DEC 2026 01:19:17 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/a2a-protocol/0.8.0/src/package-tmp1CXFJSK9.fasl
+; compilation finished in 0:00:00.001
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/a2a-protocol/0.8.0/src/conditions.lisp" (written 25 DEC 2026 01:19:17 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/a2a-protocol/0.8.0/src/conditions-tmpX4BRKI0R.fasl
+; compilation finished in 0:00:00.017
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/a2a-protocol/0.8.0/src/types.lisp" (written 25 DEC 2026 01:19:17 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/a2a-protocol/0.8.0/src/types-tmpQ371UGST.fasl
+; compilation finished in 0:00:00.025
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/a2a-protocol/0.8.0/src/json.lisp" (written 25 DEC 2026 01:19:17 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/a2a-protocol/0.8.0/src/json-tmp2OWI3Q7U.fasl
+; compilation finished in 0:00:00.029
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/a2a-protocol/0.8.0/src/protocol.lisp" (written 25 DEC 2026 01:19:17 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/a2a-protocol/0.8.0/src/protocol-tmp9KKTJMYV.fasl
+; compilation finished in 0:00:00.059
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-a2a-wire/harness/a2a-wire/src/package.lisp" (written 25 DEC 2026 01:19:03 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-a2a-wire/harness/a2a-wire/src/package-tmpJU0JWO19.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-a2a-wire/harness/a2a-wire/src/demo.lisp" (written 25 DEC 2026 01:21:22 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-a2a-wire/harness/a2a-wire/src/demo-tmpZX2WN8N4.fasl
+; compilation finished in 0:00:00.010
+a2a-protocol 0.8.0 (SBCL 2.6.11)
+
+==============================================================================
+== 1. Three part classes, one wire
+==============================================================================
+constructors (same keywords as 0.7.0) give: a2a-text-part, a2a-file-part, a2a-data-part
+on the wire:
+  {"contextId":"ctx-1","messageId":"msg-1","parts":[{"text":"Summarise the attached report."},{"filename":"report.pdf","mediaType":"application/pdf","url":"https://example.org/report.pdf"},{"data":{"draft":true,"pages":12}}],"role":"ROLE_USER"}
+decoded again: a2a-text-part, a2a-file-part, a2a-data-part
+message-text: "Summarise the attached report."; a2a-part-text of the file part: NIL
+
+==============================================================================
+== 2. A data part holding false, null, 0 or "" round-trips
+==============================================================================
+data false  -> a2a-data-part holding NIL -> {"messageId":"m","parts":[{"data":false}],"role":"ROLE_USER"}
+data null   -> a2a-data-part holding :NULL -> {"messageId":"m","parts":[{"data":null}],"role":"ROLE_USER"}
+data 0      -> a2a-data-part holding 0 -> {"messageId":"m","parts":[{"data":0}],"role":"ROLE_USER"}
+data ""     -> a2a-data-part holding "" -> {"messageId":"m","parts":[{"data":""}],"role":"ROLE_USER"}
+
+==============================================================================
+== 3. Pre-1.0 field names still decode
+==============================================================================
+pre-1.0 input:
+  {"message_id":"old-1","context_id":"c","task_id":"t","role":"user","parts":[{"kind":"text","text":"hi","mimeType":"text/plain"}]}
+read as id "old-1", context "c", task "t", role :USER, part a2a-text-part "hi" (text/plain)
+written as A2A 1.0:
+  {"contextId":"c","messageId":"old-1","parts":[{"mediaType":"text/plain","text":"hi"}],"role":"ROLE_USER","taskId":"t"}
+
+==============================================================================
+== 4. encode-part is a generic function
+==============================================================================
+a method on encode-part for a subclass:
+  {"messageId":"m-sig","parts":[{"metadata":{"signer":"alice"},"text":"Approved."}],"role":"ROLE_USER"}
+read back as a2a-text-part with metadata signer "alice"
+
+==============================================================================
+== 5. One kind per part: -32602, and use-value to recover
+==============================================================================
+{"messageId":"m","role":"ROLE_USER","parts":[{"text":"hi","data":1}]}
+  -> a2a-error code -32602: a part has exactly one of text, raw, url, data (2 given)
+{"messageId":"m","role":"ROLE_USER","parts":[{"mediaType":"text/plain"}]}
+  -> a2a-error code -32602: a part has exactly one of text, raw, url, data (0 given)
+handler-bind sees a2a-error -32602, invokes use-value
+parts after recovery: ("first" "(unreadable part dropped)" (:DATA NIL))
+SendMessage with that part: a2a-error a part has exactly one of text, raw, url, data (2 given) [-32602]
+
+==============================================================================
+== Summary
+==============================================================================
+22 checks, 0 mismatches
