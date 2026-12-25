@@ -7,12 +7,7 @@
 (define-record-type uri-record 256
   (priority :u16)
   (weight :u16)
-  (target :octets))
-
-(defmethod rdata-text ((r uri-record))
-  ;; master-file form, as dnspython prints it: the target quoted
-  (format nil "~d ~d ~s" (uri-priority r) (uri-weight r)
-          (map 'string #'code-char (uri-target r))))
+  (target :string-rest))
 
 (defun dnspython-rdata (octets type-text)
   "dnspython's rdata text of the first answer in OCTETS (a whole message)."
@@ -23,7 +18,7 @@
 
 (defun demo-record-types ()
   (banner "13. A record type in one form: DEFINE-RECORD-TYPE (0.5.0)")
-  (note "(define-record-type uri-record 256 (priority :u16) (weight :u16) (target :octets))")
+  (note "(define-record-type uri-record 256 (priority :u16) (weight :u16) (target :string-rest))")
   (let* ((r (make-record 256 "_http._tcp.demo.test" :ttl 300 :priority 10 :weight 1
                                                      :target "https://demo.test/"))
          (octets (encode-message (make-dns-message :id 7 :qr t :answers (list r))))

@@ -40,11 +40,8 @@
     (flet ((reads-back-p (r)
              (handler-case (equal (record-text r) (record-text (parse-record-text (record-text r))))
                (dns-syntax-error () nil))))
-      (check "each built-in record's text reads back to the same text"
-             (every #'reads-back-p (remove-if (lambda (r) (typep r 'uri-record)) records)))
-      (known-bug "dns-protocol#44"
-                 "section 13's URI prints its own text (quoted target), and that text reads back"
-                 (reads-back-p (sixth records))))
+      (check "each record's text reads back to the same text, section 13's URI too (0.14.0, dns-protocol#44)"
+             (every #'reads-back-p records)))
     (check (format nil "TYPE256 in RFC 3597 form gives section 13's ~a" (type-of (sixth records)))
            (typep (sixth records) 'uri-record))
     (add-records* records)
