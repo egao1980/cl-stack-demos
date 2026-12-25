@@ -1,20 +1,20 @@
-40 repositories, 2080 Lisp files under <tmp>/code-index-demo-54561
-heap at start: 84 MB
+40 repositories, 2080 Lisp files under <tmp>/code-index-demo-739895
+heap at start: 87 MB
 
 ======== 1. source-find-definitions over the root: cold builds the index, warm reads the files naming the symbol
-  cold (index built)                          360 ms   repo-07/src/f3.lisp:3:0 defun F3 [path:1]
+  cold (index built)                          314 ms   repo-07/src/f3.lisp:3:0 defun F3 [path:1]
+  warm                                         10 ms   repo-07/src/f3.lisp:3:0 defun F3 [path:1]
   warm                                          7 ms   repo-07/src/f3.lisp:3:0 defun F3 [path:1]
-  warm                                          9 ms   repo-07/src/f3.lisp:3:0 defun F3 [path:1]
   warm                                          6 ms   repo-07/src/f3.lisp:3:0 defun F3 [path:1]
   warm, an unexported helper                   10 ms   repo-31/src/f7.lisp:22:0 defun HELPER-705 [path:7]
 
 ======== 2. source-find-references and source-packages, warm
-  find-references repo-7:with-step            304 ms   52 references to REPO-7:WITH-STEP
+  find-references repo-7:with-step            318 ms   52 references to REPO-7:WITH-STEP
   source-packages                               8 ms   40 packages
 
 ======== 3. edit: the repository's macros indent the new code
-  first edit in repo-05                        47 ms
-  second edit                                  13 ms
+  first edit in repo-05                        28 ms
+  second edit                                  11 ms
   third edit                                    8 ms
 (in-package #:repo-5)
 
@@ -32,13 +32,25 @@ heap at start: 84 MB
 
   edit in another repository (repo-30)          7 ms
   back in repo-05                               8 ms
-heap after: 167 MB
+heap after: 170 MB
 
 ======== 4. failure paths
   find-definitions with an unreadable file     11 ms
 repo-09/src/f4.lisp:3:0 defun F4 [path:1]
-(skipped 1 project file that could not be read:
-  repo-09/src/broken.lisp: :UTF-8 stream decoding error on #<SB-SYS:FD-STREAM for "file <tmp>/code-index-demo-54561/repo-09/src/broken.l…)
-  source-outline ../outside.lisp: isError T: ../outside.lisp is outside the project root <tmp>/code-index-demo-54561/
-  condition LISP-MCP:PATH-OUTSIDE-ROOT: ../outside.lisp is outside the project root <tmp>/code-index-demo-54561/
+(skipped 1 project file that could not be read or were past the read limit:
+  repo-09/src/broken.lisp: :UTF-8 stream decoding error on #<SB-SYS:FD-STREAM for "file <tmp>/code-index-demo-739895/repo-09/src/broken.…)
+  source-outline ../outside.lisp: isError T: ../outside.lisp is outside the project root <tmp>/code-index-demo-739895/
+  condition LISP-MCP:PATH-OUTSIDE-ROOT: ../outside.lisp is outside the project root <tmp>/code-index-demo-739895/
   restart USE-INSIDE resolved: repo-00/package.lisp
+
+======== 5. the index on disk (0.29.0, #93): a restarted server reads only what changed
+  restart, no index file: cold                288 ms   repo-07/src/f3.lisp:3:0 defun F3 [path:1]
+  first run with --index-cache: cold          303 ms   repo-07/src/f3.lisp:3:0 defun F3 [path:1]
+  index file index-code-index-demo-739895-R5OVVF1U45YS.sexp, 1372 KB
+  (:LISP-MCP-INDEX :VERSION "0.29.0" :LISP "SBCL 2.6.11" :ROOT "<tmp>/…
+  restart, index file loaded                   65 ms   repo-07/src/f3.lisp:3:0 defun F3 [path:1]
+  restart after repo-12/src/f6.lisp changed    104 ms   repo-12/src/f6.lisp:6:0 defun ADDED-LATER [path:2]
+  index file replaced by: (:lisp-mcp-index :version "0.0.1" :lisp "other")
+  restart on a stale index file: read again    320 ms   isError NIL: repo-07/src/f3.lisp:3:0 defun F3 [path:1]
+  written again: (:LISP-MCP-INDEX :VERSION "0.29.0" :LISP "SBCL 2.6.11" :ROOT "<tmp>/…
+  restart, index file loaded                   50 ms   repo-07/src/f3.lisp:3:0 defun F3 [path:1]
