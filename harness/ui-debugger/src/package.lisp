@@ -1,0 +1,10 @@
+(defpackage #:harness-demos-ui-debugger
+  (:use #:cl)
+  (:local-nicknames (#:ui #:stack-ui)
+                    (#:headless #:stack-ui-headless)
+                    (#:debugger #:stack-ui-debugger)
+                    (#:gallery #:stack-ui-gallery)
+                    (#:logic #:stack-logic)
+                    (#:policy #:stack-policy)
+                    (#:log #:stack-log))
+  (:export #:run-demos))
