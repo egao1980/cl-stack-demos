@@ -573,14 +573,14 @@ configuration: nothing comes from /etc/resolv.conf."
                    *ns-spoof* (start "spoof" :spoof)))
            (dolist (demo '(demo-zone demo-records demo-addresses demo-conditions demo-truncation
                            demo-timeouts demo-servfail demo-edns demo-search demo-spoof demo-rotate
-                           demo-wire demo-record-types demo-privacy demo-cache demo-svcb demo-stale demo-ddr demo-ddr-dot))
+                           demo-wire demo-record-types demo-privacy demo-cache demo-svcb demo-stale demo-ddr demo-ddr-dot demo-lifetime))
              (take-log)
              (handler-case (funcall demo)
                (error (e)
                  (check (format nil "~a ran to the end" demo) nil)
                  (note "!! ~a stopped: ~a" demo (describe-condition e))))))
       (mapc #'stop-server servers))
-    (banner "20. Live queries")
+    (banner "21. Live queries")
     (note "dns-backend-stub's live test (tests/live-test.lisp) resolves example.com,")
     (note "gmail.com MX, an XMPP SRV and 8.8.8.8's PTR through /etc/resolv.conf. It runs")
     (note "only with DNS_LIVE_TESTS=1 (cl-repo test with that variable set); this demo")
