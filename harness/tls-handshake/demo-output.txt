@@ -1,7 +1,7 @@
 ==============================================================================
 == TLS client handshake with cl-stack-ssl
 ==============================================================================
-  cl-stack-ssl 3.5.9.22 (OpenSSL 3.5.9), crypto-protocol 0.11.0, io-socket 0.12.0
+  cl-stack-ssl 3.5.9.28 (OpenSSL 3.5.9), crypto-protocol 0.11.0, io-socket 0.15.0
   LIBSSL loaded from libssl.3.dylib
   [ok] SSL has a loaded library pathname
   LIBCRYPTO loaded from libcrypto.3.dylib
@@ -36,12 +36,12 @@
   ciphertext the demo carried: 1628 octets out, 2598 in
 
 -- ssl-peer-certificate
-  527 DER octets, verified-p T
+  526 DER octets, verified-p T
   subject CN=api.demo.test,O=tls-handshake demo; DNS names api.demo.test
-  SHA-256 85:5E:A5:0C:AE:5C:E1:F6:3A:34:B8:AC:03:52:75:FC:13:EC:91:3A:1A:45:7B:F5:EC:6D:F8:C1:BB:BB:F2:3D
+  SHA-256 D9:62:A4:3E:F4:F0:06:A2:E3:42:3A:5D:E3:03:50:26:F3:F2:AC:25:B1:8F:9D:4E:1E:9B:8F:2F:0B:A9:A9:28
   [ok] verified-p is T: the chain ends at the demo CA
   [ok] DER = server.pem's DER
-  openssl x509 -fingerprint -sha256: 85:5E:A5:0C:AE:5C:E1:F6:3A:34:B8:AC:03:52:75:FC:13:EC:91:3A:1A:45:7B:F5:EC:6D:F8:C1:BB:BB:F2:3D
+  openssl x509 -fingerprint -sha256: D9:62:A4:3E:F4:F0:06:A2:E3:42:3A:5D:E3:03:50:26:F3:F2:AC:25:B1:8F:9D:4E:1E:9B:8F:2F:0B:A9:A9:28
   [ok] fingerprint = openssl CLI's
 
 -- ssl-verify-peer
@@ -56,13 +56,13 @@
 ==============================================================================
 
 -- The process default context (system trust store) does not know the demo CA
-  ssl-peer-certificate: 527 octets, verified-p NIL
+  ssl-peer-certificate: 526 octets, verified-p NIL
   [ok] the DER still comes back; verified-p NIL
   → CL-STACK-SSL:SSL-VERIFY-ERROR: TLS peer verification failed for api.demo.test: unable to get local issuer certificate (X509 error 20)
   [ok] ssl-verify-error with an X509 code, its reason = verify-error-string
 
 -- rogue.pem: same names, another CA, under *ctx*
-  pinned SHA-256 (from rogue.pem): CC:DB:48:D4:43:00:DE:B2:C0:4F:F4:4A:23:DF:1D:F3:81:CB:2A:AD:78:1E:F1:D9:96:FE:88:DB:A2:09:97:6A
+  pinned SHA-256 (from rogue.pem): D5:09:70:CD:C9:22:0E:98:B4:C9:D1:88:2C:73:68:32:01:0C:90:5F:71:A8:C6:8A:BB:31:3A:7C:42:6E:FA:5D
   handler: CL-STACK-SSL:SSL-VERIFY-ERROR: TLS peer verification failed for api.demo.test: unable to get local issuer certificate (X509 error 20)
   handler: restarts accept-pinned, continue, abort, abort, exit
   handler: fingerprint matches the pin → accept-pinned
@@ -145,8 +145,25 @@
   handler: CL-STACK-SSL:SSL-VERIFY-ERROR: TLS peer verification failed for api.demo.test: unable to get local issuer certificate (X509 error 20)
   [ok] ssl-verify-error under the OS store → trust-ca-file → pong
 
+-- 9. Raw SSL calls on a cl+ssl stream: with-ssl-stream-io (3.5.9.28)
+  cl+ssl given a descriptor reads it through a descriptor BIO; given a Lisp stream
+  (ABCL always) through its Lisp BIO, whose callbacks need the socket cl+ssl binds
+  only inside its own stream methods (cl-stack-ssl#69)
+  descriptor BIO, :blocking nil, nothing sent yet: ssl-read -1 :WANT-READ (under 1 s)
+  [ok] descriptor BIO: a read with no input answers :want-read at once
+  descriptor BIO, ssl-write ping / ssl-read: "pong"
+  [ok] descriptor BIO: raw ssl-write / ssl-read inside the wrapper: pong
+  lisp BIO, :blocking nil, nothing sent yet: ssl-read -1 :WANT-READ (under 1 s)
+  [ok] lisp BIO: a read with no input answers :want-read at once
+  lisp BIO, ssl-write ping / ssl-read: "pong"
+  [ok] lisp BIO: raw ssl-write / ssl-read inside the wrapper: pong
+  lisp BIO, no wrapper: ssl-read -1 :SSL
+  [ok] lisp BIO, no wrapper: the read fails with :ssl (why the wrapper exists)
+  not a cl+ssl stream: TYPE-ERROR, expected type CL+SSL::SSL-STREAM
+  [ok] an io-socket stream is refused with a TYPE-ERROR before FUNCTION runs
+
 ==============================================================================
 == Summary
 ==============================================================================
-  42 checks, 0 failed
+  48 checks, 0 failed
   known bugs: none
