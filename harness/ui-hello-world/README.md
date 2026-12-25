@@ -42,6 +42,20 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval "(require :asdf)" \
 
 That is the tour: the same script on all four backends, with a line for each. It exits with 0 when every check held, and its output is [`demo-output.txt`](demo-output.txt) (the compiler output before the first backend is cut).
 
+## Recordings
+
+[`recordings/`](recordings/) has the script filmed on the three backends that show something: [`tui.mp4`](recordings/tui.mp4), [`webview.mp4`](recordings/webview.mp4), [`iup.mp4`](recordings/iup.mp4), and an [`index.html`](recordings/index.html) that plays them side by side. Each film is the same seven steps; in the sixth the display reports 20 columns and the form changes from one row to stacked.
+
+The recorder is a second system, `harness-demos-ui-hello-world/record` ([`src/record.lisp`](src/record.lisp)), so that the greeter needs no browser. It passes a function to the script that is called after every step, and takes its frame there. It needs Chrome or Chromium and ffmpeg; the native film is captured by window number and is made on macOS only.
+
+```sh
+cl-repo run -- sbcl --non-interactive --no-userinit --eval "(require :asdf)" \
+  --eval "(asdf:load-system :harness-demos-ui-hello-world/record)" \
+  --eval "(harness-demos-ui-hello-world.record:main)"
+```
+
+## Use it yourself
+
 To use the greeter yourself, give `main` a backend: `tui`, `webview` (opens your browser) or `iup`.
 
 ```sh

@@ -64,11 +64,12 @@ calling thread. Stop it with UI-STOP."
         when (and run (ui:ui-run-live-p run)) return run
         do (sleep 0.02)))
 
-(defun run-with-loop (name &key script)
+(defun run-with-loop (name &key script (backend (make-backend name :for-script (and script t))))
   "Run the greeter on backend NAME, whose loop takes this thread until the
 window closes. A second thread reports the display's columns and, given SCRIPT
 (a function of the run), calls it and then stops the run. On macOS native
-widgets need this to be the process's main thread. -> what SCRIPT returned."
+widgets need this to be the process's main thread. BACKEND: the backend object,
+for a caller that made its own. -> what SCRIPT returned."
   (let* ((run-name (format nil "hello-~(~a~)" name))
          (result nil)
          ;; A new thread starts from the global values: hand it this thread's.
@@ -87,7 +88,7 @@ widgets need this to be the process's main thread. -> what SCRIPT returned."
                             (ui:ui-stop run))))))
                   :name "hello helper")))
     (ui:run-ui (make-instance 'hello)
-               :backend (make-backend name :for-script (and script t))
+               :backend backend
                :name run-name :agent-access :act :view-rules *view-rules*
                :on-main-thread (eq name :iup))
     (bt:join-thread helper)

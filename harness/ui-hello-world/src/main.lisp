@@ -28,36 +28,46 @@
     (incf *failures*)
     (format t "    FAILED: ~a~%" what)))
 
-(defun script (run expected-layout)
-  "Use the greeter through UI-ACT and check what it shows. -> the layouts the
-form had: as the run started, and after its display said it had room for only
-20 columns."
+(defun script (run expected-layout &key (after-step (constantly nil)))
+  "Use the greeter through UI-ACT and check what it shows. AFTER-STEP, a function
+of a label, is called when the greeter opens and after each step (a recorder
+takes its frame there). -> the layouts the form had: as the run started, and
+after its display said it had room for only 20 columns."
   (flet ((act (key action &optional value)
            (if value
                (ui:ui-act (list "hello" "form" key) action :value value :run run)
                (ui:ui-act (list "hello" "form" key) action :run run)))
          (shown (label)
-           (format t "    ~22a ~s~%" label (text-at run '("hello" "greeting")))))
+           (format t "    ~22a ~s~%" label (text-at run '("hello" "greeting"))))
+         (step-done (label)
+           (funcall after-step label)))
     (let ((first-layout (layout run)))
       (check (eq first-layout expected-layout) "the layout the rule gives this backend")
       (check (not (enabled-p run '("hello" "form" "greet"))) "Greet is disabled without a name")
       (check (equal (text-at run '("hello" "hint")) "Type a name to be greeted.") "the first hint")
+      (step-done "The greeter opens")
       (act "name" :change "Ada")
       (check (enabled-p run '("hello" "form" "greet")) "Greet is enabled with a name")
+      (step-done "Type a name")
       (act "greet" :click)
       (shown "after one Greet:")
       (check (equal (text-at run '("hello" "greeting")) "Hello, Ada.") "the plain greeting")
+      (step-done "Greet")
       (act "greet" :click)
+      (step-done "Greet again")
       (act "greet" :click)
       (shown "after three:")
       (check (equal (text-at run '("hello" "greeting")) "HELLO, ADA!") "the loud greeting")
+      (step-done "Greet a third time")
       ;; A fact changes, not the model: the display now has 20 columns.
       (ui:ui-call (lambda () (ui:ui-set-view-fact run :display :columns 20)) :run run :wait t)
       (check (eq (layout run) :stacked) "a narrow display gets the stacked form")
       (check (equal (text-at run '("hello" "greeting")) "HELLO, ADA!") "the model is untouched")
+      (step-done "The display reports 20 columns")
       (let ((narrow-layout (layout run)))
         (act "reset" :click)
         (check (equal (text-at run '("hello" "greeting")) "") "Reset clears the greeting")
+        (step-done "Reset")
         (list first-layout narrow-layout)))))
 
 ;;; The tour ---------------------------------------------------------------------------
