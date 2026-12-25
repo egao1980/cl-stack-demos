@@ -223,6 +223,23 @@ with the live run on this thread. The run is stopped on every exit."
 
 ;;; 3. The webview backend's page, filmed -------------------------------------
 
+(defvar *film-beside* nil
+  "NIL, or a title: the film's page then keeps to the left 60% of the window and
+a transcript with that title is put beside it (see SIDE-SCRIPT).")
+
+(defparameter *side-page-style*
+  "body{margin:0;max-width:60%}dialog,[role=dialog],[role=alertdialog]{left:30%}#side{position:fixed;z-index:20;top:0;right:0;bottom:0;width:40%;display:flex;flex-direction:column;background:var(--surface);border-left:1px solid var(--line)}#side h1{padding:12px 16px;font-size:13px;border-bottom:1px solid var(--line)}#side-log{flex:1;overflow:auto;padding:12px 16px 20px;display:flex;flex-direction:column;gap:8px}#side-log div{flex:0 0 auto;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--raised);white-space:pre-wrap;overflow-wrap:anywhere}#side-log b{display:block;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}#side-log .call{font-family:var(--font-mono);font-size:12px}#side-log .reply{margin-left:18px;color:var(--muted)}#side-log .person{border-color:var(--warn)}#side-log .goal,#side-log .says{border-color:var(--accent);background:var(--accent-soft)}"
+  "The rules that make room for the transcript and draw it, in the theme's own
+custom properties.")
+
+(defun side-script (title)
+  "The script that puts an empty transcript, titled TITLE, beside the page it
+runs in, and defines say(kind, label, text), which adds a line to it. The rules
+go in a constructed stylesheet and the pane is outside the element the run's
+commits replace, so neither the page's policy nor a commit removes them."
+  (format nil "(function(){var s=new CSSStyleSheet();s.replaceSync(~a);document.adoptedStyleSheets=[s];var a=document.createElement('aside');a.id='side';var h=document.createElement('h1');h.textContent=~a;var l=document.createElement('div');l.id='side-log';a.appendChild(h);a.appendChild(l);document.body.appendChild(a);window.say=function(kind,label,text){var d=document.createElement('div');d.className=kind;var b=document.createElement('b');b.textContent=label;d.appendChild(b);d.appendChild(document.createTextNode(text));l.appendChild(d);l.scrollTop=l.scrollHeight};return 1})()"
+          (json-protocol:encode *side-page-style*) (json-protocol:encode title)))
+
 (defun call-with-filmed-page (name function &rest run-options)
   "The desk on the webview backend in :browser mode, its page open in a headless
 browser that is being filmed. FUNCTION gets the run and the browser; when it
@@ -237,7 +254,10 @@ NIL without a browser."
                (error "the webview backend gave no URL to open"))
              (call-with-chrome
               (lambda (chrome)
-                (browser:navigate chrome url)
+                (progn
+                  (browser:navigate chrome url)
+                  (when *film-beside*
+                    (browser:eval-js chrome (side-script *film-beside*))))
                 (check (wait-until (lambda () (eql (webview:webview-backend-views backend) 1)))
                        "the page holds the run's commit stream")
                 (let ((recording (record:start-recording chrome :audio nil)))
@@ -253,7 +273,7 @@ NIL without a browser."
                            (record:ffmpeg-not-found ()
                              (out "  no ffmpeg: no film of the page~%"))))
                     (record:discard-recording recording))))
-              :width 1000 :height 1300))
+              :width (if *film-beside* 1560 1000) :height (if *film-beside* 940 1300)))
            run-options)))
 
 (defun stage-webview ()
