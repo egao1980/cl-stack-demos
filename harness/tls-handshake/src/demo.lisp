@@ -317,6 +317,87 @@ TRUST-CA-FILE, which retries trusting only a CA file. → the reply."
       (peer-saw *good*)
       (check "ssl-verify-error under the OS store → trust-ca-file → pong" (equal "pong" r)))))
 
+(defun call-with-cl+ssl-stream (bio function)
+  "cl+ssl's client stream (:verify :required, the demo CA) to the good peer,
+over a descriptor BIO (BIO :descriptor: cl+ssl gets the io-socket descriptor)
+or cl+ssl's Lisp BIO (BIO :lisp: it gets the io-socket Lisp stream, with
+:unwrap-stream-p nil, as on ABCL). → FUNCTION's value on the stream, or the
+condition."
+  (let ((raw (ios:socket-connect "127.0.0.1" (peer-port *good*) :connect-timeout 5 :read-timeout 10)))
+    (unwind-protect
+         (handler-case
+             (cl+ssl:with-global-context (*ctx*)
+               (let ((s (ecase bio
+                          (:descriptor (cl+ssl:make-ssl-client-stream
+                                        (ios:deadline-stream-fd raw)
+                                        :hostname "api.demo.test" :verify :required))
+                          (:lisp (cl+ssl:make-ssl-client-stream
+                                  raw :hostname "api.demo.test" :verify :required
+                                  :unwrap-stream-p nil)))))
+                 (unwind-protect (funcall function s)
+                   (ignore-errors (close s)))))
+           (error (e) e))
+      (ignore-errors (close raw)))))
+
+(defun read-at-once (ssl)
+  "One SSL-READ before anything was sent. → its return, the SSL_get_error name
+and the seconds it took."
+  (let* ((buf (make-array 16 :element-type '(unsigned-byte 8)))
+         (start (get-internal-real-time))
+         (ret (ssl:ssl-read ssl buf))
+         (err (ssl:ssl-error-name (ssl:ssl-get-error ssl ret)))
+         (seconds (/ (- (get-internal-real-time) start) internal-time-units-per-second 1.0)))
+    (list ret err seconds)))
+
+(defun raw-ping (ssl)
+  "ping with SSL-WRITE, the reply with SSL-READ, retried while OpenSSL wants
+the socket (a descriptor BIO is non-blocking). → the reply."
+  (flet ((retrying (fn)
+           (loop repeat 500
+                 for ret = (funcall fn)
+                 when (plusp ret) return ret
+                 unless (member (ssl:ssl-error-name (ssl:ssl-get-error ssl ret))
+                                '(:want-read :want-write))
+                   return ret
+                 do (sleep 0.01))))
+    (retrying (lambda () (ssl:ssl-write ssl (octets "ping"))))
+    (let* ((in (make-array 4 :element-type '(unsigned-byte 8)))
+           (n (retrying (lambda () (ssl:ssl-read ssl in)))))
+      (if (plusp n) (text in n) n))))
+
+(defun demo-stream-io ()
+  (section "9. Raw SSL calls on a cl+ssl stream: with-ssl-stream-io (3.5.9.28)")
+  (note "cl+ssl given a descriptor reads it through a descriptor BIO; given a Lisp stream")
+  (note "(ABCL always) through its Lisp BIO, whose callbacks need the socket cl+ssl binds")
+  (note "only inside its own stream methods (cl-stack-ssl#69)")
+  (dolist (bio '(:descriptor :lisp))
+    (let ((early (call-with-cl+ssl-stream
+                  bio (lambda (s) (ssl:with-ssl-stream-io (ssl s :blocking nil) (read-at-once ssl)))))
+          (reply (call-with-cl+ssl-stream
+                  bio (lambda (s) (ssl:with-ssl-stream-io (ssl s) (raw-ping ssl))))))
+      (note "~(~a~) BIO, :blocking nil, nothing sent yet: ssl-read ~s ~s~:[~; (under 1 s)~]"
+            bio (first early) (second early) (and (consp early) (< (third early) 1)))
+      (check (format nil "~(~a~) BIO: a read with no input answers :want-read at once" bio)
+             (and (consp early) (<= (first early) 0) (eq :want-read (second early))
+                  (< (third early) 1)))
+      (note "~(~a~) BIO, ssl-write ping / ssl-read: ~s" bio reply)
+      (check (format nil "~(~a~) BIO: raw ssl-write / ssl-read inside the wrapper: pong" bio)
+             (equal "pong" reply))))
+  (let ((bare (call-with-cl+ssl-stream
+               :lisp (lambda (s) (read-at-once (ssl:ssl-stream-handle s))))))
+    (note "lisp BIO, no wrapper: ssl-read ~s ~s" (first bare) (second bare))
+    (check "lisp BIO, no wrapper: the read fails with :ssl (why the wrapper exists)"
+           (and (consp bare) (eq :ssl (second bare)))))
+  (let* ((raw (ios:socket-connect "127.0.0.1" (peer-port *good*) :connect-timeout 5))
+         (e (unwind-protect
+                 (handler-case (ssl:call-with-ssl-stream-io raw (lambda (ssl) ssl))
+                   (type-error (c) c))
+              (ignore-errors (close raw)))))
+    (note "not a cl+ssl stream: ~a, expected type ~s" (type-of e)
+          (and (typep e 'type-error) (type-error-expected-type e)))
+    (check "an io-socket stream is refused with a TYPE-ERROR before FUNCTION runs"
+           (and (typep e 'type-error) (eq raw (type-error-datum e))))))
+
 (defun run-demos ()
   (let ((*checks* 0) (*failures* '()) (*known-bugs* '())
         (*tmp* (uiop:ensure-directory-pathname
@@ -344,7 +425,7 @@ TRUST-CA-FILE, which retries trusting only a CA file. → the reply."
            (demo-handshake)
            (demo-untrusted)
            (demo-io-error)
-           (progn (demo-cl+ssl-error) (demo-client-stream)))
+           (progn (demo-cl+ssl-error) (demo-client-stream) (demo-stream-io)))
       (stop-python-peer *good*)
       (stop-python-peer *rogue*)
       (stop-junk *junk*)
