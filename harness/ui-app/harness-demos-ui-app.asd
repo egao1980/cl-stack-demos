@@ -5,7 +5,7 @@
   :license "MIT"
   :depends-on ((:version "ui-protocol" "0.9.0")
                "ui-protocol/headless"
-               "canvas-protocol"
+               (:version "canvas-protocol" "0.9.1")
                (:version "ui-backend-tui" "0.1.0")
                (:version "ui-backend-iup" "0.1.1")
                (:version "cl-stack-iup" "4.0.0.2")

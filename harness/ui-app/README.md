@@ -50,8 +50,10 @@ In [`recordings/`](recordings/): open `index.html` for the films side by side.
 | `tui.txt`, `tui.mp4` | The terminal screen after each step; the film draws each screen in headless Chrome |
 | `webview.mp4` | The webview backend's page, filmed in headless Chrome (`browser-protocol/record`) |
 | `iup.mp4` | The native window after each step, captured by window number (`screencapture -l`), so only that window is in the frame |
-| `agent-scripted.mp4` | The page while the scripted tool calls run |
-| `agent-claude.mp4` | The page while Claude works |
+| `agent-scripted.mp4` | Two panes: the desk, and beside it the agent's transcript (the goal, each tool call, the desk's answer, the person's approval) while the scripted tool calls run |
+| `agent-claude.mp4` | The same two panes while Claude works, ending with its last sentence |
+
+The web films show canvas-protocol's default theme (0.9.1). The transcript pane is put into the desk's own page by the film's browser, outside the element the run's commits replace, and is drawn with the theme's custom properties.
 
 The Claude run is not deterministic: its tool calls and its last sentence differ between runs. The checks are on the outcome (ticket #4 resolved with an assignee, ticket #6 deleted, the person asked once).
 
@@ -59,6 +61,7 @@ The Claude run is not deterministic: its tool calls and its last sentence differ
 
 - ui-backend-iup#7 (fixed in 0.1.1): text fields five columns wide, a window that did not grow with its content.
 - ui-backend-iup#10: the window now grows past the screen (860 points high on an 832 point screen). The frames are complete because the capture is by window number, not of the screen.
-- ui-backend-webview#10: an alert is a section at the end of the page, not a modal dialog. The film's viewport is tall enough to show it.
+- ui-backend-webview#10: an alert is a section at the end of the page, not a modal dialog. Since canvas-protocol 0.9.1 the default theme shows it centred over a shaded page; it still takes no focus and has a third "Close" button.
+- The webview backend's page cannot be framed by another page, so the agent films add their transcript pane to the desk's page.
 - cl-stack-webview#4: the published macOS helper has no execute bit, so the films use `:browser` mode and headless Chrome.
 - The IUP backend has no `:capture`, so the native frames come from the system's `screencapture`.

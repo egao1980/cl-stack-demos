@@ -221,48 +221,68 @@
   mirrors (full wallboard); wallboard frames: 1 at the attach, 3 for 3 steps
 
 === 6. Agent: scripted tool calls ===
-    desk_read
-    desk_act desk/tickets activate 3
-      -> done. Ticket #4 is open in the form.
-    desk_act desk/ticket/assignee change "Ada"
-      -> done. Ticket #4 went to Ada.
-    desk_act desk/tickets activate 4
-      -> done. Ticket #5 is open in the form.
-    desk_act desk/ticket/assignee change "Ada"
-      -> done. Ada already holds 2 open tickets.
-    desk_act desk/tickets activate 3
-      -> done. Ticket #4 is open in the form.
-    desk_act desk/ticket/actions/resolve click
-      -> done. Ticket #4 is resolved.
-    desk_act desk/tickets activate 5
-      -> done. Ticket #6 is open in the form.
-    desk_act desk/ticket/actions/delete click
+    goal: Ticket #4 (Payroll export fails) is urgent. Assign it to a person who can take one more open ticket, then resolve it. After that delete ticket #6, which is already resolved, and answer the desk's own confirmation question yourself with Delete. Read the desk first, act only through the tools, and finish with one sentence on what you did.
+    desk_read: 
+    desk: the window as text, 18 lines
+    desk_act: desk/tickets activate 3
+    desk: done. Ticket #4 is open in the form.
+    desk_act: desk/ticket/assignee change "Ada"
+    desk: done. Ticket #4 went to Ada.
+    desk_act: desk/tickets activate 4
+    desk: done. Ticket #5 is open in the form.
+    desk_act: desk/ticket/assignee change "Ada"
+    desk: done. Ada already holds 2 open tickets.
+    desk_act: desk/tickets activate 3
+    desk: done. Ticket #4 is open in the form.
+    desk_act: desk/ticket/actions/resolve click
+    desk: done. Ticket #4 is resolved.
+    desk_act: desk/tickets activate 5
+    desk: done. Ticket #6 is open in the form.
+    desk_act: desk/ticket/actions/delete click
     person asked: ui-protocol: :CLICK at ("desk" "ticket" "actions" "delete") needs approval -> approve
-      -> done. Ticket #6 is open in the form.
-    desk_act desk/confirm dismiss "Delete"
-      -> done. Ticket #6 is deleted.
+    desk: done. Ticket #6 is open in the form.
+    desk_act: desk/confirm dismiss "Delete"
+    desk: done. Ticket #6 is deleted.
+    script: Ticket #4 is resolved and ticket #6 is deleted.
   agent-scripted: goal reached; the person was asked 1 time
   agent-scripted.mp4: the page filmed in headless Chrome
 
 === 7. Agent: Claude ===
-    desk_read
-    desk_act desk/tickets activate 3
-2026-12-25T12:05:41.655527Z INFO COMMON-LISP-USER - ui-act run=agent-claude key-path="(desk tickets)" action=ACTIVATE caller=agent payload=(3)
-    desk_read
-    desk_act desk/ticket/assignee change "Ada"
-2026-12-25T12:05:44.556478Z INFO COMMON-LISP-USER - ui-act run=agent-claude key-path="(desk ticket assignee)" action=CHANGE caller=agent payload=(Ada)
-    desk_act desk/ticket/actions/resolve click
-2026-12-25T12:05:45.888037Z INFO COMMON-LISP-USER - ui-act run=agent-claude key-path="(desk ticket actions resolve)" action=CLICK caller=agent
-    desk_act desk/tickets activate 5
-2026-12-25T12:05:49.083194Z INFO COMMON-LISP-USER - ui-act run=agent-claude key-path="(desk tickets)" action=ACTIVATE caller=agent payload=(5)
-    desk_read
-    desk_act desk/ticket/actions/delete click
+    goal: Ticket #4 (Payroll export fails) is urgent. Assign it to a person who can take one more open ticket, then resolve it. After that delete ticket #6, which is already resolved, and answer the desk's own confirmation question yourself with Delete. Read the desk first, act only through the tools, and finish with one sentence on what you did.
+    desk_read: 
+    desk: the window as text, 18 lines
+    desk_act: desk/tickets activate 3
+2026-12-25T12:34:42.351184Z INFO COMMON-LISP-USER - ui-act run=agent-claude key-path="(desk tickets)" action=ACTIVATE caller=agent payload=(3)
+    desk: done. Ticket #4 is open in the form.
+    desk_read: 
+    desk: the window as text, 25 lines
+    desk_act: desk/ticket/assignee change "Ada"
+2026-12-25T12:34:45.259727Z INFO COMMON-LISP-USER - ui-act run=agent-claude key-path="(desk ticket assignee)" action=CHANGE caller=agent payload=(Ada)
+    desk: done. Ticket #4 went to Ada.
+    desk_read: 
+    desk: the window as text, 25 lines
+    desk_act: desk/ticket/actions/resolve click
+2026-12-25T12:34:47.4863Z INFO COMMON-LISP-USER - ui-act run=agent-claude key-path="(desk ticket actions resolve)" action=CLICK caller=agent
+    desk: done. Ticket #4 is resolved.
+    desk_act: desk/tickets activate 5
+2026-12-25T12:34:48.809116Z INFO COMMON-LISP-USER - ui-act run=agent-claude key-path="(desk tickets)" action=ACTIVATE caller=agent payload=(5)
+    desk: done. Ticket #6 is open in the form.
+    desk_read: 
+    desk_read: 
+    desk_act: desk/ticket/actions/delete click    desk_read: 
+    desk_act: desk/ticket/actions/delete click
     person asked: ui-protocol: :CLICK at ("desk" "ticket" "actions" "delete") needs approval -> approve
-2026-12-25T12:05:51.494406Z INFO COMMON-LISP-USER - ui-act run=agent-claude key-path="(desk ticket actions delete)" action=CLICK caller=agent
-    desk_read
-    desk_act desk/confirm dismiss "Delete"
-2026-12-25T12:05:54.331429Z INFO COMMON-LISP-USER - ui-act run=agent-claude key-path="(desk confirm)" action=DISMISS caller=agent payload=(Delete)
-  claude-opus-5-6 says: I assigned ticket #4 (Payroll export fails) to Ada, who had one open ticket and whom the desk accepted, then resolved it, and I deleted the already resolved ticket #6 (Badge reader offline) by answering the desk's confirmation with Delete, as you had approved.
+    desk: the window as text, 25 lines
+2026-12-25T12:34:51.577235Z INFO COMMON-LISP-USER - ui-act run=agent-claude key-path="(desk ticket actions delete)" action=CLICK caller=agent
+    desk: done. Ticket #6 is open in the form.
+    desk_read: 
+    desk: the window as text, 26 lines
+    desk_act: desk/confirm dismiss "Delete"
+2026-12-25T12:34:54.619555Z INFO COMMON-LISP-USER - ui-act run=agent-claude key-path="(desk confirm)" action=DISMISS caller=agent payload=(Delete)
+    desk: done. Ticket #6 is deleted.
+    desk_read: 
+    desk: the window as text, 17 lines
+    claude-opus-5-6: I assigned ticket #4 (Payroll export fails) to Ada, who had one open ticket and whom the desk accepted without showing any workload limit, then resolved it, and deleted the already resolved ticket #6 (Badge reader offline) by answering the desk's confirmation with Delete as you instructed.
   agent-claude: goal reached; the person was asked 1 time
   agent-claude.mp4: the page filmed in headless Chrome
 
