@@ -1,3 +1,9 @@
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
 Entry name: für.txt
 CP437 bytes: 66 81 72 2E 74 78 74
 Base64 after 64 columns: CRLF by default, LF for PEM
@@ -28,3 +34,13 @@ UTF-8 with a stray #xFF:
   read E6 97 -> "", 2 held back
   read A5 -> "日", 0 held back
   joined: "ok?日"
+GB18030 wire (35 octets): B9 B9 BD A8 3A 20 CD EA B3 C9 0D 0A BE AF B8 E6 3A 20 95 32 82 36 20 6E 6F 74 20 69 6E 20 47 42 4B 0D 0A
+GB18030 read-line: ("构建: 完成" "警告: 𠀀 not in GBK")
+Big5 A4 A4 A4 E5 21: read-char 中, unread, read-byte A4, rest "文!"
+UTF-16LE wire: 6F 00 6B 00 20 00 3C D8 B5 DF 0D 00 0A 00
+Read refused: Transcode error (:SHIFT-JIS): octets do not decode: 81
+Restart: use-value #\?
+Shift_JIS 61 81 20 62 read: "a? b"
+Write refused: Transcode error (:SHIFT-JIS): cannot encode '€' (U+20AC) in :SHIFT-JIS
+Restart: continue
+Shift_JIS wire: 35 89 7E

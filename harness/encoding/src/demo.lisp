@@ -45,4 +45,5 @@
         (format t "~&Rejected: ~A~%" c))))
   (demo-text-stream)
   (demo-cut-buffer)
+  (demo-multibyte-stream)
   t)
