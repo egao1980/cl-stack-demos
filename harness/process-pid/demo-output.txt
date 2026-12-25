@@ -1,0 +1,40 @@
+; cl-repo: dependencies from cl-repo.lock (9 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-focus-pp/harness/process-pid/src/demo.lisp" (written 25 DEC 2026 08:43:51 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-focus-pp/harness/process-pid/src/demo-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.007
+SBCL 2.6.11 on Darwin, process-protocol 0.18.0, process-backend-uiop 0.8.0
+
+== Stop a server by its pid file
+  pid from server.pid
+    -> 95871
+  ok        pid-alive-p: the server runs
+  ok        TERM stops it
+  ok        pid-alive-p: gone
+  ok        signal-pid on the gone pid: NIL, not an error
+  a server that ignores TERM
+    -> 95876
+  ok        TERM is not enough, KILL stops it
+
+== Failures
+  signal-pid 1 :cont (launchd / init, another user)
+    -> "process signal error: kill(2) of pid 1 with signal 19 failed (errno 1)"
+  ok        another user's process: process-signal-error
+  ok        pid-alive-p 1 is still T
+  ok        pid 0 is a type-error
+  unknown signal
+    -> "process signal error: unknown signal :TERMINATE"
+  ok        use-value :term on an unknown signal name: sent
+  ok        and the server is gone
+  launch '("cat") :stdin :stream
+    -> "process error: launch: unknown keyword :STDIN — want one of :BACKEND :INPUT :OUTPUT :ERROR-OUTPUT :ERROR :DIRECTORY :ENV :ENV-MODE :SHELL :ELEMENT-TYPE :EXTERNAL-FORMAT :PROCESS-GROUP"
+  ok        a misspelt launch keyword is a process-error
+
+11 checks, 0 mismatches
