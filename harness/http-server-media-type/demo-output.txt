@@ -1,0 +1,59 @@
+http-server-protocol 0.10.0, http-server-backend-hunchentoot 0.6.5, mime-protocol 0.6.0
+rpc-backend-http 0.3.1, mcp-backend-streamable-http 0.6.0, http-backend-async 0.8.0 on event-backend-libuv 0.2.14 (SBCL 2.6.11)
+
+========================================================================
+== 1. request-media-type-p: Content-Type against a pattern (body not read)
+========================================================================
+  Content-Type                         pattern                      match
+  "application/json"                   "application/json"           yes
+  "Application/JSON; charset=utf-8"    "application/json"           yes
+  "application/json"                   "application/*"              yes
+  "text/plain"                         "*/*"                        yes
+  "text/plain; charset=utf-8"          "text/plain; charset=utf-8"  yes
+  "text/plain"                         "text/plain; charset=utf-8"  no
+  "application/vnd.api+json"           "application/json"           no
+  "text/plain"                         "application/json"           no
+  ""                                   "application/json"           no
+  "not a media type"                   "application/json"           no
+  NIL                                  "application/json"           no
+
+========================================================================
+== 2. request-body-text :require-type: 415 condition before the body is read
+========================================================================
+application/json body: "{\"n\":1}"
+text/plain body: signals HTTP-SERVER-PROTOCOL:REQUEST-BODY-UNSUPPORTED-MEDIA-TYPE
+  report:        Unsupported request media type text/plain (expected application/json)
+  status:        415
+  expected:      "application/json"
+  content-type:  "text/plain"
+  a request-body-error too: T
+  request-body-error-response: (415 (:CONTENT-TYPE "text/plain; charset=utf-8")
+                                ("Unsupported request media type text/plain (expected application/json)"))
+no Content-Type at all: Unsupported request media type (expected application/json)
+restart CONTINUE (handler-bind) reads the text/plain body anyway: [handler saw "text/plain"] "hello"
+
+========================================================================
+== 3. A plain Clack app on Hunchentoot, real HTTP client
+========================================================================
+serving http://127.0.0.1:56951/notes
+  application/json                 -> 201 {"stored":19}
+  application/json; charset=utf-8  -> 201 {"stored":2}
+  text/plain                       -> 415 Unsupported request media type text/plain (expected application/json)
+  application/x-www-form-urlencoded -> 415 Unsupported request media type application/x-www-form-urlencoded (expe...
+  server saw Content-Type: "application/json", "application/json; charset=utf-8", "text/plain", "application/x-www-form-urlencoded"
+
+========================================================================
+== 4. The transports that dropped their own check
+========================================================================
+rpc-backend-http 0.3.1 make-rpc-app at http://127.0.0.1:56957/
+  application/json                 -> 200 {"id":1,"jsonrpc":"2.0","result":"pong from ping"}
+  text/plain                       -> 415 Unsupported request media type text/plain (expected application/json)
+rpc-backend-http client (rpc-call, sends application/json): "pong from ping"
+mcp-backend-streamable-http 0.6.0 make-mcp-app at http://127.0.0.1:56958/
+  application/json                 -> 200 {"id":1,"jsonrpc":"2.0","result":{"_meta":{"io.modelcontextprotocol/se...
+  text/plain                       -> 415 Unsupported request media type text/plain (expected application/json)
+
+========================================================================
+== Summary
+========================================================================
+26 checks, 0 mismatches
