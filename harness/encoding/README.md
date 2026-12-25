@@ -1,4 +1,4 @@
-# CP437 filenames, Base64 line breaks, LEB128 and text streams (Latin-1, GB18030, Big5, Shift_JIS, UTF-16)
+# CP437 filenames, Base64 line breaks, LEB128 and text streams (Latin-1, GB18030, Big5, Shift_JIS, UTF-16, BOM forms)
 
 The byte `#x81` represents `ü` in CP437. This example decodes the name
 `für.txt` with `:cp437` and encodes it again with the alias `:ibm437`.
@@ -43,7 +43,16 @@ end is `0D 00 0A 00`. Failure paths: Shift_JIS `61 81 20 62` signals
 Writing `5€円` in Shift_JIS signals for `€`; `continue` drops it, and
 the file gets `35 89 7E`.
 
-Run from this directory with `encoding-protocol` 0.21.0 or later.
+The seventh example uses the BOM forms `:utf-16` / `:utf-32`
+(encoding-protocol 0.22.0), as files from Windows tools come. Writing
+`résumé 🎵` with CR LF puts the BOM `FF FE` first, then little-endian,
+the same octets `encode` gives. Reading takes the BOM and does not return
+it; `FE FF` reads big-endian, and UTF-32 without a BOM reads big-endian as
+`decode` does. Failure path: `encode` refuses a lone surrogate (U+D800) in
+UTF-16LE with `encoding-transcode-error`, as Python does, and the handler's
+`use-value` puts U+FFFD in its place (`61 00 FD FF 62 00`).
+
+Run from this directory with `encoding-protocol` 0.22.0 or later.
 
 ```sh
 cl-repo run -- sbcl --non-interactive --no-userinit \

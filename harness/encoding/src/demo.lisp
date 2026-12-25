@@ -46,4 +46,5 @@
   (demo-text-stream)
   (demo-cut-buffer)
   (demo-multibyte-stream)
+  (demo-bom-stream)
   t)
