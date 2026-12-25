@@ -1,5 +1,5 @@
 ; cl-repo: dependencies from cl-repo.lock (6 packages)
-optimize-protocol 0.7.0, optimize-backend-local-search 0.1.0, optimize-backend-simplex 0.4.0 (SBCL 2.6.11)
+optimize-protocol 0.7.1, optimize-backend-local-search 0.1.1, optimize-backend-simplex 0.4.0 (SBCL 2.6.11)
 
 === 1. A black-box objective: refused by the exact backend, solved by local search ===
 
@@ -98,6 +98,8 @@ nothing better was found for 50 steps.
 The round of section 1. What the answer is for is stated as a fact for the
 acceptance checker, and that is the stop condition of the run: no tolerance,
 no option of the backend.
+With no such fact the default criteria accept the first feasible answer, here
+46 blocks at step 1; the fact asks for more.
 
 A first purpose, a round of at most 36 blocks:
 
@@ -236,7 +238,7 @@ same 136 steps, with no :bound.
 
 The default criteria accept it, though it is 7/2 from the optimum: no gap was
 measured, so a limit on the gap contradicts nothing. The bounded criteria ask
-for the measurement:
+for the measurement or for a proof, and name both as missing:
 
     not accepted: status :feasible, accuracy 0
       held (:answered)
@@ -245,6 +247,27 @@ for the measurement:
       held (not (:coarse))
       failed (:bounded)
         no (:measured :gap 0 ?lo ?hi)
+        no (:status :optimal)
+
+A proven answer passes the bounded criteria, with a gap or without one. The
+second problem has two objectives, (:lex ...): the most worth, then the fewest
+things to load. Such an answer has no gap; it is taken for its status. No facts
+are given, only *bounded-criteria*:
+
+    answer                         status     objective gap   judgement
+    simplex, the cart              :optimal   49        0     accepted
+    simplex, the cart, :lex        :optimal   (49 5)    nil   accepted
+    local search, no bound         :feasible  91/2      nil   not accepted
+
+  the gap fact of the first: (:measured :gap 0 0 0); of the second: nil
+  the :lex answer: barrel, crate, drum, engine, jack; 0 sacks
+
+    accepted: status :optimal, accuracy 0
+      held (:answered)
+      held (not (:contradicted))
+      held (not (:unsure))
+      held (not (:coarse))
+      held (:bounded)
 
 The run with the bound, advanced again for the stricter purpose:
 
@@ -330,6 +353,19 @@ e. A question that needs a proof: how many sacks can a loaded cart have?
     restart use-backend offered: yes; the handler takes it to the simplex backend
     sacks: 0 to 6
 
+f. The wrong bound of d on an answer in hand: (solution-with-bound answer 20).
+
+    the answer: :feasible, worth 46, solution-bound nil
+
+    optimize-refuted-bound: bound 20, objective 46, run nil
+    continue:       worth 46, solution-bound nil, solution-gap nil
+
+    optimize-refuted-bound: bound 20, objective 46, run nil
+    use-value 49:   worth 46, solution-bound 49, solution-gap 3
+
+    the proven answer, worth 49, given the same bound of 20:
+    signalled: no; the same object returned: yes; solution-bound 49, its optimum
+
 === 8. Times: steps per second (measured) ===
 
 The two columns under "measured" are wall-clock times of this run: they differ
@@ -338,16 +374,16 @@ steps are the budget and the answers are those of the seed.
 
                                                                |   measured     measured
     problem                             steps  answer improved |    seconds steps/second
-    the round, 7 stops, a black box     20000 30             6 |      0.083       241333
-    the cart, 11 variables, 2 rows      20000 97/2          13 |      0.092       218172
-    a knapsack, 10 Booleans, 1 row      20000 73            10 |      0.080       251127
-    a knapsack, 100 Booleans, 1 row     20000 910           60 |      0.708        28252
-    a knapsack, 1000 Booleans, 1 row     2000 5429         351 |      1.090         1835
+    the round, 7 stops, a black box     20000 30             6 |      0.139       144001
+    the cart, 11 variables, 2 rows      20000 97/2          13 |      0.162       123704
+    a knapsack, 10 Booleans, 1 row      20000 73            10 |      0.114       175133
+    a knapsack, 100 Booleans, 1 row     20000 910           60 |      1.110        18022
+    a knapsack, 1000 Booleans, 1 row     2000 5429         351 |      1.663         1202
 
 A step costs in proportion to the variables and the terms of the rows, and a
 new incumbent costs more, because the protocol checks it exactly.
 
 === Summary ===
 
-51 results checked against their expected values: 0 mismatched.
+70 results checked against their expected values: 0 mismatched.
 Every section ran to the end.

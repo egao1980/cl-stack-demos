@@ -1,6 +1,6 @@
-;;;; Heuristic optimization (slice OP8): optimize-protocol 0.7.0 (anytime runs,
+;;;; Heuristic optimization (slice OP8): optimize-protocol 0.7.1 (anytime runs,
 ;;;; black-box objectives, moves, seeds, acceptance as the stop condition) on
-;;;; optimize-backend-local-search 0.1.0, with optimize-backend-simplex 0.3.0
+;;;; optimize-backend-local-search 0.1.1, with optimize-backend-simplex 0.3.0
 ;;;; for the exact bounds.
 ;;;;
 ;;;; Rules of this file: only exported symbols of the published packages; every
@@ -142,6 +142,15 @@ things. RELAXED: the same rows with every variable real."
    :objective `(:maximize (+ ,@(loop for (name nil worth) in *cargo*
                                      collect `(* ,worth ,name))
                              (* 5/2 sacks)))))
+
+(defun lex-cart-problem ()
+  "The cart with two objectives: the most worth, then the fewest things to load."
+  (let ((cart (cart-problem)))
+    (optimize:make-problem
+     :variables (optimize:problem-variables cart)
+     :constraints (optimize:problem-constraints cart)
+     :objective `(:lex ,(optimize:problem-objective cart)
+                       (:minimize (+ ,@(mapcar #'first *cargo*) sacks))))))
 
 (defun carried (values)
   "The cargo of VALUES as words: the things taken and the sacks."
@@ -291,6 +300,13 @@ spent. Prints the outcome; returns the judgement and the reason."
     (out "The round of section 1. What the answer is for is stated as a fact for the~%")
     (out "acceptance checker, and that is the stop condition of the run: no tolerance,~%")
     (out "no option of the backend.~%")
+    (let ((plain (round-run)))
+      (multiple-value-bind (solution judgement) (acceptance:advance-until-accepted plain :budget 1000)
+        (check (acceptance:judgement-accepted-p judgement) t "the default accepts a feasible answer")
+        (check (optimize:run-improvements plain) 1 "and it is the first one")
+        (out "With no such fact the default criteria accept the first feasible answer, here~%")
+        (out "~d blocks at step ~d; the fact asks for more.~%"
+             (optimize:solution-objective solution) (optimize:run-steps plain))))
     (out "~%A first purpose, a round of at most ~d blocks:~%~%" loose)
     (data `(acceptance:advance-until-accepted run :budget 1000
                                                   :facts ((:at-most :objective 0 ,loose))))
@@ -398,6 +414,37 @@ objective', as a fact."
 (defun show-judgement (label judgement)
   (out "    ~a: ~:[not accepted~;accepted~]~%" label (acceptance:judgement-accepted-p judgement)))
 
+(defun show-proven (exact bare)
+  "What the bounded criteria say of EXACT, the proven answer to the cart, of a
+proven answer without a gap, and of BARE, a heuristic answer without a bound."
+  (let* ((problem (lex-cart-problem))
+         (lex (optimize:solve problem :backend (simplex)))
+         (judgements '()))
+    (out "~%A proven answer passes the bounded criteria, with a gap or without one. The~%")
+    (out "second problem has two objectives, (:lex ...): the most worth, then the fewest~%")
+    (out "things to load. Such an answer has no gap; it is taken for its status. No facts~%")
+    (out "are given, only *bounded-criteria*:~%~%")
+    (out "    ~30a ~10a ~9a ~5a ~a~%" "answer" "status" "objective" "gap" "judgement")
+    (loop for (label solution expected) in `(("simplex, the cart" ,exact t)
+                                             ("simplex, the cart, :lex" ,lex t)
+                                             ("local search, no bound" ,bare nil))
+          for judgement = (acceptance:judge solution :criteria acceptance:*bounded-criteria*)
+          do (push judgement judgements)
+             (out "    ~30a ~10a ~9a ~5a ~:[not accepted~;accepted~]~%"
+                  label (format nil "~(~s~)" (optimize:solution-status solution))
+                  (optimize:solution-objective solution)
+                  (format nil "~(~s~)" (optimize:solution-gap solution))
+                  (check (acceptance:judgement-accepted-p judgement) expected label)))
+    (check (optimize:solution-gap exact) 0 "the proven answer has a measured gap of 0")
+    (check (find :gap (gap-facts lex) :key #'second) nil "the :lex answer has no gap fact")
+    (check (first (optimize:solution-objective lex)) (optimize:solution-objective exact)
+           "the first objective of the :lex answer is the optimum of the cart")
+    (out "~%  the gap fact of the first: ~(~s~); of the second: ~(~s~)~%"
+         (find :gap (gap-facts exact) :key #'second)
+         (find :gap (gap-facts lex) :key #'second))
+    (out "  the :lex answer: ~a~%~%" (carried (optimize:solution-values lex)))
+    (indented (acceptance:judgement-explanation (second judgements)))))
+
 (defun demo-bound ()
   (let* ((problem (cart-problem))
          (exact (optimize:solve problem :backend (simplex)))
@@ -473,8 +520,14 @@ objective', as a fact."
         (out "~%The default criteria accept it, though it is ~a from the optimum: no gap was~%"
              (optimize:solution-gap answer))
         (out "measured, so a limit on the gap contradicts nothing. The bounded criteria ask~%")
-        (out "for the measurement:~%~%")
-        (indented (acceptance:judgement-explanation bounded)))
+        (out "for the measurement or for a proof, and name both as missing:~%~%")
+        (let ((explanation (acceptance:judgement-explanation bounded)))
+          (check (and (search "no (:measured :gap 0 ?lo ?hi)" explanation)
+                      (search "no (:status :optimal)" explanation)
+                      t)
+                 t "the explanation names the gap and the proof")
+          (indented explanation)
+          (show-proven exact bare)))
       (out "~%The run with the bound, advanced again for the stricter purpose:~%~%")
       (multiple-value-bind (solution judgement reason)
           (acceptance:advance-until-accepted run :criteria acceptance:*bounded-criteria*
@@ -589,6 +642,48 @@ objective', as a fact."
                   (:constraint apart (<= (- x y) 1)))
    :objective '(:minimize (+ x y))))
 
+(defun demo-refuted-answer (cart)
+  "The bound given to an answer in hand, SOLUTION-WITH-BOUND, when it is wrong."
+  (let* ((answer (optimize:advance (optimize:make-run cart :backend (local-search) :seed 1)
+                                   :budget 300))
+         (exact (optimize:solve cart :backend (simplex)))
+         (optimum (optimize:solution-objective exact))
+         (signals 0))
+    (flet ((bounded (solution bound recover)
+             (handler-bind ((optimize:optimize-refuted-bound
+                              (lambda (c)
+                                (incf signals)
+                                (out "    ~(~a~): bound ~a, objective ~a, run ~(~s~)~%"
+                                     (type-of c) (optimize:optimize-refuted-bound-bound c)
+                                     (optimize:optimize-refuted-bound-objective c)
+                                     (check (optimize:optimize-refuted-bound-run c) nil
+                                            "no run in the condition"))
+                                (funcall recover c))))
+               (optimize:solution-with-bound solution bound))))
+      (out "    the answer: ~(~s~), worth ~a, solution-bound ~(~s~)~%~%"
+           (optimize:solution-status answer) (optimize:solution-objective answer)
+           (optimize:solution-bound answer))
+      (let ((dropped (bounded answer 20 #'continue)))
+        (check signals 1 "a refuted bound signals")
+        (out "    continue:       worth ~a, solution-bound ~(~s~), solution-gap ~(~s~)~%~%"
+             (optimize:solution-objective dropped)
+             (check (optimize:solution-bound dropped) nil "continue leaves no bound")
+             (optimize:solution-gap dropped)))
+      (let ((mended (bounded answer 20 (lambda (c) (use-value optimum c)))))
+        (check signals 2 "the true bound is not refuted")
+        (out "    use-value ~a:   worth ~a, solution-bound ~a, solution-gap ~a~%~%"
+             optimum (optimize:solution-objective mended)
+             (check (optimize:solution-bound mended) optimum "use-value gives the other bound")
+             (check (optimize:solution-gap mended)
+                    (- optimum (optimize:solution-objective answer))
+                    "the gap to the true bound")))
+      (let ((same (bounded exact 20 #'continue)))
+        (out "    the proven answer, worth ~a, given the same bound of 20:~%" optimum)
+        (out "    signalled: ~:[no~;yes~]; the same object returned: ~:[no~;yes~]; solution-bound ~a, its optimum~%"
+             (check (> signals 2) nil "a proven answer signals nothing")
+             (check (eq same exact) t "a proven answer is returned as it is")
+             (check (optimize:solution-bound same) optimum "its bound is its optimum"))))))
+
 (defun demo-failures ()
   (let ((cart (cart-problem)))
     ;; a. no point
@@ -677,7 +772,10 @@ objective', as a fact."
                                 (restart-there-p 'optimize:use-backend c))
                            (optimize:use-backend (simplex) c))))
           (optimize:implied-bounds cart 'sacks :backend (local-search)))
-      (out "    sacks: ~a to ~a~%" lower upper))))
+      (out "    sacks: ~a to ~a~%" lower upper))
+    ;; f. the same bound on an answer
+    (out "~%f. The wrong bound of d on an answer in hand: (solution-with-bound answer 20).~%~%")
+      (demo-refuted-answer cart)))
 
 ;;; 8. Times ----------------------------------------------------------------------
 

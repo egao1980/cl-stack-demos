@@ -197,4 +197,4 @@ No step was worked around.
 
 ## Heuristic search
 
-[`heuristic/`](heuristic/) runs **optimize-protocol 0.7.0** on **optimize-backend-local-search 0.1.0** (slice OP8): a black-box objective that this tour's exact simplex backend refuses and local search solves, an anytime run watched, stopped by acceptance criteria and resumed, the same seed giving the same run, a heuristic answer judged against the exact optimum that branch and bound proves here, the three strategies on one landscape, and the conditions and restarts of a run. It is a separate system too. See its [README](heuristic/README.md).
+[`heuristic/`](heuristic/) runs **optimize-protocol 0.7.1** on **optimize-backend-local-search 0.1.1** (slice OP8): a black-box objective that this tour's exact simplex backend refuses and local search solves, an anytime run watched, stopped by acceptance criteria and resumed, the same seed giving the same run, a heuristic answer judged against the exact optimum that branch and bound proves here, the three strategies on one landscape, and the conditions and restarts of a run. It is a separate system too. See its [README](heuristic/README.md).
