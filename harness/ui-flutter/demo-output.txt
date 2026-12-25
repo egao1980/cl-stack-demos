@@ -1,4 +1,4 @@
-ui-wire 0.2.0 (ui-wire/ws, wire 1.0), ui-protocol 0.9.2, ws-protocol 0.9.0, http-server-protocol 0.10.0
+ui-wire 0.2.0 (ui-wire/ws, wire 1.0), ui-flutter 0.1.0, ui-protocol 0.9.2, ws-protocol 0.9.0, http-server-protocol 0.10.0
 (SBCL 2.6.11)
 
 == 1. A view dials a run ==
@@ -125,5 +125,101 @@ The listener has stopped, so nobody listens there:
 (typep (wire-dial-error-cause c) 'ws-protocol:ws-connection-error)
   => T
 
+== 6. Golden sessions ==
+(golden-session-names)
+  => (:COUNTER :FORM :TODO :BROWSER :WINDOWS :CLOCK :UNLABELLED :CATALOG :VOCABULARY :SELECTION)
+
+The counter, run with its script; what the run and a view say is written down:
+(golden-session-text (record-golden-session :counter))
+  {
+    "name": "counter",
+    "end": "view",
+    "about": "A program of ui-protocol's gallery run with its script, recorded i...
+    "setup": {"reported":[]},
+    "steps": [
+      {"expect":{"type":"hello","versions":[1]}},
+      {"send":{"class":"full","commit":1,"run":"golden","type":"welcome","versio...
+      {"send":{"commit":1,"keys":[[1,"main"],[2,"count"],[3,"inc"],[4,"dec"]],"k...
+      {"expect":{"commit":1,"results":0,"type":"ack"}},
+      {"do":"fire","event":"click","path":["main","dec"]},
+      {"expect":{"events":[{"commit":1,"event":"click","handle":4,"id":1}],"type...
+  (30 more lines)
+
+Recorded again, and the file the Dart tests read:
+(string= text (golden-session-text (record-golden-session :counter)))
+  => T
+(golden-session-pathname :counter)   ; in the installed ui-flutter
+  => "packages/ui_wire/test/golden/counter.json"
+(string= text (uiop:read-file-string file :external-format :utf-8))
+  => T
+
+A session is a script of ui-wire's suite. Its own view, in Lisp, plays it:
+(conformance-report-passed-p (run-conformance-script session))
+  => T
+
+== 7. The Lisp player against the Dart end ==
+One process, dart run ui_wire:conformance_harness, plays ui-wire's view scripts:
+  hello         6 steps  passed
+  fire-ack     24 steps  passed
+  gap-resync   22 steps  passed
+
+hello again, with an ack expected after the hello, which no view owes:
+(list (getf failure :step) (getf failure :got))
+  => (1 NIL)
+(harness-process-alive-p process)
+  => T
+(stop-harness-process process)   ; its input ends, and so does it
+  => 0
+
+A dart that is not there:
+(start-harness-process :dart "/no/such/dart")
+  DART-NOT-FOUND: There is no dart at /no/such/dart. Set *FLUTTER-ROOT* (or FLUTTER_ROOT), or give :DART.
+  restart: use-value
+  taken: use-value (find-dart)
+(harness-process-alive-p process)
+  => T
+
+== 8. Launching the shell ==
+The program is a stand-in that writes down its standard input and its arguments.
+(launch-shell url :executable program :principal "ada" :token "correct-horse")
+(shell-command shell)   ; after the program
+  => ("--url=ws://127.0.0.1:7000/ws" "--connect" "--principal=ada" "--token-stdin")
+(shell-wait shell)
+  => 0
+What the program was given:
+  argument --url=ws://127.0.0.1:7000/ws
+  argument --connect
+  argument --principal=ada
+  argument --token-stdin
+  input correct-horse
+  end of input
+
+A function keeps the token out of a backtrace too:
+(launch-shell url :executable program :token (lambda () (incf calls) (read-token)))
+calls
+  => 1
+
+A token with a line end:
+(launch-shell url :executable program :token (format nil "correct~%horse"))
+  UI-FLUTTER-ERROR: The token of a shell is a string of one line, or a function that returns one: it has no line end in it and can be written in UTF-8.
+
+A shell that is not there:
+(launch-shell url :executable "/no/such/ui_flutter_shell.exe")
+  SHELL-NOT-FOUND: There is no shell at /no/such/ui_flutter_shell.exe. Build it (flutter build windows, in app/), or set *SHELL-EXECUTABLE*.
+  restart: use-value
+  taken: use-value program
+(shell-command shell)   ; without a token
+  => ("--url=ws://127.0.0.1:7000/ws" "--connect")
+
+A program that stays, as the shell does until its window is closed:
+(list (shell-alive-p shell) (shell-exit-code shell))
+  => (T NIL)
+(shell-wait shell :timeout 1)   ; it runs on
+  => NIL
+(integerp (stop-shell shell))
+  => T
+(shell-alive-p shell)
+  => NIL
+
 == Summary ==
-39 self-checks, 0 mismatches; 0 sections stopped
+68 self-checks, 0 mismatches; 0 sections stopped
