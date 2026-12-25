@@ -1,5 +1,6 @@
 This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
 More information about SBCL is available at <http://www.sbcl.org/>.
+
 SBCL is free software, provided as is, with absolutely no warranty.
 It is mostly in the public domain; some portions are provided under
 BSD-style licenses.  See the CREDITS and COPYING files in the
@@ -44,3 +45,10 @@ Shift_JIS 61 81 20 62 read: "a? b"
 Write refused: Transcode error (:SHIFT-JIS): cannot encode '€' (U+20AC) in :SHIFT-JIS
 Restart: continue
 Shift_JIS wire: 35 89 7E
+UTF-16 (BOM form) wire: FF FE 72 00 E9 00 73 00 75 00 6D 00 E9 00 20 00 3C D8 B5 DF 0D 00 0A 00
+UTF-16 read-line: "résumé 🎵" (the BOM is not read)
+UTF-16 FE FF 00 6F 00 6B read-line: "ok"
+UTF-32 without a BOM read-line: "hi"
+Encode refused: Transcode error (:UTF-16LE): cannot encode '�' (U+D800) at index 1
+Restart: use-value U+FFFD
+UTF-16LE wire: 61 00 FD FF 62 00
