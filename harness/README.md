@@ -145,6 +145,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`schema-values/`](schema-values/) | One value checked against a bare type: option strings coerced and bounded, list and nested issues with paths, an unknown type, `use-value` (schema-protocol 0.6.0). | [README](schema-values/README.md) |
 | [`proto-schema/`](proto-schema/) | Protocol Buffers `.proto` files read as schema classes. | [README](proto-schema/README.md) |
 | [`schema-dump/`](schema-dump/) | schema-protocol 0.5.0: list slots dump as JSON arrays (`[]` for NIL), `dump-field` methods for wire names, `parse` of dump output, `(:nil-is-absent t)` leaves NIL optional slots out, validation errors fixed with `use-value`. | [README](schema-dump/README.md) |
+| [`schema-runtime/`](schema-runtime/) | schema-protocol 0.7.0: `make-schema` from data (named and anonymous, no functions, slots named `count` / `type`), `defschema (:accessors nil)`, `remove-schema`, `schema-type-warning` kept with `muffle-warning`, `:accessor` refused with `schema-error`. | [README](schema-runtime/README.md) |
 | [`yaml/`](yaml/) | Duplicate YAML keys first, last or an error with restarts; UTF-16 and UTF-32 input; unsupported values and a missing backend recovered with `use-value` / `store-value`; Core schema integers. | [README](yaml/README.md) |
 | [`xml/`](xml/) | Keep a doctype without fetching the external DTD. | [README](xml/README.md) |
 | [`xml-xpath/`](xml-xpath/) | XPath queries over a namespaced XML catalogue. | [README](xml-xpath/README.md) |
