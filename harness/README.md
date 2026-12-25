@@ -98,6 +98,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`response-limits/`](response-limits/) | Response size limits on both HTTP client backends: endless heads, lying lengths, gzip bombs. | [README](response-limits/README.md) |
 | [`stale-replay/`](stale-replay/) | http-backend-async 0.8.0: a stale pooled connection; GET replayed by default, POST only on opt-in. | [README](stale-replay/README.md) |
 | [`http-server-errors/`](http-server-errors/) | How each HTTP server backend reports response errors. | [README](http-server-errors/README.md) |
+| [`http-server-media-type/`](http-server-media-type/) | http-server-protocol 0.10.0: request Content-Type check, 415 condition and restart, over real HTTP. | [README](http-server-media-type/README.md) |
 | [`routes/`](routes/) | Named routes on an HTTP server, over real HTTP. | [README](routes/README.md) |
 | [`openapi-binding/`](openapi-binding/) | Requests checked and bound against an OpenAPI description. | [README](openapi-binding/README.md) |
 | [`middleware/`](middleware/) | The CORS middleware, checked against the Fetch Standard; the Host / Origin guard, also in AG-UI (`make-ag-ui-app`, ag-ui-backend-sse `serve-ag-ui`). | [README](middleware/README.md) |
