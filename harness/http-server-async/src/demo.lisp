@@ -301,7 +301,7 @@ server closes or WAIT seconds pass.  → octets, and :CLOSED or :OPEN."
       (srv:stop s :soft t)
       (out "  stop :soft t returned after ~,1f s, running-p ~s~%"
            (/ (- (get-internal-real-time) t0) internal-time-units-per-second 1.0)
-           (srv:server-running-p s)))
+           (srv:running-p s)))
     (cc:join-thread client)
     (out "  the running request still got: ~s~%"
          (let* ((text (map 'string #'code-char reply))
@@ -310,7 +310,7 @@ server closes or WAIT seconds pass.  → octets, and :CLOSED or :OPEN."
     (check (count-of "slow reply done" reply) 1 "soft stop finished the reply")
     (out "  start again binds the same port: ")
     (srv:start s)
-    (out "~d, running-p ~s~%" (srv:server-port s) (srv:server-running-p s))
+    (out "~d, running-p ~s~%" (srv:server-port s) (srv:running-p s))
     (check (srv:server-port s) port "same port after restart")
     (srv:stop s)))
 
@@ -367,7 +367,7 @@ server closes or WAIT seconds pass.  → octets, and :CLOSED or :OPEN."
            (let ((port (srv:server-port s)))
              (section "1. serve :backend (make-async-backend) on port 0"
                (out "  ~s on ~a:~d (the port the OS chose), running-p ~s~%"
-                    (type-of s) (srv:server-host s) port (srv:server-running-p s))
+                    (type-of s) (srv:server-host s) port (srv:running-p s))
                (demo-basics port))
              (section "2. Keep-alive, pipelining, chunked request bodies" (demo-keep-alive port))
              (section "3. Streaming a reply" (demo-streaming port))
