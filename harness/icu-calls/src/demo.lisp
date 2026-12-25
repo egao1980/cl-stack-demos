@@ -133,6 +133,78 @@ input, call-with-uchar-output for the size-then-fill output."
                  (name-to-ascii (format nil "a~Cb.example" (code-char #x200D)))))
         '(:contextj)))
 
+;;; 5. 79.1.5 (cl-stack-icu#28): the whole text, a buffer ICU keeps, a size guess.
+
+(defun char-codes (string)
+  (map 'list #'char-code string))
+
+(defun uchar-units (string)
+  "The UChars call-with-uchars hands to ICU for STRING."
+  (cl-stack-icu:call-with-uchars
+   string
+   (lambda (src length)
+     (loop for i below length collect (cffi:mem-aref src :uint16 i)))))
+
+(defun word-boundaries (text)
+  "UTF-16 offsets of the word boundaries ICU finds in TEXT. A break iterator
+reads its text until it is closed, so the text is a FOREIGN-UCHARS buffer,
+freed after ubrk_close."
+  (let ((bi (cl-stack-icu:with-icu-error (err "ubrk-open")
+              (cl-stack-icu:ubrk-open
+               (cffi:foreign-enum-value 'cl-stack-icu:u-break-iterator-type :word)
+               "en" (cffi:null-pointer) 0 err))))
+    (multiple-value-bind (buf count) (cl-stack-icu:foreign-uchars text)
+      (unwind-protect
+           (progn
+             (cl-stack-icu:with-icu-error (err "ubrk-set-text")
+               (cl-stack-icu:ubrk-set-text bi buf count err))
+             (cons (cl-stack-icu:ubrk-first bi)
+                   (loop for boundary = (cl-stack-icu:ubrk-next bi)
+                         until (minusp boundary)
+                         collect boundary)))
+        (cl-stack-icu:ubrk-close bi)
+        (cffi:foreign-free buf)))))
+
+(defun lower-counting (string capacity)
+  "u_strToLower of STRING with a CAPACITY guess: (list output icu-calls)."
+  (let ((calls 0))
+    (cl-stack-icu:with-uchars (src length string)
+      (list (cl-stack-icu:call-with-uchar-output
+             (lambda (dest capacity err)
+               (incf calls)
+               (cl-stack-icu:u-str-to-lower dest capacity src length "" err))
+             "u-str-to-lower"
+             capacity)
+            calls))))
+
+(defun demo-whole-text ()
+  (section "79.1.5: NUL and lone surrogates reach ICU")
+  (show "(char-codes (change-case \"a<NUL>b\" \"en\" :upper))  ; 79.1.4 stopped at the NUL"
+        (char-codes (change-case (format nil "a~Cb" (code-char 0)) "en" :upper))
+        '(65 0 66))
+  (show "(uchar-units (string (code-char #xD800)))  ; 79.1.4 signalled U_INVALID_CHAR_FOUND"
+        (uchar-units (string (code-char #xD800)))
+        '(#xD800))
+  (section "foreign-uchars: a buffer a break iterator keeps")
+  (show "(word-boundaries \"hi there\")" (word-boundaries "hi there") '(0 2 3 8))
+  (show "(word-boundaries \"hi<NUL>there\")"
+        (word-boundaries (format nil "hi~Cthere" (code-char 0)))
+        '(0 2 3 8))
+  (section "call-with-uchar-output with a size guess")
+  (show "(lower-counting \"ŽLUŤ\" 16)  ; guess fits: one ICU call, no size call"
+        (lower-counting "ŽLUŤ" 16) '("žluť" 1))
+  (show "(lower-counting \"ŽLUŤOUČKÝ KŮŇ\" 4)  ; too small: one more call at ICU's size"
+        (lower-counting "ŽLUŤOUČKÝ KŮŇ" 4) '("žluťoučký kůň" 2))
+  (show "a failure on the guessed call: icu-error, fallback through use-value"
+        (lower-or-fallback
+         (lambda ()
+           (cl-stack-icu:call-with-uchar-output
+            (lambda (dest capacity err)
+              (cl-stack-icu:u-str-to-lower dest capacity (cffi:null-pointer) 5 "" err))
+            "u-str-to-lower" 16))
+         "(fallback)")
+        "(fallback)"))
+
 (defun run-demos ()
   (setf *mismatches* 0)
   (format t "cl-stack-icu ~A, ICU ~A~%"
@@ -142,5 +214,6 @@ input, call-with-uchar-output for the size-then-fill output."
   (demo-helpers)
   (demo-failure)
   (demo-uidna)
+  (demo-whole-text)
   (format t "~&~%mismatches: ~D~%" *mismatches*)
   *mismatches*)

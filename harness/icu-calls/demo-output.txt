@@ -6,39 +6,15 @@ SBCL is free software, provided as is, with absolutely no warranty.
 It is mostly in the public domain; some portions are provided under
 BSD-style licenses.  See the CREDITS and COPYING files in the
 distribution for more information.
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-icu/79.1.4/src/package.lisp" (written 25 DEC 2026 07:59:05 PM):
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-icu-focus/harness/icu-calls/src/package.lisp" (written 25 DEC 2026 08:47:00 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-icu/79.1.4/src/package-tmpGHU3ALSV.fasl
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-icu-focus/harness/icu-calls/src/package-tmpGHU3ALSV.fasl
 ; compilation finished in 0:00:00.001
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-icu/79.1.4/grovel-cache/grovel.cffi.lisp" (written 25 DEC 2026 07:59:09 PM):
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-icu-focus/harness/icu-calls/src/demo.lisp" (written 25 DEC 2026 08:48:28 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-icu/79.1.4/grovel-cache/grovel.cffi-tmpAAURSO1.fasl
-; compilation finished in 0:00:00.002
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-icu/79.1.4/src/ffi.lisp" (written 25 DEC 2026 07:59:05 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-icu/79.1.4/src/ffi-tmp5GEXGEG5.fasl
-; compilation finished in 0:00:00.022
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-icu/79.1.4/src/ffi-i18n.lisp" (written 25 DEC 2026 07:59:05 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-icu/79.1.4/src/ffi-i18n-tmpAR3FSGEY.fasl
-; compilation finished in 0:00:00.029
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-icu/79.1.4/src/ffi-extra.lisp" (written 25 DEC 2026 07:59:05 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-icu/79.1.4/src/ffi-extra-tmpJAIDFZTC.fasl
-; compilation finished in 0:00:00.014
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-icu/79.1.4/src/ffi-mf2.lisp" (written 25 DEC 2026 07:59:05 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-icu/79.1.4/src/ffi-mf2-tmp8V3J6PE9.fasl
-; compilation finished in 0:00:00.008
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-focus-icu/harness/icu-calls/src/package.lisp" (written 25 DEC 2026 07:58:51 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-focus-icu/harness/icu-calls/src/package-tmp9V47YWQF.fasl
-; compilation finished in 0:00:00.000
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-focus-icu/harness/icu-calls/src/demo.lisp" (written 25 DEC 2026 07:59:29 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-focus-icu/harness/icu-calls/src/demo-tmp9BN22RMA.fasl
-; compilation finished in 0:00:00.006
-cl-stack-icu 79.1.4, ICU 79.1
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-icu-focus/harness/icu-calls/src/demo-tmpAAURSO1.fasl
+; compilation finished in 0:00:00.011
+cl-stack-icu 79.1.5, ICU 79.1
 
 == MF2 messages, non-ASCII (79.1.3 cut these short) ==
   (mf2-format-message "Hello {$name}!" '(("name" . "Žofie Dvořák")))
@@ -79,5 +55,26 @@ cl-stack-icu 79.1.4, ICU 79.1
     => (:INVALID-ACE-LABEL)
   (name-to-ascii "a\u200Db.example")  ; ZWJ outside a virama
     => (:CONTEXTJ)
+
+== 79.1.5: NUL and lone surrogates reach ICU ==
+  (char-codes (change-case "a<NUL>b" "en" :upper))  ; 79.1.4 stopped at the NUL
+    => (65 0 66)
+  (uchar-units (string (code-char #xD800)))  ; 79.1.4 signalled U_INVALID_CHAR_FOUND
+    => (55296)
+
+== foreign-uchars: a buffer a break iterator keeps ==
+  (word-boundaries "hi there")
+    => (0 2 3 8)
+  (word-boundaries "hi<NUL>there")
+    => (0 2 3 8)
+
+== call-with-uchar-output with a size guess ==
+  (lower-counting "ŽLUŤ" 16)  ; guess fits: one ICU call, no size call
+    => ("žluť" 1)
+  (lower-counting "ŽLUŤOUČKÝ KŮŇ" 4)  ; too small: one more call at ICU's size
+    => ("žluťoučký kůň" 2)
+    signalled: ICU error 1 (u-str-to-lower: U_ILLEGAL_ARGUMENT_ERROR)
+  a failure on the guessed call: icu-error, fallback through use-value
+    => "(fallback)"
 
 mismatches: 0
