@@ -44,16 +44,16 @@
 (defun frame-file (name index)
   (recording-file (format nil "frames/~a-~2,'0d.png" name index)))
 
-(defun frames-to-film (name width height)
+(defun frames-to-film (name width height &key (background "white"))
   "The frames NAME-00.png ... as recordings/NAME.mp4: each held *STEP-SECONDS*,
-centred on a white canvas of WIDTH x HEIGHT pixels."
+centred on a canvas of WIDTH x HEIGHT pixels in the colour BACKGROUND."
   (film:run-ffmpeg
    (list "-y" "-loglevel" "error"
          "-framerate" (format nil "~,4f" (/ 1 *step-seconds*))
          "-start_number" "0"
          "-i" (format nil "~a~a-%02d.png" (namestring (recording-file "frames/")) name)
-         "-vf" (format nil "scale=~d:~d:force_original_aspect_ratio=decrease,pad=~d:~d:(ow-iw)/2:(oh-ih)/2:color=white,fps=30,format=yuv420p"
-                       width height width height)
+         "-vf" (format nil "scale=~d:~d:force_original_aspect_ratio=decrease,pad=~d:~d:(ow-iw)/2:(oh-ih)/2:color=~a,fps=30,format=yuv420p"
+                       width height width height background)
          "-movflags" "+faststart"
          (namestring (recording-file (format nil "~a.mp4" name)))))
   (format t "  recordings/~a.mp4~%" name))
@@ -92,7 +92,7 @@ centred on a white canvas of WIDTH x HEIGHT pixels."
                   (write-file (frame-file "tui" index) (browser:screenshot chrome)))
          (delete-file page)))
      640 360)
-    (frames-to-film "tui" 640 360)))
+    (frames-to-film "tui" 640 360 :background "0x111114")))
 
 ;;; Web page ------------------------------------------------------------------------
 
@@ -121,7 +121,7 @@ centred on a white canvas of WIDTH x HEIGHT pixels."
                            (film:write-video recording (recording-file "webview.mp4"))
                            (format t "  recordings/webview.mp4~%"))
                       (film:discard-recording recording))))
-                760 300)))))
+                760 360)))))
 
 ;;; Native widgets ----------------------------------------------------------------------
 

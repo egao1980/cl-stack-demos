@@ -6,7 +6,7 @@
                "ui-protocol/headless"
                (:version "ui-backend-tui" "0.1.0")
                (:version "ui-backend-webview" "0.1.0")
-               (:version "ui-backend-iup" "0.1.1")
+               (:version "ui-backend-iup" "0.1.2")
                (:version "canvas-protocol" "0.9.1")
                (:version "logic-protocol" "0.9.0")
                (:version "logic-backend-datalog" "0.8.1")
