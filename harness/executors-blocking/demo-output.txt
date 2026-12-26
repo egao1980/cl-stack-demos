@@ -1,0 +1,41 @@
+cl-stack-executors 0.3.0 on SBCL 2.6.11
+
+
+== 1. A fixed pool: nesting deeper than its workers gets stuck
+  2 workers, 4 levels                  threads 2, idle 0, blocked 0, queued 1, peak 2
+  ok 4 levels on 2 workers: :TIMED-OUT
+
+
+== 2. :MAX-WORKERS: the same nesting finishes
+  before                               threads 2, idle 2, blocked 0, queued 0, peak 2
+  ok sum over 12 levels: 78
+  after 12 levels                      threads 12, idle 12, blocked 0, queued 0, peak 12
+  ok it needed more threads than :WORKERS: T
+  ok it stayed under :MAX-WORKERS: T
+  after :KEEP-ALIVE                    threads 2, idle 2, blocked 0, queued 0, peak 12
+  ok threads left: 2
+
+
+== 3. WITH-BLOCKING-SECTION: a wait the pool cannot see
+  the only worker is blocked           threads 1, idle 0, blocked 1, queued 0, peak 1
+  ok the consumer got its item: T
+  done                                 threads 2, idle 2, blocked 0, queued 0, peak 2
+
+
+== 4. At the cap: a condition, not a silent deadlock
+  signalled: blocking here leaves no thread for the queued tasks
+executor=#<CL-STACK-EXECUTORS:THREAD-POOL {1104512153}>
+  ok 10 levels with at most 4 threads: :SATURATED
+  ok it used all of them: 4
+  ok the pool still works: :FINE
+
+
+== 5. The CONTINUE restart: something outside the pool ends the wait
+  every thread is blocked              threads 2, idle 0, blocked 2, queued 0, peak 2
+  ok EXECUTOR-SUBMIT signalled: 1
+  queued with CONTINUE                 threads 2, idle 0, blocked 2, queued 1, peak 2
+  ok the queued task: :RAN-LATER
+  ok the blocked tasks: (T T)
+
+
+12 checks, 0 mismatches
