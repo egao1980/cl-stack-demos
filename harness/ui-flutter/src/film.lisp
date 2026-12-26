@@ -146,12 +146,16 @@ for every picture, so it is replaced as a whole, again when ffmpeg has it open."
           finally (when (probe-file new) (error "~A cannot be replaced" (transcript-file))))))
 
 (defun film-pairing-page (page run served store)
-  "A typed code pairs, its credential is revoked and the page told so; then a code in the URL."
+  "A typed code pairs, its credential is revoked and the page told so; then a code in the URL,
+which waits for Connect."
   (let ((lines '()))
     (labels ((told (form value)
                (push form lines)
                (push (format nil "  => ~S" value) lines)
                (write-transcript lines))
+             (tell-names ()
+               (told "(mapcar #'credential-name (list-credentials store))"
+                     (mapcar #'wire:credential-name (wire:list-credentials store))))
              (end-credential (id)
                (told (format nil "(revoke-credential store ~D)" id)
                      (wire:credential-state (wire:revoke-credential store id)))
@@ -169,8 +173,7 @@ for every picture, so it is replaced as a whole, again when ffmpeg has it open."
         (linger run 1)
         (tap run page "[role=button]" "Connect"))
       (await-page-text run page "Count: 0")
-      (told "(mapcar #'credential-name (list-credentials store))"
-            (mapcar #'wire:credential-name (wire:list-credentials store)))
+      (tell-names)
       (linger run 2)
       (loop for text in '("Count: 1" "Count: 2")
             do (tap run page "[role=button]" "+")
@@ -184,8 +187,16 @@ for every picture, so it is replaced as a whole, again when ffmpeg has it open."
         (browser:navigate page "about:blank")
         (browser:navigate page url))
       (enable-semantics run page)
-      (await-page-text run page "Count: 2")
+      (await-page-text run page "Nothing is sent until you press Connect.")
       (told "location.href   ; of the page, now" (browser:eval-js page "location.href"))
+      (linger run 3)
+      ;; Still the first credential alone: the link has paired nothing.
+      (tell-names)
+      (assert (= 1 (length (wire:list-credentials store))))
+      (linger run 3)
+      (tap run page "[role=button]" "Connect")
+      (await-page-text run page "Count: 2")
+      (tell-names)
       (linger run 3)
       (end-credential 2)
       (assert (every (lambda (credential) (eq :revoked (wire:credential-state credential)))
