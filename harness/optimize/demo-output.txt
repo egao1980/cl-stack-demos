@@ -1,5 +1,5 @@
-; cl-repo: dependencies from cl-repo.lock (11 packages)
-optimize-protocol 0.6.0, optimize-backend-simplex 0.3.0, optimize-backend-cassowary 0.1.0, optimize-backend-qp 0.1.0 (SBCL 2.6.11)
+; cl-repo: dependencies from cl-repo.lock (13 packages)
+optimize-protocol 0.9.0, optimize-backend-simplex 0.4.0, optimize-backend-cassowary 0.1.0, optimize-backend-qp 0.1.0 (SBCL 2.6.11)
 sat-protocol 0.7.1, sat-backend-cdcl 0.5.1, logic-protocol 0.9.0, logic-backend-datalog 0.8.1
 
 ==============================================================================
@@ -32,7 +32,7 @@ SOLVE on a simplex-backend, capabilities (:LINEAR :INTEGER :EXACT :DUALS :CERTIF
   values     chairs = 0, tables = 21, shelves = 12
   objective  2010
   duals      carpentry 13, wood 3, (:lower chairs) -5
-  statistics (:ITERATIONS 5 :PIVOTS 4), 6.7 ms
+  statistics (:ITERATIONS 5 :PIVOTS 4), 3.7 ms
 
 A dual is what one more unit of a row's right-hand side is worth:
   one more unit of carpentry changes the profit by 13
@@ -129,7 +129,7 @@ No backend: OPTIMIZE-NO-BACKEND, and the restart USE-BACKEND supplies one.
 An integer variable needs a backend with :INTEGER. The simplex backend has it
 since 0.2.0 (section 16); the Cassowary backend does not:
   PROBLEM-REQUIREMENTS (:LINEAR :INTEGER)
-  OPTIMIZE-UNSUPPORTED: The backend #<CASSOWARY:CASSOWARY-BACKEND {110254DD03}> lacks :INTEGER for this problem
+  OPTIMIZE-UNSUPPORTED: The backend #<CASSOWARY:CASSOWARY-BACKEND {800B08A453}> lacks :INTEGER for this problem
     missing (:INTEGER)
 
 A budget counts simplex iterations. Unhandled, the answer is a :BUDGET
@@ -147,15 +147,15 @@ One run each; the check is CHECK-CERTIFICATE on the answer.
 
   variables  constraints  rows  status    iterations  solve       check
           5            5    15  :OPTIMAL           7  0.0 ms      0.0 ms
-         10           10    30  :OPTIMAL          16  0.3 ms      0.0 ms
-         20           20    60  :OPTIMAL         102  8.0 ms      0.1 ms
-         30           40   100  :OPTIMAL         266  86.8 ms     0.3 ms
-         40           60   140  :OPTIMAL         318  847.3 ms    6.0 ms
-         60           80   200  :OPTIMAL         808  3714.1 ms   13.7 ms
+         10           10    30  :OPTIMAL          16  0.2 ms      0.0 ms
+         20           20    60  :OPTIMAL         102  6.9 ms      0.1 ms
+         30           40   100  :OPTIMAL         266  75.2 ms     0.3 ms
+         40           60   140  :OPTIMAL         318  593.5 ms    4.2 ms
+         60           80   200  :OPTIMAL         808  2582.8 ms   8.0 ms
 
 The reference backend on the small ones (it enumerates bases):
   2x3: reference 0.3 ms, objective 74; simplex objective 74
-  3x3: reference 4.8 ms, objective 828/5; simplex objective 828/5
+  3x3: reference 3.8 ms, objective 828/5; simplex objective 828/5
 
 ==============================================================================
 == 7. Strengths and :LEX objectives, by stages and natively
@@ -396,10 +396,10 @@ Constraints are counted on the final SESSION-PROBLEM, the wish included.
 
                      constraints            | cassowary session (300 moves)   | simplex, re-solving
   panels  variables  req strong medium weak | first     ms/move  pivots/move | first     ms/move  moves  agree  times slower
-       3          6    7      1      2    3 | 0.084     0.004           0.13 | 0.078     0.084       20  yes            24
-      10         20   21      1      9   10 | 1.70      0.014           0.24 | 0.556     0.834       20  yes            60
-      30         60   61      1     29   30 | 43.2      0.059           0.31 | 8.34      10.9        20  yes           184
-     100        200  201      1     99  100 | 1821      0.760           1.01 | 314       316         12  yes           415
+       3          6    7      1      2    3 | 0.097     0.003           0.13 | 0.061     0.068       20  yes            24
+      10         20   21      1      9   10 | 1.31      0.010           0.24 | 0.459     0.626       20  yes            66
+      30         60   61      1     29   30 | 28.3      0.041           0.31 | 6.46      8.15        20  yes           199
+     100        200  201      1     99  100 | 977       0.435           1.01 | 196       209         20  yes           479
 
 Times are in ms. "first" is the first UPDATE of a fresh session, which
 solves the whole row. "agree": both sessions end on the same SESSION-PROBLEM
@@ -412,10 +412,10 @@ The same rows in a window too narrow for the minimums (40 a panel):
 UPDATE answers :INFEASIBLE, then SESSION-INFEASIBLE-CORE (irreducible).
 
   panels  required rows  update    core ids  core time
-       3              7  0.056            7  0.208
-      10             21  0.417           21  2.54
-      30             61  3.51            61  58.0
-     100            201  51.6           201  1366
+       3              7  0.061            7  0.127
+      10             21  0.306           21  1.65
+      30             61  2.32            61  29.0
+     100            201  26.5           201  967
 
 ==============================================================================
 == 11. A quadratic objective: least squares, a projection, KKT certificates
@@ -444,7 +444,7 @@ SOLVE on a qp-backend, capabilities (:LINEAR :QUADRATIC :EXACT :DUALS :CERTIFICA
   status     :OPTIMAL
   values     intercept = 9/10, slope = 9/10
   objective  7/10
-  statistics (:ITERATIONS 2 :PHASE-1 0 :PHASE-2 2), 1.9 ms
+  statistics (:ITERATIONS 2 :PHASE-1 0 :PHASE-2 2), 1.2 ms
 Exact rationals: y = 9/10 + 9/10 x, residuals squared 7/10. No constraint is
 tight, so there are no duals. The reference backend (every set of rows
 taken as equalities, the KKT system solved exactly) gives the same point.
@@ -705,7 +705,7 @@ read. (:minimize (* x y)) on 1 <= x, y <= 4:
 
 SOLVE refuses it before the backend runs, with OPTIMIZE-NON-CONVEX, an
 OPTIMIZE-UNSUPPORTED:
-  The objective 0 of this problem is not convex (its quadratic part has the wrong sign along ((X . -1) (Y . 1))), and the backend #<QP:QP-BACKEND {1102247223}> lacks :NONCONVEX
+  The objective 0 of this problem is not convex (its quadratic part has the wrong sign along ((X . -1) (Y . 1))), and the backend #<QP:QP-BACKEND {800F98DC03}> lacks :NONCONVEX
   missing (:NONCONVEX), objective 0, direction ((X . -1) (Y . 1))
   restarts offered: USE-BACKEND, USE-VALUE
 The handler called USE-VALUE with a convex problem, x y + x^2 + y^2 on the
@@ -770,11 +770,11 @@ an exact answer, not the answers.
 
                        | squared, qp by stages                                      | absolute
   panels   req   weak  | solve     iterations  phase-1  phase-2  at min  proved     | simplex   cassowary
-       3     4      3  | 0.036              7        5        2       0  yes        | 0.028     0.029
-      10    11     10  | 0.181             17       12        5       3  yes        | 0.111     0.113
-      30    31     30  | 4.46              42       32       10       8  yes        | 0.480     0.699
-     100   101    100  | 495              131      102       29      27  yes        | 3.85      5.76
-     200   201    200  | 7865             257      202       55      53  yes        | 15.9      24.8
+       3     4      3  | 0.019              7        5        2       0  yes        | 0.024     0.021
+      10    11     10  | 0.136             17       12        5       3  yes        | 0.104     0.095
+      30    31     30  | 3.16              42       32       10       8  yes        | 0.553     0.573
+     100   101    100  | 283              131      102       29      27  yes        | 4.72      4.92
+     200   201    200  | 4240             257      202       55      53  yes        | 18.4      21.8
      300  not run: the solve at 200 panels took more than 3 s
 
 Times are in ms, one run each. "iterations", "phase-1" and "phase-2" are
@@ -794,10 +794,10 @@ same kind of step.
 
           | qp, re-solving, squared            | cassowary session, absolute |
   panels  | first     ms/move  moves  proved   | first     ms/move  agree    | times slower
-       3  | 0.057     0.033       10  yes      | 0.015     0.009    yes      |            4
-      10  | 0.196     0.182       10  yes      | 0.087     0.021    yes      |            9
-      30  | 4.58      4.89        10  yes      | 0.633     0.059    yes      |           84
-     100  | 515       494          8  yes      | 5.50      0.234    yes      |         2111
+       3  | 0.040     0.018       10  yes      | 0.016     0.006    yes      |            3
+      10  | 0.150     0.126       10  yes      | 0.077     0.015    yes      |            8
+      30  | 3.04      2.99        10  yes      | 0.524     0.043    yes      |           69
+     100  | 280       278         10  yes      | 4.83      0.167    yes      |         1659
      200  | not run: one solve took more than 1 s
 
 "first" is the first UPDATE. "proved": the certificate made by hand for the
@@ -813,18 +813,18 @@ point outside the box, a sum of squares. One SOLVE on the qp backend, then
 CHECK-CERTIFICATE on its KKT certificate.
 
   variables  constraints  rows  status    iterations  phase-1  phase-2  duals  solve       check
-          5            5    15  :OPTIMAL           6        0        6      4  0.1 ms      0.0 ms
-         10           10    30  :OPTIMAL           9        0        9      7  0.2 ms      0.0 ms
-         20           20    60  :OPTIMAL          40       22       18     10  6.4 ms      0.1 ms
-         30           40   100  :OPTIMAL          23        0       23     18  24.9 ms     0.2 ms
-         40           60   140  :OPTIMAL          25        0       25     23  103.8 ms    2.4 ms
-         60           80   200  :OPTIMAL          31        0       31     29  102.5 ms    0.4 ms
+          5            5    15  :OPTIMAL           6        0        6      4  0.0 ms      0.0 ms
+         10           10    30  :OPTIMAL           9        0        9      7  0.1 ms      0.0 ms
+         20           20    60  :OPTIMAL          40       22       18     10  5.0 ms      0.1 ms
+         30           40   100  :OPTIMAL          23        0       23     18  19.0 ms     0.2 ms
+         40           60   140  :OPTIMAL          25        0       25     23  79.1 ms     1.7 ms
+         60           80   200  :OPTIMAL          31        0       31     29  81.3 ms     0.4 ms
 
 The regions are those of the table in section 6; the objectives are not (a
 linear one there, a distance here), so the two tables are not a race.
 The reference backend on the small ones (it enumerates sets of rows):
   2x3: reference 0.1 ms, objective 9; qp objective 9
-  3x3: reference 0.5 ms, objective 7835/49; qp objective 7835/49
+  3x3: reference 0.3 ms, objective 7835/49; qp objective 7835/49
 
 ==============================================================================
 == 16. Integer and Boolean variables: branch and bound to a proof
@@ -1092,12 +1092,12 @@ constraints and bounds. Where both prove an optimum the objectives are equal.
 
                                     | branch and bound                                    | SAT bridge
   problem                 vars rows | status     objective  nodes  iterations  time       | status     objective  time
-  knapsack, 10 items        10   21 | :OPTIMAL   220           39         523  0.7 ms     | :OPTIMAL   220        1.6 ms
-  knapsack, 20 items        20   41 | :OPTIMAL   424          207        7323  17.9 ms    | :OPTIMAL   424        1005.4 ms
-  knapsack, 30 items        30   61 | :OPTIMAL   661           55        2649  8.5 ms     | :FEASIBLE  636        3754.7 ms
-  assignment 4x4, hours     16   41 | :OPTIMAL   21            20         481  2.3 ms     | :OPTIMAL   21         0.8 ms
+  knapsack, 10 items        10   21 | :OPTIMAL   220           39         523  0.5 ms     | :OPTIMAL   220        1.1 ms
+  knapsack, 20 items        20   41 | :OPTIMAL   424          207        7323  15.3 ms    | :OPTIMAL   424        543.9 ms
+  knapsack, 30 items        30   61 | :OPTIMAL   661           55        2649  7.6 ms     | :FEASIBLE  636        1981.3 ms
+  assignment 4x4, hours     16   41 | :OPTIMAL   21            20         481  1.9 ms     | :OPTIMAL   21         0.5 ms
   set cover, 12 by 10       10   32 | :OPTIMAL   29             1          19  0.1 ms     | :OPTIMAL   29         0.1 ms
-  set cover, 30 by 20       20   70 | :OPTIMAL   57            21        3049  181.3 ms   | :OPTIMAL   57         3.0 ms
+  set cover, 30 by 20       20   70 | :OPTIMAL   57            21        3049  114.5 ms   | :OPTIMAL   57         2.1 ms
 
 The bridge's run on 30 items was stopped at 100000 SAT decisions (:budget): it holds
 a point and the trivial bound. Without a budget it was stopped by hand after a
@@ -1343,26 +1343,56 @@ bound; PROJECT on the first two widths. Times in ms, one run each.
 
                 | implied-bounds     | two solves         | entails-p  project
   panels  rows  | iterations  time   | iterations  time   | time       time
-       3     7  |          9  0.010  |         15  0.026  | 0.007      0.039
-      10    21  |         23  0.034  |         43  0.107  | 0.090      1.92
-      30    61  |         63  0.217  |        123  0.502  | 0.199      0.520
-     100   201  |        203  4.71   |        403  9.64   | 4.57       8.82
+       3     7  |          9  0.007  |         15  0.019  | 0.005      0.018
+      10    21  |         23  0.029  |         43  0.079  | 0.026      0.065
+      30    61  |         63  0.237  |        123  0.554  | 0.235      0.478
+     100   201  |        203  5.68   |        403  11.8   | 5.73       8.98
 
 Dense problems (section 6): N variables in [0, 10], N rows with nearly every
 variable in each, all but two variables eliminated. The bounds of the two on the
 result are compared with those on the original.
 
   variables  constraints  kept  rows of the result  project
-          4            4     2                   4  0.2 ms
-          5            5     2                   5  0.6 ms
-          6            6     2                   5  1.6 ms
-          7            7     2                   4  11.9 ms
-          8            8     2                   5  9.7 ms
-          9            9     2                   4  54.3 ms
-         10           10     2                   4  226.4 ms
+          4            4     2                   4  0.1 ms
+          5            5     2                   5  0.4 ms
+          6            6     2                   5  1.1 ms
+          7            7     2                   4  8.4 ms
+          8            8     2                   5  7.4 ms
+          9            9     2                   4  40.0 ms
+         10           10     2                   4  167.8 ms
+
+==============================================================================
+== 28. The short form: WITH-SOLUTION
+==============================================================================
+One form states the problem, solves it and binds the answer:
+
+  (with-solution (((x :lower 0) (y :lower 0) (z :lower 0)) total)
+      (:constraints '((<= (+ (* 2 x) y) 8)
+                      (<= (+ y z) 7))
+       :objective '(:maximize (+ x (* 4 y) (* 3 z))))
+    (list x y z total))
+  => (1/2 7 0 57/2)
+
+A variable without :LOWER is free. The least x with x >= -5:
+  => -5
+
+Integer variables, and the solution object for the status and the certificate:
+  14 desks, 17 shelves, profit 1380, :OPTIMAL, certificate T
+
+Run-time values in the constraints: an order for at least N pieces.
+  order 20: 40/3 desks, 55/3 shelves, profit 1400
+
+An order for 35 is too much. The body does not run; OPTIMIZE-NO-VALUES is
+signalled, and a handler goes on with another problem:
+  INFEASIBLE: these cannot hold together: wood, hours, order
+  USE-VALUE with the problem without the order:
+  order 35: 40/3 desks, 55/3 shelves, profit 1400
+
+Unhandled it is an error that names the status:
+  UNBOUNDED
 
 ==============================================================================
 == Summary
 ==============================================================================
-551 results checked against their expected values: 0 mismatched.
+559 results checked against their expected values: 0 mismatched.
 Every section ran to the end.
