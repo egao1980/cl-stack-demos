@@ -1,8 +1,8 @@
 # ui-protocol UA demo: agent access
 
-`harness-demos-ui-agent` runs **ui-protocol 0.3.0** (slice UA) from GHCR on its `ui-protocol/headless` backend. An agent reads the mounted tree of a running program as plain data and drives it by key path, under a policy. Nothing here uses screen coordinates or a display, and the same calls work on any backend. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "Agent access".
+`harness-demos-ui-agent` runs **ui-protocol 0.13.1** (agent access, slice UA, and secrets) from GHCR on its `ui-protocol/headless` backend. An agent reads the mounted tree of a running program as plain data and drives it by key path, under a policy. Nothing here uses screen coordinates or a display, and the same calls work on any backend. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "Agent access".
 
-Every value printed comes from the run. The self-checks compare it with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows, SBCL 2.6.11, the published 0.3.0), from the version line on.
+Every value printed comes from the run. The self-checks compare it with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows, SBCL 2.6.11, the published 0.13.1), from the version line on.
 
 ## Run
 
@@ -37,3 +37,7 @@ It needs SBCL and `cl-repo`. The forms use keywords, not strings, so the same li
    - `ui-wait-for` on the clock program blocks until the ticks text reads "3". The headless clock is virtual, so the wait moves it to 3 and the `every` subscription fires meanwhile.
    - A wait for something that never appears signals `ui-wait-timeout` after exactly its 2.5 virtual seconds.
    - `ui-watch` received each commit's plist on a thread that is not the UI thread; `ui-unwatch` returns T, then NIL.
+7. **Secrets.**
+   - A screen shows a recovery key in a badge, a code block, a table and a button's label, each marked `:a11y (:secret t)`. The tree, its text and `ui-node-props` have `:redacted` in their place; the badge with a `:label` of its own is called by it.
+   - `ui-find` for a part of the key answers as it does for a wrong guess. The button still works by its path.
+   - A public badge that takes the key and the mark in one step is hidden from its first commit on.

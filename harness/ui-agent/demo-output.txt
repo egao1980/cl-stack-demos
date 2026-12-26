@@ -1,4 +1,4 @@
-ui-protocol 0.3.0 (ui-protocol/headless, ui-protocol/gallery), policy-protocol 0.6.1, log-protocol 0.1.4
+ui-protocol 0.13.1 (ui-protocol/headless, ui-protocol/gallery), policy-protocol 0.9.0, log-protocol 0.3.0
 (SBCL 2.6.11)
 
 == 1. Runs and the agent tree (form) ==
@@ -195,5 +195,35 @@ The watcher saw each commit, off the UI thread:
 (ui-unwatch token)
   => NIL
 
+== 7. What a secret node tells (a recovery key) ==
+The program shows a recovery key in four nodes, each marked :a11y (:secret t):
+window "Recovery" [main]
+  status "not shown yet" [main last]
+  status "Recovery key" [main key]
+  code <redacted> [main command] = <redacted>
+  table <redacted> [main devices]
+  button <redacted> [main copy]
+
+The program's own :label is the public name; without one the name is :redacted:
+(ui-find :name "Recovery key")
+  => (("main" "key"))
+(ui-find :name '(:contains "tango"))
+  => NIL
+(ui-find :name '(:contains "no such"))
+  => NIL
+(ui-node-props '("main" "devices"))
+  => (:COLUMNS :REDACTED :ROWS :REDACTED :SORT NIL :PAGE NIL :PAGE-SIZE NIL :PAGE-COUNT NIL :CAPTION NIL :EMPTY :REDACTED :ON-SORT NIL :ON-PAGE NIL :ON-ACTIVATE NIL :ENABLED T :VISIBLE T :A11Y (:SECRET T))
+
+Path, role and actions stay, so the agent still uses the button by its path:
+  log :INFO "ui-act" (:RUN "recovery" :KEY-PATH ("main" "copy") :ACTION :CLICK :CALLER "agent")
+(ui-act '("main" "copy") :click)
+  => (:OPS 1 :CHANGED (("main" "last")) :CLOSED NIL)
+(ui-tree :root '("main" "last"))
+  => "copied"
+
+The program puts the key in that badge and marks it in the same step:
+(ui-tree :root '("main" "last"))
+  => :REDACTED
+
 == Summary ==
-32 checks, 0 mismatches, sections stopped: NIL
+41 checks, 0 mismatches, sections stopped: NIL
