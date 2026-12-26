@@ -88,6 +88,12 @@ what a model is told."
           (json-protocol:decode arguments))
       arguments))
 
+(defun desk-act-resources (arguments)
+  "What a desk_act call touches for permission rules: the control's key path, as
+in *AGENT-POLICY-RULES*."
+  (let ((path (gethash "path" (tool-arguments arguments))))
+    (list (if path (format nil "~{~a~^/~}" (coerce path 'list)) "*"))))
+
 (defun desk-tools (run)
   "The two function tools a model is given for RUN."
   (let ((output *standard-output*))
@@ -95,6 +101,8 @@ what a model is told."
            :name "desk_read"
            :description "Read the ticket desk window: every control with its key path in brackets, its value, whether it is disabled, the rows of the tickets table, and the hint that says why a button is disabled."
            :parameters (json-protocol:decode "{\"type\":\"object\",\"properties\":{}}")
+           :permission-resources
+           (constantly '("desk_read"))
            :handler (lambda (arguments)
                       (declare (ignore arguments))
                       (let ((*standard-output* output))
@@ -103,6 +111,8 @@ what a model is told."
            :name "desk_act"
            :description "Act on one control of the ticket desk. path is the control's key path as desk_read prints it in brackets, one string per element. action is click (a button), change (a textbox or combobox, with value), activate (the tickets table, with value = the row's index from 0) or dismiss (an alert, with value = the button's label). Returns the desk's note after the action, or why it was refused."
            :parameters (json-protocol:decode "{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"action\":{\"type\":\"string\",\"enum\":[\"click\",\"change\",\"activate\",\"dismiss\"]},\"value\":{\"type\":[\"string\",\"integer\"]}},\"required\":[\"path\",\"action\"]}")
+           :permission-resources
+           #'desk-act-resources
            :handler (lambda (arguments)
                       (let ((table (tool-arguments arguments))
                             (*standard-output* output))

@@ -55,7 +55,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`agent/`](agent/) | Agent building blocks: saved approvals, the file and shell tools, terminal widgets and prompt caching. | [README](agent/README.md) |
 | [`agent-runs/`](agent-runs/) | What an agent run reports: its log lines, every kind of event, an observer for one kind. | [README](agent-runs/README.md) |
 | [`agent-guardrails/`](agent-guardrails/) | A tool with typed parameters, a refused call explained, and content checks that redact or refuse a leaked key. | [README](agent-guardrails/README.md) |
-| [`agent-root/`](agent-root/) | File tools that stay beneath their root: a symlink swapped in after the path check is refused; a write's `:check` sees the resolved path; an in-root link retargeted after the permission check fails with `path-changed-error`. | [README](agent-root/README.md) |
+| [`agent-root/`](agent-root/) | File tools that stay beneath their root: a symlink swapped in after the path check is refused; a write's `:check` sees the resolved path; an in-root link retargeted after the permission check fails with `path-changed-error`. `sh -c 'rm x'` under a deny on `rm` asks, and the question names the ban. | [README](agent-root/README.md) |
 | [`plan/`](plan/) | Plan mode headless, against a scripted model server. | [README](plan/README.md) |
 | [`image/`](image/) | lisp-mcp's tools inside an agent: spawned Lisp images, observe mode, background debuggers and a seeded bug fixed. | [README](image/README.md) |
 | [`code-index/`](code-index/) | The lisp-mcp code index over a generated tree of forty repositories, and the index kept on disk across restarts (`--index-cache`). | [README](code-index/README.md) |
