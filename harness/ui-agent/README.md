@@ -1,8 +1,8 @@
 # ui-protocol UA demo: agent access
 
-`harness-demos-ui-agent` runs **ui-protocol 0.16.0** (agent access, slice UA, and secrets) from GHCR on its `ui-protocol/headless` backend. An agent reads the mounted tree of a running program as plain data and drives it by key path, under a policy. Nothing here uses screen coordinates or a display, and the same calls work on any backend. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "Agent access".
+`harness-demos-ui-agent` runs **ui-protocol 0.17.0** (agent access, slice UA, secrets and the caret of a text field) from GHCR on its `ui-protocol/headless` backend. An agent reads the mounted tree of a running program as plain data and drives it by key path, under a policy. Nothing here uses screen coordinates or a display, and the same calls work on any backend. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "Agent access".
 
-Every value printed comes from the run. The self-checks compare it with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows, SBCL 2.6.11, the published 0.16.0), from the version line on.
+Every value printed comes from the run. The self-checks compare it with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows, SBCL 2.6.11, the published 0.17.0), from the version line on.
 
 ## Run
 
@@ -42,3 +42,8 @@ It needs SBCL and `cl-repo`. The forms use keywords, not strings, so the same li
    - `ui-find` for a part of the key answers as it does for a wrong guess. The button still works by its path.
    - A public badge that takes the key and the mark in one step is hidden from its first commit on.
    - An alert marked secret tells its button labels (since 0.15.0), so the agent can choose one; its title and message stay hidden. A label is public: the key does not belong in one.
+8. **The caret of a text field** (since 0.17.0).
+   - The person selects a word in a note; the agent reads `:caret` and `:selection` and takes the word out of `:value`. It writes in place of the word with `:insert-text`, places the caret with `:select-text` and writes there.
+   - The person types between the agent's read and its insert, and no letter is lost. An agent that names what it read (`:saw`) is told with `ui-stale-change` and invokes `use-current`.
+   - A place outside the text is refused with `:outside-text`. A passphrase field has no caret and takes no selection; an insert goes in and tells nothing.
+   - No display backend reports a caret yet, so this is headless: the backend is made with `:capabilities '(:text-selection t)`, and `ui-fire` is the person. The last lines show a backend without it: no caret, and the actions are refused.

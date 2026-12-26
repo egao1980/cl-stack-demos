@@ -1,4 +1,4 @@
-;;;; ui-protocol 0.15.0 agent access (slice UA) on the headless backend.
+;;;; ui-protocol 0.17.0 agent access (slice UA) on the headless backend.
 ;;;;
 ;;;; An agent reads the mounted tree of a running program as plain data and
 ;;;; drives it by key path, under a policy. Every value printed comes from the
@@ -376,6 +376,95 @@ gallery's, stopped at the end."
                    (getf (ui:ui-tree :run run :root '("main" "last")) :name))
              :redacted "hidden from the first commit that has it"))))
 
+;;; 8. The caret: read it, set it, insert at it --------------------------------
+
+(defclass note-screen () ()
+  (:documentation "A note and a passphrase. The model is (note . passphrase)."))
+
+(defmethod ui:ui-init ((program note-screen))
+  (cons "Meet at the harbour" "tango-9431"))
+
+(defmethod ui:ui-update ((program note-screen) model message)
+  (destructuring-bind (what text) message
+    (ecase what
+      (:note (cons text (cdr model)))
+      (:passphrase (cons (car model) text)))))
+
+(defmethod ui:ui-view ((program note-screen) model)
+  (ui:window
+   (list (ui:text-input "note" :key "note" :label "Note" :value (car model) :on-change '(:note))
+         (ui:text-input "passphrase" :key "passphrase" :label "Passphrase" :value (cdr model)
+                                     :on-change '(:passphrase) :a11y '(:secret t)))
+   :key "main" :title "Notes"))
+
+(defun demo-caret ()
+  ;; No display backend reports a caret yet, so the headless one plays the display and
+  ;; UI-FIRE the person at it.
+  (with-run (run "notes" (make-instance 'note-screen)
+                 :agent-access :act
+                 :backend (make-instance 'headless:headless-backend
+                                         :capabilities '(:text-selection t)))
+    (flet ((note () (ui:ui-node-state '("main" "note") :run run))
+           (act (key action value &rest options)
+             (apply #'ui:ui-act (list "main" key) action :value value :run run options))
+           (text () (car (ui:ui-model run))))
+      (out "The person selects a word; the agent reads which one:~%")
+      (headless:ui-fire run '("main" "note") :select-text 8 11)
+      (show-tree run)
+      (destructuring-bind (&key value selection &allow-other-keys)
+          (ui:ui-tree :run run :root '("main" "note"))
+        (check (show "the selected text" (apply #'subseq value (sort (copy-list selection) #'<)))
+               "the" "the word"))
+      (out "~%It writes in place of it, then places the caret and writes there:~%")
+      (act "note" :insert-text "our")
+      (check (show "the note" (text)) "Meet at our harbour" "in place of the selection")
+      (act "note" :select-text '(0 0))
+      (act "note" :insert-text "1. ")
+      (check (show "the note" (text)) "1. Meet at our harbour" "at the caret")
+      (check (show "(ui-node-state '(\"main\" \"note\"))" (note)) '(:caret 3) "behind the insert")
+
+      (out "~%The person types between the agent's read and its insert. No letter is lost:~%")
+      (headless:ui-fire run '("main" "note") :insert-text "(!) ")
+      (act "note" :insert-text "soon: ")
+      (check (show "the note" (text)) "1. (!) soon: Meet at our harbour" "both edits are there")
+
+      (out "~%An agent that wants to know of it says what it read; it is told, and reads again:~%")
+      (let ((read (text)))
+        (headless:ui-fire run '("main" "note") :insert-text "now ")
+        (ui:ui-run-step run)
+        (handler-bind ((ui:ui-stale-change
+                         (lambda (c)
+                           (check (show "ui-stale-change, the text now" (ui:ui-stale-change-current c))
+                                  (text) "what is there now")
+                           (invoke-restart 'ui:use-current))))
+          (act "note" :select-text (list 0 (length read)) :saw read)))
+      (check (getf (note) :selection) nil "nothing was selected")
+
+      (out "~%A place the text does not have is refused, not moved to one near it:~%")
+      (let ((c (refusal (lambda () (act "note" :select-text '(0 999))))))
+        (refusal-line c)
+        (check (ui:ui-error-reason c) :outside-text "outside the text"))
+
+      (out "~%The passphrase tells no place, and takes no selection. An insert goes in and tells nothing:~%")
+      (let ((node (ui:ui-tree :run run :root '("main" "passphrase"))))
+        (out "  ~s~%" node)
+        (check (list (getf node :caret) (getf node :selection) (getf node :value))
+               '(nil nil :redacted) "no caret, no selection, no value"))
+      (let ((c (refusal (lambda () (act "passphrase" :select-text '(0 1))))))
+        (refusal-line c)
+        (check (ui:ui-error-reason c) :no-handler "not an action of a secret field"))
+      (act "passphrase" :insert-text "-x")
+      (check (cdr (ui:ui-model run)) "tango-9431-x" "the program has it")
+
+      (out "~%A backend that does not say where the caret is has no such action:~%"))
+    (with-run (other "notes elsewhere" (make-instance 'note-screen) :agent-access :act)
+      (check (show "(ui-node-state '(\"main\" \"note\"))"
+                   (ui:ui-node-state '("main" "note") :run other))
+             nil "no made-up place")
+      (let ((c (refusal (lambda () (ui:ui-act '("main" "note") :insert-text :value "x" :run other)))))
+        (refusal-line c)
+        (check (ui:ui-error-reason c) :no-handler "refused")))))
+
 ;;; Entry point -----------------------------------------------------------------
 
 (defun system-version (name)
@@ -402,6 +491,8 @@ gallery's, stopped at the end."
     (demo-wait-and-watch))
   (section "7. What a secret node tells (a recovery key)"
     (demo-secrets))
+  (section "8. The caret of a text field: read, set, insert (a note)"
+    (demo-caret))
   (banner "Summary")
   (out "~d checks, ~d mismatches, sections stopped: ~s~%"
        *checks* *mismatches* (reverse *failed-sections*))
