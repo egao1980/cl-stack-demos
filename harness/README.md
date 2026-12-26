@@ -143,6 +143,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`data/`](data/) | Diffs and merges, a revision history, SQL result keys, schemas and migrations. | [README](data/README.md) |
 | [`mysql/`](mysql/) | MySQL and MariaDB on a scratch server. | [README](mysql/README.md) |
 | [`mysql-offline/`](mysql-offline/) | MySQL logins and the ORM with no database server. | [README](mysql-offline/README.md) |
+| [`mq/`](mq/) | Message queues: end a subscription in memory, on RabbitMQ, and on a Kafka driver that only pulls. | [README](mq/README.md) |
 | [`redis/`](redis/) | Redis and Valkey on a scratch server: hashes, sorted sets, streams, pub/sub. | [README](redis/README.md) |
 | [`services/`](services/) | Cache, Redis, mail, AMQP and Kafka jobs done with cl-stack packages. | [README](services/README.md) |
 | [`cache-ttl/`](cache-ttl/) | Expiry, atomic updates, and memoization in memory and with the Redis serializer. | [README](cache-ttl/README.md) |
