@@ -4,5 +4,6 @@
                     (#:headless #:stack-ui-headless)
                     (#:gallery #:stack-ui-gallery)
                     (#:policy #:stack-policy)
-                    (#:log #:stack-log))
+                    (#:log #:stack-log)
+                    (#:canvas #:stack-canvas))
   (:export #:run-demos))

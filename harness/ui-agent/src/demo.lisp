@@ -1,4 +1,4 @@
-;;;; ui-protocol 0.3.0 agent access (slice UA) on the headless backend.
+;;;; ui-protocol 0.13.1 agent access (slice UA) on the headless backend.
 ;;;;
 ;;;; An agent reads the mounted tree of a running program as plain data and
 ;;;; drives it by key path, under a policy. Every value printed comes from the
@@ -48,8 +48,12 @@
   (finish-output))
 
 (defmacro with-run ((var name program &rest keys) &body body)
-  "A headless run of the gallery PROGRAM under NAME, stopped at the end."
-  `(let ((,var (headless:make-headless-ui (gallery:gallery-program ,program)
+  "A headless run under NAME of PROGRAM, a program or the name of one of the
+gallery's, stopped at the end."
+  `(let ((,var (headless:make-headless-ui (let ((program ,program))
+                                            (if (keywordp program)
+                                                (gallery:gallery-program program)
+                                                program))
                                           :name ,name ,@keys)))
      (unwind-protect (progn ,@body)
        (when (ui:ui-run-live-p ,var) (ui:ui-stop ,var)))))
@@ -297,6 +301,66 @@
       (check (show "(ui-unwatch token)" (ui:ui-unwatch token)) t "unwatch")
       (check (show "(ui-unwatch token)" (ui:ui-unwatch token)) nil "unwatch twice"))))
 
+(defclass key-screen () ()
+  (:documentation "A screen with a recovery key. The model is the text of the last badge."))
+
+(defparameter *recovery-key* "tango-9431"
+  "What no agent may read, wherever the screen shows it.")
+
+(defmethod ui:ui-init ((program key-screen))
+  "not shown yet")
+
+(defmethod ui:ui-update ((program key-screen) model message)
+  (if (stringp message) message model))
+
+(defmethod ui:ui-view ((program key-screen) model)
+  (ui:window
+   (list (ui:badge model :key "last"
+                   ;; public until it shows the key
+                         :a11y (when (search *recovery-key* model) '(:secret t)))
+         (ui:badge *recovery-key* :key "key" :a11y '(:secret t :label "Recovery key"))
+         (ui:code-block (format nil "restore --key ~a" *recovery-key*)
+                        :key "command" :a11y '(:secret t))
+         (ui:table (list (list "laptop" *recovery-key*)) (list (canvas:column "Device" #'first) (canvas:column "Key" #'second))
+                   :key "devices" :a11y '(:secret t))
+         (ui:button (format nil "Copy ~a" *recovery-key*)
+                    :key "copy" :on-click "copied" :a11y '(:secret t)))
+   :key "main" :title "Recovery"))
+
+(defun demo-secrets ()
+  (with-run (run "recovery" (make-instance 'key-screen) :agent-access :act)
+    (flet ((tells-p (value) (and (search *recovery-key* (prin1-to-string value)) t)))
+      (out "The program shows a recovery key in four nodes, each marked :a11y (:secret t):~%")
+      (show-tree run)
+      (check (tells-p (ui:ui-tree :run run)) nil "no key in the tree")
+      (check (tells-p (ui:ui-tree-text (ui:ui-tree :run run))) nil "no key in the text")
+      (out "~%The program's own :label is the public name; without one the name is :redacted:~%")
+      (check (show "(ui-find :name \"Recovery key\")" (ui:ui-find :run run :name "Recovery key"))
+             '(("main" "key")) "found by its label")
+      (check (show "(ui-find :name '(:contains \"tango\"))"
+                   (ui:ui-find :run run :name '(:contains "tango")))
+             '() "the key is not found")
+      (check (show "(ui-find :name '(:contains \"no such\"))"
+                   (ui:ui-find :run run :name '(:contains "no such")))
+             '() "the same answer as for a wrong guess")
+      (check (tells-p (show "(ui-node-props '(\"main\" \"devices\"))"
+                            (ui:ui-node-props '("main" "devices") :run run)))
+             nil "no key in the props")
+      (out "~%Path, role and actions stay, so the agent still uses the button by its path:~%")
+      (check (getf (show "(ui-act '(\"main\" \"copy\") :click)"
+                         (ui:ui-act '("main" "copy") :click :run run))
+                   :changed)
+             '(("main" "last")) "the click changed the badge")
+      (check (show "(ui-tree :root '(\"main\" \"last\"))"
+                   (getf (ui:ui-tree :run run :root '("main" "last")) :name))
+             "copied" "a public badge has its text")
+      (out "~%The program puts the key in that badge and marks it in the same step:~%")
+      (ui:ui-send (format nil "last used: ~a" *recovery-key*) run)
+      (ui:ui-run-step run)
+      (check (show "(ui-tree :root '(\"main\" \"last\"))"
+                   (getf (ui:ui-tree :run run :root '("main" "last")) :name))
+             :redacted "hidden from the first commit that has it"))))
+
 ;;; Entry point -----------------------------------------------------------------
 
 (defun system-version (name)
@@ -321,6 +385,8 @@
     (demo-policy))
   (section "6. UI-WAIT-FOR on the virtual clock, UI-WATCH (clock)"
     (demo-wait-and-watch))
+  (section "7. What a secret node tells (a recovery key)"
+    (demo-secrets))
   (banner "Summary")
   (out "~d checks, ~d mismatches, sections stopped: ~s~%"
        *checks* *mismatches* (reverse *failed-sections*))
