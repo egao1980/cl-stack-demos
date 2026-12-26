@@ -1,0 +1,17 @@
+-- tempo events of a MIDI track --
+delta    0 -> 00     tempo 600000 -> 09 27 C0
+delta  128 -> 81 00  tempo 750000 -> 0B 71 B0
+delta 3840 -> 9E 00  tempo 500000 -> 07 A1 20
+track: 00 FF 51 03 09 27 C0 81 00 FF 51 03 0B 71 B0 9E 00 FF 51 03 07 A1 20
+read back: ((0 . 600000) (128 . 750000) (3840 . 500000))
+-- damaged quantities --
+cut by the end of the file: buffer ends inside a variable-length quantity, at 2
+cut by the end of the chunk: buffer ends inside a variable-length quantity, at 2
+a run of continuation bytes: variable-length quantity longer than 4 bytes, at 0
+-- 24-bit PCM samples (little endian, signed) --
+(0 1 -1 8388607 -8388608)
+-> 00 00 00 01 00 00 FF FF FF FF FF 7F 00 00 80
+-> (0 1 -1 8388607 -8388608)
+9000000 out of range [-8388608, 8388607]: use-value 8388607
+-> FF FF 7F
+all checks passed

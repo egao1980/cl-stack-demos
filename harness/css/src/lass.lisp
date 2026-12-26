@@ -278,7 +278,7 @@ the way css-backend-lass reads LASS files (its user package, no #.)."
     (flet ((row (label sheet)
              (note "~34a ~4d rules  pretty ~7:d  minified ~7:d" label (count-style-rules sheet)
                    (utf-8-length (pretty sheet)) (utf-8-length (mini sheet)))))
-      (row "engels 0.2.1 in full" engels)
+      (row (format nil "engels ~a in full" (asdf:component-version (asdf:find-system "engels"))) engels)
       (row "page rules (LASS) alone" *page-lass*)
       (row "engels + page" *layered*)
       (row "engels + page, used-rules" *layered-used*))
