@@ -5,6 +5,7 @@
   :license "MIT"
   :depends-on ((:version "optimize-protocol" "0.4.0")
                (:version "optimize-protocol/acceptance" "0.4.0")
+               (:version "logic-backend-datalog" "0.8.1")
                (:version "optimize-backend-simplex" "0.1.1")
                (:version "optimize-backend-highs" "0.1.0")
                (:version "cl-stack-highs" "1.16.1.0")
