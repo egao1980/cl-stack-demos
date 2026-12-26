@@ -1,4 +1,4 @@
-;;;; ui-protocol 0.13.1 agent access (slice UA) on the headless backend.
+;;;; ui-protocol 0.15.0 agent access (slice UA) on the headless backend.
 ;;;;
 ;;;; An agent reads the mounted tree of a running program as plain data and
 ;;;; drives it by key path, under a policy. Every value printed comes from the
@@ -324,13 +324,19 @@ gallery's, stopped at the end."
          (ui:table (list (list "laptop" *recovery-key*)) (list (canvas:column "Device" #'first) (canvas:column "Key" #'second))
                    :key "devices" :a11y '(:secret t))
          (ui:button (format nil "Copy ~a" *recovery-key*)
-                    :key "copy" :on-click "copied" :a11y '(:secret t)))
+                    :key "copy" :on-click "copied" :a11y '(:secret t))
+         ;; asked until it is answered
+         (when (equal model "not shown yet")
+           (ui:alert (format nil "Write down ~a" *recovery-key*)
+                     :title "Recovery" :key "ask"
+                     :buttons '(("Done" . "written down") ("Later" . "put off"))
+                     :a11y '(:secret t))))
    :key "main" :title "Recovery"))
 
 (defun demo-secrets ()
   (with-run (run "recovery" (make-instance 'key-screen) :agent-access :act)
     (flet ((tells-p (value) (and (search *recovery-key* (prin1-to-string value)) t)))
-      (out "The program shows a recovery key in four nodes, each marked :a11y (:secret t):~%")
+      (out "The program shows a recovery key in five nodes, each marked :a11y (:secret t):~%")
       (show-tree run)
       (check (tells-p (ui:ui-tree :run run)) nil "no key in the tree")
       (check (tells-p (ui:ui-tree-text (ui:ui-tree :run run))) nil "no key in the text")
@@ -346,6 +352,15 @@ gallery's, stopped at the end."
       (check (tells-p (show "(ui-node-props '(\"main\" \"devices\"))"
                             (ui:ui-node-props '("main" "devices") :run run)))
              nil "no key in the props")
+      (out "~%A marked alert tells its button labels, so the agent can choose; not its title or message:~%")
+      (let ((alert (ui:ui-tree :run run :root '("main" "ask"))))
+        (out "  ~s~%" alert)
+        (check (list (getf alert :options) (getf alert :name) (getf alert :text))
+               '(("Done" "Later") :redacted :redacted) "the labels and nothing else"))
+      (check (getf (show "(ui-act '(\"main\" \"ask\") :dismiss :value \"Later\")"
+                         (ui:ui-act '("main" "ask") :dismiss :value "Later" :run run))
+                   :closed)
+             '(("main" "ask")) "the answer closed the alert")
       (out "~%Path, role and actions stay, so the agent still uses the button by its path:~%")
       (check (getf (show "(ui-act '(\"main\" \"copy\") :click)"
                          (ui:ui-act '("main" "copy") :click :run run))
