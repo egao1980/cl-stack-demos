@@ -442,10 +442,37 @@
 
 ;;; Driver --------------------------------------------------------------------
 
+;;; 10. Stack exhaustion --------------------------------------------------------
+
+(defun deep (n)
+  (declare (optimize (debug 2)) (notinline deep))
+  (1+ (deep (1+ n))))
+
+(defun demo-stack-guard ()
+  (let ((results
+          (conc:join-thread
+           (conc:make-thread
+            (lambda ()
+              (loop for request in '(:small :too-deep :small :too-deep :small)
+                    collect (handler-case
+                                (conc:call-with-stack-guard
+                                 (lambda () (if (eq request :too-deep) (deep 0) :answered)))
+                              (storage-condition () :overflow-handled))))
+            :name "server")
+           :timeout 60)))
+    (say "One server thread, five requests; two recurse until the stack runs out."
+         "(handler-case (call-with-stack-guard #'handle) (storage-condition () …)):"
+         (format nil "  ~{~(~a~)~^, ~}" results)
+         "The thread answers after each overflow. On ABCL 1.9.3 it could be lost without the guard.")
+    (check results '(:answered :overflow-handled :answered :overflow-handled :answered)
+           "stack guard")
+    (check (multiple-value-list (conc:call-with-stack-guard (lambda () (values 1 2)))) '(1 2)
+           "all values")))
+
 (defun run-demos ()
   "Run every section. → T when every check matched and no section stopped."
   (setf *checks* 0 *mismatches* 0 *failed-sections* '())
-  (out "concurrency-protocol 0.3.0 (~a ~a, ~a): threads, locks, semaphores, condition variables, weak tables~%"
+  (out "concurrency-protocol 0.4.0 (~a ~a, ~a): threads, locks, semaphores, condition variables, weak tables, stack guard~%"
        (lisp-implementation-type) (lisp-implementation-version) (software-type))
   (section "1. Which Lisp, which paths" (demo-implementation))
   (section "2. Threads: all join values, a failed thread's cause, join timeouts" (demo-threads))
@@ -456,6 +483,7 @@
   (section "7. interrupt-thread and destroy-thread" (demo-interrupt-destroy))
   (section "8. Special bindings in new threads" (demo-bindings))
   (section "9. A weak intern table shared by threads" (demo-weak-table))
+  (section "10. A handler that exhausts the stack" (demo-stack-guard))
   (banner "Summary")
   (out "  ~d checks, ~d mismatches, ~d sections stopped~@[ (~{~a~^; ~})~]~%"
        *checks* *mismatches* (length *failed-sections*) (reverse *failed-sections*))
