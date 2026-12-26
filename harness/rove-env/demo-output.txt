@@ -1,0 +1,26 @@
+rove 0.16.0 on SBCL 2.6.11
+
+== 1. (rove:run suite :env '(("DEMO_GREETING" . "hello"))), Rove alone
+TOTAL 1 tests: 1 passed, 0 failed, 0 skipped (0.15s)
+  :PASSED
+
+== 2. (asdf:load-system "cl-stack-rove"), the same call
+TOTAL 1 tests: 1 passed, 0 failed, 0 skipped (0.12s)
+  :PASSED
+  DEMO_GREETING after the run: NIL
+
+0 mismatched.
+
+rove 0.16.0 on Armed Bear Common Lisp 1.9.2
+
+== 1. (rove:run suite :env '(("DEMO_GREETING" . "hello"))), Rove alone
+  Rove cannot change the environment variable DEMO_GREETING on Armed Bear Common Lisp. Load the system "cl-stack-rove", or set ROVE:*ENVIRONMENT-SETTER* to a function that can.
+  :NO-SETTER
+
+== 2. (asdf:load-system "cl-stack-rove"), the same call
+TOTAL 1 tests: 1 passed, 0 failed, 0 skipped (0.85s)
+  :PASSED
+  DEMO_GREETING after the run: NIL
+
+0 mismatched.
+

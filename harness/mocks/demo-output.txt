@@ -1,15 +1,15 @@
-rove 0.13.2 with rove/mock, cl-stack-http 0.2.1, datetime-protocol 0.5.1 (SBCL 2.6.11, Darwin)
+rove 0.16.0 with rove/mock, cl-stack-http 0.4.2, datetime-protocol 0.9.0 (SBCL 2.6.11, Darwin)
 
 ==============================================================================
-== 1. Setup: rove 0.13.2 from cl-repo, the app, a real run
+== 1. Setup: rove 0.16.0 from cl-repo, the app, a real run
 ==============================================================================
-rove 0.13.2, rove/mock loaded: yes; closer-mop 1.0.0 from
-  ~/.local/share/cl-repository/systems/closer-mop/1.0.0/
+rove 0.16.0, rove/mock loaded: yes; closer-mop 1.0.0.1 from
+  ~/.local/share/cl-repository/systems/closer-mop/1.0.0.1/
 
 The app (src/app.lisp) quotes US cents in another currency. It asks a rates
 service with cl-stack-http's GET, caches each rate for 60 s by the datetime-protocol
 clock (DT:NOW), and converts with the inlined TO-CENTS. A real run against the
-loopback rates service on http://127.0.0.1:50394, no mocks:
+loopback rates service on http://127.0.0.1:50455, no mocks:
 
   (quote-price 1999 "EUR") => 2167 EUR at rate 5421/5000
   (quote-price 1999 "JPY") => 302589 JPY at rate 15137/100
@@ -20,7 +20,7 @@ loopback rates service on http://127.0.0.1:50394, no mocks:
 ==============================================================================
 a. A replacement function. HTTP:GET is answered by FAKE-GET, no network:
    (quote-price 1999 "EUR") => 2167, (quote-price 1999 "JPY") => 302589
-   the :as handle prints as #<MOCK CL-STACK-HTTP:GET 2 calls {8006F91BC3}>
+   the :as handle prints as #<MOCK CL-STACK-HTTP:GET 2 calls {801B0D5723}>
    (mock-name get) => CL-STACK-HTTP:GET
 
 b. :returns is evaluated once; every call returns its values.
@@ -32,7 +32,7 @@ c. No option: the mock returns NIL and records the call.
 
 d. :wraps t, a spy: the real cl-stack-http GET runs against the loopback origin.
    (quote-price 1999 "GBP") => 1585
-   recorded args:   http://127.0.0.1:50394/rate/GBP Accept=text/plain
+   recorded args:   http://127.0.0.1:50455/rate/GBP Accept=text/plain
    recorded values: (#<response 200 "0.7931">), returned-p T
    the origin saw:  (("/rate/GBP" "text/plain"))
 
@@ -73,7 +73,7 @@ Three fetches through a mocked GET; the third (XXX) signals an error.
 
   MAKE-MOCK gives a standalone recording callback:
     (mapcar (mock-function m) '(100 250)) => (200 500)
-    #<MOCK HARNESS-DEMOS-MOCKS::ON-QUOTE 2 calls {80079B5953}>, args ((100) (250))
+    #<MOCK HARNESS-DEMOS-MOCKS::ON-QUOTE 2 calls {801BBF6A53}>, args ((100) (250))
 
 ==============================================================================
 == 4. A mocked clock: the rate cache expires after *MAX-AGE*
@@ -138,7 +138,7 @@ on DT:*CLOCK*. Real clock now: after 2026-01-01.
 
 a. An eql specializer: only the ambient clock object is stopped.
    (now-seconds) => 1800000000; another SYSTEM-CLOCK still reads the real time: yes
-   #<MOCK DATETIME-PROTOCOL:CLOCK-NOW 1 call {800B1B8BB3}>, arg classes (DATETIME-PROTOCOL:SYSTEM-CLOCK)
+   #<MOCK DATETIME-PROTOCOL:CLOCK-NOW 1 call {801C74C773}>, arg classes (DATETIME-PROTOCOL:SYSTEM-CLOCK)
 
 b. :around with CALL-NEXT-METHOD: every SYSTEM-CLOCK runs one hour ahead.
    (now-seconds) - real = 3600 s (3600 plus the seconds since); around calls 1
@@ -162,7 +162,7 @@ e. A plain function given to WITH-MOCKED-METHODS:
 ==============================================================================
 TO-CENTS is declaimed inline in app.lisp, so QUOTE-PRICE has its code compiled in.
 
-  MOCK-INLINE-WARNING: Mocking HARNESS-DEMOS-MOCKS/APP:TO-CENTS: it is declaimed inline, so compiled callers may not see the mock
+  MOCK-INLINE-WARNING: Mocking HARNESS-DEMOS-MOCKS/APP:TO-CENTS: it is declaimed inline, so callers may not see the mock. Calls that see it: a NOTINLINE call, FUNCALL of the symbol held in a variable, (FUNCALL (FDEFINITION 'HARNESS-DEMOS-MOCKS/APP:TO-CENTS) ...).
   reason: "it is declaimed inline"
 
   (quote-price 1999 "EUR")  compiled-in caller       => 2167
@@ -177,7 +177,7 @@ TO-CENTS is declaimed inline in app.lisp, so QUOTE-PRICE has its code compiled i
   README says code compiled later sees it (cl-stack#661).
 
   A DEFSTRUCT accessor (SBCL source transform):
-    MOCK-INLINE-WARNING: Mocking HARNESS-DEMOS-MOCKS::RATE-ROW-RATE: SBCL has a source transform for it (e.g. a DEFSTRUCT accessor), so compiled callers may not see the mock
+    MOCK-INLINE-WARNING: Mocking HARNESS-DEMOS-MOCKS::RATE-ROW-RATE: SBCL has a source transform for it (e.g. a DEFSTRUCT accessor), so callers may not see the mock. Calls that see it: a NOTINLINE call, FUNCALL of the symbol held in a variable, (FUNCALL (FDEFINITION 'HARNESS-DEMOS-MOCKS::RATE-ROW-RATE) ...).
     the mock returns 1; the real slot holds 5421/5000.
     (rate-row-rate row)                     => 5421/5000
     (funcall 'rate-row-rate row)            => 5421/5000   (cl-stack#661)
@@ -241,12 +241,12 @@ ROVE:RUN-SUITE, :style :spec, colors off; its report follows unedited.
   |    Expect (MOCK-CALLED-ONCE-WITH-P GET +EUR+ :HEADERS '(("Accept" . "text/plain"))) to be true.
   |        at ./src/suite.lisp:65:4
   |      (MOCK-CALLED-ONCE-WITH-P GET +EUR+ :HEADERS '(("Accept" . "text/plain")))
-  |          GET = #<MOCK HTTP:GET 2 calls {800715B363}>
+  |          GET = #<ROVE/MOCK:MOCK CL-STACK-HTTP:GET 2 calls {801EE03583}>
   |          +EUR+ = "http://rates.test/rate/EUR"
   | 
   | Summary:
   |   1 test failed.
-  |     - CACHE-NEVER-REFETCHES
+  |     - harness-demos-mocks/suite::cache-never-refetches
 
   ROVE:RUN-SUITE returned NIL (one test fails, as intended).
 
@@ -259,7 +259,7 @@ side_effect for a replacement, wraps= for the spy (against Python's own loopback
 http.server), create=True for page_oncall. Both sides print their records as
 plists; each key is compared.
 
-  Python 3.13.18 (uv run --no-project python -I, stdlib only)
+  Python 3.15.2 (uv run --no-project python -I, stdlib only)
 
   scenario  key                      same  value
   cache     :COUNT                   yes   4

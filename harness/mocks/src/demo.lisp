@@ -1,4 +1,4 @@
-;;;; A tour of rove 0.13.2's rove/mock on the rate-quoting app of app.lisp.
+;;;; A tour of rove 0.16.0's rove/mock on the rate-quoting app of app.lisp.
 ;;;; Sections 1-10 drive the mocks directly, 11 runs a Rove suite, 12 runs the
 ;;;; same scenarios through Python unittest.mock and compares the records.
 ;;;; Every result with a known answer is checked; the summary counts mismatches.
@@ -95,7 +95,7 @@
          (find-package "ROVE/MOCK")
          (asdf:component-version closer)
          (tidy (namestring (asdf:system-source-directory closer))))
-    (check (asdf:component-version (asdf:find-system "rove")) "0.13.2" "rove version")
+    (check (asdf:component-version (asdf:find-system "rove")) "0.16.0" "rove version")
     (check (and (search "cl-repository" (namestring (asdf:system-source-directory closer))) t)
            t "closer-mop from the cl-repo store"))
   (out "~%The app (src/app.lisp) quotes US cents in another currency. It asks a rates~%~
@@ -660,7 +660,7 @@
       (setf *origin-port* port)
       (unwind-protect
            (progn
-             (section "1. Setup: rove 0.13.2 from cl-repo, the app, a real run" (demo-setup))
+             (section "1. Setup: rove 0.16.0 from cl-repo, the app, a real run" (demo-setup))
              (section "2. WITH-MOCKED-FUNCTIONS: replacement, :returns, nothing, :wraps, :create"
                (demo-options))
              (section "3. Call records and the unittest.mock-style checks" (demo-records))

@@ -233,6 +233,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`coverage/`](coverage/) | Test coverage reports from `cl-repo test --coverage`. | [README](coverage/README.md) |
 | [`mocks/`](mocks/) | Function and method mocks in tests. | [README](mocks/README.md) |
 | [`fixtures/`](fixtures/) | Named test fixtures with setup and teardown, per test, per suite or per system. | [README](fixtures/README.md) |
+| [`rove-env/`](rove-env/) | Environment variables for one test run (`rove:run :env`), with Rove alone and with cl-stack-rove, on SBCL and ABCL. | [README](rove-env/README.md) |
 | [`fs/`](fs/) | Files and processes: safe writes, snapshots, change journals, and git and jj backends. | [README](fs/README.md) |
 | [`git-remotes/`](git-remotes/) | Clone, fetch and push with the git backend: progress, prune, a rejected push and its gated `force` restart under a lease. | [README](git-remotes/README.md) |
 | [`file-locks/`](file-locks/) | File locks in one image and against another process, a timeout with its `retry` restart, lock families (`:flock` / `:record`) with a refused family and its `use-value` restart, and memory-mapped files read, written and synced. | [README](file-locks/README.md) |
