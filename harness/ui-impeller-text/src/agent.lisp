@@ -1,0 +1,95 @@
+(in-package #:harness-demos-ui-impeller-text)
+
+;;; An agent at the same form, on a thread of its own --------------------------------
+
+(defclass visit ()
+  ((seconds :initform nil :accessor visit-seconds)
+   (seen :initform (bt:make-semaphore) :reader visit-seen))
+  (:documentation "Another thread at work on the run of a stage."))
+
+(defun linger (visit seconds)
+  "The visitor's thread: let the UI thread show what there is for SECONDS of the film."
+  (setf (visit-seconds visit) seconds)
+  (bt:wait-on-semaphore (visit-seen visit)))
+
+(defun call-beside (stage function)
+  "Call FUNCTION with a VISIT on a thread of its own while this one, the UI thread, makes the
+turns of STAGE. -> its value; an error of it is signalled here."
+  (let* ((visit (make-instance 'visit))
+         (output *standard-output*)
+         (transcript *transcript*)
+         (value nil)
+         (failure nil)
+         (thread (bt:make-thread (lambda ()
+                                   (let ((*standard-output* output) (*transcript* transcript))
+                                     (handler-case (setf value (funcall function visit))
+                                       (error (condition) (setf failure condition)))))
+                                 :name "agent")))
+    (loop while (bt:thread-alive-p thread)
+          do (settle stage)
+             (if (visit-seconds visit)
+                 (let ((seconds (shiftf (visit-seconds visit) nil)))
+                   (pause stage seconds)
+                   (bt:signal-semaphore (visit-seen visit)))
+                 (ui:backend-wait (stage-backend stage) (stage-run stage) 1/50)))
+    (settle stage)
+    (when failure (error failure))
+    value))
+
+(defun agent-policy ()
+  "An agent may do all but two things: the access code is not its to change, and saving needs a
+person's yes."
+  (policy:make-policy :name "order-agent"
+                      :rules '((permit :id "work")
+                               (forbid :id "the-code-is-yours" :action "change"
+                                       :resource "main/page/form/rest/code")
+                               (ask :id "saving-needs-a-yes" :action "click"
+                                    :resource "main/page/form/save"))))
+
+(defun agent-at-work (run visit)
+  (let ((ui:*ui-agent* "clerk"))
+    (flet ((say (seconds control &rest arguments)
+             (let ((line (apply #'format nil control arguments)))
+               (out "~%~a" line)
+               (ui:ui-send (list :caption line) run)
+               (linger visit seconds))))
+      (say 0.9 "An agent on another thread reads the form and sets the amount")
+      (loop for (role name) in '((:textbox "Name") (:textbox "Note") (:spinbutton "Amount")
+                                 (:combobox "Deliver to") (:textbox "Access code"))
+            for path = (first (ui:ui-find :run run :role role :name name))
+            for value = (and path (getf (ui:ui-node-props path :run run) :value))
+            do (check path (format nil "~a is found by role and name" name))
+               (out "  ~(~a~) ~s: ~a" role name
+                    (if (stringp value) (format nil "\"~a\"" (one-line value)) (format nil "~s" value))))
+      (ui:ui-act *amount* :change :run run :value "300")
+      (linger visit 0.6)
+      (handler-case (ui:ui-act *code* :change :run run :value "guess")
+        (ui:ui-not-actionable (condition)
+          (check (eq (ui:ui-error-reason condition) :denied) "the policy forbids it")
+          (out "  setting the access code is refused: ~s" (ui:ui-error-reason condition)))
+        (:no-error (&rest values)
+          (declare (ignore values))
+          (check nil "the access code was not set")))
+      (say 0.8 "Saving needs a person's yes: the restart approve")
+      (handler-bind ((ui:ui-action-needs-approval
+                       (lambda (condition)
+                         (out "  ~(~a~), restarts ~{~(~a~)~^, ~}" (type-of condition)
+                              (remove-if-not (lambda (name) (member name '(ui:approve ui:deny)))
+                                             (mapcar #'restart-name (compute-restarts condition))))
+                         (invoke-restart 'ui:approve))))
+        (ui:ui-act *save* :click :run run))
+      (linger visit 0.4))))
+
+(defun agent (stage)
+  (call-beside stage (lambda (visit) (agent-at-work (stage-run stage) visit)))
+  (show stage *amount* "the agent set 300")
+  (check-value stage *amount* "300")
+  (check (equal (prop stage *save* :label) "Saved") "the order is saved")
+  (heard stage t)
+  (caption stage "What the agent set is one edit: the person takes it back with Ctrl+Z")
+  (click stage (field-point stage *amount* 7/10) :seconds 0.3)
+  (key stage "Ctrl+z" 0.8)
+  (show stage *amount* "Ctrl+Z")
+  (check-value stage *amount* "250")
+  (heard stage t)
+  (pause stage 0.6))
