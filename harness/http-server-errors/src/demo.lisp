@@ -238,6 +238,7 @@
   (format t "~{~A ~A~^, ~}~%"
           (loop for s in '("http-server-protocol" "http-server-backend-hunchentoot"
                            "http-server-backend-woo" "http-server-backend-http2"
+                           "http-server-backend-async"
                            "hunchentoot" "woo" "http2")
                 collect s collect (version-of s)))
   (asdf:load-system "http2/server/threaded")
@@ -273,7 +274,9 @@
                  (cell run :stop (and (zerop wake) (null warnings) (zerop (count #\Newline log)))
                        (if (zerop wake) "quiet" "wake-up error"))
                  (setf (gethash :port-after-stop (run-cells run)) open-after))))
-           (summary runs))
+           (summary runs)
+           (stopped-body-demo)
+           (host-demo cert key))
       (dolist (run runs) (ignore-errors (srv:stop (run-server run))))
       (uiop:delete-directory-tree dir :validate t :if-does-not-exist :ignore))))
 

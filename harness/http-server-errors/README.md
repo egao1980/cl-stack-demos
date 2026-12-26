@@ -37,6 +37,8 @@ Needs libev for Woo (Homebrew `libev` on macOS) and the `openssl` CLI. No networ
 8. **`GET /empty-503`**: `(503 (:retry-after "1") ())`. `Content-Length: 0` and an empty body on all three, no HTML error page.
 9. **Start, then stop at once**, 10 times per backend (#20): no `Wake-for-shutdown connect failed` in the log, no other log lines, no warnings, and the port no longer accepts connections after `stop`.
 10. **The backend x case table.** Each cell is `ok` when the observed reply matches the README contract, `FAIL` when not. Last run: all cells `ok`.
+11. **A request body that stops arriving** (http-server-protocol 0.14.0, #132): the client sends 3 of 10 octets and waits; the read timeout is 1 s. An app that does nothing about it gets `408` from the server, an app that handles `request-body-timeout` sends its own answer. Hunchentoot (`:read-timeout`, new), async, and HTTP/1.1 on the HTTP/2 backend's cleartext listener.
+12. **The host the app gets** (#134, #108): `:server-name` is the name asked for, `:server-port` the listener's, whatever the Host field says. An absolute-form target replaces the Host field, a bad Host is `400`. Over HTTP/2 `host` comes from `:authority`.
 
 ## Notes
 
