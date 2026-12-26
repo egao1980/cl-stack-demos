@@ -1,8 +1,8 @@
 # Canvas demo: live htmx views from the image
 
-`harness-demos-canvas` is the canvas demo (H4h). It uses **canvas-protocol 0.2.2**, **canvas-backend-svg 0.1.0**, **rpc-backend-htmx 0.3.0** (with `rpc-backend-htmx/canvas`), **engels 0.2.1**, **html-protocol 0.1.2**, **mime-protocol 0.3.1** and **secrets-protocol 0.1.3**, all from GHCR. A canvas is a plain CL function in the running image: keyword arguments arrive as request strings and it returns a canvas-protocol tree. No page exists on disk. The image renders every request from its current state.
+`harness-demos-canvas` is the canvas demo (H4h). It uses **canvas-protocol 0.16.0** (with `canvas-protocol/engels`), **canvas-backend-svg 0.3.0**, **rpc-backend-htmx 0.3.0** (with `rpc-backend-htmx/canvas`), **engels 0.2.1**, **html-protocol 0.1.2**, **mime-protocol 0.3.1** and **secrets-protocol 0.1.3**, all from GHCR. A canvas is a plain CL function in the running image: keyword arguments arrive as request strings and it returns a canvas-protocol tree. No page exists on disk. The image renders every request from its current state.
 
-Everything is in [`src/demo.lisp`](src/demo.lisp). [`demo-output.txt`](demo-output.txt) is the output of the last run (canvas-protocol 0.11.0, rpc-backend-htmx 0.8.0), on Windows x86-64 with SBCL 2.6.11: what `run-demos` prints, without the compiler's and the image's messages. Section 5 shows the key chords, above ASCII too (`"ctrl+É"`, `"meta+中"`), and the refused ones. Section 9 shows the default theme as data (canvas-protocol 0.11.0). [`dashboard.html`](dashboard.html) is the frozen dashboard, and [`dashboard.png`](dashboard.png) is a headless Chrome screenshot of it. [`diagram.html`](diagram.html) is the frozen engine-SVG page from section 6, with its screenshot [`diagram.png`](diagram.png).
+Everything is in [`src/demo.lisp`](src/demo.lisp). [`demo-output.txt`](demo-output.txt) is the output of the last run (canvas-protocol 0.16.0, rpc-backend-htmx 0.8.0), on macOS arm64 with SBCL 2.6.11: what `run-demos` prints, without the compiler's and the image's messages. Section 5 shows the key chords, above ASCII too (`"ctrl+É"`, `"meta+中"`), and the refused ones. Section 9 shows the default theme as data (canvas-protocol 0.11.0). Section 10 shows the chart kinds and grids of 0.16.0: [`charts.html`](charts.html), [`charts.png`](charts.png) and an 8-second video, [`charts.mp4`](charts.mp4). The code is in [`src/charts.lisp`](src/charts.lisp). [`dashboard.html`](dashboard.html) is the frozen dashboard, and [`dashboard.png`](dashboard.png) is a headless Chrome screenshot of it. [`diagram.html`](diagram.html) is the frozen engine-SVG page from section 6, with its screenshot [`diagram.png`](diagram.png).
 
 ## Run
 
@@ -16,6 +16,10 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
   --window-size=1024,1240 --screenshot="$PWD/dashboard.png" "file://$PWD/dashboard.html"
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --hide-scrollbars \
   --window-size=1024,700 --screenshot="$PWD/diagram.png" "file://$PWD/diagram.html"
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --hide-scrollbars \
+  --window-size=1040,780 --screenshot="$PWD/charts.png" "file://$PWD/charts.html"
+# the video: Chrome and ffmpeg, about a minute
+./record-charts.sh
 ```
 
 Once the packages are installed, a run takes a few seconds. The server listens on `127.0.0.1:18467` only while the run lasts (`run-demos :port`), and `with-server` stops it at the end.
@@ -35,7 +39,7 @@ Once the packages are installed, a run takes a few seconds. The server listens o
 | `diagram` | The engine-generated SVG after `svg-fragment` and `strip-violations`, with the list of what was stripped. Frozen to `diagram.html`. |
 | `upload-form` / `upload-images &key images` | A form with `file-input :accept "image/png,.svg" :multiple t`, and its handler. The handler runs `coerce-param :file :multiple t :max-size 4096` on what the codec decoded and lists each file with its first bytes in hex. A bad or missing file is a 422. |
 
-The handler table (`make-htmx-handlers`) is the allowlist. Since rpc-backend-htmx 0.3.0 each entry also takes only the keys of its lambda list: `(defun dashboard () …)` is called with no arguments, and a param a canvas does not take is a 400. The theme is engels plus `canvas:chart-css` (the `--chart-1..8` Okabe–Ito series colours), registered as a `theme-stylesheet` method for `:engels`. canvas-protocol 0.2.2 still ships only `:placeholder` (see the rough edges below).
+The handler table (`make-htmx-handlers`) is the allowlist. Since rpc-backend-htmx 0.3.0 each entry also takes only the keys of its lambda list: `(defun dashboard () …)` is called with no arguments, and a param a canvas does not take is a 400. The theme `:engels` comes from the system `canvas-protocol/engels` (0.15.0): engels plus the `--chart-1..8` series colours.
 
 The server needs no wrapper of its own. `make-canvas-htmx-transport` sends the brief's Content-Security-Policy on every response by default, and `(htmx-app *transport* *handlers* :token token)` gates the app. The token comes from `stack-secrets:token-urlsafe 32`. Each section that calls the app builds its own gated app and opens that app's one-time URL first (`login`). The session cookie it gets is sent with every later request and is never printed.
 
@@ -69,19 +73,26 @@ The server needs no wrapper of its own. `make-canvas-htmx-transport` sends the b
    The run also copies everything it prints and checks that neither the bootstrap token nor any session secret it was given (one per gated app: sections 1, 2, 5, 7 and 8) appears in that copy.
 
 9. **The default theme as data** (canvas-protocol 0.11.0, [canvas-protocol#49](https://github.com/egao1980/canvas-protocol/issues/49)). The look of the default sheet is a Lisp object, `canvas:*default-theme*`, that a drawn backend can read without parsing CSS. The demo itself still serves the `:engels` theme; this section reads the default one.
-   - **Tokens.** 54 typed tokens with a light and a dark value. The section prints ten of them with their kind, custom property and CSS text (`pad-button insets --pad-button 3px 12px`), then some as Lisp values (`theme-value`: radius `8`, pad-button `(3 12 3 12)`, disabled-opacity `9/20`).
+   - **Tokens.** 104 typed tokens with a light and a dark value. The section prints ten of them with their kind, custom property and CSS text (`pad-button insets --pad-button 3px 12px`), then some as Lisp values (`theme-value`: radius `8`, pad-button `(3 12 3 12)`, disabled-opacity `9/20`).
    - **States and styles.** The states, weakest first, the masks, and `component-style` for a button, a hovered button, a primary button that is pressed and hovered (the variant keeps its accent), a disabled one under the pointer (`:disabled` masks `:hover`, so only the opacity is added), a focused invalid field and a selected row. The answer comes from the theme's logic-protocol program: the same question is put to `theme-style-program` with `theme-style-assumptions`, and `(:live ?state)` returns `disabled` and `normal`.
    - **Generated CSS.** `theme-token-css` is the two token rules of `canvas.css`. The committed file contains that text, and `(theme-stylesheet *default-theme*)` is the committed file byte for byte.
    - **A consumer's theme.** `derive-theme` replaces the accent (both schemes) and the radius. With that theme bound to `*canvas-theme*`, `canvas.css` and its `asset-sha256` change, and a frozen page carries `--accent:#b3261e`.
-   - **JSON.** `theme-json` (9013 characters, `"format":"canvas-theme","version":1`) read back with `parse-theme-json` writes the same JSON and the same token rules.
+   - **JSON.** `theme-json` (23605 characters, `"format":"canvas-theme","version":1`) read back with `parse-theme-json` writes the same JSON and the same token rules.
    - **Refused.** A misspelt token signals `canvas-unknown-token` (here the `use-value` restart supplies the accent). A bad token name or value is a `type-error`. A token that would change its kind, a state the theme lacks and a document of another format are each a `canvas-theme-error`.
 
-The run ends with a self-check line for sections 5–9 and the output scan (56 checks, all `T`; `header-link-no-page` checks that the header link carries no `page=`). Section 4 keeps its own check line.
+10. **Charts** (canvas-protocol 0.16.0, [canvas-protocol#22](https://github.com/egao1980/canvas-protocol/issues/22)). The numbers are made up and the same in every run.
+   - **New kinds.** `:stacked-bar` (what was fixed goes below 0), `:box` with outliers, `:heatmap` with its colour scale. The section prints what a backend gets: `chart-stacks`, `box-summary`, `chart-color-scale`.
+   - **Grids.** `make-chart-grid` puts the four charts in two columns. A second grid has `:share-y t`: both charts get the y axis from 0 to 150, so "After" is seen to be a tenth of "Before".
+   - **The same charts to draw.** `chart-grid-draw-list` gives one draw list for a backend that draws pixels.
+   - **Refused.** A common x axis for categories and a stack on a log scale are `invalid-chart`. With no chart backend, `chart-backend-missing` takes the restart `use-placeholder`.
+11. **Chords** (canvas-protocol 0.15.0). `Mod+k` is `Meta+k` on Apple platforms and `Ctrl+k` elsewhere; a key sequence; a chord from a key event; `component-missing-options` of an image with no `:alt`.
+
+The run ends with a self-check line for sections 5–11 and the output scan (65 checks, all `T`; `header-link-no-page` checks that the header link carries no `page=`). Section 4 keeps its own check line.
 
 ## Rough edges found
 
 - Fixed in canvas-protocol 0.2.2: a sortable `canvas:table` put `page=1` in its header links even with no `:page-size`, so under rpc-backend-htmx 0.3.0 a table canvas that took only `&key sort` answered 400 "Unknown param page" on the first header click, and `test-table` took `page` only for that. Its links now carry `sort` alone and `test-table` is `(&key sort)` ([canvas-protocol#13](https://github.com/egao1980/canvas-protocol/issues/13)).
 - Fixed in rpc-backend-htmx 0.3.0: a canvas with no parameters answered 500 "invalid number of arguments: 2", so the demo declared `(&key)` ([#3](https://github.com/egao1980/rpc-backend-htmx/issues/3)). Request names were interned as keywords ([#2](https://github.com/egao1980/rpc-backend-htmx/issues/2)). There was no CSP header or token gate, so the demo wrapped the app in about 20 lines of its own ([#4](https://github.com/egao1980/rpc-backend-htmx/issues/4)). The `(&key)` and the wrapper are gone, and section 8 shows all three fixes.
 - Long bar-chart category labels overlap ("canvas-backend-svg" and "compute-backend-unkernel" in the screenshot). ([canvas-backend-svg#2](https://github.com/egao1980/canvas-backend-svg/issues/2))
-- canvas-protocol 0.2.2 still has no `:engels` theme, and engels does not include the chart series rules ([engels#4](https://github.com/egao1980/engels/issues/4)), so the demo combines `engels:css` and `canvas:chart-css` itself. engels styles `main` as the page container, but `page` and `freeze` emit the body bare. ([canvas-protocol#5](https://github.com/egao1980/canvas-protocol/issues/5))
+- Fixed in canvas-protocol 0.15.0: there was no `:engels` theme, so the demo combined `engels:css` and `canvas:chart-css` itself ([canvas-protocol#5](https://github.com/egao1980/canvas-protocol/issues/5)).
 - Fixed in rpc-backend-htmx 0.2.0: no page the transport served could load `canvas-keys.js` ([#6](https://github.com/egao1980/rpc-backend-htmx/issues/6)), and a binary upload POSTed through the app was a 400 "Invalid UTF-8 in multipart body" ([#5](https://github.com/egao1980/rpc-backend-htmx/issues/5)). Sections 5 and 7 now show both through the app.

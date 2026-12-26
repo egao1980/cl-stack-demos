@@ -27,14 +27,7 @@
 (defparameter *timings*                 ; harness/unkernel section 6, ms: (guest . host)
   '(("generic loop" 2052 . 262) ("fixnum loop" 163 . 47) ("cons/sort/GC" 5471 . 591)))
 
-;;; engels as the canvas theme, plus the --chart-1..8 series rules. canvas-protocol
-;;; 0.1.1 has only :placeholder (the :engels method is the H4h-0b minor).
-(defmethod canvas:theme-stylesheet ((theme (eql :engels)))
-  (stack-encoding:encode (concatenate 'string (engels:css :minify t) (string #\Newline)
-                                             (canvas:chart-css))
-                                :encoding :utf-8))
-
-;;; ---- Canvases: plain functions ---------------------------------------------
+;;; The theme :engels is the system canvas-protocol/engels (0.15.0).
 
 (defun test-table (&key sort)
   "The header links carry sort= alone: the table has no :page-size, so canvas-protocol
@@ -782,7 +775,7 @@ keyword. FIND-SYMBOL only: making them interns nothing."
     (format t "theme ~s: ~d tokens, ~d style facts, components ~(~a~)~%states, weakest first: ~(~a~)~%masks: ~(~a~)~%"
             (canvas:theme-name theme) (length (canvas:theme-tokens theme)) (length (canvas:theme-styles theme))
             (canvas:theme-components theme) (canvas:theme-states theme) (canvas:theme-masks theme))
-    (check :theme-counts (and (= 54 (length (canvas:theme-tokens theme))) (= 89 (length (canvas:theme-styles theme)))))
+    (check :theme-counts (and (= 104 (length (canvas:theme-tokens theme))) (= 324 (length (canvas:theme-styles theme)))))
     (format t "~%tokens (kind, custom property, CSS text):~%~{  ~a~%~}"
             (loop for name in '(:accent :fg :surface :radius :pad-button :weight-medium :transition :tracking-header :font :shadow)
                   collect (token-line theme name)))
@@ -896,7 +889,9 @@ keyword. FIND-SYMBOL only: making them interns nothing."
       (demo-svg dir)
       (demo-upload token)
       (demo-hardening token)
-      (demo-theme))
+      (demo-theme)
+      (demo-charts dir)
+      (demo-chords))
     (let ((output (get-output-stream-string printed)))
       (format t "~&~%secrets of this run: the token and ~d session cookies; any of them in the output above: ~s~%"
               (1- (length *secrets*))
@@ -906,6 +901,6 @@ keyword. FIND-SYMBOL only: making them interns nothing."
             for cell = (assoc k checks)
             do (if cell (setf (cdr cell) (and (cdr cell) v)) (push (cons k v) checks)))
       (setf checks (nreverse checks))
-      (format t "~&~%self-check (sections 5-9): ~{~(~a~) ~s~^, ~}~%all ~d true: ~s~%"
+      (format t "~&~%self-check (sections 5-11): ~{~(~a~) ~s~^, ~}~%all ~d true: ~s~%"
               (loop for (k . v) in checks collect k collect v) (length checks) (every #'cdr checks)))
     t))
