@@ -1,17 +1,19 @@
 #!/usr/bin/env pwsh
-# Records recordings/web-shell.mp4: the web shell of ui-flutter in a browser window, its
-# page on two gallery runs, the counter on -Port and the form on the next port.
+# Records the web shell of ui-flutter in a browser window. recordings/web-shell.mp4: its
+# page on two gallery runs, the counter on -Port and the form on the next port. With
+# -Film pairing, recordings/pairing.mp4: the page pairs, and below it what the Lisp side does.
 #
-#   pwsh record-web.ps1 -WebBuild PATH-TO/ui-flutter/app/build/web [-Port 7472]
+#   pwsh record-web.ps1 -WebBuild PATH-TO/ui-flutter/app/build/web [-Film pairing] [-Port 7472]
 #
 # Needs Chrome or Edge, and cl-repo.cmd, ffmpeg and ffprobe on PATH. Only the browser's
-# window is captured, found by its title. FILM-WEB-SHELL of the demo (src/film.lisp)
-# serves the page, opens the window with a temporary profile, clicks and types in it,
+# window is captured, found by its title. FILM-WEB-SHELL or
+# FILM-PAIRING of the demo (src/film.lisp) serves the page, opens the window with a temporary profile, clicks and types in it,
 # and closes it.
 param(
   [Parameter(Mandatory)][string]$WebBuild,
+  [ValidateSet('web-shell', 'pairing')][string]$Film = 'web-shell',
   [int]$Port = 7472,
-  [string]$Out = (Join-Path $PSScriptRoot 'recordings/web-shell.mp4')
+  [string]$Out = (Join-Path $PSScriptRoot "recordings/$Film.mp4")
 )
 $ErrorActionPreference = 'Stop'
 $title = 'ui-flutter web shell (film)'
@@ -19,6 +21,8 @@ $logs = Join-Path ([IO.Path]::GetTempPath()) "ui-flutter-web-recording-$PID"
 $null = New-Item -ItemType Directory -Force $logs, (Split-Path $Out)
 # The film runs while this file is there.
 $go = Join-Path $PSScriptRoot 'FILM-GO'
+# What the Lisp side did, drawn below the page.
+$text = Join-Path $PSScriptRoot 'FILM-TEXT'
 $log = Join-Path $logs 'film.log'
 $build = (Resolve-Path $WebBuild).Path.Replace('\', '/')
 
@@ -34,12 +38,17 @@ function Wait-Film([string]$Text, [int]$Seconds) {
 
 if (Get-NetTCPConnection -State Listen -LocalPort $Port, ($Port + 1) -ErrorAction Ignore) { throw "port $Port or the next one is in use" }
 if (Get-Process | Where-Object MainWindowTitle -eq $title) { throw "a window named $title is open already" }
-Remove-Item $go -ErrorAction Ignore
+Remove-Item $go, $text -ErrorAction Ignore
+$filter = "scale='min(1280,iw)':-2"
+if ($Film -eq 'pairing') {
+  # expansion=none: the text is shown as it is. Its name is relative: no drive to escape.
+  $filter += ",pad=iw:ih+170:0:0:0x1e1e1e,drawtext=fontfile='C\:/Windows/Fonts/consola.ttf':textfile=FILM-TEXT:reload=1:expansion=none:x=16:y=h-158:fontsize=16:fontcolor=0xe0e0e0:line_spacing=6"
+}
 $ffmpeg = $lisp = $null
 try {
   $lisp = Start-Process 'cl-repo.cmd' ('run -- sbcl --non-interactive --no-userinit --eval "(require :asdf)" ' +
     '--eval "(asdf:load-system :harness-demos-ui-flutter)" ' +
-    "--eval `"(harness-demos-ui-flutter:film-web-shell :port $Port :web-build \`"$build/\`")`"") `
+    "--eval `"(harness-demos-ui-flutter:film-$Film :port $Port :web-build \`"$build/\`")`"") `
     -WorkingDirectory $PSScriptRoot -PassThru -WindowStyle Hidden `
     -RedirectStandardOutput $log -RedirectStandardError (Join-Path $logs 'film.err')
   $null = $lisp.Handle
@@ -51,9 +60,10 @@ try {
 
   $info = [Diagnostics.ProcessStartInfo]::new('ffmpeg')
   foreach ($a in '-hide_banner', '-y', '-f', 'gdigrab', '-framerate', '15', '-draw_mouse', '0', '-i', "title=$title",
-    '-t', '60', '-vf', "scale='min(1280,iw)':-2", '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', $Out) {
+    '-t', '90', '-vf', $filter, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', $Out) {
     $info.ArgumentList.Add($a)
   }
+  $info.WorkingDirectory = $PSScriptRoot
   $info.RedirectStandardInput = $true
   $ffmpeg = [Diagnostics.Process]::Start($info)
   Start-Sleep -Seconds 1
@@ -71,7 +81,7 @@ try {
 }
 finally {
   if ($ffmpeg -and -not $ffmpeg.HasExited) { $ffmpeg.Kill() }
-  Remove-Item $go -ErrorAction Ignore
+  Remove-Item $go, $text -ErrorAction Ignore
   # Only after a failure is something left: the started process with what it started,
   # and nothing else. The tree is read first: Lisp and browser are a few launchers down.
   if ($lisp -and -not $lisp.HasExited) {

@@ -1,4 +1,4 @@
-ui-wire 0.2.0 (ui-wire/ws, wire 1.0), ui-flutter 0.2.0, ui-protocol 0.9.2, ws-protocol 0.9.0, http-server-protocol 0.10.0
+ui-wire 0.3.0 (ui-wire/ws, wire 1.1), ui-flutter 0.3.0, ui-protocol 0.9.2, ws-protocol 0.9.0, http-server-protocol 0.10.0
 (SBCL 2.6.11)
 
 == 1. A view dials a run ==
@@ -283,5 +283,50 @@ A URL with a blank in it, which a command line could take for two:
 (launch-shell "http://127.0.0.1:7000/a page" :target :web)
   SHELL-URL-ERROR: The URL of a shell is a string that begins with ws:// or wss:// (of a page, for the target :WEB: http:// or https://), names a host, has no query, no fragment and no user info (no ?, # or @), and is written in the ASCII characters of a URL: no space, no quote, no backslash, no & and no % but before two hex digits. A host in another script is given in its xn-- form.
 
+== 10. Credentials ==
+(make-wire-endpoint run :credentials store)
+(attach nil)   ; a view that has no token
+  => :TOKEN
+
+A token is told once; the store keeps its digest:
+(masked (issue-credential store "laptop" :principal '(:person "Ada")))
+  => "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+(attach token)
+  => :ATTACHED
+The hello said it was Mallory. Who it acts for is the credential's to say:
+(credential-principal credential)
+  => (:PERSON "Ada")
+
+Revoked, and the view says something:
+(credential-state credential)
+  => :REVOKED
+(wire-view-link view)
+  => :DETACHED
+(ui-model run)   ; the click was not taken
+  => 0
+(attach token)
+  => :TOKEN
+
+== 11. The page pairs ==
+The page has no token, and shows its connect screen.
+(masked (issue-pairing-code store "typed"))
+  => "XXXX-XXXX"
+Typed, and Connect: the page shows the run.
+(mapcar #'credential-name (list-credentials store))
+  => ("typed")
+(page-keeps page)   ; hash, storages, cookies
+  => "[\"\",[],[],\"\"]"
+
+(revoke-credential store 1), and nobody touches the page:
+  the page says: Credential revoked. The run no longer accepts this device.
+
+A code in the URL of the page:
+(pairing-url (served-shell-url served) code)
+  => "http://127.0.0.1:PORT/#pairing=XXXX-XXXX"
+location.href   ; once it is there
+  => "http://127.0.0.1:PORT/"
+(mapcar #'credential-state (list-credentials store))   ; both ended here
+  => (:REVOKED :REVOKED)
+
 == Summary ==
-96 self-checks, 0 mismatches; 0 sections stopped
+115 self-checks, 0 mismatches; 0 sections stopped

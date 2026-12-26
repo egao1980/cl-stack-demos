@@ -1,20 +1,20 @@
 # ui-flutter demo: a run behind a WebSocket, and the Lisp side of the Flutter shell
 
-`harness-demos-ui-flutter` runs **ui-wire 0.2.0**, system `ui-wire/ws`, from GHCR: the UI wire over a WebSocket, which is what the Flutter shells of [ui-flutter](https://github.com/egao1980/ui-flutter) dial, and **ui-flutter 0.2.0**, the Lisp side of those shells. It has three parts:
+`harness-demos-ui-flutter` runs **ui-wire 0.3.0** from GHCR: the UI wire over a WebSocket (`ui-wire/ws`), with its credentials and pairing codes, which is what the Flutter shells of [ui-flutter](https://github.com/egao1980/ui-flutter) dial, and **ui-flutter 0.3.0**, the Lisp side of those shells. It has three parts:
 
-- `run-demos` checks itself, with no display. Sections 1 to 5 put ui-wire's own view in the shell's place: one process, real sockets on 127.0.0.1. Sections 6 to 9 are ui-flutter's; 7 needs a Dart toolchain, 9 a web build of the shell and a browser, and what is missing is left out.
+- `run-demos` checks itself, with no display. Sections 1 to 5 put ui-wire's own view in the shell's place: one process, real sockets on 127.0.0.1. Sections 6 to 9 are ui-flutter's, 10 and 11 the pairing; 7 needs a Dart toolchain, 9 and 11 a web build of the shell and a browser, and what is missing is left out.
 - `serve-gallery` runs a gallery program behind a listener for a real shell ([below](#with-the-flutter-shell-by-hand)), and serves its page too when asked ([below](#the-web-shell-by-hand)).
-- `film-web-shell` shows the page in a browser window for the [recording](#the-web-shell).
+- `film-web-shell` and `film-pairing` show the page in a browser window for the [recordings](#recordings).
 
-Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "`ui-wire/ws` contract", "UFL Lisp side contract" and "UFL web shell contract". The wire itself (at most once, resync, the outbox) is shown in [`../ui-wire/`](../ui-wire/).
+Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "`ui-wire/ws` contract", "UFL Lisp side contract", "UFL web shell contract", "ui-wire pairing and credentials contract" and "UFL pairing contract". The wire itself (at most once, resync, the outbox) is shown in [`../ui-wire/`](../ui-wire/).
 
-Every value printed comes from the run, the view, the server, the page or a started process. The self-checks compare them with what the brief says, and the summary line counts the mismatches. Ports are free ones and printed as `PORT`. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows, SBCL 2.6.11, the published ui-wire 0.2.0 and ui-flutter 0.2.0 with ui-protocol 0.9.2), from the version line on. It was captured with everything there: 96 self-checks. Two runs gave the same text. What is missing is said in one line, `... not run ...`:
+Every value printed comes from the run, the view, the server, the page or a started process. The self-checks compare them with what the brief says, and the summary line counts the mismatches. Ports are free ones and printed as `PORT`; of a token or a code only the shape is printed, `XXXX-XXXX`. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows, SBCL 2.6.11, the published ui-wire 0.3.0 and ui-flutter 0.3.0 with ui-protocol 0.9.2), from the version line on. It was captured with everything there: 115 self-checks. Two runs gave the same text. What is missing is said in one line, `... not run ...`:
 
 | Missing | Left out | Self-checks |
 |---------|----------|-------------|
-| nothing | | 96 |
-| Chrome, Chromium and Edge | the page in a browser, in section 9 | 90 |
-| the web build | all of section 9 but the opener | 72 |
+| nothing | | 115 |
+| Chrome, Chromium and Edge | the page in a browser, in sections 9 and 11 | 97 |
+| the web build | all of section 9 but the opener, and section 11 | 80 |
 | a Dart toolchain | section 7 | 8 fewer |
 
 ## Run
@@ -29,7 +29,7 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require :asdf)' \
 
 It needs SBCL and `cl-repo`. In PowerShell with `cl-repo.cmd`, write the quotes of the path as `\"`. The exit status is 1 when a self-check fails or a section stops on an error.
 
-Section 9 serves a web build of the shell, which the published ui-flutter does not hold. Make one in a checkout ([below](#the-web-shell-by-hand)) and give its directory as `:web-build`, or set `ui-flutter:*web-build*`; `(run-demos)` with neither leaves the page out. The browser is the one `stack-browser:find-browser-executable` finds, and its name is in the output.
+Sections 9 and 11 serve a web build of the shell, which the published ui-flutter does not hold. Make one in a checkout ([below](#the-web-shell-by-hand)) and give its directory as `:web-build`, or set `ui-flutter:*web-build*`; `(run-demos)` with neither leaves the page out. The browser is the one `stack-browser:find-browser-executable` finds, and its name is in the output.
 
 Section 7 looks for `dart` under `FLUTTER_ROOT`, then on `PATH`. For the whole output set `FLUTTER_ROOT` to a Flutter SDK, and `PUB_CACHE` if the package cache is not in its usual place, for example in PowerShell:
 
@@ -65,6 +65,13 @@ The program is the gallery's counter (`(gallery-program :counter)`) on the `ui-p
    - The page in a headless browser, driven with `browser-protocol`: it attaches with nothing typed, a mouse click on its `+` changes the run's model, and the page shows the new count.
    - `stop-served-shell`, and a dial that finds nobody.
    - `launch-shell` with `:target :web`, on the stand-in: the URL is its only argument. A URL with a blank is refused, `shell-url-error`.
+10. **Credentials.** An endpoint with a credential store.
+   - A view without a token is refused. `issue-credential` gives one, and a view attaches with it. It acts for the credential's principal, not for the one its hello named.
+   - Revoked: the view's next click is not taken, its session ends, and the token is refused from then on.
+11. **The page pairs.** The page in a headless browser, on the counter behind a store.
+   - Refused without a token, it shows its connect screen. A code from `issue-pairing-code` is typed there, and the page shows the run. The browser keeps nothing: no hash, no storage, no cookie.
+   - The credential is revoked, and the page says so in words with nobody touching it.
+   - `pairing-url`: the page opened with a code in the fragment attaches by itself, and the code has left the address.
 
 ## With the Flutter shell by hand
 
@@ -131,6 +138,7 @@ It prints the page's URL, `http://127.0.0.1:7000/`, to open in a browser. The de
 |------|-------|---------|
 | [`recordings/desktop-shell.mp4`](recordings/desktop-shell.mp4) | the Windows shell | [`record.ps1`](record.ps1) |
 | [`recordings/web-shell.mp4`](recordings/web-shell.mp4) | the web shell in a Chrome window | [`record-web.ps1`](record-web.ps1) |
+| [`recordings/pairing.mp4`](recordings/pairing.mp4) | the page pairs, and is told that its credential was revoked | [`record-web.ps1`](record-web.ps1) `-Film pairing` |
 
 ### The desktop shell
 [`recordings/desktop-shell.mp4`](recordings/desktop-shell.mp4) is the Windows shell on two runs, about half a minute:
@@ -171,3 +179,18 @@ pwsh record-web.ps1 -WebBuild PATH-TO/ui-flutter/app/build/web -Port 7472
 ```
 
 It uses the port and the next one. The exit status is 1 when the film fails.
+
+### The pairing
+
+[`recordings/pairing.mp4`](recordings/pairing.mp4) is the page in a Chrome window, and below it the forms the Lisp side evaluates with their values:
+
+1. The page has no token and is refused: the connect screen.
+2. `issue-pairing-code` gives a code. It is typed, and Connect: the counter, and two clicks on `+`.
+3. `revoke-credential`. Nobody touches the page, and it ends the view: "Credential revoked", with what to do.
+4. A second code, in the URL of the page. The page attaches by itself, and its address has no code any more. This credential is revoked too.
+
+Both codes that can be read are spent, and both credentials revoked, before the film ends; `film-pairing` fails when one is not. No token is shown.
+
+```powershell
+pwsh record-web.ps1 -WebBuild PATH-TO/ui-flutter/app/build/web -Film pairing -Port 7472
+```

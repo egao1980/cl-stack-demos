@@ -22,11 +22,11 @@
   "The file that is there while the film runs. record-web.ps1 makes and removes it."
   (asdf:system-relative-pathname "harness-demos-ui-flutter" "FILM-GO"))
 
-(defun call-with-program-served (name port function)
+(defun call-with-program-served (name port function &rest endpoint-options)
   "Call FUNCTION with a run of the gallery program NAME, its endpoint and the web shell
 served for it on PORT."
   (let* ((run (headless:make-headless-ui (gallery:gallery-program name)))
-         (endpoint (wire:make-wire-endpoint run)))
+         (endpoint (apply #'wire:make-wire-endpoint run endpoint-options)))
     (unwind-protect
          (ufl:with-served-shell (served endpoint :port port)
            (funcall function run endpoint served))
@@ -129,3 +129,95 @@ lines that begin with FILM."
                                       :url (format nil "--app=~A"
                                                    (ufl:served-shell-url (third counter))))
             (film-pages page counter form))))))))
+
+(defun transcript-file ()
+  "What the Lisp side did, for ffmpeg to draw below the page. record-web.ps1 removes it."
+  (asdf:system-relative-pathname "harness-demos-ui-flutter" "FILM-TEXT"))
+
+(defun write-transcript (lines)
+  "LINES, the newest first, as the text of TRANSCRIPT-FILE: the last six. ffmpeg reads the file
+for every picture, so it is replaced as a whole, again when ffmpeg has it open."
+  (let ((new (make-pathname :type "new" :defaults (transcript-file))))
+    (with-open-file (out new :direction :output :if-exists :supersede)
+      (format out "~{~A~%~}" (reverse (subseq lines 0 (min 6 (length lines))))))
+    (loop repeat 50
+          until (ignore-errors (uiop:rename-file-overwriting-target new (transcript-file)) t)
+          do (sleep 1/50)
+          finally (when (probe-file new) (error "~A cannot be replaced" (transcript-file))))))
+
+(defun film-pairing-page (page run served store)
+  "A typed code pairs, its credential is revoked and the page told so; then a code in the URL."
+  (let ((lines '()))
+    (labels ((told (form value)
+               (push form lines)
+               (push (format nil "  => ~S" value) lines)
+               (write-transcript lines))
+             (end-credential (id)
+               (told (format nil "(revoke-credential store ~D)" id)
+                     (wire:credential-state (wire:revoke-credential store id)))
+               (await-page-text run page "Credential revoked")
+               (linger run 3)))
+      (browser:navigate page "about:blank")
+      (browser:navigate page (ufl:served-shell-url served))
+      (enable-semantics run page)
+      (await-page-text run page "Refused: token")
+      (linger run 2)
+      (let ((code (wire:issue-pairing-code store "tablet")))
+        (told "(issue-pairing-code store \"tablet\")" code)
+        (linger run 2)
+        (type-into run page "Pairing code (if the run shows one)" code)
+        (linger run 1)
+        (tap run page "[role=button]" "Connect"))
+      (await-page-text run page "Count: 0")
+      (told "(mapcar #'credential-name (list-credentials store))"
+            (mapcar #'wire:credential-name (wire:list-credentials store)))
+      (linger run 2)
+      (loop for text in '("Count: 1" "Count: 2")
+            do (tap run page "[role=button]" "+")
+               (await-page-text run page text)
+               (linger run 1))
+      (end-credential 1)
+      (let ((url (wire:pairing-url (ufl:served-shell-url served)
+                                   (wire:issue-pairing-code store "link"))))
+        (told "(pairing-url page (issue-pairing-code store \"link\"))" url)
+        (linger run 2)
+        (browser:navigate page "about:blank")
+        (browser:navigate page url))
+      (enable-semantics run page)
+      (await-page-text run page "Count: 2")
+      (told "location.href   ; of the page, now" (browser:eval-js page "location.href"))
+      (linger run 3)
+      (end-credential 2)
+      (assert (every (lambda (credential) (eq :revoked (wire:credential-state credential)))
+                     (wire:list-credentials store))))))
+
+(defun film-pairing (&key (web-build ufl:*web-build*) (port 7472))
+  "As FILM-WEB-SHELL, the page of the counter behind a credential store: it pairs. What the Lisp
+side did is in TRANSCRIPT-FILE. The codes that are seen are spent, and their credentials revoked,
+by the end."
+  (let ((ufl:*web-build* web-build)
+        (store (wire:make-credential-store))
+        (go-file (film-go-file)))
+    (write-transcript '("; the Lisp side"))
+    (call-with-program-served
+     :counter port
+     (lambda (run endpoint served)
+       (declare (ignore endpoint))
+       (browser:with-browser (page :headless nil :args *film-browser-options*
+                                   :url (format nil "--app=~A" (ufl:served-shell-url served)))
+         ;; Flutter gives the window a title of its own while it starts.
+         (enable-semantics run page)
+         (await-page-text run page "Refused: token")
+         (out "FILM: ready")
+         (finish-output)
+         (run-until "the film starts" run '()
+                    (lambda ()
+                      (browser:eval-js page (format nil "document.title = ~S; true" *film-title*))
+                      (probe-file go-file))
+                    :timeout 120)
+         (film-pairing-page page run served store)
+         (out "FILM: done")
+         (finish-output)
+         (run-until "the film ends" run '() (lambda () (not (probe-file go-file)))
+                    :timeout 60)))
+     :credentials store)))
