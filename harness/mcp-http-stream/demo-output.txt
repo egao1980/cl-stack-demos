@@ -1,4 +1,4 @@
-; cl-repo: dependencies from cl-repo.lock (91 packages)
+; cl-repo: dependencies from cl-repo.lock (89 packages)
 This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
 More information about SBCL is available at <http://www.sbcl.org/>.
 
@@ -7,177 +7,16 @@ It is mostly in the public domain; some portions are provided under
 BSD-style licenses.  See the CREDITS and COPYING files in the
 distribution for more information.
 ;;; Computing Hangul syllable names
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.23/src/paths.lisp" (written 25 DEC 2026 12:37:16 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.23/src/paths-tmpGHU3ALSV.fasl
-; compilation finished in 0:00:00.006
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.23/src/package.lisp" (written 25 DEC 2026 12:37:16 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.23/src/package-tmpAAURSO1.fasl
-; compilation finished in 0:00:00.000
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.23/src/internals.lisp" (written 25 DEC 2026 12:37:16 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.23/src/internals-tmp5GEXGEG5.fasl
-; compilation finished in 0:00:00.004
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.23/src/system-certs.lisp" (written 25 DEC 2026 12:37:16 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.23/src/system-certs-tmpAR3FSGEY.fasl
-; compilation finished in 0:00:00.066
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.23/src/image.lisp" (written 25 DEC 2026 12:37:16 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.23/src/image-tmpJAIDFZTC.fasl
-; compilation finished in 0:00:00.003
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.23/src/ssl-io.lisp" (written 25 DEC 2026 12:37:16 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.23/src/ssl-io-tmp8V3J6PE9.fasl
-; compilation finished in 0:00:00.024
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.23/src/handshake.lisp" (written 25 DEC 2026 12:37:16 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.23/src/handshake-tmp9V47YWQF.fasl
-; compilation finished in 0:00:00.021
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.23/src/tls-defaults.lisp" (written 25 DEC 2026 12:37:16 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.23/src/tls-defaults-tmp9BN22RMA.fasl
-; compilation finished in 0:00:00.008
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.23/src/client-stream.lisp" (written 25 DEC 2026 12:37:16 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.23/src/client-stream-tmp1CXFJSK9.fasl
-; compilation finished in 0:00:00.007
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.23/src/setup.lisp" (written 25 DEC 2026 12:37:16 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/cl-stack-ssl/3.5.9.23/src/setup-tmpX4BRKI0R.fasl
-; compilation finished in 0:00:00.001
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-server-backend-async/0.1.1/src/backend-async/package.lisp" (written 25 DEC 2026 12:41:28 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-server-backend-async/0.1.1/src/backend-async/package-tmpQ371UGST.fasl
-; compilation finished in 0:00:00.000
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-server-backend-async/0.1.1/src/backend-async/response.lisp" (written 25 DEC 2026 12:41:28 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-server-backend-async/0.1.1/src/backend-async/response-tmp2OWI3Q7U.fasl
-; compilation finished in 0:00:00.022
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-server-backend-async/0.1.1/src/backend-async/request.lisp" (written 25 DEC 2026 12:41:28 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-server-backend-async/0.1.1/src/backend-async/request-tmp9KKTJMYV.fasl
-; compilation finished in 0:00:00.006
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-server-backend-async/0.1.1/src/backend-async/connection.lisp" (written 25 DEC 2026 12:41:28 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-server-backend-async/0.1.1/src/backend-async/connection-tmpJU0JWO19.fasl
-; compilation finished in 0:00:00.010
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-server-backend-async/0.1.1/src/backend-async/backend.lisp" (written 25 DEC 2026 12:41:28 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-server-backend-async/0.1.1/src/backend-async/backend-tmpZX2WN8N4.fasl
-; compilation finished in 0:00:00.017
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/mcp-backend-streamable-http/0.8.0/src/package.lisp" (written 25 DEC 2026 02:39:05 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/mcp-backend-streamable-http/0.8.0/src/package-tmpOU81XRV0.fasl
-; compilation finished in 0:00:00.000
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/mcp-backend-streamable-http/0.8.0/src/backend.lisp" (written 25 DEC 2026 02:39:05 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/mcp-backend-streamable-http/0.8.0/src/backend-tmpY2ML9CFA.fasl
-; compilation finished in 0:00:00.062
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/package.lisp" (written 25 DEC 2026 09:43:59 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/package-tmpOPCILR65.fasl
-; compilation finished in 0:00:00.000
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/conditions.lisp" (written 25 DEC 2026 09:43:59 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/conditions-tmpRV9F8A9A.fasl
-; compilation finished in 0:00:00.004
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/soft-load.lisp" (written 25 DEC 2026 09:43:59 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/soft-load-tmpK2ZAJT4I.fasl
-; compilation finished in 0:00:00.001
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/pool.lisp" (written 25 DEC 2026 09:43:59 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/pool-tmpUX5S4ADN.fasl
-; compilation finished in 0:00:00.015
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/socket.lisp" (written 25 DEC 2026 09:43:59 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/socket-tmp10401X32.fasl
-; compilation finished in 0:00:00.027
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/socks.lisp" (written 25 DEC 2026 09:43:59 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/socks-tmpZ7CBRM0G.fasl
-; compilation finished in 0:00:00.013
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/async-body-stream.lisp" (written 25 DEC 2026 09:43:59 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/async-body-stream-tmp9OZEQ0G2.fasl
-; compilation finished in 0:00:00.012
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/http1.lisp" (written 25 DEC 2026 09:43:59 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/http1-tmpB2JTL1W9.fasl
-; compilation finished in 0:00:00.039
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/http2.lisp" (written 25 DEC 2026 09:43:59 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/http2-tmpP3BI68WQ.fasl
-; compilation finished in 0:00:00.030
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/redirect.lisp" (written 25 DEC 2026 09:43:59 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/redirect-tmpQDARA81Z.fasl
-; compilation finished in 0:00:00.004
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/route.lisp" (written 25 DEC 2026 09:43:59 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/route-tmpYEMMM7SE.fasl
-; compilation finished in 0:00:00.005
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/tls.lisp" (written 25 DEC 2026 09:43:59 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/tls-tmp73HU0RPK.fasl
-; compilation finished in 0:00:00.032
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/h2-mux.lisp" (written 25 DEC 2026 09:43:59 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/h2-mux-tmpIO5N7K88.fasl
-; compilation finished in 0:00:00.026
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/backend.lisp" (written 25 DEC 2026 09:43:59 AM):
-
-; file: /Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/backend.lisp
-; in: DEFMETHOD SEND-ASYNC (ASYNC-BACKEND T T)
-;     (HTTP-BACKEND-ASYNC::KEEP-ALIVE-TIMEOUT HTTP-BACKEND-ASYNC::HDRS)
-; 
-; note: deleting unreachable code
-
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/backend-tmpCM21U60Z.fasl
-; compilation finished in 0:00:00.224
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/io-group.lisp" (written 25 DEC 2026 09:43:59 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/io-group-tmp9DT7SEFG.fasl
-; compilation finished in 0:00:00.056
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/websocket.lisp" (written 25 DEC 2026 09:43:59 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/websocket-tmp8065ESJT.fasl
-; compilation finished in 0:00:00.064
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/sync.lisp" (written 25 DEC 2026 09:43:59 AM):
-
-; file: /Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/sync.lisp
-; in: DEFMETHOD SEND (ASYNC-BACKEND T T)
-;     (RETURN-FROM HTTP-PROTOCOL:SEND (ERROR HTTP-BACKEND-ASYNC::E))
-; 
-; note: deleting unreachable code
-
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/http-backend-async/0.8.1/src/sync-tmp7S8Z6FGF.fasl
-; compilation finished in 0:00:00.008
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-mcp-stream/harness/mcp-http-stream/src/package.lisp" (written 25 DEC 2026 02:37:32 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-mcp-stream/harness/mcp-http-stream/src/package-tmpSIT3QPKP.fasl
-; compilation finished in 0:00:00.000
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-mcp-stream/harness/mcp-http-stream/src/demo.lisp" (written 25 DEC 2026 02:38:43 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-mcp-stream/harness/mcp-http-stream/src/demo-tmpE0PA0714.fasl
-; compilation finished in 0:00:00.030
-; 
-; compilation unit finished
-;   printed 2 notes
 
 ========================================================================
-== mcp-backend-streamable-http 0.8.0: SSE as it arrives, GET stream, legacy HTTP+SSE
+== mcp-backend-streamable-http 0.9.0: MCP over HTTP, client and server
 ========================================================================
 
 ========================================================================
 == 1. A server request answered while its POST stream is still open
 ========================================================================
   transport: streamable-http
-  scan -> scanned file:///home/demo/project (0.01 s)
+  scan -> scanned file:///home/demo/project (0.02 s)
   ok   the server got roots/list's answer before it ended the stream
   ok   the answer was POSTed at once (no wait for a timeout)
   ok   the log notification reached the handler during the call
@@ -189,7 +28,8 @@ distribution for more information.
   open-server-stream -> server-stream, open: T
   ok   tools/list_changed on the GET stream reached :on-tools-changed
   ok   the server's ping on the GET stream was answered by POST
-  close-server-stream took 0.00 s; open: NIL
+2026-12-26T22:56:24.441046Z INFO MCP-BACKEND-STREAMABLE-HTTP - server stream ended
+  close-server-stream took 0.01 s; open: NIL
   ok   close does not wait for the server to end the stream
   a server without a GET stream (405) -> NIL
   ok   open-server-stream is NIL when the server offers none
@@ -204,6 +44,7 @@ distribution for more information.
   ok   calls work, responses matched by id on the GET stream
   POSTs: 3, all to "/messages?sessionId=legacy-1"
   ok   every message went to the endpoint, query kept
+2026-12-26T22:56:24.469311Z INFO MCP-BACKEND-STREAMABLE-HTTP - server stream ended
   rpc-protocol:rpc-close closed the stream and its reader
 
 ========================================================================
@@ -215,7 +56,36 @@ distribution for more information.
   ok   405 with no endpoint signalled MCP-TRANSPORT-UNSUPPORTED once
   echo -> echo: after the restart
   ok   after the restart the client talks to the legacy server
+2026-12-26T22:56:24.480613Z INFO MCP-BACKEND-STREAMABLE-HTTP - server stream ended
 
 ========================================================================
-== 12 checks, 0 failed
+== 5. mcp-serve sends progress while the tool runs
+========================================================================
+  progress 1 at 0.01 s
+  progress 2 at 0.22 s
+  progress 3 at 0.43 s
+  count -> counted to 3 at 0.64 s
+  ok   three progress messages arrived
+  ok   the first one came at least 0.3 s before the result
+
+========================================================================
+== 6. :principal-test, and a session that ends with its client
+========================================================================
+  ann opened session demo-session
+  whoami -> ann
+  ok   ann's next request is still ann's, with a new claims table
+2026-12-26T22:56:25.353314Z INFO MCP-BACKEND-STREAMABLE-HTTP - request refused peer-addr=127.0.0.1 peer-port=56888 method=POST target=/ trace-id=b9c709e43bebe09a614d161caa38d481 span-id=8c31b20bd96ede96 status=404 reason="unknown or expired session" remote-addr=127.0.0.1
+  bob with ann's session id: HTTP 404 unknown or expired session [-32603]
+  ok   bob cannot use it
+  ok   rpc-close ended the session on the server (mcp-session-ended ran)
+
+========================================================================
+== 7. x-mcp-header: a gateway can route on a tool parameter
+========================================================================
+  query us-west1 -> rows from us-west1; Mcp-Param-Region: us-west1
+  query Köln -> rows from Köln; Mcp-Param-Region: =?base64?S8O2bG4=?=
+  ok   the header has the argument, Base64 when it is not plain ASCII
+
+========================================================================
+== 18 checks, 0 failed
 ========================================================================

@@ -1,6 +1,6 @@
-# MCP over HTTP: SSE as it arrives, GET stream, legacy HTTP+SSE
+# MCP over HTTP: streaming both ways, sessions, principals, parameter headers
 
-`harness-demos-mcp-http-stream` uses **mcp-backend-streamable-http 0.8.0** ([#11](https://github.com/egao1980/mcp-backend-streamable-http/issues/11)) from GHCR. Three small MCP servers on loopback, Clack apps on http-server-backend-async. The client is mcp-protocol's `mcp-connect` over http-backend-async × libuv. Code: [`src/demo.lisp`](src/demo.lisp). Last run: [`demo-output.txt`](demo-output.txt).
+`harness-demos-mcp-http-stream` uses **mcp-backend-streamable-http 0.9.0** from GHCR. Sections 1 to 4 are the client ([#11](https://github.com/egao1980/mcp-backend-streamable-http/issues/11)) against small hand-written servers, 5 to 7 a real `mcp-serve` ([#32](https://github.com/egao1980/mcp-backend-streamable-http/issues/32), [#37](https://github.com/egao1980/mcp-backend-streamable-http/issues/37), [#38](https://github.com/egao1980/mcp-backend-streamable-http/issues/38), [#41](https://github.com/egao1980/mcp-backend-streamable-http/issues/41)). Everything is on loopback, on http-server-backend-async; the client is mcp-protocol's `mcp-connect` over http-backend-async × libuv. Code: [`src/demo.lisp`](src/demo.lisp). Last run: [`demo-output.txt`](demo-output.txt).
 
 ## Run
 
@@ -19,3 +19,8 @@ You need SBCL and `cl-repo`. No network beyond loopback. `run-demos` returns `T`
 2. **The GET stream.** `open-server-stream` opens the server's stream: a `tools/list_changed` reaches `:on-tools-changed`, a `ping` is answered by POST. `close-server-stream` returns at once while the server still holds the stream. A server that answers GET with 405 gives NIL.
 3. **Legacy HTTP+SSE (2024-11-05).** POST `/` is 405, the GET probe gets an `endpoint` event, and `transport-kind` is `:sse`. `tools/list` and `tools/call` go to `/messages?sessionId=…` and their responses come back on the GET stream. `rpc-protocol:rpc-close` closes it.
 4. **The failure path.** A server that answers 405 to everything and sends no endpoint signals `mcp-transport-unsupported` (an `mcp-error`, status 405, transport `:sse`). A `handler-bind` invokes the demo's `use-url` restart with the legacy server's URL, and `echo` answers there.
+5. **The server streams.** A tool sends three `send-progress` messages, 0.2 s apart. Each reaches the client's `:progress-handler` when it is sent, well before the result.
+6. **Principals and sessions.** `:authenticate` builds a fresh claims table per request; `:principal-test` compares the subjects, so ann keeps her session and bob, who has her session id, gets 404. `rpc-close` ends the session on the server, whose `mcp-session-ended` method runs.
+7. **Tool parameters in headers.** `region` is marked with `x-mcp-header`; the client sends `Mcp-Param-Region`, in Base64 for `Köln`. An `:authenticate` function that reads headers only stands for the gateway.
+
+The `INFO MCP-BACKEND-STREAMABLE-HTTP` lines in the output are the backend's own log (log-protocol).

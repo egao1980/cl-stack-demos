@@ -306,10 +306,136 @@ POST URIs seen, oldest first."
                    (string= text "echo: after the restart")))
           (rpc-protocol:rpc-close (mcp:mcp-client-transport client)))))))
 
+;;; 0.9.0: MCP-SERVE itself. The three sections below run a real server.
+
+(defclass counting-server (mcp:mcp-server)
+  ((ended :initform 0 :accessor ended-sessions))
+  (:documentation "Counts the sessions that ended."))
+
+(defmethod mcp:mcp-session-ended ((server counting-server) session)
+  (declare (ignore session))
+  (incf (ended-sessions server)))
+
+(defun make-work-server ()
+  "Tools: `count` reports progress while it works, `whoami` names its caller,
+`query` has its region mirrored into a header."
+  (let ((server (make-instance 'counting-server :name "work" :version "1")))
+    (flet ((tool (name schema handler)
+             (mcp:register-tool server (mcp:make-mcp-tool name :input-schema schema
+                                                               :handler handler))))
+      (tool "count" (obj "type" "object")
+            (lambda (args)
+              (declare (ignore args))
+              (loop for i from 1 to 3
+                    do (mcp:send-progress server i :progress-token "count")
+                       (sleep 0.2))
+              "counted to 3"))
+      (tool "whoami" (obj "type" "object")
+            (lambda (args)
+              (declare (ignore args))
+              (gethash "sub" rpc-protocol:*rpc-principal*)))
+      (tool "query"
+            (obj "type" "object"
+                 "properties" (obj "region" (obj "type" "string" "x-mcp-header" "Region")))
+            (lambda (args) (format nil "rows from ~A" (gethash "region" args)))))
+    server))
+
+(defmacro with-served ((url server &rest keys) &body body)
+  "BODY with URL naming SERVER served by MCP-SERVE on a fresh loopback port."
+  (let ((http (gensym "HTTP")))
+    `(let ((,http (mcp:mcp-serve ,server :port 0 ,@keys)))
+       (unwind-protect
+            (let ((,url (format nil "http://127.0.0.1:~D/"
+                                (http-server-protocol:server-port ,http))))
+              ,@body)
+         (http-server-protocol:stop ,http)))))
+
+;;; 5. The server sends progress while the tool runs
+
+(defun section-server-streams ()
+  (banner "5. mcp-serve sends progress while the tool runs")
+  (with-served (url (make-work-server))
+    (let* ((start (get-internal-real-time))
+           (arrivals '())
+           (client (mcp:mcp-connect :url url
+                                    :progress-handler
+                                    (lambda (&rest args)
+                                      (declare (ignore args))
+                                      (let ((at (seconds-since start)))
+                                        (push at arrivals)
+                                        (say "progress ~D at ~,2F s" (length arrivals) at)))))
+           (text (tool-text (mcp:call-tool client "count" (obj))))
+           (end (seconds-since start)))
+      (say "count -> ~A at ~,2F s" text end)
+      (check "three progress messages arrived" (= 3 (length arrivals)))
+      (check "the first one came at least 0.3 s before the result"
+             (and arrivals (< (car (last arrivals)) (- end 0.3)))))))
+
+;;; 6. A principal that is a fresh object per request, and the end of a session
+
+(defun claims (env)
+  "Stands for a JWT check: a fresh claims table for each request."
+  (let ((header (http-server-protocol:request-header env "Authorization")))
+    (when header
+      (obj "sub" (subseq header (length "Bearer "))))))
+
+(defun same-subject-p (opener caller)
+  (equal (gethash "sub" opener) (gethash "sub" caller)))
+
+(defun section-principals ()
+  (banner "6. :principal-test, and a session that ends with its client")
+  (let ((server (make-work-server)))
+    (with-served (url server :authenticate #'claims :principal-test #'same-subject-p
+                      ;; the demo loads no secrets backend; real servers do not
+                      ;; hand out ids that can be guessed
+                             :session-id-function (constantly "demo-session"))
+      (flet ((connect (user)
+               (mcp:mcp-connect :url url :era :legacy
+                                :headers `(("Authorization" . ,(format nil "Bearer ~A" user))))))
+        (let* ((ann (connect "ann"))
+               (bob (connect "bob"))
+               (ann-transport (mcp:mcp-client-transport ann)))
+          (mcp:mcp-initialize ann)
+          (say "ann opened session ~A" (mbsh:transport-session-id ann-transport))
+          (say "whoami -> ~A" (tool-text (mcp:call-tool ann "whoami" (obj))))
+          (check "ann's next request is still ann's, with a new claims table"
+                 (equal "ann" (tool-text (mcp:call-tool ann "whoami" (obj)))))
+          ;; bob got hold of the session id
+          (setf (mbsh:transport-session-id (mcp:mcp-client-transport bob))
+                (mbsh:transport-session-id ann-transport))
+          (check "bob cannot use it"
+                 (handler-case (progn (mcp:call-tool bob "whoami" (obj)) nil)
+                   (mcp:mcp-error (c)
+                     (say "bob with ann's session id: ~A" c)
+                     t)))
+          (rpc-protocol:rpc-close ann-transport)
+          (check "rpc-close ended the session on the server (mcp-session-ended ran)"
+                 (= 1 (ended-sessions server))))))))
+
+;;; 7. A tool parameter in a header
+
+(defun section-param-headers ()
+  (banner "7. x-mcp-header: a gateway can route on a tool parameter")
+  (let ((regions '()))
+    (with-served (url (make-work-server)
+                      ;; stands for the gateway: it reads headers, never the body
+                      :authenticate (lambda (env)
+                                      (push (http-server-protocol:request-header
+                                             env "Mcp-Param-Region")
+                                            regions)
+                                      :anyone))
+      (let ((client (mcp:mcp-connect :url url :era :modern)))
+        (mcp:list-tools client)
+        (dolist (region '("us-west1" "Köln"))
+          (let ((text (tool-text (mcp:call-tool client "query" (obj "region" region)))))
+            (say "query ~A -> ~A; Mcp-Param-Region: ~A" region text (first regions))))
+        (check "the header has the argument, Base64 when it is not plain ASCII"
+               (equal '("=?base64?S8O2bG4=?=" "us-west1") (subseq regions 0 2)))))))
+
 (defun run-demos ()
   "Run every section; T when every check passed."
   (setf *checks* '())
-  (banner (format nil "mcp-backend-streamable-http ~A: SSE as it arrives, GET stream, legacy HTTP+SSE"
+  (banner (format nil "mcp-backend-streamable-http ~A: MCP over HTTP, client and server"
                   (asdf:component-version (asdf:find-system "mcp-backend-streamable-http"))))
   (with-async-http ()
     (section-post-stream)
@@ -320,7 +446,10 @@ POST URIs seen, oldest first."
           (unwind-protect
                (progn (section-legacy url posts)
                       (section-failure url))
-            (setf stopped t))))))
+            (setf stopped t)))))
+    (section-server-streams)
+    (section-principals)
+    (section-param-headers))
   (let ((failed (count nil *checks* :key #'cdr)))
     (banner (format nil "~D checks, ~D failed" (length *checks*) failed))
     (zerop failed)))
