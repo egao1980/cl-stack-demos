@@ -225,6 +225,23 @@ signals a CANVAS-COERCION-ERROR for a bad file, which the transport answers with
                                              (canvas:uploaded-file-media-type f) (canvas:uploaded-file-size f)
                                              (hex-head (canvas:uploaded-file-octets f)))))))
 
+;;; ---- A password field (canvas-protocol 0.17.0) ------------------------------
+
+(defun password-form (&key (user "") password error)
+  "The sign-in form, drawn with what the visitor sent: PASSWORD goes in and never comes out."
+  (canvas:form (list (canvas:text-input "user" :label "User" :value user)
+                     (canvas:text-input "password" :label "Password" :value password :error error
+                                                   :required t :secret t)
+                     (canvas:submit-button "Sign in"))
+               :id "sign-in" :link (canvas:canvas-link 'sign-in)))
+
+(defun sign-in (&key user password)
+  "The form's handler: the same form again, with an error, unless the password is right."
+  (if (equal password "open sesame")
+      (canvas:el :p '(:id "sign-in") (format nil "Welcome, ~a" user))
+      (password-form :user user :password password
+                     :error (canvas:field-error "password" "Wrong password" :value password))))
+
 ;;; ---- Server: allowlist, token gate, CSP -------------------------------------
 ;;; Both are rpc-backend-htmx 0.3.0 options. The canvas transport sends the
 ;;; brief's Content-Security-Policy on every response, SSE included (:csp
@@ -234,7 +251,8 @@ signals a CANVAS-COERCION-ERROR for a bad file, which the transport answers with
 
 (defparameter *handlers*
   (rh:make-htmx-handlers 'dashboard 'test-table 'test-chart 'threshold-form '(ticker :mode :call-stream)
-                         'grid-editor 'grid-key 'diagram 'upload-form 'upload-images))
+                         'grid-editor 'grid-key 'diagram 'upload-form 'upload-images
+                         'password-form 'sign-in))
 (defvar *transport* (rhc:make-canvas-htmx-transport :page-title "canvas demo" :page-keys '(grid-editor))
   "The server's transport. Only the grid editor binds keys, so only its full page loads canvas-keys.js.")
 (defvar *plain-transport* (rhc:make-canvas-htmx-transport :page-title "canvas demo")
@@ -609,6 +627,41 @@ line break, any other octet as \\xNN."
                      (apply #'canvas:coerce-param gif :file field))))
             (format t "  use-value :skipped → ~s~%" v)))))))
 
+(defun demo-password (token)
+  (banner "12. A password field: text-input :secret t (canvas-protocol 0.17.0)")
+  (multiple-value-bind (c cookie) (login (gated-app token) token)
+    (flet ((show (label name arguments &key secret)
+             (let* ((r (rh:htmx-request c name arguments :http-method :post :headers cookie))
+                    (body (text (rh:htmx-reply-body r))))
+               (format t "~a → ~d~%  ~a~%" label (rh:htmx-reply-status r) body)
+               (check :password-not-sent-back (not (search secret body)))
+               body)))
+      (let ((first (show "the form" 'password-form '() :secret "open sesame")))
+        (check :password-type (search "type=\"password\"" first)))
+      (let ((again (show "a wrong password: the form again, with the error and the user name"
+                         'sign-in '(:user "ada" :password "hunter2") :secret "hunter2")))
+        (check :password-error (and (search "Wrong password" again) (search "value=\"ada\"" again))))
+      (check :password-right
+             (search "Welcome, ada"
+                     (show "the right one" 'sign-in '(:user "ada" :password "open sesame")
+                           :secret "open sesame")))))
+  (format t "for a sign-up: ~a~%"
+          (canvas:to-html (canvas:text-input "password" :secret t :autocomplete :new-password)))
+  (format t "for a code: ~a~%"
+          (canvas:to-html (canvas:text-input "code" :secret t :autocomplete :one-time-code)))
+  (format t "~%refused:~%")
+  (loop for (label thunk)
+          in (list (list ":type in :attrs"
+                         (lambda () (canvas:text-input "password" :attrs '(:type "password"))))
+                   (list "a secret textarea" (lambda () (canvas:textarea "notes" :secret t))))
+        do (handler-case (funcall thunk)
+             (canvas:canvas-error (c)
+               (format t "  ~a~%    ~a~%" label c)
+               (check :password-refusals t))
+             (:no-error (value)
+               (declare (ignore value))
+               (check :password-refusals nil)))))
+
 ;;; ---- 0.3.0: hardening ---------------------------------------------------------
 ;;; All through htmx-client on a fresh gated app, as a browser (or a hostile
 ;;; script) would send it. Token and cookie values are never printed: their
@@ -891,7 +944,8 @@ keyword. FIND-SYMBOL only: making them interns nothing."
       (demo-hardening token)
       (demo-theme)
       (demo-charts dir)
-      (demo-chords))
+      (demo-chords)
+      (demo-password token))
     (let ((output (get-output-stream-string printed)))
       (format t "~&~%secrets of this run: the token and ~d session cookies; any of them in the output above: ~s~%"
               (1- (length *secrets*))
@@ -901,6 +955,6 @@ keyword. FIND-SYMBOL only: making them interns nothing."
             for cell = (assoc k checks)
             do (if cell (setf (cdr cell) (and (cdr cell) v)) (push (cons k v) checks)))
       (setf checks (nreverse checks))
-      (format t "~&~%self-check (sections 5-11): ~{~(~a~) ~s~^, ~}~%all ~d true: ~s~%"
+      (format t "~&~%self-check (sections 5-12): ~{~(~a~) ~s~^, ~}~%all ~d true: ~s~%"
               (loop for (k . v) in checks collect k collect v) (length checks) (every #'cdr checks)))
     t))

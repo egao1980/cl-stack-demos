@@ -1,4 +1,4 @@
-canvas-protocol 0.16.0, rpc-backend-htmx 0.8.0, theme :ENGELS, chart backend CANVAS-BACKEND-SVG:SVG-BACKEND, htmx 2.0.11 + sse 2.2.4
+canvas-protocol 0.17.0, rpc-backend-htmx 0.10.0, theme :ENGELS, chart backend CANVAS-BACKEND-SVG:SVG-BACKEND, htmx 2.0.11 + sse 2.2.4
 token: 43 chars (printed as <token>)
 
 ========================================================================
@@ -272,16 +272,16 @@ the form (a file input inside → enctype="multipart/form-data", which htmx send
 
 the request htmx-client sends (:post :multipart; text fields first, then one raw part per file, no base64):
   POST /canvas/HARNESS-DEMOS-CANVAS::UPLOAD-IMAGES
-  Content-Type: multipart/form-data; boundary=----cl-stack-1877bda6ba4f117d46ac83d7407f1daf
+  Content-Type: multipart/form-data; boundary=----cl-stack-c418a5522245460912e7f20ab8632fc4
   Content-Length: 2496
-    ------cl-stack-1877bda6ba4f117d46ac83d7407f1daf\r\n
+    ------cl-stack-c418a5522245460912e7f20ab8632fc4\r\n
     Content-Disposition: form-data; name="images"; filename="../../chart.png"\r\n
     Content-Type: image/png\r\n
     \r\n
     \x89PNG\r\n
     \x1A\n
     \x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1F\x15\xC4\x89\x00\x00\x00\rIDATx\xDAcd`\xF8_\x0F\x00\x02\x87\x01\x80\xEBG\xBA\x92\x00\x00\x00\x00IEND\xAEB`\x82\r\n
-    ------cl-stack-1877bda6ba4f117d46ac83d7407f1daf\r\n
+    ------cl-stack-c418a5522245460912e7f20ab8632fc4\r\n
     Content-Disposition: form-data; name="images"; filename="pipeline.svg"\r\n
     Content-Type: image/svg+xml\r\n
     \r\n
@@ -355,13 +355,13 @@ GET DASHBOARD?sort=tests (:SORT exists, but DASHBOARD takes nothing) → 400
   <p role="alert">htmx error 400: Unknown param sort</p>
 
 the param cap and the KEYWORD package (max-params 1000, the default):
-KEYWORD package: 6122 symbols
+KEYWORD package: 6233 symbols
 GET DASHBOARD with 1000 random names → 400
-  <p role="alert">htmx error 400: Unknown param r8ear6b4lk</p>
+  <p role="alert">htmx error 400: Unknown param bfemdqesdd</p>
 GET DASHBOARD with 1001 random names → 413
   <p role="alert">htmx error 413: Too many request params</p>
 10 GETs of 1000 random names each (10000 distinct names, none of them a keyword) → 400 400 400 400 400 400 400 400 400 400
-KEYWORD package after those 12 requests (12001 names): 6122 symbols, unchanged: T
+KEYWORD package after those 12 requests (12001 names): 6233 symbols, unchanged: T
 
 Content-Security-Policy (the canvas transport sends +default-csp+ unless told otherwise):
 GET DASHBOARD, no HX-Request (a full page) → 200
@@ -455,7 +455,25 @@ key-sequence "mod+k ctrl+s": ("Mod+k" "Ctrl+s")
 key-event-chord "K" :ctrl t :shift t: "Ctrl+Shift+k"
 component-missing-options of an image with no :alt: (:ALT)
 
-secrets of this run: the token and 5 session cookies; any of them in the output above: NIL
+========================================================================
+== 12. A password field: text-input :secret t (canvas-protocol 0.17.0)
+========================================================================
+the form → 200
+  <form id="sign-in" hx-post="/canvas/HARNESS-DEMOS-CANVAS::SIGN-IN" hx-target="#sign-in" hx-swap="outerHTML"><label>User<input type="text" name="user" value=""></label><label>Password<input type="password" name="password" autocomplete="current-password" required=""></label><button type="submit">Sign in</button></form>
+a wrong password: the form again, with the error and the user name → 200
+  <form id="sign-in" hx-post="/canvas/HARNESS-DEMOS-CANVAS::SIGN-IN" hx-target="#sign-in" hx-swap="outerHTML"><label>User<input type="text" name="user" value="ada"></label><label>Password<input type="password" name="password" autocomplete="current-password" required="" aria-invalid="true" aria-describedby="password-error"><small id="password-error" role="alert">Wrong password</small></label><button type="submit">Sign in</button></form>
+the right one → 200
+  <p id="sign-in">Welcome, ada</p>
+for a sign-up: <label><input type="password" name="password" autocomplete="new-password"></label>
+for a code: <label><input type="password" name="code" autocomplete="one-time-code"></label>
 
-self-check (sections 5-11): keys-bound T, queue-all T, editor-csp-clean T, keys-script T, plain-page-unchanged T, unlisted-unchanged T, oob-panels T, cell-set T, unbound-422 T, filter-refused T, unsafe-svg T, ids-camel-kept T, stripped T, round-trip T, page-csp-clean T, freeze-deterministic T, multipart-enctype T, upload-ok T, several-a-list T, octets-intact T, too-large-422 T, empty-missing T, accept-422 T, too-large T, wrong-type T, no-cookie-403 T, exchange-303 T, cookie-attributes T, session-not-token T, clean-url-200 T, reuse-403 T, token-as-cookie-403 T, zero-arg-200 T, header-link-no-page T, header-click-200 T, unknown-400 T, at-cap-400 T, over-cap-413 T, random-names-400 T, keywords-unchanged T, csp-page T, csp-sse T, csp-every-reply T, theme-counts T, theme-mask T, theme-variant-wins T, theme-token-css-in-file T, theme-sheet-is-file T, theme-served-sum T, theme-frozen-brand T, theme-frozen-not-default T, theme-json-round-trip T, theme-json-same-css T, theme-unknown-token T, theme-refusals T, chart-stacks T, box-summary T, shared-axis T, charts-deterministic T, charts-csp T, chart-refusals T, placeholder T, mod T, missing-options T, secrets-unprinted T
-all 65 true: T
+refused:
+  :type in :attrs
+    Canvas error: text-input writes its own type attribute, so :attrs cannot have :type. A password field is (text-input name :secret t)
+  a secret textarea
+    Canvas error: a textarea cannot hide its text, HTML has no password form of it: use (text-input "notes" :secret t)
+
+secrets of this run: the token and 6 session cookies; any of them in the output above: NIL
+
+self-check (sections 5-12): keys-bound T, queue-all T, editor-csp-clean T, keys-script T, plain-page-unchanged T, unlisted-unchanged T, oob-panels T, cell-set T, unbound-422 T, filter-refused T, unsafe-svg T, ids-camel-kept T, stripped T, round-trip T, page-csp-clean T, freeze-deterministic T, multipart-enctype T, upload-ok T, several-a-list T, octets-intact T, too-large-422 T, empty-missing T, accept-422 T, too-large T, wrong-type T, no-cookie-403 T, exchange-303 T, cookie-attributes T, session-not-token T, clean-url-200 T, reuse-403 T, token-as-cookie-403 T, zero-arg-200 T, header-link-no-page T, header-click-200 T, unknown-400 T, at-cap-400 T, over-cap-413 T, random-names-400 T, keywords-unchanged T, csp-page T, csp-sse T, csp-every-reply T, theme-counts T, theme-mask T, theme-variant-wins T, theme-token-css-in-file T, theme-sheet-is-file T, theme-served-sum T, theme-frozen-brand T, theme-frozen-not-default T, theme-json-round-trip T, theme-json-same-css T, theme-unknown-token T, theme-refusals T, chart-stacks T, box-summary T, shared-axis T, charts-deterministic T, charts-csp T, chart-refusals T, placeholder T, mod T, missing-options T, password-not-sent-back T, password-type T, password-error T, password-right T, password-refusals T, secrets-unprinted T
+all 70 true: T

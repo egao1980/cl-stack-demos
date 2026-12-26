@@ -2,7 +2,7 @@
 
 `harness-demos-canvas` is the canvas demo (H4h). It uses **canvas-protocol 0.16.0** (with `canvas-protocol/engels`), **canvas-backend-svg 0.3.0**, **rpc-backend-htmx 0.3.0** (with `rpc-backend-htmx/canvas`), **engels 0.2.1**, **html-protocol 0.1.2**, **mime-protocol 0.3.1** and **secrets-protocol 0.1.3**, all from GHCR. A canvas is a plain CL function in the running image: keyword arguments arrive as request strings and it returns a canvas-protocol tree. No page exists on disk. The image renders every request from its current state.
 
-Everything is in [`src/demo.lisp`](src/demo.lisp). [`demo-output.txt`](demo-output.txt) is the output of the last run (canvas-protocol 0.16.0, rpc-backend-htmx 0.8.0), on macOS arm64 with SBCL 2.6.11: what `run-demos` prints, without the compiler's and the image's messages. Section 5 shows the key chords, above ASCII too (`"ctrl+É"`, `"meta+中"`), and the refused ones. Section 9 shows the default theme as data (canvas-protocol 0.11.0). Section 10 shows the chart kinds and grids of 0.16.0: [`charts.html`](charts.html), [`charts.png`](charts.png) and an 8-second video, [`charts.mp4`](charts.mp4). The code is in [`src/charts.lisp`](src/charts.lisp). [`dashboard.html`](dashboard.html) is the frozen dashboard, and [`dashboard.png`](dashboard.png) is a headless Chrome screenshot of it. [`diagram.html`](diagram.html) is the frozen engine-SVG page from section 6, with its screenshot [`diagram.png`](diagram.png).
+Everything is in [`src/demo.lisp`](src/demo.lisp). [`demo-output.txt`](demo-output.txt) is the output of the last run (canvas-protocol 0.17.0, rpc-backend-htmx 0.10.0), on macOS arm64 with SBCL 2.6.11: what `run-demos` prints, without the compiler's and the image's messages. Section 5 shows the key chords, above ASCII too (`"ctrl+É"`, `"meta+中"`), and the refused ones. Section 9 shows the default theme as data (canvas-protocol 0.11.0). Section 12 is a sign-in form with a password field. Section 10 shows the chart kinds and grids of 0.16.0: [`charts.html`](charts.html), [`charts.png`](charts.png) and an 8-second video, [`charts.mp4`](charts.mp4). The code is in [`src/charts.lisp`](src/charts.lisp). [`dashboard.html`](dashboard.html) is the frozen dashboard, and [`dashboard.png`](dashboard.png) is a headless Chrome screenshot of it. [`diagram.html`](diagram.html) is the frozen engine-SVG page from section 6, with its screenshot [`diagram.png`](diagram.png).
 
 ## Run
 
@@ -86,8 +86,9 @@ The server needs no wrapper of its own. `make-canvas-htmx-transport` sends the b
    - **The same charts to draw.** `chart-grid-draw-list` gives one draw list for a backend that draws pixels.
    - **Refused.** A common x axis for categories and a stack on a log scale are `invalid-chart`. With no chart backend, `chart-backend-missing` takes the restart `use-placeholder`.
 11. **Chords** (canvas-protocol 0.15.0). `Mod+k` is `Meta+k` on Apple platforms and `Ctrl+k` elsewhere; a key sequence; a chord from a key event; `component-missing-options` of an image with no `:alt`.
+12. **A password field** (canvas-protocol 0.17.0, [canvas-protocol#71](https://github.com/egao1980/canvas-protocol/issues/71)). `password-form` has `(canvas:text-input "password" :secret t)`, and `sign-in` handles its POST. A wrong password draws the form again with the error and the user name, and without the password. The section shows `:autocomplete :new-password` and `:one-time-code`, and what is refused: `:type` in `:attrs` and a secret textarea.
 
-The run ends with a self-check line for sections 5–11 and the output scan (65 checks, all `T`; `header-link-no-page` checks that the header link carries no `page=`). Section 4 keeps its own check line.
+The run ends with a self-check line for sections 5–12 and the output scan (70 checks, all `T`; `header-link-no-page` checks that the header link carries no `page=`). Section 4 keeps its own check line.
 
 ## Rough edges found
 
