@@ -1,0 +1,54 @@
+http-protocol 0.15.0, http-backend-async 0.8.2, telemetry-protocol 0.5.1, log-protocol 0.3.0, SBCL 2.6.11
+
+========================================================================
+== A 503, then a 200: one span, an attempt span for each, log lines
+========================================================================
+2026-12-26T15:00:36.600312Z DEBUG COMMON-LISP-USER - http request method=GET scheme=http host=127.0.0.1 port=56682
+2026-12-26T15:00:36.722562Z DEBUG COMMON-LISP-USER - http retry method=GET scheme=http host=127.0.0.1 port=56682 attempt=1 error=503
+2026-12-26T15:00:36.730283Z DEBUG COMMON-LISP-USER - http response method=GET scheme=http host=127.0.0.1 port=56682 duration-ms=136 status=200
+  GET /flaky?token=s3cret => 200 "ok"
+  span  nightly import internal ok
+  span    GET client ok server.address=127.0.0.1 url.scheme=http http.request.method=GET http.response.status_code=200
+  event      http.retry attempt=1 error.type=503
+  span       GET client error server.address=127.0.0.1 url.scheme=http http.request.method=GET http.response.status_code=503 error.type=503
+  span       GET client ok server.address=127.0.0.1 url.scheme=http http.request.method=GET http.response.status_code=200
+
+========================================================================
+== Nobody listens: a warning, a condition, and a restart that asks a mirror
+========================================================================
+2026-12-26T15:00:36.742271Z DEBUG COMMON-LISP-USER - http request method=GET scheme=http host=127.0.0.1 port=56685
+  http-connection-error, restart: Ask the mirror.
+2026-12-26T15:00:36.742519Z WARN COMMON-LISP-USER - http request failed method=GET scheme=http host=127.0.0.1 port=56685 duration-ms=0 error=http-connection-error
+2026-12-26T15:00:36.743404Z DEBUG COMMON-LISP-USER - http request method=GET scheme=http host=127.0.0.1 port=56682
+2026-12-26T15:00:36.744524Z DEBUG COMMON-LISP-USER - http retry method=GET scheme=http host=127.0.0.1 port=56682 attempt=1 error=503
+2026-12-26T15:00:36.744813Z DEBUG COMMON-LISP-USER - http response method=GET scheme=http host=127.0.0.1 port=56682 duration-ms=1 status=200
+  GET /flaky?token=s3cret => 200 "ok"
+  span  GET client error server.address=127.0.0.1 url.scheme=http http.request.method=GET error.type=http-connection-error
+  span    GET client error server.address=127.0.0.1 url.scheme=http http.request.method=GET error.type=http-connection-error
+  span  GET client ok server.address=127.0.0.1 url.scheme=http http.request.method=GET http.response.status_code=200
+  event   http.retry attempt=1 error.type=503
+  span    GET client error server.address=127.0.0.1 url.scheme=http http.request.method=GET http.response.status_code=503 error.type=503
+  span    GET client ok server.address=127.0.0.1 url.scheme=http http.request.method=GET http.response.status_code=200
+
+========================================================================
+== An exporter switches it off for its own requests
+========================================================================
+  GET /file => 200 "The quick brown fox jumps over the lazy dog."
+  no spans
+
+========================================================================
+== Cookies of one request stay out of the session; the server's stay in
+========================================================================
+  GET /login => 200 "once=1"
+  GET /login => 200 "sid=abc"
+
+========================================================================
+== The origin's side: If-None-Match and Range through the exported parsers
+========================================================================
+  GET /file (("if-none-match" . "W/\"fox-0\", W/\"fox-1\"")) => 304 ""
+  GET /file (("range" . "bytes=4-8")) => 206 "quick" (bytes 4-8/44)
+  GET /file (("range" . "bytes=-4")) => 206 "dog." (bytes 40-43/44)
+  GET /file (("range" . "bytes=900-")) => 416 "" (bytes */44)
+  GET /file (("range" . "lines=1-2")) => 200 "The quick brown fox jumps over the lazy dog."
+
+done
