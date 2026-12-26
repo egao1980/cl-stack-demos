@@ -1,6 +1,6 @@
 # ui-flutter demo: a run behind a WebSocket, and the Lisp side of the Flutter shell
 
-`harness-demos-ui-flutter` runs **ui-wire 0.3.0** from GHCR: the UI wire over a WebSocket (`ui-wire/ws`), with its credentials and pairing codes, which is what the Flutter shells of [ui-flutter](https://github.com/egao1980/ui-flutter) dial, and **ui-flutter 0.3.0**, the Lisp side of those shells. It has three parts:
+`harness-demos-ui-flutter` runs **ui-wire 0.4.0** from GHCR: the UI wire over a WebSocket (`ui-wire/ws`), with its credentials and pairing codes, which is what the Flutter shells of [ui-flutter](https://github.com/egao1980/ui-flutter) dial, and **ui-flutter 0.4.0**, the Lisp side of those shells. It has three parts:
 
 - `run-demos` checks itself, with no display. Sections 1 to 5 put ui-wire's own view in the shell's place: one process, real sockets on 127.0.0.1. Sections 6 to 9 are ui-flutter's, 10 and 11 the pairing; 7 needs a Dart toolchain, 9 and 11 a web build of the shell and a browser, and what is missing is left out.
 - `serve-gallery` runs a gallery program behind a listener for a real shell ([below](#with-the-flutter-shell-by-hand)), and serves its page too when asked ([below](#the-web-shell-by-hand)).
@@ -8,13 +8,13 @@
 
 Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "`ui-wire/ws` contract", "UFL Lisp side contract", "UFL web shell contract", "ui-wire pairing and credentials contract" and "UFL pairing contract". The wire itself (at most once, resync, the outbox) is shown in [`../ui-wire/`](../ui-wire/).
 
-Every value printed comes from the run, the view, the server, the page or a started process. The self-checks compare them with what the brief says, and the summary line counts the mismatches. Ports are free ones and printed as `PORT`; of a token or a code only the shape is printed, `XXXX-XXXX`. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows, SBCL 2.6.11, the published ui-wire 0.3.0 and ui-flutter 0.3.0 with ui-protocol 0.9.2), from the version line on. It was captured with everything there: 115 self-checks. Two runs gave the same text. What is missing is said in one line, `... not run ...`:
+Every value printed comes from the run, the view, the server, the page or a started process. The self-checks compare them with what the brief says, and the summary line counts the mismatches. Ports are free ones and printed as `PORT`; of a token or a code only the shape is printed, `XXXX-XXXX`. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows, SBCL 2.6.11, the published ui-wire 0.4.0 and ui-flutter 0.4.0 with ui-protocol 0.10.0), from the version line on. It was captured with everything there: 124 self-checks. Two runs gave the same text. What is missing is said in one line, `... not run ...`:
 
 | Missing | Left out | Self-checks |
 |---------|----------|-------------|
-| nothing | | 115 |
-| Chrome, Chromium and Edge | the page in a browser, in sections 9 and 11 | 97 |
-| the web build | all of section 9 but the opener, and section 11 | 80 |
+| nothing | | 124 |
+| Chrome, Chromium and Edge | the page in a browser, in sections 9 and 11 | 102 |
+| the web build | all of section 9 but the opener, and section 11 | 85 |
 | a Dart toolchain | section 7 | 8 fewer |
 
 ## Run
@@ -51,7 +51,7 @@ The program is the gallery's counter (`(gallery-program :counter)`) on the `ui-p
    - By `Host`: a page whose name was rebound to 127.0.0.1 (DNS rebinding) gets a 403, `host-not-known`, also with a listed origin.
    - A plain GET of the wire path is answered 426, another path 404, or what `:app` answers.
    - The texts of the refusals are read with the stack's own HTTP client, which sends the handshake's headers with a GET.
-5. **Conditions and restarts.** `wire-listener-open` for a host off loopback in front of an endpoint without `:authenticate`, and `continue`. A `type-error` for a `:path` without a slash, and `store-value`. `wire-dial-error` for a port nobody listens on.
+5. **Conditions and restarts.** `wire-listener-open` for a host off loopback in front of an endpoint without `:authenticate`, and `continue`. `wire-listener-cleartext` for a listener without TLS that has a credential store and a name off loopback, and `continue`; the listener is bound to 127.0.0.1 all the same. A `type-error` for a `:path` without a slash, and `store-value`. `wire-dial-error` for a port nobody listens on.
 6. **Golden sessions.** The names; the counter's session recorded and its first lines; the same text a second time and in the installed file; ui-wire's own view plays it.
 7. **The Lisp player against the Dart end.** One Dart process plays three of ui-wire's published view scripts. A script with a wrong step fails at that step, and the process serves on. `dart-not-found`, and `use-value`.
 8. **Launching the shell.** `launch-shell` on a stand-in, [`stand-in/shell.lisp`](stand-in/shell.lisp), which writes down its arguments and its standard input.
@@ -71,7 +71,8 @@ The program is the gallery's counter (`(gallery-program :counter)`) on the `ui-p
 11. **The page pairs.** The page in a headless browser, on the counter behind a store.
    - Refused without a token, it shows its connect screen. A code from `issue-pairing-code` is typed there, and the page shows the run. The browser keeps nothing: no hash, no storage, no cookie.
    - The credential is revoked, and the page says so in words with nobody touching it.
-   - `pairing-url`: the page opened with a code in the fragment attaches by itself, and the code has left the address.
+   - `pairing-url`: the page opened with a code in the fragment shows it on the connect screen, and the code has left the address. Two seconds later the store still knows no new credential: nothing is sent before Connect is pressed. Then the page attaches.
+   - A link with something else in the place of the code: the page says that it cannot be read.
 
 ## With the Flutter shell by hand
 
@@ -187,7 +188,7 @@ It uses the port and the next one. The exit status is 1 when the film fails.
 1. The page has no token and is refused: the connect screen.
 2. `issue-pairing-code` gives a code. It is typed, and Connect: the counter, and two clicks on `+`.
 3. `revoke-credential`. Nobody touches the page, and it ends the view: "Credential revoked", with what to do.
-4. A second code, in the URL of the page. The page attaches by itself, and its address has no code any more. This credential is revoked too.
+4. A second code, in the URL of the page. The page waits with the code filled in and says that a link brought it. Its address has no code any more, and the store still has the first credential alone. Connect is pressed, and the counter is there. This credential is revoked too.
 
 Both codes that can be read are spent, and both credentials revoked, before the film ends; `film-pairing` fails when one is not. No token is shown.
 

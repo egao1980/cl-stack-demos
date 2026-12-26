@@ -300,6 +300,35 @@ what arrives to the run; the run belongs to this thread."
   (out "  ~A: ~A" (type-of condition) condition)
   (out "  restart: ~(~A~)" (restart-name (first (compute-restarts condition)))))
 
+(defun demo-cleartext (run)
+  "A listener with a credential store that is known off loopback. It is bound to 127.0.0.1."
+  (out "~%A credential store, and a listener without TLS that has a name off loopback:")
+  (out "(start-wire-listener (make-wire-listener paired :hosts '(\"shell.example\")))")
+  (let* ((paired (wire:make-wire-endpoint run :credentials (wire:make-credential-store)))
+         (listener (wws:make-wire-listener paired :hosts '("shell.example")))
+         (hosts '()))
+    (unwind-protect
+         (progn
+           (handler-bind ((wws:wire-listener-cleartext
+                            (lambda (c)
+                              (report c)
+                              (setf hosts (wws:wire-listener-cleartext-hosts c))
+                              (check (wire:wire-error-reason c) :cleartext "the reason")
+                              (check (wws:wire-listener-running-p listener) nil "nothing is bound")
+                              (continue c))))
+             (wws:start-wire-listener listener))
+           (check hosts '("shell.example") "the host in clear")
+           (out "  taken: continue, as behind a proxy that ends TLS")
+           (check (show "(wire-listener-running-p listener)"
+                        (wws:wire-listener-running-p listener))
+                  t "started"))
+      (wws:stop-wire-listener listener)))
+  (out "~%The same store on loopback alone: nothing is signalled:")
+  (wws:with-wire-listener (listener (wire:make-wire-endpoint
+                                     run :credentials (wire:make-credential-store)))
+    (check (show "(wire-listener-running-p listener)" (wws:wire-listener-running-p listener))
+           t "a store on loopback")))
+
 (defun demo-conditions ()
   (with-counter (run endpoint)
     (out "A listener other machines can reach, and an endpoint that believes every hello:")
@@ -324,6 +353,7 @@ what arrives to the run; the run belongs to this thread."
                     (wws:make-wire-listener guarded :host "0.0.0.0"
                                                     :hosts '("shell.example"))))
              '("shell.example") "a guarded listener"))
+    (demo-cleartext run)
     (out "~%A path that no request could match:")
     (out "(make-wire-listener endpoint :path \"wire\")")
     (let ((listener (handler-bind ((type-error (lambda (c)
@@ -798,9 +828,11 @@ it does for a screen reader. The page is drawn on a canvas; this is how it can b
   (browser:eval-js page "JSON.stringify([location.hash, Object.keys(localStorage), Object.keys(sessionStorage), document.cookie])"))
 
 (defun pair-in-browser (page run store served)
-  "The page of SERVED pairs with a typed code, is revoked, and pairs with a code in its URL."
+  "The page of SERVED pairs with a typed code, is revoked, and pairs with a code in its URL, which
+waits for Connect."
   (flet ((await (text) (run-until text run '() (lambda () (search text (page-text page))))
            (check (and (search text (page-text page)) t) t text))
+         (names () (mapcar #'wire:credential-name (wire:list-credentials store)))
          (shown (url) (shape (ufl:served-shell-listener served) url)))
     (browser:navigate page (ufl:served-shell-url served))
     (enable-semantics run page)
@@ -813,8 +845,7 @@ it does for a screen reader. The page is drawn on a canvas; this is how it can b
       (tap run page "[role=button]" "Connect")
       (await "Count: 0")
       (out "Typed, and Connect: the page shows the run.")
-      (check (show "(mapcar #'credential-name (list-credentials store))"
-                   (mapcar #'wire:credential-name (wire:list-credentials store)))
+      (check (show "(mapcar #'credential-name (list-credentials store))" (names))
              '("typed") "one credential"))
     (check (show "(page-keeps page)   ; hash, storages, cookies" (page-keeps page))
            "[\"\",[],[],\"\"]" "the browser keeps nothing")
@@ -832,14 +863,31 @@ it does for a screen reader. The page is drawn on a canvas; this is how it can b
       (browser:navigate page "about:blank")
       (browser:navigate page url)
       (enable-semantics run page)
-      (await "Count: 0")
-      (check (show "location.href   ; once it is there"
+      (await "Nothing is sent until you press Connect.")
+      (out "  the page says: A link brought this pairing code. Nothing is sent until you press Connect.")
+      (check (show "location.href   ; the code has left the address"
                    (shown (browser:eval-js page "location.href")))
-             "http://127.0.0.1:PORT/" "the code left the address"))
+             "http://127.0.0.1:PORT/" "the code left the address")
+      ;; A page that connected by itself would have paired by now.
+      (linger run 2)
+      (check (show "(mapcar #'credential-name (list-credentials store))   ; two seconds later"
+                   (names))
+             '("typed") "a link sends nothing")
+      (tap run page "[role=button]" "Connect")
+      (await "Count: 0")
+      (out "Connect is pressed: the page shows the run.")
+      (check (show "(mapcar #'credential-name (list-credentials store))" (names))
+             '("typed" "link") "the press pairs"))
     (wire:revoke-credential store 2)
     (check (show "(mapcar #'credential-state (list-credentials store))   ; both ended here"
                  (mapcar #'wire:credential-state (wire:list-credentials store)))
-           '(:revoked :revoked) "nothing is live at the end")))
+           '(:revoked :revoked) "nothing is live at the end")
+    (out "~%A link with no code in it:")
+    (browser:navigate page "about:blank")
+    (browser:navigate page (concatenate 'string (ufl:served-shell-url served) "#pairing=HELLO"))
+    (enable-semantics run page)
+    (await "The link holds no pairing code that can be read.")
+    (out "  the page says: The link holds no pairing code that can be read.")))
 
 (defun demo-pairing ()
   (let ((build (ufl:find-web-build))
