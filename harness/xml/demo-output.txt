@@ -1,2 +1,7 @@
+Written: <?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd"><score-partwise version="4.0"/>
+Refused: DOCTYPE name "r><evil/" is not an XML name
+Refused: public id "Example" needs a system id
+Refused: system id "a\"b'c" holds both quote characters
 Kept doctype: score PUBLIC "Example" "score.dtd"
 Unknown entity still rejected.
