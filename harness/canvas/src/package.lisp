@@ -5,4 +5,4 @@
                     (#:rpc #:rpc-protocol)
                     (#:srv #:http-server-protocol)
                     (#:hp #:http-protocol))
-  (:export #:run-demos))
+  (:export #:run-demos #:write-frames))
