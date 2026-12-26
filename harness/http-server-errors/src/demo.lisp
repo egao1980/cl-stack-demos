@@ -57,31 +57,34 @@
 (defun start-backend (name &key cert key (port (free-port)) (log (make-string-output-stream)))
   "Serve CONTRACT-APP on 127.0.0.1:PORT with backend NAME; errors go to LOG."
   (let ((server
-          (ecase name
-            (:hunchentoot
-             ;; The acceptor's message log is *ERROR-OUTPUT* when it is made.
-             (let ((*error-output* log))
-               (srv:serve #'contract-app :port port
-                          :backend (http-server-backend-hunchentoot:make-hunchentoot-backend))))
-            (:woo
-             ;; Woo's errors go through vom.
-             (setf vom:*log-stream* log)
-             (srv:serve #'contract-app :port port
-                        :backend (http-server-backend-woo:make-woo-backend)))
-            (:http2
-             (let ((s (srv:serve #'contract-app :port port :ssl-cert cert :ssl-key key
-                                 :backend (http-server-backend-http2:make-http2-server-backend))))
-               ;; HTTP2-SERVER-LOG is not exported (http-server-protocol#25).
-               (setf (http-server-backend-http2::http2-server-log s) log)
-               s)))))
+          (srv:serve #'contract-app
+                     :port port :log log
+                     :ssl-cert (and (eq name :http2) cert)
+                     :ssl-key (and (eq name :http2) key)
+                     :backend
+                     (ecase name
+                       (:hunchentoot
+                        (http-server-backend-hunchentoot:make-hunchentoot-backend))
+                       (:woo (http-server-backend-woo:make-woo-backend))
+                       (:http2 (http-server-backend-http2:make-http2-server-backend))))))
     (sleep 0.3)
     (make-run :name name :proto (if (eq name :http2) :h2 :h1)
               :port port :server server :log log)))
 
+(defun backend-lines (text)
+  "TEXT without the connection log of the http2 library, which :LOG gets too."
+  (format nil "~{~A~%~}"
+          (remove-if (lambda (line)
+                       (or (string= line "")
+                           (uiop:string-prefix-p "fd:" line)
+                           (uiop:string-prefix-p "detached server" line)
+                           (search "Debug data:" line)))
+                     (uiop:split-string text :separator '(#\Newline)))))
+
 (defun log-delta (run)
   "Log text written since the last call."
   (sleep 0.2)
-  (get-output-stream-string (run-log run)))
+  (backend-lines (get-output-stream-string (run-log run))))
 
 ;;; Output helpers
 
@@ -98,7 +101,7 @@
   (let ((flat (format nil "~{~A~^ ~}"
                       (remove "" (uiop:split-string text :separator '(#\Newline #\Space))
                               :test #'string=))))
-    (and (search marker flat) (shorten flat 150))))
+    (and (search marker flat) (shorten flat 320))))
 
 (defun cell (run key ok text)
   (setf (gethash key (run-cells run)) (format nil "~:[FAIL~;ok~] ~A" ok text))
@@ -224,7 +227,7 @@
           (sleep 0.1)
           (when (port-open-p port) (incf open-after)))))
     (sleep 0.2)
-    (values (get-output-stream-string log) (nreverse warnings) open-after)))
+    (values (backend-lines (get-output-stream-string log)) (nreverse warnings) open-after)))
 
 ;;; Entry point
 
@@ -242,7 +245,6 @@
                (merge-pathnames (format nil "hse-demo-~36R/" (random (expt 36 6)
                                                                      (make-random-state t)))
                                 (uiop:temporary-directory))))
-         (old-vom vom:*log-stream*)
          (runs '()))
     (unwind-protect
          (multiple-value-bind (cert key) (make-cert dir)
@@ -272,7 +274,6 @@
                        (if (zerop wake) "quiet" "wake-up error"))
                  (setf (gethash :port-after-stop (run-cells run)) open-after))))
            (summary runs))
-      (setf vom:*log-stream* old-vom)
       (dolist (run runs) (ignore-errors (srv:stop (run-server run))))
       (uiop:delete-directory-tree dir :validate t :if-does-not-exist :ignore))))
 

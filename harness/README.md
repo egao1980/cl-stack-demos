@@ -107,6 +107,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`stale-replay/`](stale-replay/) | http-backend-async 0.8.0: a stale pooled connection; GET replayed by default, POST only on opt-in. | [README](stale-replay/README.md) |
 | [`http-server-errors/`](http-server-errors/) | How each HTTP server backend reports response errors. | [README](http-server-errors/README.md) |
 | [`http-server-async/`](http-server-async/) | The first-party HTTP/1.1 server backend: keep-alive, pipelining, streaming, error rules, worker cap, TLS, soft stop, a bind failure with a restart. | [README](http-server-async/README.md) |
+| [`http-server-cleartext/`](http-server-cleartext/) | HTTP/2 and HTTP/1.1 on one cleartext port, request spans and log lines, the read timeout, a resumed mutual-TLS session. | [README](http-server-cleartext/README.md) |
 | [`http-server-media-type/`](http-server-media-type/) | http-server-protocol 0.10.0: request Content-Type check, 415 condition and restart, over real HTTP. | [README](http-server-media-type/README.md) |
 | [`routes/`](routes/) | Named routes on an HTTP server, over real HTTP. | [README](routes/README.md) |
 | [`openapi-binding/`](openapi-binding/) | Requests checked and bound against an OpenAPI description. | [README](openapi-binding/README.md) |
