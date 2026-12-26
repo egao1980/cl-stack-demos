@@ -1,12 +1,12 @@
 # Optimisation from facts: a layout stated as Datalog rules, re-solved by fact deltas, explained when it cannot hold, and asked what it allows
 
-`harness-demos-optimize-facts` runs **logic-protocol/optimize**, the system that **logic-protocol 0.9.0** adds (slice OP4, [cl-stack#1135](https://github.com/egao1980/cl-stack/issues/1135)), on **logic-backend-datalog 0.8.1**, **optimize-protocol 0.6.0**, **optimize-backend-cassowary 0.1.0** and **optimize-backend-simplex 0.3.0**. Section 9 asks the region of a problem built from facts (slice OP7, [cl-stack#1143](https://github.com/egao1980/cl-stack/issues/1143)). The contract is in [cl-stack/docs/capabilities/optimize.md](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/optimize.md), section "OP4 contract".
+`harness-demos-optimize-facts` runs **optimize-protocol/logic** of **optimize-protocol 0.10.0** (it was `logic-protocol/optimize` in logic-protocol 0.9.0; slice OP4, [cl-stack#1135](https://github.com/egao1980/cl-stack/issues/1135)), on **logic-protocol 0.10.0**, **logic-backend-datalog 0.8.1**, **optimize-backend-cassowary 0.1.1** and **optimize-backend-simplex 0.4.0**. Section 9 asks the region of a problem built from facts (slice OP7, [cl-stack#1143](https://github.com/egao1980/cl-stack/issues/1143)). The contract is in [cl-stack/docs/capabilities/optimize.md](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/optimize.md), section "OP4 contract".
 
 An optimization problem is three relations in a logic program's model: `(:variable N K)`, `(:row F K REL RHS [LEVEL [WEIGHT]])` and `(:term F K N J C)`. Rules derive them from the application's facts, so which constraints hold now is whatever the rules derive now. A fact session keeps an optimize-protocol session in step with the program: facts go in, the delta of the model becomes a list of changes to the session, the session solves again and returns the values that moved. When the required rows cannot hold, the core is explained with the program's own proofs, down to application facts and rules.
 
 It is its own system in its own directory, like [`../highs/`](../highs/) and [`../osqp/`](../osqp/). Every number comes from the run, and 106 results are compared with their expected values; only the times of section 8 differ between runs. The code is in [`src/demo.lisp`](src/demo.lisp).
 
-[`demo-output.txt`](demo-output.txt) is from a fresh process on the published versions: all five systems from GHCR through `cl-repo`, logic-protocol 0.9.0, optimize-protocol 0.6.0 and optimize-backend-simplex 0.3.0 among them.
+[`demo-output.txt`](demo-output.txt) is from a fresh process on the published versions: all five systems from GHCR through `cl-repo`, logic-protocol 0.10.0 and optimize-protocol 0.10.0 among them.
 
 ## Run
 
@@ -17,7 +17,7 @@ cl-repo run -- ros +Q run -- --non-interactive --eval '(require :asdf)' \
   --eval '(uiop:quit (if (harness-demos-optimize-facts:run-demos) 0 1))' > demo-output.txt 2>&1
 ```
 
-It needs Roswell with SBCL and `cl-repo`, and logic-protocol 0.9.0 on the registry. On Windows the launcher is `cl-repo.cmd`: put the three forms in a file and pass it with `--load` in place of the `--eval` options. The command took 70 seconds in the committed run, with `cl-repo` starting and the systems loading included; 12 of them are the irreducible core of 500 panels in section 8.
+It needs Roswell with SBCL and `cl-repo`, and optimize-protocol 0.10.0 on the registry. On Windows the launcher is `cl-repo.cmd`: put the three forms in a file and pass it with `--load` in place of the `--eval` options. An earlier run on Windows took 70 seconds, with `cl-repo` starting and the systems loading included; 12 of them were the irreducible core of 500 panels in section 8.
 
 The `harness-demos` workflow does not run this project, for the reason given in [`../highs/README.md`](../highs/README.md).
 
@@ -35,23 +35,25 @@ The `harness-demos` workflow does not run this project, for the reason given in 
 
 ## Measured
 
-SBCL 2.6.11, Windows, x86-64, other work running beside it, from the committed output. One run each, wall-clock.
+SBCL 2.6.11, macOS, Apple silicon, other work running beside it, from the committed output. One run each, wall-clock.
 
 ```
   panels  facts  vocabulary  make         first        delta        narrow       any core     core          core rows  base facts
-      10     42          61  0.2 ms       0.1 ms       0.2 ms       0.1 ms       0.4 ms       0.7 ms               10          28
-     100    402         601  1.7 ms       2.8 ms       1.2 ms       2.4 ms       4.1 ms       125.8 ms            100         298
-     500   2002        3001  9.5 ms       75.1 ms      13.2 ms      38.6 ms      31.8 ms      11827.9 ms          500        1498
+      10     42          61  0.1 ms       0.0 ms       0.1 ms       0.1 ms       0.2 ms       0.4 ms               10          28
+     100    402         601  1.2 ms       2.1 ms       0.8 ms       1.8 ms       2.7 ms       80.6 ms             100         298
+     500   2002        3001  6.5 ms       49.1 ms      5.7 ms       29.9 ms      20.8 ms      8337.4 ms           500        1498
 ```
 
-A one-fact delta at 500 panels, which removes a variable and two rows and rebuilds a row of 499 terms, takes 13 ms and its solve is included. `make-fact-session` over 3001 derived facts takes 10 ms. The irreducible core takes 12 s at 500 panels where a core that need not be irreducible takes 32 ms, and here the two are the same 500 rows.
+A one-fact delta at 500 panels, which removes a variable and two rows and rebuilds a row of 499 terms, takes 6 ms and its solve is included. `make-fact-session` over 3001 derived facts takes 7 ms. The irreducible core takes 8.3 s at 500 panels where a core that need not be irreducible takes 21 ms, and here the two are the same 500 rows.
 
 ## What the demo found
 
-- **The irreducible core is cubic in the size of the core.** `(explain-core fs)` takes 0.13 s for a core of 100 rows and 11.8 s for 500. The time is in `(optimize-protocol:session-infeasible-core session :minimal t)` on the Cassowary backend, not in the proofs: `(explain-core fs :minimal nil)` takes 32 ms at 500 panels. Section 8 prints both. Not fixed by logic-protocol 0.9.0 as published: its faster `explain-core` is in the proofs, and the minimal core is the work of optimize-protocol and optimize-backend-cassowary 0.1.0. The same with optimize-protocol 0.6.0 as with 0.5.0, the version of the first run.
+- **The irreducible core is cubic in the size of the core.** `(explain-core fs)` takes 0.08 s for a core of 100 rows and 8.3 s for 500. The time is in `(optimize-protocol:session-infeasible-core session :minimal t)` on the Cassowary backend, not in the proofs: `(explain-core fs :minimal nil)` takes 21 ms at 500 panels. Section 8 prints both. Still so with optimize-protocol 0.10.0 and optimize-backend-cassowary 0.1.1, whose work the minimal core is.
 - **After `continue`, a repair by delta leaves the dependents out.** The term left out with its malformed row is still in the program. A repair of the row through `update-facts` carries only the row in its delta, so the session gets a row with no terms (`0 <= 210`), without a condition. The contract says so (`synchronize` offers the left-out facts again), and section 7 repairs with `logic-protocol:update` and `synchronize`. The same in 0.9.0 as published.
 - **A session gives values, not a solution.** `judge` takes a solution, so the answer of a fact session is judged by solving `fact-session-problem` once more with `solve`. Section 6 does that on the simplex backend and checks that the two answers agree, which holds because the optimum is unique. The same in 0.9.0 as published.
 
 The first run of this demo was on the checkout of logic-protocol 0.9.0 before it was published. The published version gave the same output but for the times of section 8, and the demo needed no change: it prints the reason and the facts of a `logic-optimize-error`, not its report text, and no section removes a variable that a constraint added directly to the session mentions (refused with `:variable-in-use` in the published version).
+
+With optimize-protocol 0.10.0 the demo names `optimize-protocol/logic` and binds `logic-protocol:*logic-backend*`, on which the judge of section 6 now runs. Every result is the same.
 
 No step was worked around.

@@ -1,7 +1,7 @@
 (defpackage #:harness-demos-optimize-facts
   (:use #:cl)
   (:local-nicknames (#:logic #:logic-protocol)
-                    (#:bridge #:logic-protocol/optimize)
+                    (#:bridge #:optimize-protocol/logic)
                     (#:datalog #:logic-backend-datalog)
                     (#:optimize #:optimize-protocol)
                     (#:acceptance #:optimize-protocol/acceptance)

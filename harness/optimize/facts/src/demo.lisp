@@ -1,4 +1,5 @@
-;;;; logic-protocol/optimize (logic-protocol 0.9.0): an optimization problem
+;;;; optimize-protocol/logic (optimize-protocol 0.10.0; it was
+;;;; logic-protocol/optimize in logic-protocol 0.9.0): an optimization problem
 ;;;; stated as facts of a Datalog program. Rules derive the vocabulary
 ;;;; (:variable, :row, :term) from application facts; a fact session keeps an
 ;;;; optimize-protocol session in step with the program; fact deltas are
@@ -770,13 +771,14 @@ of the bridge replaced by its pair."
         (*print-right-margin* 120)
         ;; Symbols of the facts print without a package prefix.
         (*package* (find-package '#:harness-demos-optimize-facts))
-        ;; No default backend of either family: every call names its own.
+        ;; No default optimize backend: every call names its own. The judge
+        ;; of section 6 runs on the default logic backend.
         (optimize:*optimize-backend* nil)
-        (logic:*logic-backend* nil))
+        (logic:*logic-backend* (datalog:make-datalog-backend)))
     (flet ((version (system) (asdf:component-version (asdf:find-system system))))
-      (out "~&logic-protocol ~a (logic-protocol/optimize), logic-backend-datalog ~a,~%"
+      (out "~&logic-protocol ~a, logic-backend-datalog ~a,~%"
            (version "logic-protocol") (version "logic-backend-datalog"))
-      (out "optimize-protocol ~a, optimize-backend-cassowary ~a, optimize-backend-simplex ~a (~a ~a)~%"
+      (out "optimize-protocol ~a (optimize-protocol/logic), optimize-backend-cassowary ~a, optimize-backend-simplex ~a (~a ~a)~%"
            (version "optimize-protocol") (version "optimize-backend-cassowary")
            (version "optimize-backend-simplex")
            (lisp-implementation-type) (lisp-implementation-version)))

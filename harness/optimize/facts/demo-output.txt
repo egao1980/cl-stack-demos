@@ -1,6 +1,6 @@
 ; cl-repo: dependencies from cl-repo.lock (6 packages)
-logic-protocol 0.9.0 (logic-protocol/optimize), logic-backend-datalog 0.8.1,
-optimize-protocol 0.6.0, optimize-backend-cassowary 0.1.0, optimize-backend-simplex 0.3.0 (SBCL 2.6.11)
+logic-protocol 0.10.0, logic-backend-datalog 0.8.1,
+optimize-protocol 0.10.0 (optimize-protocol/logic), optimize-backend-cassowary 0.1.1, optimize-backend-simplex 0.4.0 (SBCL 2.6.11)
 
 === 1. A layout stated as rules: application facts in, the problem's vocabulary out ===
 
@@ -500,9 +500,9 @@ numbers as orders of magnitude.
   core     (explain-core fs): the irreducible core and its proofs
 
   panels  facts  vocabulary  make         first        delta        narrow       any core     core          core rows  base facts
-      10     42          61  0.2 ms       0.1 ms       0.2 ms       0.1 ms       0.4 ms       0.7 ms               10          28
-     100    402         601  1.7 ms       2.8 ms       1.2 ms       2.4 ms       4.1 ms       125.8 ms            100         298
-     500   2002        3001  9.5 ms       75.1 ms      13.2 ms      38.6 ms      31.8 ms      11827.9 ms          500        1498
+      10     42          61  0.1 ms       0.0 ms       0.1 ms       0.1 ms       0.2 ms       0.4 ms               10          28
+     100    402         601  1.2 ms       2.1 ms       0.8 ms       1.8 ms       2.7 ms       80.6 ms             100         298
+     500   2002        3001  6.5 ms       49.1 ms      5.7 ms       29.9 ms      20.8 ms      8337.4 ms           500        1498
 
 `vocabulary' is the derived :variable, :row and :term facts at the start. The
 core is the row `fill window' and the minimum of every panel still shown, N rows;

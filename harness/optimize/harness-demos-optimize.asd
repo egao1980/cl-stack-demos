@@ -7,6 +7,7 @@
                "optimize-protocol/conformance"
                "optimize-protocol/acceptance"
                "optimize-protocol/sat"
+               (:version "logic-backend-datalog" "0.8.1")
                (:version "sat-protocol" "0.6.1")
                (:version "sat-backend-cdcl" "0.5.0")
                (:version "optimize-backend-simplex" "0.4.0")
