@@ -1,0 +1,10 @@
+(defpackage #:harness-demos-tui-loop
+  (:use #:cl)
+  (:local-nicknames (#:tui #:stack-tui)
+                    (#:w #:stack-tui-widgets)
+                    (#:tty #:tui-backend-tty)
+                    (#:headless #:tui-backend-terminal)
+                    (#:tp #:stack-terminal)
+                    (#:pty #:stack-pty)
+                    (#:process #:stack-process))
+  (:export #:run-desk #:run-demos #:desk-session))

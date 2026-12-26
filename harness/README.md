@@ -256,6 +256,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`cli-completion/`](cli-completion/) | Shell completion scripts built from a command tree; dynamic completion (callbacks at TAB time, bash calling the program back); typed CLI conditions with restarts. A shell defined outside cli-protocol on the exported completion model. | [README](cli-completion/README.md) |
 | [`tui-controls/`](tui-controls/) | Control characters kept off the terminal. | [README](tui-controls/README.md) |
 | [`tui-progress/`](tui-progress/) | Progress bars and tables with no terminal. | [README](tui-progress/README.md) |
+| [`tui-loop/`](tui-loop/) | A terminal program on a real pty that lends its terminal to a child process and takes it back; tables with footers and styles, tqdm's `bar_format`, `tui-end`; a recorded video. | [README](tui-loop/README.md) |
 | [`ui-hello-world/`](ui-hello-world/) | Start here: a greeter of about 100 lines that runs unchanged on the headless, terminal, web page and native backends; its decisions and the layout it gets on each backend are Datalog rules. | [README](ui-hello-world/README.md) |
 | [`ui-headless/`](ui-headless/) | The UI library's headless backend. | [README](ui-headless/README.md) |
 | [`ui-agent/`](ui-agent/) | An agent reads and drives a UI by key path, under a policy. | [README](ui-agent/README.md) |
