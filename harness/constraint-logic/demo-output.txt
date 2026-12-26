@@ -1,5 +1,5 @@
 ; cl-repo: dependencies from cl-repo.lock (13 packages)
-constraint-logic-protocol 0.3.0, constraint-logic-backend-datalog 0.3.0 (SBCL 2.6.11)
+constraint-logic-protocol 0.4.0, constraint-logic-backend-datalog 0.4.0 (SBCL 2.6.11)
 logic-protocol 0.9.0, optimize-protocol 0.9.0, optimize-backend-simplex 0.4.0
 
 ==============================================================================
@@ -901,6 +901,164 @@ The way out is to keep the slot in the head:
   (query program '(begins fold 0 ?s 45))  => ()
 
 ==============================================================================
+== 21. An objective in a query: of each answer, and of the whole relation
+==============================================================================
+How wide can each panel be in each slot? One optimum for each answer of the query:
+
+  (query-optima program '(fits ?panel ?slot ?w) '(:maximize ?w))
+    => (fits inspector centre 900) :optimal 900
+    => (fits inspector drawer 360) :optimal 360
+    => (fits inspector left 320) :optimal 320
+    => (fits main centre 900) :optimal 900
+    => (fits nav centre 900) :optimal 900
+    => (fits nav drawer 360) :optimal 360
+    => (fits nav left 320) :optimal 320
+
+Which panel in which slot is the widest? One optimum over the whole relation, with
+every answer that attains it:
+
+  (query-best program '(fits ?panel ?slot ?w) '(:maximize ?w))
+    => :optimal, value 900, bound 900, gap 0, complete t
+    the best known
+    => (fits inspector centre 900) :optimal 900
+    => (fits main centre 900) :optimal 900
+    => (fits nav centre 900) :optimal 900
+
+Two panels beside each other in one slot: the most that main can have when nav
+keeps 250 or more:
+
+  (query-best program '(share nav main ?slot ?wa ?wb) '(:maximize ?wb) :where '((>= ?wa 250)))
+    => :optimal, value 642, bound 642, gap 0, complete t
+    the best known
+    => (share nav main centre 250 642) :optimal 642
+
+A write changes the answers, and the delta says that the relation changed. An optimum
+that was handed out stays what it was; ask again:
+
+  (update program :retract '((slot centre 900)) :assert '((slot centre 700)))  => #<delta 6 added, 6 removed>
+  (query-best program '(fits ?panel ?slot ?w) '(:maximize ?w))
+    => :optimal, value 700, bound 700, gap 0, complete t
+    the best known
+    => (fits inspector centre 700) :optimal 700
+    => (fits main centre 700) :optimal 700
+    => (fits nav centre 700) :optimal 700
+
+==============================================================================
+== 22. Strengths: what is preferred, by level
+==============================================================================
+A soft constraint ranks the answers and removes none. Nav would like to be 280 wide;
+with less strength, whoever arranges the window would like 340 or more:
+
+  soft: (:constraint ideal (= ?w 280) :strength :medium)
+        (:constraint roomy (>= ?w 340) :strength :weak)
+
+  (query-optima program '(fits nav ?slot ?w) nil :soft soft)
+    => (fits nav centre 280) :optimal violates ((roomy . 60))
+    => (fits nav drawer 280) :optimal violates ((roomy . 60))
+    => (fits nav left 280) :optimal violates ((roomy . 60))
+
+The other way round, :weak named as the stronger level. The left slot, 320 wide, cannot
+meet it, so the best of the relation is in the other two:
+
+  (query-best program '(fits nav ?slot ?w) nil :soft soft :levels '(:weak :medium))
+    => :optimal, value nil, bound nil, gap nil, complete t
+    the best known
+    => (fits nav centre 340) :optimal violates ((ideal . 60))
+    => (fits nav drawer 340) :optimal violates ((ideal . 60))
+
+Every panel in the left slot, and an objective after the levels: it should keep within 250,
+and among those that come closest the widest wins. Main needs 400 and does not fit:
+
+  (query-best program '(fits ?panel left ?w) '(:maximize ?w) :soft '((:constraint small (<= ?w 250) :strength :strong)))
+    => :optimal, value 250, bound nil, gap nil, complete t
+    the best known
+    => (fits inspector left 250) :optimal 250
+    => (fits nav left 250) :optimal 250
+
+==============================================================================
+== 23. What is proven of the relation, and what is not
+==============================================================================
+The pieces of section 19, now on two machines with windows of 370 and 200 minutes.
+On which machine is the best plan, and what is it worth?
+
+  (query-best program '(plan ?machine ?a ?b ?c ?d)
+      '(:maximize (+ (* 28 ?a) (* 47 ?b) (* 57 ?c) (* 21 ?d))))
+    => :optimal, value 231, bound 231, gap 0, complete t
+    the best known
+    => (plan long 1 1 2 2) :optimal 231
+
+Each search stopped after 100 steps. The status, the bound and the gap are those of
+the relation, and a machine that might still have a better plan is undecided:
+
+  the same with :budget 100
+    => :feasible, value 228, bound 700/3, gap 16/3, complete t
+    the best known
+    => (plan long 0 0 4 0) :feasible 228
+    undecided
+    => (plan long 0 0 4 0) :feasible 228
+
+JUDGE reads the solution of the relation as it reads any other:
+
+  (:at-most :gap 0 10)
+    accepted: status :feasible, accuracy 0
+      held (:answered)
+      held (:measured :gap 0 ?lo ?hi)
+      held (not (:contradicted))
+      no estimate, not judged for coarseness: :value a, :value b, :value c, :value d, :row 0, :row 2, :row 4, :row 6, :objective 0
+
+  (:at-most :gap 0 1)
+    not accepted: status :feasible, accuracy 0
+      held (:answered)
+      held (:measured :gap 0 ?lo ?hi)
+      failed (not (:contradicted))
+        (:at-most :gap 0 1)
+        (:measured :gap 0 16/3 16/3)
+      no estimate, not judged for coarseness: :value a, :value b, :value c, :value d, :row 0, :row 2, :row 4, :row 6, :objective 0
+
+A program that stopped at its step budget may lack answers. The sizes of section 5, the
+greatest one asked: every size derived is proven to hold, the greatest is not proven:
+
+  with :budget 3: (query-best program '(size nav ?w) '(:maximize ?w))
+    => :feasible, value 280, bound nil, gap nil, complete nil
+    the best known
+    => (size nav 280) :optimal 280
+  with :budget 100: (query-best program '(size nav ?w) '(:maximize ?w))
+    => :optimal, value 480, bound 480, gap 0, complete t
+    the best known
+    => (size nav 480) :optimal 480
+
+==============================================================================
+== 24. No optimum, and questions that are refused
+==============================================================================
+A canvas that scrolls has no greatest width, and no panel fits a slot at 100:
+
+  (query-best program '(fits nav ?slot ?w) '(:maximize ?w))
+    => :unbounded, value nil, bound nil, gap nil, complete t
+    the best known
+    => (fits nav canvas ?w) :unbounded
+  (query-best program '(fits ?panel ?slot ?w) '(:maximize ?w) :where '((<= ?w 100)))
+    => :infeasible, value nil, bound nil, gap nil, complete t
+
+A question that cannot be asked is refused before any answer is computed:
+
+An objective over a variable the pattern does not have, (:maximize ?h):
+  CONSTRAINT-LOGIC-SYNTAX-ERROR: constraint-logic-protocol: syntax error (:non-linear) in ?h
+    reason :non-linear
+    form   ?h
+No objective and no soft constraint:
+  CONSTRAINT-LOGIC-SYNTAX-ERROR: constraint-logic-protocol: syntax error (:malformed) in nil
+    reason :malformed
+    form   nil
+A soft constraint that is :required (that is a :where):
+  CONSTRAINT-LOGIC-SYNTAX-ERROR: constraint-logic-protocol: syntax error (:malformed) in (:constraint ideal (= ?w 280) :strength :required)
+    reason :malformed
+    form   (:constraint ideal (= ?w 280) :strength :required)
+A strict inequality, which no optimum attains:
+  CONSTRAINT-LOGIC-UNSUPPORTED: constraint-logic-protocol: not supported (:strict-inequality): (< ?w 300)
+    feature :strict-inequality
+    form    (< ?w 300)
+
+==============================================================================
 == Summary
 ==============================================================================
-178 results checked against their expected values: 0 mismatched.
+206 results checked against their expected values: 0 mismatched.

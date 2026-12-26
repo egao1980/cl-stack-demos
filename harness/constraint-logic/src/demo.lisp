@@ -1,6 +1,6 @@
 ;;;; A tour of constraint-logic-protocol on constraint-logic-backend-datalog
-;;;; (constraint Datalog, slices CL0, CL1 and CL3, cl-stack#1192, cl-stack#1197
-;;;; and cl-stack#1195).
+;;;; (constraint Datalog, slices CL0 to CL3, cl-stack#1192, cl-stack#1197,
+;;;; cl-stack#1210 and cl-stack#1195).
 ;;;;
 ;;;; One story: the panels and slots of a user interface that is put together
 ;;;; while it runs.  A panel has a minimum and a preferred width, a slot has a
@@ -11,6 +11,9 @@
 ;;;;
 ;;;; Sections 15 to 20 are a second story, a workshop with two machines and a
 ;;;; clock of whole slots: integer and Boolean variables.
+;;;;
+;;;; Sections 21 to 24 ask both for the best: an objective in a query, and
+;;;; what is preferred, by strength.
 ;;;;
 ;;;; Exported symbols only.  Every expected value is compared with CHECK and
 ;;;; the summary line reports the mismatches.
@@ -1156,6 +1159,168 @@ of the three jobs go to machine 1.")
             do (show-list (format nil "(query program '(begins fold 0 ?s ~d))" minute) answers)
                (check (length answers) expected "a job begins on a slot")))))
 
+;;; 21. An objective in a query ------------------------------------------------
+
+(defun show-optima (label optima)
+  "Print each optimum: its atom, status and value, and what it violates."
+  (out "  ~a~%" label)
+  (if optima
+      (dolist (optimum optima)
+        (let ((solution (optimum-solution optimum)))
+          (out "    => ~s ~s~@[ ~s~]~@[ violates ~s~]~%"
+               (or (optimum-atom optimum)
+                   (constrained-fact-pattern (optimum-answer optimum)))
+               (optimize:solution-status solution) (optimize:solution-objective solution)
+               (optimize:solution-violations solution))))
+      (out "    => ()~%"))
+  optima)
+
+(defun show-best (label best)
+  "Print what BEST proves of the relation, the optima that attain it and the undecided ones."
+  (destructuring-bind (&key status value bound gap complete-p optima undecided) (best-answer-form best)
+    (declare (ignore optima undecided))
+    (out "  ~a~%    => ~s, value ~s, bound ~s, gap ~s, complete ~s~%" label status value bound gap complete-p))
+  (when (best-answer-optima best)
+    (show-optima "  the best known" (best-answer-optima best)))
+  (when (best-answer-undecided best)
+    (show-optima "  undecided" (best-answer-undecided best)))
+  best)
+
+(defun atoms (optima)
+  (mapcar #'optimum-atom optima))
+
+(defun status (best)
+  (optimize:solution-status (best-answer-solution best)))
+
+(defun demo-query-optima ()
+  (let ((program (layout)))
+    (out "How wide can each panel be in each slot? One optimum for each answer of the query:~%~%")
+    (let ((optima (show-optima "(query-optima program '(fits ?panel ?slot ?w) '(:maximize ?w))"
+                               (query-optima program '(fits ?panel ?slot ?w) '(:maximize ?w)))))
+      (check (length optima) (length (query program '(fits ?panel ?slot ?w))) "one for each answer")
+      (check (every (lambda (atom) (holds-p program atom)) (atoms optima)) t "every optimum holds"))
+    (out "~%Which panel in which slot is the widest? One optimum over the whole relation, with~%")
+    (out "every answer that attains it:~%~%")
+    (let ((best (show-best "(query-best program '(fits ?panel ?slot ?w) '(:maximize ?w))"
+                           (query-best program '(fits ?panel ?slot ?w) '(:maximize ?w)))))
+      (check (status best) :optimal "proven of the relation")
+      (check (atoms (best-answer-optima best))
+             '((fits inspector centre 900) (fits main centre 900) (fits nav centre 900))
+             "three panels tie"))
+    (out "~%Two panels beside each other in one slot: the most that main can have when nav~%")
+    (out "keeps 250 or more:~%~%")
+    (let* ((best (show-best "(query-best program '(share nav main ?slot ?wa ?wb) '(:maximize ?wb) :where '((>= ?wa 250)))"
+                            (query-best program '(share nav main ?slot ?wa ?wb) '(:maximize ?wb)
+                                        :where '((>= ?wa 250)))))
+           (atom (first (atoms (best-answer-optima best)))))
+      (check atom '(share nav main centre 250 642) "the optimum")
+      (check (nth-value 0 (holds-p program atom)) t "it holds")
+      (check (holds-p program '(share nav main centre 250 643)) nil "one more does not"))
+    (out "~%A write changes the answers, and the delta says that the relation changed. An optimum~%")
+    (out "that was handed out stays what it was; ask again:~%~%")
+    (let ((before (query-best program '(fits ?panel ?slot ?w) '(:maximize ?w)))
+          (delta (update program :retract '((slot centre 900)) :assert '((slot centre 700)))))
+      (out "  (update program :retract '((slot centre 900)) :assert '((slot centre 700)))  => ~a~%" delta)
+      (check (getf (best-answer-form before) :value) 900 "the old answer is as it was")
+      (let ((after (show-best "(query-best program '(fits ?panel ?slot ?w) '(:maximize ?w))"
+                              (query-best program '(fits ?panel ?slot ?w) '(:maximize ?w)))))
+        (check (getf (best-answer-form after) :value) 700 "the new optimum")))))
+
+;;; 22. Strengths --------------------------------------------------------------
+
+(defun demo-strengths ()
+  (let ((program (layout))
+        (ideal '(:constraint ideal (= ?w 280) :strength :medium))
+        (roomy '(:constraint roomy (>= ?w 340) :strength :weak)))
+    (out "A soft constraint ranks the answers and removes none. Nav would like to be 280 wide;~%")
+    (out "with less strength, whoever arranges the window would like 340 or more:~%~%")
+    (out "  soft: ~s~%        ~s~%~%" ideal roomy)
+    (let ((optima (show-optima "(query-optima program '(fits nav ?slot ?w) nil :soft soft)"
+                               (query-optima program '(fits nav ?slot ?w) nil :soft (list ideal roomy)))))
+      (check (mapcar #'fourth (atoms optima)) '(280 280 280) "medium comes first"))
+    (out "~%The other way round, :weak named as the stronger level. The left slot, 320 wide, cannot~%")
+    (out "meet it, so the best of the relation is in the other two:~%~%")
+    (let ((best (show-best "(query-best program '(fits nav ?slot ?w) nil :soft soft :levels '(:weak :medium))"
+                           (query-best program '(fits nav ?slot ?w) nil :soft (list ideal roomy)
+                                                                        :levels '(:weak :medium)))))
+      (check (atoms (best-answer-optima best)) '((fits nav centre 340) (fits nav drawer 340)) "two slots")
+      (check (optimize:solution-violations (best-answer-solution best)) '((ideal . 60)) "60 too wide"))
+    (out "~%Every panel in the left slot, and an objective after the levels: it should keep within 250,~%")
+    (out "and among those that come closest the widest wins. Main needs 400 and does not fit:~%~%")
+    (let ((best (show-best "(query-best program '(fits ?panel left ?w) '(:maximize ?w) :soft '((:constraint small (<= ?w 250) :strength :strong)))"
+                           (query-best program '(fits ?panel left ?w) '(:maximize ?w)
+                                       :soft '((:constraint small (<= ?w 250) :strength :strong))))))
+      (check (atoms (best-answer-optima best)) '((fits inspector left 250) (fits nav left 250)) "both at 250"))))
+
+;;; 23. What is proven ---------------------------------------------------------
+
+(defparameter *plan-rules*
+  '((rule (plan ?machine ?a ?b ?c ?d) :- (window ?machine ?minutes)
+          (:where (:integer ?a) (:integer ?b) (:integer ?c) (:integer ?d)
+                  (>= ?a 0) (>= ?b 0) (>= ?c 0) (>= ?d 0)
+                  (<= ?a 4) (<= ?b 4) (<= ?c 4) (<= ?d 4)
+                  (<= (+ (* 45 ?a) (* 75 ?b) (* 90 ?c) (* 35 ?d)) ?minutes))))
+  "The pieces of section 19, on each machine that has a window.")
+
+(defun demo-proven ()
+  (let* ((program (make-program :rules *plan-rules* :facts '((window long 370) (window short 200))
+                                :backend (backend)))
+         (pattern '(plan ?machine ?a ?b ?c ?d))
+         (worth '(:maximize (+ (* 28 ?a) (* 47 ?b) (* 57 ?c) (* 21 ?d))))
+         (best (query-best program pattern worth))
+         (stopped (query-best program pattern worth :budget 100)))
+    (out "The pieces of section 19, now on two machines with windows of 370 and 200 minutes.~%")
+    (out "On which machine is the best plan, and what is it worth?~%~%")
+    (show-best (format nil "(query-best program '~s~%      '~s)" pattern worth) best)
+    (check (status best) :optimal "proven")
+    (check (getf (best-answer-form best) :value) 231 "the optimum of section 19")
+    (out "~%Each search stopped after 100 steps. The status, the bound and the gap are those of~%")
+    (out "the relation, and a machine that might still have a better plan is undecided:~%~%")
+    (show-best "the same with :budget 100" stopped)
+    (check (status stopped) :feasible "a plan, not proven")
+    (check (<= (getf (best-answer-form stopped) :value) 231 (getf (best-answer-form stopped) :bound)) t
+           "the optimum is between the plan and the bound")
+    (out "~%JUDGE reads the solution of the relation as it reads any other:~%")
+    (show-judgement (best-answer-solution stopped) 10 t)
+    (show-judgement (best-answer-solution stopped) 1 nil))
+  (out "~%A program that stopped at its step budget may lack answers. The sizes of section 5, the~%")
+  (out "greatest one asked: every size derived is proven to hold, the greatest is not proven:~%~%")
+  (flet ((greatest (budget)
+           (show-best (format nil "with :budget ~d: (query-best program '(size nav ?w) '(:maximize ?w))" budget)
+                      (query-best (make-program :rules *grow-rules* :facts *grow-facts* :backend (backend)
+                                                :budget budget)
+                                  '(size nav ?w) '(:maximize ?w)))))
+    (let ((stopped (greatest 3))
+          (complete (greatest 100)))
+      (check (list (status stopped) (best-answer-complete-p stopped)) '(:feasible nil) "not proven")
+      (check (list (status complete) (best-answer-complete-p complete)) '(:optimal t) "proven")
+      (check (< (getf (best-answer-form stopped) :value) (getf (best-answer-form complete) :value)) t
+             "there was a greater one"))))
+
+;;; 24. No optimum, and what is refused ----------------------------------------
+
+(defun demo-no-optimum ()
+  (let ((program (make-program :rules *layout-rules* :facts (cons '(:constrained (slot canvas ?w) (>= ?w 500))
+                                                                  *layout-facts*)
+                               :backend (backend))))
+    (out "A canvas that scrolls has no greatest width, and no panel fits a slot at 100:~%~%")
+    (check (status (show-best "(query-best program '(fits nav ?slot ?w) '(:maximize ?w))"
+                              (query-best program '(fits nav ?slot ?w) '(:maximize ?w))))
+           :unbounded "no greatest width")
+    (check (status (show-best "(query-best program '(fits ?panel ?slot ?w) '(:maximize ?w) :where '((<= ?w 100)))"
+                              (query-best program '(fits ?panel ?slot ?w) '(:maximize ?w) :where '((<= ?w 100)))))
+           :infeasible "no answer")
+    (out "~%A question that cannot be asked is refused before any answer is computed:~%~%")
+    (flet ((ask (objective &rest keys)
+             (lambda () (apply #'query-best program '(fits nav ?slot ?w) objective keys))))
+      (refused "An objective over a variable the pattern does not have, (:maximize ?h):"
+               (ask '(:maximize ?h)) :non-linear)
+      (refused "No objective and no soft constraint:" (ask nil) :malformed)
+      (refused "A soft constraint that is :required (that is a :where):"
+               (ask nil :soft '((:constraint ideal (= ?w 280) :strength :required))) :malformed)
+      (refused "A strict inequality, which no optimum attains:"
+               (ask '(:maximize ?w) :where '((< ?w 300))) :strict-inequality))))
+
 ;;; run-demos -------------------------------------------------------------------------
 
 (defun run-demos ()
@@ -1197,6 +1362,10 @@ of the three jobs go to machine 1.")
     (section "18. Why not at this slot: a core that needs the kind" (demo-shop-why-not))
     (section "19. FACT-OPTIMUM: proven, or stopped early and judged" (demo-objective))
     (section "20. An integer variable that cannot be left out" (demo-elimination))
+    (section "21. An objective in a query: of each answer, and of the whole relation" (demo-query-optima))
+    (section "22. Strengths: what is preferred, by level" (demo-strengths))
+    (section "23. What is proven of the relation, and what is not" (demo-proven))
+    (section "24. No optimum, and questions that are refused" (demo-no-optimum))
     (banner "Summary")
     (format t "~d results checked against their expected values: ~d mismatched.~%"
             *checks* *mismatches*)
