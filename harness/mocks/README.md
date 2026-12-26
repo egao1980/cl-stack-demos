@@ -1,6 +1,6 @@
 # Function and method mocks: rove/mock
 
-`harness-demos-mocks` is a tour of **rove 0.13.2**'s opt-in system **`rove/mock`**. It was added in [egao1980/rove#12](https://github.com/egao1980/rove/pull/12) (0.13.0), with package metadata fixes in [#13](https://github.com/egao1980/rove/pull/13) and [#14](https://github.com/egao1980/rove/pull/14). Tracking issue: [cl-stack#590](https://github.com/egao1980/cl-stack/issues/590). It is the `unittest.mock` role in the stack: `with-mocked-functions`, `with-mocked-methods`, call records and the `assert_called_*` style checks.
+`harness-demos-mocks` is a tour of **rove 0.16.0**'s opt-in system **`rove/mock`**. It was added in [egao1980/rove#12](https://github.com/egao1980/rove/pull/12) (0.13.0), with package metadata fixes in [#13](https://github.com/egao1980/rove/pull/13) and [#14](https://github.com/egao1980/rove/pull/14). Tracking issue: [cl-stack#590](https://github.com/egao1980/cl-stack/issues/590). It is the `unittest.mock` role in the stack: `with-mocked-functions`, `with-mocked-methods`, call records and the `assert_called_*` style checks.
 
 The code under test is a small rate-quoting service ([`src/app.lisp`](src/app.lisp)):
 - it asks a rates service with **cl-stack-http**'s `get`
@@ -30,11 +30,11 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
 
 You need SBCL, `cl-repo` and `uv`. Section 12 runs `uv run --no-project python -I python/xcheck.py`; without `uv`, that section is skipped. The only network access is the first GHCR fetch; the demo itself uses 127.0.0.1 only. A run takes about 3 s once the packages are compiled. The committed file starts at the first demo line: the cl-repo sync and compile lines are cut, and the home directory is shown as `~`.
 
-## Installing rove 0.13.2 through cl-repo
+## Installing rove 0.16.0 through cl-repo
 
-`cl-repo info rove` shows `0.13.2` with `dev.common-lisp.system.depends-on: dissect,bordeaux-threads,trivial-gray-streams,cl-ppcre,closer-mop`. Before #13, the metadata lacked `closer-mop` ([cl-repository#164](https://github.com/egao1980/cl-repository/issues/164)).
+`cl-repo info rove` shows `0.16.0` with `dev.common-lisp.system.depends-on: dissect,bordeaux-threads,trivial-gray-streams,closer-mop`. Before #13, the metadata lacked `closer-mop` ([cl-repository#164](https://github.com/egao1980/cl-repository/issues/164)).
 
-A clean check: a throwaway `.asd` that depends on `(:version "rove" "0.13.2")` and `"rove/mock"`, synced into an empty store (`XDG_DATA_HOME` and `XDG_CACHE_HOME` pointed at an empty directory). `cl-repo run` pulled closer-mop 1.0.0 together with alexandria, bordeaux-threads, cl-ppcre, dissect, global-vars, trivial-features, trivial-garbage and trivial-gray-streams. It then loaded `rove/mock` with no errors. The only style warnings were in dissect and cl-ppcre. Section 1 prints where closer-mop was loaded from: the cl-repo systems store.
+A throwaway `.asd` that depends on `"rove"` and `"rove/mock"` only: `cl-repo run` locked rove 0.16.0, closer-mop, bordeaux-threads, alexandria, global-vars, trivial-features and trivial-garbage, and `rove/mock` loaded and mocked a function. With 0.15.1 the calling thread was a concurrency-protocol object and sections 3, 7 and 12 of this demo stopped on an error; since 0.16.0 `mock-call-thread` is a `bt2` thread. Section 1 prints where closer-mop was loaded from: the cl-repo systems store.
 
 ## What each section shows
 
