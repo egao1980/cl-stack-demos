@@ -1,0 +1,141 @@
+Systems from unpublished git checkouts of ui-backend-impeller.
+ui-backend-impeller 0.2.0, ui-protocol 0.14.0, cl-stack-sdl3 3.4.22.2, cl-stack-impeller 1.4.0.1
+SBCL 2.6.11, Win32
+| is the caret, ^ the other end of a selection, ↵ a line break.
+Every key, text and composition is a scripted SDL event; no input method took part.
+
+Typing: a letter is a key and a text, and is entered once
+  typed                                name: Ada Lovelaec|  undo 2, redo 0
+  Backspace twice, typed ce            name: Ada Lovelace|  undo 4, redo 0
+  the program heard 1  name :change "A"
+                    2  name :change "Ad"
+                    3  name :change "Ada"
+                    4  name :change "Ada "
+                    5  name :change "Ada L"
+                    6  name :change "Ada Lo"
+                    7  name :change "Ada Lov"
+                    8  name :change "Ada Love"
+                    9  name :change "Ada Lovel"
+                    10  name :change "Ada Lovela"
+                    11  name :change "Ada Lovelae"
+                    12  name :change "Ada Lovelaec"
+                    13  name :change "Ada Lovelae"
+                    14  name :change "Ada Lovela"
+                    15  name :change "Ada Lovelac"
+                    16  name :change "Ada Lovelace"
+
+Select a word with keys and type over it
+  Ctrl+Shift+ArrowLeft                 name: Ada |Lovelace^  undo 4, redo 0
+  typed Byron                          name: Ada Byron|  undo 5, redo 0
+  the program heard 5 events, the last: 21  name :change "Ada Byron"
+
+Select a word with the pointer, cut it, paste it at the end
+  a double click on Ada                name: ^Ada| Byron  undo 5, redo 0
+  Ctrl+X                               name: | Byron  undo 6, redo 0
+  Delete, End, typed a comma, Ctrl+V   name: Byron, Ada|  undo 9, redo 0
+  the program heard 22  name :change " Byron"
+                    23  name :change "Byron"
+                    24  name :change "Byron,"
+                    25  name :change "Byron, "
+                    26  name :change "Byron, Ada"
+
+Move by word: Ctrl+ArrowLeft
+  typed, Ctrl+ArrowLeft twice          note: Cards on |thick paper  undo 4, redo 0
+  typed very, Ctrl+End, Enter          note: Cards on very thick paper↵|  undo 6, redo 0
+  the program heard 26 events, the last: 52  note :change "Cards on very thick paper↵"
+
+Hebrew, Latin, digits: the line starts at the right, arrows go by the screen
+  typed                                note: Cards on very thick paper↵שלום Lisp 26|  undo 9, redo 0
+  Home, then ArrowLeft 12 times, character by character: 0 1 2 3 4 5 11 10 9 8 7 6 5
+  and ArrowRight 12 times: 5 6 7 8 9 10 11 12 4 3 2 1 0
+  Ctrl+Shift+ArrowLeft twice           note: Cards on very thick paper↵^שלום Lisp |26  undo 9, redo 0
+  the selection has 2 parts on screen
+  Ctrl+End, Enter, typed Arabic        note: Cards on very thick paper↵שלום Lisp 26↵مرحبا 42|  undo 12, redo 0
+  the program heard 21 events, the last: 73  note :change "Cards on very thick paper↵שלום Lisp 26↵مرحبا 42"
+  the program heard 74  note :change "Cards on very thick paper↵שלום Lisp 26↵مرحبا 42↵"
+
+Composing Japanese: scripted events, no real input method
+  composing に, 1 0                     (:TEXT "に" :START 1 :LENGTH 0)
+  composing にほ, 2 0                    (:TEXT "にほ" :START 2 :LENGTH 0)
+  composing にほん, 3 0                   (:TEXT "にほん" :START 3 :LENGTH 0)
+  composing にほんご, 4 0                  (:TEXT "にほんご" :START 4 :LENGTH 0)
+  composing にほんごで, 5 0                 (:TEXT "にほんごで" :START 5 :LENGTH 0)
+  composing にほんごでか, 6 0                (:TEXT "にほんごでか" :START 6 :LENGTH 0)
+  composing にほんごでかく, 7 0               (:TEXT "にほんごでかく" :START 7 :LENGTH 0)
+
+Scripted composition: the clause being converted has the thick line
+  composing 日本語でかく, 0 4                (:TEXT "日本語でかく" :START 0 :LENGTH 4)
+  composing 日本語で書く, 4 2                (:TEXT "日本語で書く" :START 4 :LENGTH 2)
+  composing 日本語で描く, 4 2                (:TEXT "日本語で描く" :START 4 :LENGTH 2)
+  the program heard nothing
+
+Scripted composition: committed, one event for the program
+  committed                            note: Cards on very thick paper↵שלום Lisp 26↵مرحبا 42↵日本語で描く|  undo 13, redo 0
+  the program heard 75  note :change "Cards on very thick paper↵שלום Lisp 26↵مرحبا 42↵日本語で描く"
+
+Scripted composition: given up, the program hears nothing
+  composing さ, 1 0                     (:TEXT "さ" :START 1 :LENGTH 0)
+  composing さく, 2 0                    (:TEXT "さく" :START 2 :LENGTH 0)
+  composing さくら, 3 0                   (:TEXT "さくら" :START 3 :LENGTH 0)
+  composing 桜, 0 1                     (:TEXT "桜" :START 0 :LENGTH 1)
+  given up                             note: Cards on very thick paper↵שלום Lisp 26↵مرحبا 42↵日本語で描く|  undo 13, redo 0
+  the program heard nothing
+
+A rule of this program: Ctrl+ж deletes a word
+  Ctrl+ж                               note: Cards on very thick paper↵שלום Lisp 26↵مرحبا 42↵日本語で|  undo 14, redo 0
+  the program heard 76  note :change "Cards on very thick paper↵שלום Lisp 26↵مرحبا 42↵日本語で"
+  Ctrl+Z                               note: Cards on very thick paper↵שלום Lisp 26↵مرحبا 42↵日本語で描く|  undo 13, redo 1
+  the program heard 77  note :change "Cards on very thick paper↵שלום Lisp 26↵مرحبا 42↵日本語で描く"
+
+The program answers in capitals; undo takes back both
+  typed spring cards                   reference: SPRING CARDS|  undo 2, redo 0
+  the program heard 12 events, the last: 89  reference :change "SPRING CARDs"
+  Ctrl+z                               reference: SPRING |  undo 1, redo 1
+  Ctrl+z                               reference: |  undo 0, redo 2
+  Ctrl+y                               reference: SPRING |  undo 1, redo 1
+  Ctrl+Shift+z                         reference: SPRING CARDS|  undo 2, redo 0
+  the program heard 90  reference :change "SPRING "
+                    91  reference :change ""
+                    92  reference :change "SPRING "
+                    93  reference :change "SPRING CARDS"
+
+A number is heard as typed; the city's list follows the letters
+  typed 20x                            amount: 20x|  undo 1, redo 0
+  Backspace, typed 0, ArrowUp          amount: 250|  undo 4, redo 0
+  the program heard 94  amount :change "2"
+                    95  amount :change "20"
+                    96  amount :change "20x"
+                    97  amount :change "20"
+                    98  amount :change "200"
+                    99  amount :change "250"
+  the program heard 100  city :search "y"
+                    101  city :search "yo"
+                    102  city :change "tokyo"
+
+The access code: always eight marks in a capture, as in this film
+  the screen shows 9 marks for 9 characters, a capture 8
+  ui-node-props: :value :REDACTED
+  ui-tree:         textbox "Access code" [main page form rest code] = <redacted>
+  Ctrl+A, Ctrl+C, Ctrl+X: the clipboard still has "Ada", undo 0
+  composing three characters there: (:KEY-PATH ("main" "page" "form" "rest" "code") :TEXT :REDACTED :START NIL :LENGTH NIL)
+  the program heard 9 events, the last: 111  code :change (not shown)
+
+An agent on another thread reads the form and sets the amount
+  textbox "Name": "Byron, Ada"
+  textbox "Note": "Cards on very thick paper↵שלום Lisp 26↵مرحبا 42↵日本語で描く"
+  spinbutton "Amount": "250"
+  combobox "Deliver to": "tokyo"
+  textbox "Access code": :REDACTED
+  log warn: ui-act refused (:RUN "order" :KEY-PATH ("main" "page" "form" "rest" "code") :ACTION :CHANGE :CALLER "clerk" :PAYLOAD (:REDACTED) :REASON :DENIED)
+  setting the access code is refused: :DENIED
+
+Saving needs a person's yes: the restart approve
+  ui-action-needs-approval, restarts approve, deny
+  the agent set 300                    amount: 300|  undo 5, redo 0
+  the program heard 112  amount :change "300"
+
+What the agent set is one edit: the person takes it back with Ctrl+Z
+  Ctrl+Z                               amount: 250|  undo 4, redo 1
+  the program heard 113  amount :change "250"
+
+42 checks, 0 mismatches
