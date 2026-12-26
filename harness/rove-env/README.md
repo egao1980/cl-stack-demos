@@ -1,9 +1,9 @@
 # Environment variables for a test run: rove :env and cl-stack-rove
 
-`harness-demos-rove-env` runs one suite with `:env '(("DEMO_GREETING" . "hello"))` on **rove 0.16.0**, first with Rove alone, then with **[cl-stack-rove](https://github.com/egao1980/cl-stack-rove) 0.1.0** loaded. The suite looks at the variable in its own process and in a child process.
+`harness-demos-rove-env` runs one suite with `:env '(("DEMO_GREETING" . "hello"))` on **rove 0.16.1**, first with Rove alone, then with **[cl-stack-rove](https://github.com/egao1980/cl-stack-rove) 0.1.0** loaded. The suite looks at the variable in its own process and in a child process.
 
 - SBCL: passes both times. Rove sets the variable with what SBCL offers.
-- ABCL: Rove alone signals `rove:environment-setter-missing`, whose message names cl-stack-rove. After `(asdf:load-system "cl-stack-rove")` the same call passes.
+- ABCL: Rove alone signals `rove:environment-setter-missing`, whose message says that `rove:*environment-setter*` can supply a function. After `(asdf:load-system "cl-stack-rove")` the same call passes.
 
 ## Run
 
