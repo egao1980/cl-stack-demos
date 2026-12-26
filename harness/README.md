@@ -269,7 +269,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`tui-loop/`](tui-loop/) | A terminal program on a real pty that lends its terminal to a child process and takes it back; tables with footers and styles, tqdm's `bar_format`, `tui-end`; a recorded video. | [README](tui-loop/README.md) |
 | [`ui-hello-world/`](ui-hello-world/) | Start here: a greeter of about 100 lines that runs unchanged on the headless, terminal, web page and native backends; its decisions and the layout it gets on each backend are Datalog rules. | [README](ui-hello-world/README.md) |
 | [`ui-headless/`](ui-headless/) | The UI library's headless backend. | [README](ui-headless/README.md) |
-| [`ui-agent/`](ui-agent/) | An agent reads and drives a UI by key path, under a policy. | [README](ui-agent/README.md) |
+| [`ui-agent/`](ui-agent/) | An agent reads and drives a UI by key path, under a policy, and writes at the caret of a text field. | [README](ui-agent/README.md) |
 | [`ui-app/`](ui-app/) | One ticket desk on the headless, terminal, web page and native backends: one view tree whose `choose` places are decided by Datalog over each backend's facts, the same session recorded on each, and an agent (scripted, then Claude) working under a policy. | [README](ui-app/README.md) |
 | [`ui-model/`](ui-model/) | The checked model of a UI run, its views and outbox: emitted as Quint, checked, replayed on a headless run; a trace the code does not follow is caught. | [README](ui-model/README.md) |
 | [`ui-webview/`](ui-webview/) | The UI gallery in real windows, driven by key path; a screenshot; no WebView2 runtime. | [README](ui-webview/README.md) |

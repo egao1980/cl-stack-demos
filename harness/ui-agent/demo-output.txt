@@ -1,4 +1,4 @@
-ui-protocol 0.16.0 (ui-protocol/headless, ui-protocol/gallery), policy-protocol 0.9.0, log-protocol 0.3.0
+ui-protocol 0.17.0 (ui-protocol/headless, ui-protocol/gallery), policy-protocol 0.9.0, log-protocol 0.3.0
 (SBCL 2.6.11)
 
 == 1. Runs and the agent tree (form) ==
@@ -232,5 +232,47 @@ The program puts the key in that badge and marks it in the same step:
 (ui-tree :root '("main" "last"))
   => :REDACTED
 
+== 8. The caret of a text field: read, set, insert (a note) ==
+The person selects a word; the agent reads which one:
+window "Notes" [main]
+  textbox "Note" [main note] = "Meet at the harbour" (selection 8-11)
+  textbox "Passphrase" [main passphrase] = <redacted>
+the selected text
+  => "the"
+
+It writes in place of it, then places the caret and writes there:
+  log :INFO "ui-act" (:RUN "notes" :KEY-PATH ("main" "note") :ACTION :INSERT-TEXT :CALLER "agent" :PAYLOAD ("our"))
+the note
+  => "Meet at our harbour"
+  log :INFO "ui-act" (:RUN "notes" :KEY-PATH ("main" "note") :ACTION :SELECT-TEXT :CALLER "agent" :PAYLOAD (0 0))
+  log :INFO "ui-act" (:RUN "notes" :KEY-PATH ("main" "note") :ACTION :INSERT-TEXT :CALLER "agent" :PAYLOAD ("1. "))
+the note
+  => "1. Meet at our harbour"
+(ui-node-state '("main" "note"))
+  => (:CARET 3)
+
+The person types between the agent's read and its insert. No letter is lost:
+  log :INFO "ui-act" (:RUN "notes" :KEY-PATH ("main" "note") :ACTION :INSERT-TEXT :CALLER "agent" :PAYLOAD ("soon: "))
+the note
+  => "1. (!) soon: Meet at our harbour"
+
+An agent that wants to know of it says what it read; it is told, and reads again:
+ui-stale-change, the text now
+  => "1. (!) soon: now Meet at our harbour"
+  log :WARN "ui-act refused" (:RUN "notes" :KEY-PATH ("main" "note") :ACTION :SELECT-TEXT :CALLER "agent" :PAYLOAD (0 32) :REASON :STALE)
+
+A place the text does not have is refused, not moved to one near it:
+  ui-not-actionable: reason :OUTSIDE-TEXT, action :SELECT-TEXT, key path ("main" "note")
+
+The passphrase tells no place, and takes no selection. An insert goes in and tells nothing:
+  (:ROLE :TEXTBOX :NAME "Passphrase" :CLASS UI-PROTOCOL:TEXT-INPUT :PATH ("main" "passphrase") :VALUE :REDACTED :ACTIONS (:CHANGE :FOCUS :INSERT-TEXT))
+  ui-not-actionable: reason :NO-HANDLER, action :SELECT-TEXT, key path ("main" "passphrase")
+  log :INFO "ui-act" (:RUN "notes" :KEY-PATH ("main" "passphrase") :ACTION :INSERT-TEXT :CALLER "agent" :PAYLOAD (:REDACTED))
+
+A backend that does not say where the caret is has no such action:
+(ui-node-state '("main" "note"))
+  => NIL
+  ui-not-actionable: reason :NO-HANDLER, action :INSERT-TEXT, key path ("main" "note")
+
 == Summary ==
-43 checks, 0 mismatches, sections stopped: NIL
+56 checks, 0 mismatches, sections stopped: NIL
