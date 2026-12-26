@@ -529,6 +529,61 @@ reads them through a stream channel. Prints both sides; returns the run's lines.
            (check (plusp (length sent)) t "texts were searched"))
       (ui:ui-stop run))))
 
+;;; 8. A secret container -------------------------------------------------------
+
+(defclass account () ()
+  (:documentation "Recovery codes in a panel. The model says whether the panel is locked:
+its container is marked secret, and nothing inside knows about it."))
+
+(defmethod ui:ui-init ((program account)) nil)
+
+(defmethod ui:ui-update ((program account) locked message)
+  (case message (:lock t) (:unlock nil) (t locked)))
+
+(defmethod ui:ui-view ((program account) locked)
+  (ui:window (list (ui:text "Recovery codes" :key "heading")
+                   (ui:stack
+                    (ui:card (ui:text "tulip-4711" :key "code") :title "Code of Ada" :key "card")
+                    :key "panel" :a11y (and locked '(:secret t))))
+             :key "w" :title "Account"))
+
+(defun demo-secret-container ()
+  (let* ((run (headless:make-headless-ui (make-instance 'account) :name "account"))
+         (endpoint (wire:make-wire-endpoint run :run-id "account-1"))
+         (ada (wire:make-wire-view :principal "Ada"))
+         (bo (wire:make-wire-view :principal "Bo")))
+    (flet ((holds-code-p (view)
+             (and (search "tulip" (prin1-to-string (wire:wire-view-tree view))) t))
+           (code-texts (tap)
+             (loop for (from text) in (show-wire tap)
+                   count (and (string= from "run ")
+                              (or (search "tulip" text) (search "Code of" text))))))
+      (unwind-protect
+           (multiple-value-bind (connection tap) (join run endpoint ada)
+             (setf (tap-texts tap) '())
+             (out "Ada's view while the panel is open.")
+             (show-tree (wire:wire-view-tree ada))
+             (check (holds-code-p ada) t "in the open the code is sent")
+             (out "The program locks the panel: only its container gets the mark.")
+             (ui:ui-send :lock run)
+             (settle run connection ada)
+             (check (show "texts that hold the code or its title" (code-texts tap))
+                    0 "the frame clears it")
+             (show-tree (wire:wire-view-tree ada))
+             (check (show "Ada's view holds the code" (holds-code-p ada)) nil "cleared in the view")
+             (out "Bo joins.")
+             (multiple-value-bind (connection-2 tap-2) (join run endpoint bo)
+               (check (show "texts that hold the code or its title" (code-texts tap-2))
+                      0 "not in the tree of a new view")
+               (out "The program unlocks the panel.")
+               (ui:ui-send :unlock run)
+               (settle run connection ada)
+               (settle run connection-2 bo)
+               (show-wire tap-2)
+               (check (show "Bo's view holds the code" (holds-code-p bo)) t "told again")
+               (check (same-tree-p run bo) t "the view has the run's tree")))
+        (ui:ui-stop run)))))
+
 (defun run-demos ()
   "Run every section. -> true when no section stopped and no check failed."
   (setf *checks* 0 *mismatches* 0 *failed-sections* '())
@@ -543,6 +598,7 @@ reads them through a stream channel. Prints both sides; returns the run's lines.
   (section "5. Peers from data files and raw JSON lines" (demo-peers))
   (section "6. Failure paths: a refused view" (demo-refused))
   (section "7. A password goes to the program and to no view (0.5.0)" (demo-secret))
+  (section "8. A secret container covers everything in it (0.6.0)" (demo-secret-container))
   (out "~%== Summary ==")
   (out "~D self-check~:P, ~D mismatch~:*~[es~;~:;es~]; ~D section~:P stopped~@[: ~{~A~^, ~}~]"
        *checks* *mismatches* (length *failed-sections*) (reverse *failed-sections*))
