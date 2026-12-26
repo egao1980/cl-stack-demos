@@ -1,0 +1,69 @@
+Captured on 2026-12-26 from: cl-repo.cmd run -- sbcl --noinform --non-interactive --no-userinit --eval "(require :asdf)" --eval "(let ((*standard-output* (make-broadcast-stream))) (asdf:load-system :harness-demos-ui-impeller-widgets))" --eval "(harness-demos-ui-impeller-widgets:main)" (published packages; the "; cl-repo:" lines of the resolver and what compiling said left out)
+Systems from the installed packages.
+ui-backend-impeller 0.1.0, ui-protocol 0.12.0, ui-layout 0.2.1, canvas-protocol 0.17.0, canvas-backend-impeller 0.1.1, cl-stack-impeller 1.4.0.1, cl-stack-sdl3 3.4.22.1, policy-protocol 0.9.0, image-protocol 0.4.0
+SBCL 2.6.11, Win32
+
+== 1. The gallery of ui-protocol, unchanged, light and dark ==
+counter      light 4 of 4 checks, dark 4 of 4 checks
+form         light 4 of 4 checks, dark 4 of 4 checks
+todo         light 5 of 5 checks, dark 5 of 5 checks
+browser      light 8 of 8 checks, dark 8 of 8 checks
+catalog      light 7 of 7 checks, dark 7 of 7 checks
+windows      light 6 of 6 checks, dark 6 of 6 checks
+vocabulary   light 11 of 11 checks, dark 11 of 11 checks
+selection    light 10 of 10 checks, dark 10 of 10 checks
+left out: 2 checks of :windows, which need a tray icon
+
+== 2. Three of them with a pointer ==
+vocabulary: a tooltip, Escape on the popover, the wheel, the slider dragged, the switch
+selection: two rows with Ctrl, a lazy tree item opened, a file dragged to a folder
+windows: a menu, a modal dialog and its button, light and dark
+
+== 3. The floor plan, a tree of boxes laid out by ui-layout ==
+"hall"                             0     0   200   130
+  "upper"                         10    10   180    41
+    "bay 1"                       10    10    88    41
+    "bay 2"                      102    10    88    41
+  "aisle"                         10    57   180    16
+  "lower"                         10    79   180    41
+    "bay 3"                       10    79    88    41
+    "bay 4"                      102    79    88    41
+60 units wider: 8 of 8 boxes moved or grew, bay 1 is 10 10 118 41
+50 units: LAYOUT-TREE-INFEASIBLE at ("hall"); after CONTINUE NIL, :INFEASIBLE
+in the window: bay 3, the picked parcel's, is (234 88 12), bay 2 is (100 116 139)
+
+== 4. The depot, used by a person ==
+a click on a row: Parcel P-109, 3 kg, the image is "plan/dock-a/3"
+the wheel over the table: scrolled by 59 units
+the divider dragged: the pane was 618 wide with a card, now 416 with a line
+another hall from the tree: Cold store: 10 parcels, the plan is "plan/cold/0"
+the slider in the popover: Up to 16 kg, Cold store: 6 parcels
+Tab to the table, an arrow and Space: row 2, P-118 to Turku, 15 kg, bay 5
+Tab and Enter: the dialog answered, Next van: 2 of 6
+
+== 5. The same window, used by an agent on another thread ==
+its policy: everything but a click on main/bar/unload
+  agent: I read the window: 23 nodes
+  agent: P-121 is late and the heaviest: I select it
+  agent: I press Send parcel
+  agent: The carrier key is marks to me, in the tree and in a picture
+  agent: P-121 is in the van
+  agent: Now I try to unload the van
+  log warn: ui-act refused (:RUN "depot" :KEY-PATH ("main" "bar" "unload") :ACTION :CLICK :CALLER "packer" :REASON :DENIED)
+  agent: Refused, denied: the policy keeps main/bar/unload from me
+  agent: Done. I keep a picture of 960 by 640 units
+the agent's last picture is frame.png
+
+== 6. What a node says of itself, and what the backend says of it ==
+ui-node-props of the van:
+  (:VALUE 1 :MAX 6 :LABEL "Next van: 1 of 6" :ENABLED T :VISIBLE T :A11Y NIL)
+of the carrier key: :value :REDACTED, :read-only T, :a11y (:SECRET T)
+ui-node-facts: ((:NODE-FACT :DISPLAY "main/panes/work" :WIDTH 618))
+ui-choices: :CARD of (:CARD :LINE) at main/panes/work/details
+  because ((:NODE-FACT :DISPLAY "main/panes/work" :WIDTH 618))
+
+== 7. The same program under run-ui ==
+run-ui returned the model: :PICKED "P-101"
+
+== Summary ==
+182 checks, 0 mismatches
