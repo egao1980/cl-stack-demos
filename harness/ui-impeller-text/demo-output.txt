@@ -1,5 +1,5 @@
-Systems from unpublished git checkouts of ui-backend-impeller.
-ui-backend-impeller 0.2.0, ui-protocol 0.14.0, cl-stack-sdl3 3.4.22.2, cl-stack-impeller 1.4.0.1
+Systems from the installed packages.
+ui-backend-impeller 0.2.0, ui-protocol 0.16.0, cl-stack-sdl3 3.4.22.3, cl-stack-impeller 1.4.0.1
 SBCL 2.6.11, Win32
 | is the caret, ^ the other end of a selection, ↵ a line break.
 Every key, text and composition is a scripted SDL event; no input method took part.
@@ -48,6 +48,8 @@ Hebrew, Latin, digits: the line starts at the right, arrows go by the screen
   typed                                note: Cards on very thick paper↵שלום Lisp 26|  undo 9, redo 0
   Home, then ArrowLeft 12 times, character by character: 0 1 2 3 4 5 11 10 9 8 7 6 5
   and ArrowRight 12 times: 5 6 7 8 9 10 11 12 4 3 2 1 0
+
+A selection across both directions: two parts on screen
   Ctrl+Shift+ArrowLeft twice           note: Cards on very thick paper↵^שלום Lisp |26  undo 9, redo 0
   the selection has 2 parts on screen
   Ctrl+End, Enter, typed Arabic        note: Cards on very thick paper↵שלום Lisp 26↵مرحبا 42|  undo 12, redo 0

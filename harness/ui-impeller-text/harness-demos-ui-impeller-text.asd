@@ -4,7 +4,7 @@
   :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ((:version "ui-backend-impeller" "0.2.0")
-               (:version "ui-protocol" "0.12.0")
+               (:version "ui-protocol" "0.16.0")
                (:version "cl-stack-sdl3" "3.4.22.2")
                (:version "logic-protocol" "0.10.0")
                (:version "policy-protocol" "0.6.1")

@@ -12,7 +12,10 @@ It is an area of its own because [`ui-impeller-widgets`](../ui-impeller-widgets/
 
 - Windows x86-64: the only overlay of cl-stack-sdl3 and cl-stack-impeller so far.
 - A GPU driver with an OpenGL ES 3 profile, and a desktop session.
-- PowerShell 7, `cl-repo` and `sbcl`, on the path or in Roswell's folder. The video also needs `ffmpeg`.
+- PowerShell 7, [`cl-repo`](https://github.com/egao1980/cl-repository) and SBCL, on the path or in Roswell's folder (`~\.roswell`, there an `sbcl-bin`). The video also needs `ffmpeg`.
+- The network for the first run: `cl-repo` fetches the published packages, SDL3 and Impeller among them. No other checkout is needed.
+
+The committed transcript and video were made with ui-backend-impeller 0.2.0, ui-protocol 0.16.0, cl-stack-sdl3 3.4.22.3 and cl-stack-impeller 1.4.0.1 from those packages, on SBCL 2.6.11. If an older version resolves, delete `cl-repo.lock` in this folder and run again.
 
 ## Run
 
@@ -37,23 +40,23 @@ The application is the order form of a print shop ([`src/order.lisp`](src/order.
 | 0:00 | Typing and Backspace. A letter comes as a key and as a text, and is entered once |
 | 0:02 | A word selected with Ctrl+Shift+ArrowLeft and typed over; another with a double click, cut and pasted |
 | 0:06 | The caret moved by word, a word put in |
-| 0:09 | A Hebrew line with Latin and digits. It starts at the right; twelve times ArrowLeft and twelve times ArrowRight take the same way on screen. A selection across both directions has two parts. Then Arabic |
-| 0:16 | A scripted Japanese composition: kana, two clauses, another candidate for the second, commit. The program hears one `:change`. Then one that is given up, and the program hears nothing |
+| 0:08 | A Hebrew line with Latin and digits. It starts at the right; twelve times ArrowLeft and twelve times ArrowRight take the same way on screen. From 0:12, a selection across both directions, which has two parts. Then Arabic |
+| 0:15 | A scripted Japanese composition: kana, two clauses, another candidate for the second, commit. The program hears one `:change`. Then one that is given up, and the program hears nothing |
 | 0:22 | `Ctrl+ж`, bound to "delete a word" by one rule in `order-rules`; Ctrl+Z |
-| 0:24 | The reference: the program answers with capitals. One undo takes back the typing and the answer |
-| 0:28 | An amount that is no number, then ArrowUp; a combobox that filters its cities |
+| 0:23 | The reference: the program answers with capitals. One undo takes back the typing and the answer |
+| 0:27 | An amount that is no number, then ArrowUp; a combobox that filters its cities |
 | 0:31 | The access code, a secret |
-| 0:34 | An agent on another thread ([`src/agent.lisp`](src/agent.lisp)) reads the form and sets the amount. A policy refuses it the access code (`ui-not-actionable`, `:denied`) and asks before it saves (`ui-action-needs-approval`, answered with the restart `approve`). Ctrl+Z takes back what it set |
+| 0:33 | An agent on another thread ([`src/agent.lisp`](src/agent.lisp)) reads the form and sets the amount. A policy refuses it the access code (`ui-not-actionable`, `:denied`) and asks before it saves (`ui-action-needs-approval`, answered with the restart `approve`). Ctrl+Z takes back what it set |
 
 **The secret.** The screen has one mark a character, a capture has always eight, also for an empty field, and shows no caret there. `ui-node-props` and `ui-tree` say `:redacted`, a composition in the field too, and Ctrl+C and Ctrl+X take nothing out. The video is made of captures, so it shows eight marks from the first frame; the transcript has the count of the screen's.
 
 **The chord.** With SDL's default settings a key of a Cyrillic layout is reported under its Latin name, so that Ctrl+C works there. A real keyboard therefore does not send `Ctrl+ж`; the script does.
 
-**What an agent cannot do yet.** ui-protocol has no caret and no selection in a node's state and no action for them. An agent sets the whole value.
+**The agent and the caret.** The agent here sets a whole value. It places no caret and selects nothing.
 
 ## The video
 
-[`ui-impeller-text.mp4`](ui-impeller-text.mp4) is 39 seconds, 1200 by 800 at 30 frames per second, the same script with the same checks. Each frame is read back from the hidden window with `ui-capture` in the backend's `:frame-hook` and piped to `ffmpeg`: no screen capture and no file in between. The line at the top says what is happening. The pointer is drawn into the frames afterwards; it turns blue while its button is down.
+[`ui-impeller-text.mp4`](ui-impeller-text.mp4) is 39 seconds and 0.9 MB, 1200 by 800 at 30 frames per second, the same script with the same checks. Each frame is read back from the hidden window with `ui-capture` in the backend's `:frame-hook` and piped to `ffmpeg`: no screen capture and no file in between. The line at the top says what is happening. The pointer is drawn into the frames afterwards; it turns blue while its button is down.
 
 ## A person's check
 
@@ -80,5 +83,4 @@ Until somebody has done this with a real input method, that part of the slice is
 
 ## Known limits
 
-- **A combobox needs `:text`.** In the version this was written against (commit 8635dad, before 0.2.0) a combobox whose program does not pass the typed text back as `:text` loses each letter when the program answers the `:search`. This form passes it back.
-- The selection's colour is faint in the light theme.
+- The selection's colour is faint in the light theme. The caption says when there is one.
