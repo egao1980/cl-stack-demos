@@ -1,4 +1,4 @@
-ui-wire 0.4.0 (ui-wire/ws, wire 1.1), ui-flutter 0.4.0, ui-protocol 0.10.0, ws-protocol 0.9.0, http-server-protocol 0.11.0
+ui-wire 0.4.0 (ui-wire/ws, wire 1.1), ui-flutter 0.5.0, ui-protocol 0.10.0, ws-protocol 0.9.0, http-server-protocol 0.11.0
 (SBCL 2.6.11)
 
 == 1. A view dials a run ==
@@ -192,6 +192,10 @@ A dart that is not there:
   => T
 
 == 8. Launching the shell ==
+Where `flutter build` puts the shell of this machine, in ui-flutter's directory:
+(built-shell-pathname)   ; relative
+  => "app/build/windows/x64/runner/Release/ui_flutter_shell.exe"
+
 The program is a stand-in that writes down its standard input and its arguments.
 (launch-shell url :executable program :principal "ada" :token "correct-horse")
 (shell-command shell)   ; after the program
@@ -217,7 +221,7 @@ A token with a line end:
 
 A shell that is not there:
 (launch-shell url :executable "/no/such/ui_flutter_shell.exe")
-  SHELL-NOT-FOUND: There is no shell at /no/such/ui_flutter_shell.exe. Build it (flutter build windows, in app/), or set *SHELL-EXECUTABLE*.
+  SHELL-NOT-FOUND: There is no shell at /no/such/ui_flutter_shell.exe. Build it (flutter build windows, macos or linux, in app/), or set *SHELL-EXECUTABLE*.
   restart: use-value
   taken: use-value program
 (shell-command shell)   ; without a token
@@ -350,4 +354,4 @@ A link with no code in it:
   the page says: The link holds no pairing code that can be read.
 
 == Summary ==
-124 self-checks, 0 mismatches; 0 sections stopped
+125 self-checks, 0 mismatches; 0 sections stopped

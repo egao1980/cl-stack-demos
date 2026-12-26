@@ -508,7 +508,22 @@ image of this Lisp. It writes what it was given to the file RECORD."
     (ufl:stop-shell shell)   ; nothing to stop, unless the wait ran out
     (values code (uiop:read-file-lines record :external-format :utf-8))))
 
+(defun demo-built-shell ()
+  (out "Where `flutter build` puts the shell of this machine, in ui-flutter's directory:")
+  (let ((built (ufl:built-shell-pathname)))
+    (check (show "(built-shell-pathname)   ; relative"
+                 (and built
+                      (uiop:unix-namestring
+                       (uiop:enough-pathname built (asdf:system-source-directory "ui-flutter")))))
+           (cond ((uiop:os-windows-p) "app/build/windows/x64/runner/Release/ui_flutter_shell.exe")
+                 ((uiop:os-macosx-p)
+                  "app/build/macos/Build/Products/Release/ui_flutter_shell.app/Contents/MacOS/ui_flutter_shell")
+                 ((uiop:os-unix-p) "app/build/linux/x64/release/bundle/ui_flutter_shell"))
+           "the place of the built shell"))
+  (out ""))
+
 (defun demo-launch-shell ()
+  (demo-built-shell)
   (out "The program is a stand-in that writes down its standard input and its arguments.")
   (uiop:with-temporary-file (:pathname record)
     (let ((program (stand-in record))

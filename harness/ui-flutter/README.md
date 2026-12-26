@@ -1,6 +1,6 @@
 # ui-flutter demo: a run behind a WebSocket, and the Lisp side of the Flutter shell
 
-`harness-demos-ui-flutter` runs **ui-wire 0.4.0** from GHCR: the UI wire over a WebSocket (`ui-wire/ws`), with its credentials and pairing codes, which is what the Flutter shells of [ui-flutter](https://github.com/egao1980/ui-flutter) dial, and **ui-flutter 0.4.0**, the Lisp side of those shells. It has three parts:
+`harness-demos-ui-flutter` runs **ui-wire 0.4.0** from GHCR: the UI wire over a WebSocket (`ui-wire/ws`), with its credentials and pairing codes, which is what the Flutter shells of [ui-flutter](https://github.com/egao1980/ui-flutter) dial, and **ui-flutter 0.5.0**, the Lisp side of those shells. It has three parts:
 
 - `run-demos` checks itself, with no display. Sections 1 to 5 put ui-wire's own view in the shell's place: one process, real sockets on 127.0.0.1. Sections 6 to 9 are ui-flutter's, 10 and 11 the pairing; 7 needs a Dart toolchain, 9 and 11 a web build of the shell and a browser, and what is missing is left out.
 - `serve-gallery` runs a gallery program behind a listener for a real shell ([below](#with-the-flutter-shell-by-hand)), and serves its page too when asked ([below](#the-web-shell-by-hand)).
@@ -8,13 +8,13 @@
 
 Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "`ui-wire/ws` contract", "UFL Lisp side contract", "UFL web shell contract", "ui-wire pairing and credentials contract" and "UFL pairing contract". The wire itself (at most once, resync, the outbox) is shown in [`../ui-wire/`](../ui-wire/).
 
-Every value printed comes from the run, the view, the server, the page or a started process. The self-checks compare them with what the brief says, and the summary line counts the mismatches. Ports are free ones and printed as `PORT`; of a token or a code only the shape is printed, `XXXX-XXXX`. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows, SBCL 2.6.11, the published ui-wire 0.4.0 and ui-flutter 0.4.0 with ui-protocol 0.10.0), from the version line on. It was captured with everything there: 124 self-checks. Two runs gave the same text. What is missing is said in one line, `... not run ...`:
+Every value printed comes from the run, the view, the server, the page or a started process. The self-checks compare them with what the brief says, and the summary line counts the mismatches. Ports are free ones and printed as `PORT`; of a token or a code only the shape is printed, `XXXX-XXXX`. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows, SBCL 2.6.11, the published ui-wire 0.4.0 and ui-flutter 0.5.0 with ui-protocol 0.10.0), from the version line on. It was captured with everything there: 125 self-checks. What is missing is said in one line, `... not run ...`:
 
 | Missing | Left out | Self-checks |
 |---------|----------|-------------|
-| nothing | | 124 |
-| Chrome, Chromium and Edge | the page in a browser, in sections 9 and 11 | 102 |
-| the web build | all of section 9 but the opener, and section 11 | 85 |
+| nothing | | 125 |
+| Chrome, Chromium and Edge | the page in a browser, in sections 9 and 11 | 103 |
+| the web build | all of section 9 but the opener, and section 11 | 86 |
 | a Dart toolchain | section 7 | 8 fewer |
 
 ## Run
@@ -58,6 +58,7 @@ The program is the gallery's counter (`(gallery-program :counter)`) on the `ui-p
    - The token is on standard input and in no argument. A token function is called once.
    - A token with a line end is refused, with a report that does not show it.
    - `shell-not-found`, and `use-value`.
+   - `built-shell-pathname`, the place of this machine's build.
    - `shell-alive-p`, a `shell-wait` that runs out, `stop-shell`.
 9. **The web shell.** `serve-shell` puts the page and the wire of the counter on one port.
    - `web-build-problems` of the build is empty. `web-build-not-found`, and `use-value`.
@@ -80,7 +81,7 @@ Build the shell in a checkout of [egao1980/ui-flutter](https://github.com/egao19
 
 ```bash
 cd ui-flutter/app
-flutter build windows --release
+flutter build windows --release   # or macos, or linux, on that system
 ```
 
 Start the run end and the shell on it with one command, in `harness/ui-flutter` after `cl-repo sync`:
@@ -95,7 +96,7 @@ In PowerShell with `cl-repo.cmd`, write the quotes of the path as `\"`:
 cl-repo.cmd run -- sbcl --non-interactive --no-userinit --eval '(require :asdf)' --eval '(asdf:load-system :harness-demos-ui-flutter)' --eval '(harness-demos-ui-flutter:serve-gallery :counter :port 7000 :shell \"D:/PATH-TO/ui_flutter_shell.exe\")'
 ```
 
-The built shell is `app/build/windows/x64/runner/Release/ui_flutter_shell.exe` in the checkout. `:shell` calls `launch-shell` on the listener's URL once it listens, and stops the shell when the serving ends, with Ctrl-C. Closing the shell's window does not end the serving. `:shell t` takes what `ui-flutter:find-shell` finds: `ui-flutter:*shell-executable*`, or a shell built inside the ui-flutter that is loaded, which the installed one has not.
+The built shell is `app/build/windows/x64/runner/Release/ui_flutter_shell.exe` in the checkout; `(ui-flutter:built-shell-pathname)` names the place on macOS and Linux too. `:shell` calls `launch-shell` on the listener's URL once it listens, and stops the shell when the serving ends, with Ctrl-C. Closing the shell's window does not end the serving. `:shell t` takes what `ui-flutter:find-shell` finds: `ui-flutter:*shell-executable*`, or a shell built inside the ui-flutter that is loaded, which the installed one has not.
 
 Without `:shell` it prints the URL and the shell's command line, to start by hand:
 
@@ -115,6 +116,7 @@ What was not:
 - Clicks from the shell, in that check. The [recording](#the-desktop-shell) has them. The clicks in `demo-output.txt` are those of ui-wire's Lisp view.
 - The system's own opener of URLs, which `launch-shell` with `:target :web` starts: the demo gives it a stand-in, since the real one opens a tab in your browser.
 - The web shell in Firefox and Safari. Chrome was used here.
+- The desktop shell on Intel Macs, on Linux arm64, and in a Linux desktop session or on Wayland. `serve-gallery` was not run on macOS or Linux; the shells there were run by ui-flutter's own tests ([below](#the-macos-and-linux-shells)).
 
 ## The web shell by hand
 
@@ -138,6 +140,8 @@ It prints the page's URL, `http://127.0.0.1:7000/`, to open in a browser. The de
 | File | Shows | Made by |
 |------|-------|---------|
 | [`recordings/desktop-shell.mp4`](recordings/desktop-shell.mp4) | the Windows shell | [`record.ps1`](record.ps1) |
+| [`recordings/macos-shell.mp4`](recordings/macos-shell.mp4) | the macOS shell | [`record-ci.ps1`](record-ci.ps1), from a CI run |
+| [`recordings/linux-shell.mp4`](recordings/linux-shell.mp4) | the Linux shell | [`record-ci.ps1`](record-ci.ps1), from a CI run |
 | [`recordings/web-shell.mp4`](recordings/web-shell.mp4) | the web shell in a Chrome window | [`record-web.ps1`](record-web.ps1) |
 | [`recordings/pairing.mp4`](recordings/pairing.mp4) | the page pairs, and is told that its credential was revoked | [`record-web.ps1`](record-web.ps1) `-Film pairing` |
 
@@ -160,6 +164,22 @@ pwsh record.ps1 -Shell PATH-TO/ui-flutter/app -Port 7471
 ```
 
 It loads both runs first, which takes a few minutes, and stops what it started at the end. The exit status is 1 when the test fails.
+
+### The macOS and Linux shells
+
+[`recordings/macos-shell.mp4`](recordings/macos-shell.mp4) and [`recordings/linux-shell.mp4`](recordings/linux-shell.mp4) show the same four steps as the Windows film, from the same test, 27 seconds each. They were recorded in ui-flutter's workflow `desktop.yml` ([run 51885483761](https://github.com/egao1980/ui-flutter/actions/runs/51885483761), 2026-12-26), where the runs and the shell were in one job and on 127.0.0.1:
+
+- **macOS:** GitHub's hosted `macos-latest`, macOS 26.7.3 on arm64. The system's own `screencapture` filmed the screen; the film is cut to the shell's window and to the time of the test.
+- **Linux:** GitHub's hosted `ubuntu-latest`, x86-64, in the stack's CI container. The display is Xvfb without a window manager, so the window has no frame and fills the screen. Xvfb keeps its screen in a file; the film is that file, copied about twelve times a second.
+
+To make them again, start the workflow and give the run's number. It needs `gh`, `ffmpeg` and `ffprobe` on `PATH`:
+
+```powershell
+gh workflow run desktop.yml -R egao1980/ui-flutter
+pwsh record-ci.ps1 -Run RUN-NUMBER
+```
+
+GitHub keeps the raw films for a limited time.
 
 ### The web shell
 
