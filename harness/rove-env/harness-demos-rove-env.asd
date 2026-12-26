@@ -4,12 +4,12 @@
   :description "Demo of cl-stack-rove 0.1.0 and rove 0.16.0: a test run with :env, with Rove alone and with cl-stack-rove loaded"
   :author "Nikolai Matiushev"
   :license "MIT"
-  :depends-on ((:version "rove" "0.16.0") "harness-demos-rove-env/suite")
+  :depends-on ((:version "rove" "0.16.1") "harness-demos-rove-env/suite")
   :pathname "src"
   :components ((:file "demo")))
 
 (defsystem "harness-demos-rove-env/suite"
-  :depends-on ((:version "rove" "0.16.0"))
+  :depends-on ((:version "rove" "0.16.1"))
   :pathname "src"
   :components ((:file "suite")))
 
