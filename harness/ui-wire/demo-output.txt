@@ -1,4 +1,4 @@
-ui-wire 0.1.0 (wire 1.0), ui-protocol 0.8.0 (ui-protocol/headless), json-protocol 0.18.0
+ui-wire 0.5.0 (wire 1.1), ui-protocol 0.12.0 (ui-protocol/headless), json-protocol 0.22.0
 (SBCL 2.6.11)
 
 == 1. Hello, welcome, the tree ==
@@ -181,5 +181,40 @@ A view that asks for the id of the run's own display:
   view: {"type":"hello","versions":[1],"view":{"$kw":"display"},"class":"full"}
   run : {"type":"refused","reason":"denied","text":"denied: the view is not one of this wire"}
 
+== 7. A password goes to the program and to no view (0.5.0) ==
+Ada types a password.
+  view: {"type":"events","events":[{"id":1,"commit":1,"handle":2,"event":"change","payload":["correct horse"]}]}
+  run : {"type":"results","results":[{"id":1,"status":"applied"}]}
+  view: {"type":"ack","commit":1,"results":1}
+(ui-model run)
+  => "correct horse"
+Bo joins.
+  view: {"type":"hello","versions":[1],"class":"full","principal":"Bo"}
+  run : {"type":"welcome","version":[1,0],"run":"sign-in-1","view":2,"class":"full","commit":1}
+  run : {"type":"frame","kind":"tree","commit":1,"ops":[["create",1,"ui-protocol:window",["title","Sign in","width",null,"height",null,"min-width",null,"min-height",null,"resizable",true,"on-close",null,"on-r ...
+          (670 characters)
+          ... d","label","Password","value",null,"placeholder",null,"required",null,"error",null,"on-change",[{"$kw":"password"}],"on-submit",null,"enabled",true,"visible",true,"a11y",[{"$kw":"secret"},true]]],["insert",1,2,0],["insert",0,1,0]],"seen":0,"keys":[[1,"w"],[2,"password"]],"rules":[{"handle":2,"event":"change","offline":"queue"}]}
+  view: {"type":"ack","commit":1,"results":0}
+Bo's field
+  => NIL
+The program sets another password.
+  run : {"type":"frame","kind":"ops","commit":2,"ops":[],"seen":1,"from":1}
+  view: {"type":"ack","commit":2,"results":1}
+  run : {"type":"frame","kind":"ops","commit":2,"ops":[],"seen":0,"from":1}
+  view: {"type":"ack","commit":2,"results":0}
+Bo's field
+  => NIL
+the run's own display
+  => "battery staple"
+The program clears the field.
+  run : {"type":"frame","kind":"ops","commit":3,"ops":[["set",2,"value",""]],"seen":1,"from":2}
+  view: {"type":"ack","commit":3,"results":1}
+  run : {"type":"frame","kind":"ops","commit":3,"ops":[["set",2,"value",""]],"seen":0,"from":2}
+  view: {"type":"ack","commit":3,"results":0}
+Ada's field
+  => ""
+texts of the run that hold a password
+  => 0
+
 == Summary ==
-50 self-checks, 0 mismatches; 0 sections stopped
+57 self-checks, 0 mismatches; 0 sections stopped

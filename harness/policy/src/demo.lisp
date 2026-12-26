@@ -438,7 +438,11 @@ shared policy is unused before the threads start: its first compile races too."
       (print-indented (pol:policy-proof-text d) 4)
       (let ((w (pol:decision-why-not d "flood")))
         (format t "why not flood? -> ~s, literal ~s~%"
-                (pol:policy-why-not-reason w) (pol:policy-why-not-literal w))))))
+                (pol:policy-why-not-reason w) (pol:policy-why-not-literal w))))
+    (let ((d (pol:evaluate-policy p (pol:make-policy-request :action "Task" :resources '("job")
+                                                             :context '((in-progress client "4"))))))
+      (format t "~%(in-progress client \"4\") -> ~(~a~) by ~a: ~a~%" (pol:decision-effect d)
+              (pol:policy-rule-id (pol:decision-rule d)) (pol:decision-feedback d)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 11. Loading sexp text: canonical forms, circular input

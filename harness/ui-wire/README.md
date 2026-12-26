@@ -1,8 +1,8 @@
 # ui-wire demo: a run and a view over the wire
 
-`harness-demos-ui-wire` runs **ui-wire 0.1.0** (slice UW, wire version 1.0) from GHCR. A tea order runs on the `ui-protocol/headless` backend behind a wire endpoint. Its views know it only through a channel of JSON texts, and the demo prints those texts. Everything runs in one process, with no network and no display. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "UW contract".
+`harness-demos-ui-wire` runs **ui-wire 0.5.0** (slice UW) from GHCR. A tea order runs on the `ui-protocol/headless` backend behind a wire endpoint. Its views know it only through a channel of JSON texts, and the demo prints those texts. Everything runs in one process, with no network and no display. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "UW contract".
 
-Every value and JSON text printed comes from the run or the view. The self-checks compare them with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows, SBCL 2.6.11, the published ui-wire 0.1.0 with ui-protocol 0.8.0), from the version line on.
+Every value and JSON text printed comes from the run or the view. The self-checks compare them with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run (macOS arm64, SBCL 2.6.11, the published ui-wire 0.5.0 with ui-protocol 0.12.0), from the version line on.
 
 ## Run
 
@@ -34,3 +34,4 @@ In the output `view:` and `run :` are the texts each end sent, `LOST:` a text th
 6. **Failure paths: a refused view.** `wire-view-pump` signals `wire-refused`.
    - A view that speaks only major 9: reason `:version`. `use-value` gives it major 1. The run closed the channel with its refusal, so the view waits (`:away`) and says the new hello on the next channel, where it attaches.
    - A run made with `:view-access :none`, and a view that asks for the id `:display`: reason `:denied`. `continue` leaves the view detached.
+7. **A password goes to the program and to no view** (0.5.0, [ui-protocol#65](https://github.com/egao1980/ui-protocol/issues/65)). Ada types into a field marked `:a11y (:secret t)`; the program has the value. Bo joins and sees an empty field, also after the program sets another password. Clearing the field reaches both. The demo searches every text the run sent.

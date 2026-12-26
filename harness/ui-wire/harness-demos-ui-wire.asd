@@ -3,9 +3,9 @@
   :description "Demo of ui-wire 0.1.0 (slice UW, wire version 1.0) on the headless backend: a run and a view that share only a channel of JSON texts, an event answered at most once across a broken link and then ACKED, a gap in FROM closed by a resync, an offline view replaying its outbox with a STALE refusal, three published conformance scripts and a hand-written JSON Lines peer over MAKE-STREAM-CHANNEL, and WIRE-REFUSED with its USE-VALUE and CONTINUE restarts"
   :author "Nikolai Matiushev"
   :license "MIT"
-  :depends-on ((:version "ui-wire" "0.1.0")
+  :depends-on ((:version "ui-wire" "0.5.0")
                "ui-wire/conformance"
-               (:version "ui-protocol" "0.7.0")
+               (:version "ui-protocol" "0.12.0")
                "ui-protocol/headless")
   :serial t
   :pathname "src"

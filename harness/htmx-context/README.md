@@ -4,7 +4,7 @@
 
 One handler table serves two workspaces. Each workspace is its own `htmx-app` over the same transport, with the workspace struct as `:context`. Handlers find it with `(htmx-context)`. There is no global table and no binding around the app.
 
-Everything is in [`src/demo.lisp`](src/demo.lisp). [`demo-output.txt`](demo-output.txt) is the last run (rpc-backend-htmx 0.10.0, SBCL 2.6.11, macOS arm64), with the SBCL banner and compile lines left out.
+Everything is in [`src/demo.lisp`](src/demo.lisp). [`demo-output.txt`](demo-output.txt) is the last run (rpc-backend-htmx 0.11.0, SBCL 2.6.11, macOS arm64), with the SBCL banner and compile lines left out.
 
 ## Run
 
@@ -30,6 +30,7 @@ It runs in-process through the in-image htmx client (`make-htmx-client`). No por
 | 7 | A page with a disabled button: a POST to an unchecked handler still runs it, because the server keeps no page state. The handler that checks for itself answers 409. |
 | 8 | A page whose name was rebound to 127.0.0.1 is same-origin for the browser. The app refuses it by its Host, GET and POST (0.10.0, [#45](https://github.com/egao1980/rpc-backend-htmx/issues/45)). `:allowed-hosts` lists other names. |
 | 9 | The same rule around a plain Clack app: `wrap-cross-origin` ([middleware-cross-origin](https://github.com/egao1980/middleware-cross-origin)), and `session-handler`, which has it built in. |
+| 10 | A GET from another page: an `<img>` or a `fetch` gets a 403, a link works. A `:notify` entry takes POST only (0.11.0, [#43](https://github.com/egao1980/rpc-backend-htmx/issues/43)). |
 
 ```lisp
 (defvar *app* (rh:htmx-app transport table :context workspace))

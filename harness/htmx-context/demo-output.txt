@@ -1,4 +1,4 @@
-rpc-backend-htmx 0.10.0
+rpc-backend-htmx 0.11.0
 one transport, one handler table, two apps: :context alpha, :context beta
 (htmx-context) outside a request: NIL
 
@@ -51,5 +51,14 @@ wrap-cross-origin  POST from own page   → 200 the app ran
 wrap-cross-origin  POST from port 3000  → 403 Cross-origin request
 session-handler    POST from own page   → 200 the app ran
 session-handler    POST from port 3000  → 403 Cross-origin request
+
+== 10. A GET from another page
+own page, hx-get             GET status  → 200 epsilon: 0 jobs ()
+<img> on evil.example        GET status  → 403 <p role="alert">htmx error 403: Cross-origin request</p>
+fetch from port 3000         GET status  → 403 <p role="alert">htmx error 403: Cross-origin request</p>
+a link on evil.example       GET status  → 200 epsilon: 0 jobs ()
+no Sec-Fetch headers (curl)  GET status  → 200 epsilon: 0 jobs ()
+own page, hx-get to :notify  GET enqueue → 405 <p role="alert">htmx error 405: Method not allowed (POST)</p>
+jobs added: 0
 
 done
