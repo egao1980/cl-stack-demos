@@ -1,9 +1,4 @@
-; cl-repo: ensure deps for local harness-demos-process-encoding → process-backend-uiop
-; cl-repo: found process-backend-uiop:0.7.0 in https://ghcr.io (CL-REPO)
-Pulling egao1980/cl-systems/process-backend-uiop:0.7.0 from https://ghcr.io...
-  Recorded file manifest (21 files)
-Installed process-backend-uiop 0.7.0 to /Users/nikolaimatiushev/.local/share/cl-repository/systems/process-backend-uiop/0.7.0/
-; cl-repo: wrote cl-repo.lock (8 packages)
+; cl-repo: dependencies from cl-repo.lock (9 packages)
 This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
 More information about SBCL is available at <http://www.sbcl.org/>.
 
@@ -11,65 +6,7 @@ SBCL is free software, provided as is, with absolutely no warranty.
 It is mostly in the public domain; some portions are provided under
 BSD-style licenses.  See the CREDITS and COPYING files in the
 distribution for more information.
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/process-backend-uiop/0.7.0/src/package.lisp" (written 25 DEC 2026 10:17:17 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/process-backend-uiop/0.7.0/src/package-tmpGHU3ALSV.fasl
-; compilation finished in 0:00:00.000
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/process-backend-uiop/0.7.0/src/handle.lisp" (written 25 DEC 2026 10:17:17 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/process-backend-uiop/0.7.0/src/handle-tmpAAURSO1.fasl
-; compilation finished in 0:00:00.001
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/process-backend-uiop/0.7.0/src/sbcl-unix.lisp" (written 25 DEC 2026 10:17:17 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/process-backend-uiop/0.7.0/src/sbcl-unix-tmp5GEXGEG5.fasl
-; compilation finished in 0:00:00.006
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/process-backend-uiop/0.7.0/src/portable.lisp" (written 25 DEC 2026 10:17:17 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/process-backend-uiop/0.7.0/src/portable-tmpAR3FSGEY.fasl
-; compilation finished in 0:00:00.000
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/process-backend-uiop/0.7.0/src/backend.lisp" (written 25 DEC 2026 10:17:17 AM):
-
-; file: /Users/nikolaimatiushev/.local/share/cl-repository/systems/process-backend-uiop/0.7.0/src/backend.lisp
-; in: DEFUN %COMMAND-AND-ENV
-;     (PROCESS-PROTOCOL:WINDOWS-P)
-; 
-; note: deleting unreachable code
-
-;     (ERROR 'PROCESS-PROTOCOL:PROCESS-ERROR :COMMAND PROCESS-BACKEND-UIOP::COMMAND
-;            :MESSAGE
-;            (FORMAT NIL ":env is not supported by this backend on ~a / Windows"
-;                    (LISP-IMPLEMENTATION-TYPE)))
-; 
-; note: deleting unreachable code
-
-;     (VALUES
-;      (APPEND
-;       (PROCESS-BACKEND-UIOP::%ENV-WRAPPER PROCESS-BACKEND-UIOP::ENV
-;        PROCESS-BACKEND-UIOP::ENV-MODE)
-;       (IF (STRINGP PROCESS-BACKEND-UIOP::CMD)
-;           (LIST "/bin/sh" "-c" PROCESS-BACKEND-UIOP::CMD)
-;           PROCESS-BACKEND-UIOP::CMD))
-;      'NIL)
-; 
-; note: deleting unreachable code
-; 
-; note: deleting unreachable code
-
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/process-backend-uiop/0.7.0/src/backend-tmpJAIDFZTC.fasl
-; compilation finished in 0:00:00.058
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-uiop-focus/harness/process-encoding/src/package.lisp" (written 25 DEC 2026 10:16:17 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-uiop-focus/harness/process-encoding/src/package-tmp8V3J6PE9.fasl
-; compilation finished in 0:00:00.000
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-uiop-focus/harness/process-encoding/src/demo.lisp" (written 25 DEC 2026 10:16:57 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-uiop-focus/harness/process-encoding/src/demo-tmp9V47YWQF.fasl
-; compilation finished in 0:00:00.007
-; 
-; compilation unit finished
-;   printed 4 notes
-SBCL 2.6.11 on Darwin, process-protocol 0.17.0, process-backend-uiop 0.7.0, locale-protocol 0.2.0
+SBCL 2.6.11 on Darwin, process-protocol 0.18.0, process-backend-uiop 0.9.2, locale-protocol 0.2.0
 
 == 1. default-external-format follows the locale
   (default-external-format) in this process's OS locale
@@ -120,4 +57,21 @@ SBCL 2.6.11 on Darwin, process-protocol 0.17.0, process-backend-uiop 0.7.0, loca
   ok        the backend's own default refuses it: process-error
   ok        an :octets run never reads the locale's encoding
 
-23 checks, 0 mismatches
+== 5. Text that does not transcode: (ENCODING :replacement CHAR) (process-backend-uiop#71)
+  a, a broken UTF-8 octet, (b as plain :utf-8
+    -> "process error: cannot decode output as UTF-8: Transcode error (:UTF-8): Illegal :UTF-8 character starting at position 1."
+  ok        plain :utf-8 is strict: process-error
+  (:utf-8 :replacement #\?)
+    -> "a?(b"
+  ok        the bad octet becomes ?
+  (:utf-8 :replacement nil)
+    -> "a(b"
+  ok        NIL drops it
+  launch, read-line from the live pipe
+    -> "a?(b"
+  ok        launch pipes replace too
+  "中a文" written to cat in :us-ascii
+    -> "?a?"
+  ok        stdin: ? for what ASCII lacks
+
+28 checks, 0 mismatches
