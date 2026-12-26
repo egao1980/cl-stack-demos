@@ -1,6 +1,6 @@
-; cl-repo: dependencies from cl-repo.lock (11 packages)
-constraint-logic-protocol 0.2.0, constraint-logic-backend-datalog 0.2.0 (SBCL 2.6.11)
-logic-protocol 0.9.0, optimize-protocol 0.7.1, optimize-backend-simplex 0.4.0
+; cl-repo: dependencies from cl-repo.lock (13 packages)
+constraint-logic-protocol 0.3.0, constraint-logic-backend-datalog 0.3.0 (SBCL 2.6.11)
+logic-protocol 0.9.0, optimize-protocol 0.9.0, optimize-backend-simplex 0.4.0
 
 ==============================================================================
 == 1. Rules with :where, facts with constraints, a program
@@ -417,7 +417,7 @@ With (let ((*constraint-logic-size-limit* 64)) ...) the stop comes sooner:
 == 8. Conditions and restarts
 ==============================================================================
 An unsafe rule: ?slot of the head is in no body atom and no constraint.
-  CONSTRAINT-LOGIC-SYNTAX-ERROR: constraint-logic-protocol: syntax error (:unsafe) in (rule (fits ?panel ?slot . #1=(?w)) :- (panel ?panel ?lo . #2=(?pref)) (:where (<= ?lo . #1#) (<= ?w . #2#)))
+  CONSTRAINT-LOGIC-SYNTAX-ERROR: constraint-logic-protocol: syntax error (:unsafe) in (rule (fits ?panel ?slot ?w) :- (panel ?panel ?lo ?pref) (:where (<= ?lo ?w) (<= ?w ?pref)))
     reason :unsafe
     form   (rule (fits ?panel ?slot ?w) :- (panel ?panel ?lo ?pref)
             (:where (<= ?lo ?w) (<= ?w ?pref)))
@@ -487,6 +487,10 @@ PROGRAM-DELTA keeps the delta of the last write:
 A write that changes no base fact has an empty delta:
   (delta-empty-p (update program :assert '((slot left 450))))
     => t
+
+A delta prints as its two counts; DELTA-FORM is the data:
+  (program-delta (layout))
+    => #<delta 17 added, 0 removed>
 
 ==============================================================================
 == 10. A constrained base fact comes, widens, and goes
@@ -683,6 +687,220 @@ the same write goes through:
                   (slot right 500)))
 
 ==============================================================================
+== 15. Whole slots and a choice of machine: (:integer x), (:boolean x)
+==============================================================================
+A workshop. Machine 0 runs from minute 0 to 120, machine 1 from 180 to 360. A
+job starts at a whole slot of 30 minutes. ?m is the machine, 0 or 1, ?s and ?t
+are slots. (:boolean ?m) and (:integer ?s) are constraints like the others:
+
+  (rule (start ?job ?m ?s) :- (job ?job ?len)
+   (:where (:boolean ?m) (:integer ?s) (>= (* 30 ?s) (* 180 ?m))
+    (<= (+ (* 30 ?s) ?len) (+ 120 (* 240 ?m)))))
+  (rule (chain ?a ?b ?m ?s ?t) :- (before ?a ?b) (job ?a ?len) (start ?a ?m ?s) (start ?b ?m ?t)
+   (:where (<= (+ (* 30 ?s) ?len) (* 30 ?t))))
+  (rule (tight ?a ?b ?m ?s) :- (chain ?a ?b ?m ?s ?t) (job ?a ?len)
+   (:where (<= (* 30 ?t) (+ (* 30 ?s) ?len 10))))
+  (rule (split ?p ?f ?d) :- (shift ?day)
+   (:where (:boolean ?p) (:boolean ?f) (:boolean ?d) (<= (+ (* 45 ?p) (* 75 ?f) (* 90 ?d)) 180)
+    (>= (+ (* 45 ?p) (* 75 ?f) (* 90 ?d)) 90)))
+
+  (job paint 45)
+  (job fold 75)
+  (job drill 90)
+  (before paint fold)
+  (before fold drill)
+  (shift monday)
+
+One fact holds both machines. An answer names its integers first; a Boolean
+is an integer from 0 to 1:
+  (query program '(start fold ?m ?s))
+    => (:constrained (start fold ?m ?s) (:integer ?m) (:integer ?s) (>= ?m 0) (<= ?m 1) (>= ?s 0)
+        (<= ?s 9) (<= (+ (* -16 ?m) (* 2 ?s)) 3) (<= (+ (* 6 ?m) (* -1 ?s)) 0))
+  (query program '(start fold 0 ?s))
+    => (:constrained (start fold 0 ?s) (:integer ?s) (>= ?s 0) (<= ?s 1))
+  (query program '(start fold 1 ?s))
+    => (:constrained (start fold 1 ?s) (:integer ?s) (>= ?s 6) (<= ?s 9))
+
+A whole slot, a slot and a half, half a machine. Beside it the same rules over
+the reals, without (:integer ...) and with 0 <= ?m <= 1 for (:boolean ?m):
+  (holds-p program '(start fold 0 1)) => t, over the reals t
+  (holds-p program '(start fold 0 3/2)) => nil, over the reals t
+  (holds-p program '(start fold 1/2 3)) => nil, over the reals t
+  (holds-p program '(start fold 0 2)) => nil, over the reals nil
+
+Paint, then fold, on one machine. Together they are 120 minutes, as long as
+machine 0 runs, but fold would have to start at minute 45, which is no slot:
+  (query program '(chain paint fold ?m ?s ?t))
+    => (:constrained (chain paint fold 1 ?s ?t) (:integer ?s) (:integer ?t) (>= ?s 6) (<= ?s 7)
+        (>= ?t 8) (<= ?t 9) (<= (+ (* 2 ?s) (* -2 ?t)) -3))
+  (query program '(chain paint fold 0 ?s ?t))  => ()
+  the same over the reals, a plan nobody can carry out
+    => (chain paint fold 0 0 3/2)
+
+==============================================================================
+== 16. The same rules with the SAT bridge as zero-one backend
+==============================================================================
+The last rule of the workshop has Booleans only: 1 sends a job to machine 1. A
+store may have a second backend for such 0-1 questions, here the bridge to
+sat-protocol:
+
+  (make-store :zero-one-backend (make-instance 'sat-bridge-backend))
+
+Two subclasses of the public backends note the integer variables of every
+problem they are given to solve, as (variables count), while MAKE-PROGRAM runs:
+  one store, simplex only
+    => (((?d ?f ?p) 7) ((?m ?s ?t) 14) ((?m ?s) 15) ((?s ?t) 1))
+  with the bridge, to simplex
+    => (((?m ?s ?t) 14) ((?m ?s) 15) ((?s ?t) 1))
+  with the bridge, to the bridge
+    => (((?d ?f ?p) 7))
+  the two models are the same => t, 12 facts
+
+Paint 45, fold 75 and drill 90 minutes, at most 180 on machine 1 and 120 on
+machine 0. If fold is on machine 0, drill cannot be there too:
+  (query program '(split ?p 0 ?d))
+    => (:constrained (split ?p 0 1) (:integer ?p) (>= ?p 0) (<= ?p 1))
+
+==============================================================================
+== 17. A job comes and goes: the delta with kinds
+==============================================================================
+A job is added: varnish, 60 minutes, before paint.
+
+  (update program
+    :assert '((job varnish 60) (before varnish paint)))
+    => (:removed ()
+        :added   ((before varnish paint)
+                  (:constrained (chain varnish paint ?m ?s ?t) (:integer ?m) (:integer ?s)
+                   (:integer ?t) (>= ?m 0) (<= ?m 1) (>= ?s 0) (<= ?s 8) (>= ?t 2) (<= ?t 10)
+                   (<= (+ (* -16 ?m) (* 2 ?t)) 5) (<= (+ (* 1 ?s) (* -1 ?t)) -2)
+                   (<= (+ (* 6 ?m) (* -1 ?s)) 0))
+                  (job varnish 60)
+                  (:constrained (start varnish ?m ?s) (:integer ?m) (:integer ?s) (>= ?m 0)
+                   (<= ?m 1) (>= ?s 0) (<= ?s 10) (<= (+ (* -8 ?m) (* 1 ?s)) 2)
+                   (<= (+ (* 6 ?m) (* -1 ?s)) 0))
+                  (:constrained (tight varnish paint ?m ?s) (:integer ?m) (:integer ?s) (>= ?m 0)
+                   (<= ?m 1) (>= ?s 0) (<= ?s 8) (<= (+ (* -8 ?m) (* 1 ?s)) 0)
+                   (<= (+ (* 6 ?m) (* -1 ?s)) 0))))
+  12 facts before, 17 after; (apply-delta before delta) is the facts after => t
+
+Varnish ends on a slot, so paint can follow it at once, on either machine:
+  (holds-p program '(tight varnish paint 0 0)) => t
+  (holds-p program '(tight varnish paint 1 6)) => t
+
+And withdrawn: 5 facts removed, 0 added; the facts are those of the start => t
+
+==============================================================================
+== 18. Why not at this slot: a core that needs the kind
+==============================================================================
+Fold should start within 10 minutes of the end of paint. Paint at slot 7 of
+machine 1, minute 210, does not allow it:
+  (why-not program '(tight paint fold 1 7)), second value t
+    => (:fact (tight paint fold 1 7)
+        :reasons ((:rule 2
+                   :kind :constraints
+                   :literal nil
+                   :index nil
+                   :core (((<= (* 30 ?t) (+ (* 30 7) 45 10)) :rule 0)
+                          ((<= (+ (* 2 7) (* -2 ?t)) -3) :premise 0
+                           (:constrained (chain paint fold 1 ?s ?t) (:integer ?s) (:integer ?t)
+                            (>= ?s 6) (<= ?s 7) (>= ?t 8) (<= ?t 9)
+                            (<= (+ (* 2 ?s) (* -2 ?t)) -3)))
+                          ((:integer ?t) :premise 0
+                           (:constrained (chain paint fold 1 ?s ?t) (:integer ?s) (:integer ?t)
+                            (>= ?s 6) (<= ?s 7) (>= ?t 8) (<= ?t 9)
+                            (<= (+ (* 2 ?s) (* -2 ?t)) -3)))))))
+         the store on the core: satisfiable nil; with one left out (t t t)
+
+It says: fold may start at 8 5/6 at the latest, by the rule, and at 8 1/2 at the
+earliest, by the fact of the premise, and its slot ?t is a whole number. There is
+none between the two. The kind is part of the reason: over the reals the atom
+holds.
+  (holds-p real '(tight paint fold 1 7)) => t
+
+A slot that is no whole number has its kind alone as the core:
+  (why-not program '(start fold 0 3/2)), second value t
+    => (:fact (start fold 0 3/2)
+        :reasons ((:rule 0
+                   :kind :constraints
+                   :literal nil
+                   :index nil
+                   :core (((:integer 3/2) :rule 1)))))
+
+==============================================================================
+== 19. FACT-OPTIMUM: proven, or stopped early and judged
+==============================================================================
+Four kinds of pieces take 45, 75, 90 and 35 minutes; which fit a window of 370?
+  (query program '(batch ?a ?b ?c ?d))
+    => (:constrained (batch ?a ?b ?c ?d) (:integer ?a) (:integer ?b) (:integer ?c) (:integer ?d)
+        (>= ?a 0) (<= ?a 4) (>= ?b 0) (<= ?b 4) (>= ?c 0) (<= ?c 4) (>= ?d 0) (<= ?d 4)
+        (<= (+ (* 9 ?a) (* 15 ?b) (* 18 ?c) (* 7 ?d)) 74))
+
+They are worth 28, 47, 57 and 21. FACT-OPTIMUM of the answer, whose variables
+are named a for ?a:
+  (fact-optimum fact :maximize '(+ (* 28 ?a) (* 47 ?b) (* 57 ?c) (* 21 ?d)))
+    => :optimal ((a . 1) (b . 1) (c . 2) (d . 2))
+       objective 231, bound 231, gap 0
+
+The search stopped after 100 steps. It has a plan, and a proof that no plan is
+worth more than the bound; it does not call the plan optimal:
+  the same with :budget 100
+    => :feasible ((a . 0) (b . 0) (c . 4) (d . 0))
+       objective 228, bound 700/3, gap 16/3
+
+Is it good enough? That is for the caller's purpose to say, as a fact, and JUDGE of
+optimize-protocol/acceptance decides it by rules. No solver has a tolerance.
+
+  (:at-most :gap 0 10)
+    accepted: status :feasible, accuracy 0
+      held (:answered)
+      held (:measured :gap 0 ?lo ?hi)
+      held (not (:contradicted))
+      no estimate, not judged for coarseness: :value a, :value b, :value c, :value d, :row 0, :row 2, :row 4, :row 6, :objective 0
+
+  (:at-most :gap 0 1)
+    not accepted: status :feasible, accuracy 0
+      held (:answered)
+      held (:measured :gap 0 ?lo ?hi)
+      failed (not (:contradicted))
+        (:at-most :gap 0 1)
+        (:measured :gap 0 16/3 16/3)
+      no estimate, not judged for coarseness: :value a, :value b, :value c, :value d, :row 0, :row 2, :row 4, :row 6, :objective 0
+
+The proven optimum meets the strict purpose too:
+
+  (:at-most :gap 0 1)
+    accepted: status :optimal, accuracy 0
+      held (:answered)
+      held (:measured :gap 0 ?lo ?hi)
+      held (not (:contradicted))
+      no estimate, not judged for coarseness: :value a, :value b, :value c, :value d, :row 0, :row 2, :row 4, :row 6, :objective 0
+
+==============================================================================
+== 20. An integer variable that cannot be left out
+==============================================================================
+The minute a job starts at, 30 times its slot, with the slot left out:
+
+  (rule (begins ?job ?m ?t) :- (start ?job ?m ?s) (:where (= ?t (* 30 ?s))))
+
+The fact would have to say that ?t is a multiple of 30, and no list of linear
+constraints says that. It is not approximated; the evaluation stops:
+  CONSTRAINT-LOGIC-UNSUPPORTED: constraint-logic-protocol: not supported (:integer-elimination): ((= ?t (* 30 ?s)) (:integer ?m) (:integer ?s) (>= ?m 0) (<= ?m 1) (>= ?s 0) (<= ?s 10) (<= (+ (* -16 ?m) (* 2 ?s)) 5) (<= (+ (* 6 ?m) (* -1 ?s)) 0))
+    feature :integer-elimination
+    form    ((= ?t (* 30 ?s)) (:integer ?m) (:integer ?s) (>= ?m 0) (<= ?m 1) (>= ?s 0) (<= ?s 10)
+             (<= (+ (* -16 ?m) (* 2 ?s)) 5) (<= (+ (* 6 ?m) (* -1 ?s)) 0))
+
+The way out is to keep the slot in the head:
+
+  (rule (begins ?job ?m ?s ?t) :- (start ?job ?m ?s) (:where (= ?t (* 30 ?s))))
+
+  (query program '(begins fold 0 ?s ?t))
+    => (:constrained (begins fold 0 ?s ?t) (:integer ?s) (:integer ?t) (>= ?s 0) (<= ?s 1)
+        (>= ?t 0) (<= ?t 30) (= (+ (* 1 ?s) (* -1/30 ?t)) 0))
+  (query program '(begins fold 0 ?s 30))
+    => (begins fold 0 1 30)
+  (query program '(begins fold 0 ?s 45))  => ()
+
+==============================================================================
 == Summary
 ==============================================================================
-137 results checked against their expected values: 0 mismatched.
+178 results checked against their expected values: 0 mismatched.

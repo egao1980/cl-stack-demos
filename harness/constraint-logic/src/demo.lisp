@@ -1,5 +1,6 @@
 ;;;; A tour of constraint-logic-protocol on constraint-logic-backend-datalog
-;;;; (constraint Datalog, slices CL0 and CL1, cl-stack#1192 and cl-stack#1197).
+;;;; (constraint Datalog, slices CL0, CL1 and CL3, cl-stack#1192, cl-stack#1197
+;;;; and cl-stack#1195).
 ;;;;
 ;;;; One story: the panels and slots of a user interface that is put together
 ;;;; while it runs.  A panel has a minimum and a preferred width, a slot has a
@@ -7,6 +8,9 @@
 ;;;; at which width.  An answer is a set of constraints, not a point, and
 ;;;; everything printed under a "=>" is data an agent can read back.  Sections 9
 ;;;; to 14 change the interface while it runs: UPDATE and its deltas.
+;;;;
+;;;; Sections 15 to 20 are a second story, a workshop with two machines and a
+;;;; clock of whole slots: integer and Boolean variables.
 ;;;;
 ;;;; Exported symbols only.  Every expected value is compared with CHECK and
 ;;;; the summary line reports the mismatches.
@@ -666,7 +670,10 @@ before gives the facts after. Returns the delta."
     (out "~%A write that changes no base fact has an empty delta:~%")
     (let ((delta (update program :assert '((slot left 450)))))
       (show "(delta-empty-p (update program :assert '((slot left 450))))" (delta-empty-p delta))
-      (check (delta-empty-p delta) t "nothing changed"))))
+      (check (delta-empty-p delta) t "nothing changed")))
+  (let ((*print-pretty* nil))
+    (out "~%A delta prints as its two counts; DELTA-FORM is the data:~%")
+    (out "  (program-delta (layout))~%    => ~a~%" (program-delta (layout)))))
 
 ;;; 10. A constrained base fact ------------------------------------------------
 
@@ -889,6 +896,266 @@ with ALLOWANCE answer it with STORE-VALUE. Return the notes."
           (show-delta delta)
           (check (length (delta-added delta)) 4 "the write without the bad element"))))))
 
+;;; 15. Integer slots and a Boolean choice -----------------------------------
+
+(defparameter *shop-rules*
+  '((rule (start ?job ?m ?s) :- (job ?job ?len)
+          (:where (:boolean ?m) (:integer ?s)
+                  (>= (* 30 ?s) (* 180 ?m))
+                  (<= (+ (* 30 ?s) ?len) (+ 120 (* 240 ?m)))))
+    (rule (chain ?a ?b ?m ?s ?t) :-
+          (before ?a ?b) (job ?a ?len) (start ?a ?m ?s) (start ?b ?m ?t)
+          (:where (<= (+ (* 30 ?s) ?len) (* 30 ?t))))
+    (rule (tight ?a ?b ?m ?s) :- (chain ?a ?b ?m ?s ?t) (job ?a ?len)
+          (:where (<= (* 30 ?t) (+ (* 30 ?s) ?len 10))))
+    (rule (split ?p ?f ?d) :- (shift ?day)
+          (:where (:boolean ?p) (:boolean ?f) (:boolean ?d)
+                  (<= (+ (* 45 ?p) (* 75 ?f) (* 90 ?d)) 180)
+                  (>= (+ (* 45 ?p) (* 75 ?f) (* 90 ?d)) 90))))
+  "A job starts at a whole slot of 30 minutes on machine 0 or 1; two jobs follow
+each other on one machine; they do so with at most 10 minutes between; and which
+of the three jobs go to machine 1.")
+
+(defparameter *shop-facts*
+  '((job paint 45) (job fold 75) (job drill 90)
+    (before paint fold) (before fold drill)
+    (shift monday))
+  "(job name minutes), (before first second), (shift day).")
+
+(defun shop (&key (rules *shop-rules*) store)
+  (apply #'make-program :rules rules :facts *shop-facts* :backend (backend)
+         (when store (list :store store))))
+
+(defun relaxed (rule)
+  "RULE over the reals: no (:integer x), and (:boolean x) as its two bounds."
+  (flet ((relax (constraint)
+           (case (first constraint)
+             (:integer '())
+             (:boolean `((>= ,(second constraint) 0) (<= ,(second constraint) 1)))
+             (t (list constraint)))))
+    (mapcar (lambda (literal)
+              (if (and (consp literal) (eq (first literal) :where))
+                  `(:where ,@(mapcan #'relax (rest literal)))
+                  literal))
+            rule)))
+
+(defun demo-integers ()
+  (out "A workshop. Machine 0 runs from minute 0 to 120, machine 1 from 180 to 360. A~%")
+  (out "job starts at a whole slot of 30 minutes. ?m is the machine, 0 or 1, ?s and ?t~%")
+  (out "are slots. (:boolean ?m) and (:integer ?s) are constraints like the others:~%~%")
+  (out "~{  ~s~%~}~%" *shop-rules*)
+  (out "~{  ~s~%~}~%" *shop-facts*)
+  (let ((program (shop))
+        (real (shop :rules (mapcar #'relaxed *shop-rules*))))
+    (check (program-complete-p program) t "the workshop is complete")
+    (out "One fact holds both machines. An answer names its integers first; a Boolean~%")
+    (out "is an integer from 0 to 1:~%")
+    (show-list "(query program '(start fold ?m ?s))" (query program '(start fold ?m ?s)))
+    (show-list "(query program '(start fold 0 ?s))" (query program '(start fold 0 ?s)))
+    (show-list "(query program '(start fold 1 ?s))" (query program '(start fold 1 ?s)))
+    (check (data (query program '(start fold 0 ?s)))
+           '((:constrained (start fold 0 ?s) (:integer ?s) (>= ?s 0) (<= ?s 1)))
+           "slots of fold on machine 0")
+    (out "~%A whole slot, a slot and a half, half a machine. Beside it the same rules over~%")
+    (out "the reals, without (:integer ...) and with 0 <= ?m <= 1 for (:boolean ?m):~%")
+    (loop for (atom whole relaxation) in '(((start fold 0 1) t t)
+                                           ((start fold 0 3/2) nil t)
+                                           ((start fold 1/2 3) nil t)
+                                           ((start fold 0 2) nil nil))
+          do (out "  (holds-p program '~s) => ~s, over the reals ~s~%"
+                  atom (holds-p program atom) (holds-p real atom))
+             (check (holds-p program atom) whole "holds over the integers")
+             (check (holds-p real atom) relaxation "holds over the reals"))
+    (out "~%Paint, then fold, on one machine. Together they are 120 minutes, as long as~%")
+    (out "machine 0 runs, but fold would have to start at minute 45, which is no slot:~%")
+    (show-list "(query program '(chain paint fold ?m ?s ?t))"
+               (query program '(chain paint fold ?m ?s ?t)))
+    (show-list "(query program '(chain paint fold 0 ?s ?t))"
+               (query program '(chain paint fold 0 ?s ?t)))
+    (show-list "the same over the reals, a plan nobody can carry out"
+               (query real '(chain paint fold 0 ?s ?t)))
+    (check (query program '(chain paint fold 0 ?s ?t)) '() "no whole slots on machine 0")
+    (check (data (query real '(chain paint fold 0 ?s ?t))) '((chain paint fold 0 0 3/2))
+           "the relaxation's plan")))
+
+;;; 16. The zero-one backend ---------------------------------------------------
+
+(defclass noting ()
+  ((questions :initform '() :accessor questions))
+  (:documentation "Notes the integer variables of every problem it solves."))
+
+(defclass noting-bridge (noting bridge:sat-bridge-backend) ())
+
+(defclass noting-simplex (noting simplex:simplex-backend) ())
+
+(defmethod optimize:backend-solve :before ((backend noting) problem &key &allow-other-keys)
+  (push (sort (copy-list (optimize:problem-integer-variables problem)) #'string<)
+        (questions backend)))
+
+(defun question-counts (backend)
+  "((variables count) ...) of the problems BACKEND solved."
+  (let ((questions (questions backend)))
+    (sort (mapcar (lambda (variables)
+                    (list variables (count variables questions :test #'equal)))
+                  (remove-duplicates questions :test #'equal))
+          #'string< :key #'princ-to-string)))
+
+(defun demo-zero-one ()
+  (let* ((alone (make-instance 'noting-simplex))
+         (exact (make-instance 'noting-simplex))
+         (sat (make-instance 'noting-bridge))
+         (one (shop :store (make-store :backend alone)))
+         (two (shop :store (make-store :backend exact :zero-one-backend sat)))
+         (same (same-facts-p (program-facts one) (program-facts two)))
+         (counts (mapcar #'question-counts (list alone exact sat))))
+    (out "The last rule of the workshop has Booleans only: 1 sends a job to machine 1. A~%")
+    (out "store may have a second backend for such 0-1 questions, here the bridge to~%")
+    (out "sat-protocol:~%~%")
+    (out "  (make-store :zero-one-backend (make-instance 'sat-bridge-backend))~%~%")
+    (out "Two subclasses of the public backends note the integer variables of every~%")
+    (out "problem they are given to solve, as (variables count), while MAKE-PROGRAM runs:~%")
+    (show "one store, simplex only" (first counts))
+    (show "with the bridge, to simplex" (second counts))
+    (show "with the bridge, to the bridge" (third counts))
+    (check (mapcar #'first (third counts)) '((?d ?f ?p)) "the bridge gets the 0-1 questions")
+    (check (find '(?d ?f ?p) (second counts) :key #'first :test #'equal) nil
+           "simplex gets no 0-1 question")
+    (check (length (questions alone)) (+ (length (questions exact)) (length (questions sat)))
+           "as many questions in all")
+    (out "  the two models are the same => ~s, ~d facts~%" same (length (program-facts two)))
+    (check same t "one model on both stores")
+    (out "~%Paint 45, fold 75 and drill 90 minutes, at most 180 on machine 1 and 120 on~%")
+    (out "machine 0. If fold is on machine 0, drill cannot be there too:~%")
+    (show-list "(query program '(split ?p 0 ?d))" (query two '(split ?p 0 ?d)))
+    (check (data (query two '(split ?p 0 ?d)))
+           '((:constrained (split ?p 0 1) (:integer ?p) (>= ?p 0) (<= ?p 1)))
+           "drill goes to machine 1")))
+
+;;; 17. A write ----------------------------------------------------------------
+
+(defun demo-shop-write ()
+  (let* ((program (shop))
+         (start (program-facts program)))
+    (out "A job is added: varnish, 60 minutes, before paint.~%~%")
+    (show-update program :assert '((job varnish 60) (before varnish paint)))
+    (check (length (delta-added (program-delta program))) 5 "facts added with varnish")
+    (check (delta-removed (program-delta program)) '() "nothing removed")
+    (check (holds-p program '(chain varnish paint 0 0 2)) t "varnish and paint on machine 0")
+    (out "~%Varnish ends on a slot, so paint can follow it at once, on either machine:~%")
+    (dolist (atom '((tight varnish paint 0 0) (tight varnish paint 1 6)))
+      (out "  (holds-p program '~s) => ~s~%" atom
+           (check (holds-p program atom) t "paint follows at once")))
+    (let ((delta (update program :retract '((job varnish 60) (before varnish paint)))))
+      (out "~%And withdrawn: ~d facts removed, ~d added; the facts are those of the start => ~s~%"
+           (length (delta-removed delta)) (length (delta-added delta))
+           (check (same-facts-p (program-facts program) start) t "back at the start")))))
+
+;;; 18. Why not at this slot ---------------------------------------------------
+
+(defun demo-shop-why-not ()
+  (let ((program (shop))
+        (real (shop :rules (mapcar #'relaxed *shop-rules*)))
+        (atom '(tight paint fold 1 7)))
+    (out "Fold should start within 10 minutes of the end of paint. Paint at slot 7 of~%")
+    (out "machine 1, minute 210, does not allow it:~%")
+    (let* ((why-not (show-why-not program atom))
+           (core (mapcar #'first (reason-core (first (why-not-reasons why-not))))))
+      (check core '((<= (* 30 ?t) (+ (* 30 7) 45 10)) (<= (+ (* 2 7) (* -2 ?t)) -3) (:integer ?t))
+             "the core and its kind")
+      (check-core program why-not))
+    (out "~%It says: fold may start at 8 5/6 at the latest, by the rule, and at 8 1/2 at the~%")
+    (out "earliest, by the fact of the premise, and its slot ?t is a whole number. There is~%")
+    (out "none between the two. The kind is part of the reason: over the reals the atom~%")
+    (out "holds.~%  (holds-p real '~s) => ~s~%" atom
+         (check (holds-p real atom) t "the slot is allowed over the reals"))
+    (out "~%A slot that is no whole number has its kind alone as the core:~%")
+    (check (mapcar #'first
+                   (reason-core (first (why-not-reasons (show-why-not program '(start fold 0 3/2))))))
+           '((:integer 3/2)) "a kind alone")))
+
+;;; 19. An objective, proven and stopped early ---------------------------------
+
+(defparameter *batch-rules*
+  '((rule (batch ?a ?b ?c ?d) :- (window ?machine ?minutes)
+          (:where (:integer ?a) (:integer ?b) (:integer ?c) (:integer ?d)
+                  (>= ?a 0) (>= ?b 0) (>= ?c 0) (>= ?d 0)
+                  (<= ?a 4) (<= ?b 4) (<= ?c 4) (<= ?d 4)
+                  (<= (+ (* 45 ?a) (* 75 ?b) (* 90 ?c) (* 35 ?d)) ?minutes))))
+  "How many pieces of four kinds, 45, 75, 90 and 35 minutes each, fit a window.")
+
+(defun show-solution (label solution)
+  (out "  ~a~%    => ~s ~s~%       objective ~s, bound ~s, gap ~s~%" label
+       (optimize:solution-status solution) (optimize:solution-values solution)
+       (optimize:solution-objective solution) (optimize:solution-bound solution)
+       (optimize:solution-gap solution)))
+
+(defun show-judgement (solution limit expected)
+  "Judge SOLUTION for a purpose that needs a gap, measured and at most LIMIT."
+  (let ((judgement (acceptance:judge
+                    solution
+                    :criteria (acceptance:extend-criteria
+                               acceptance:*default-criteria*
+                               :goal '(and (:answered) (:measured :gap 0 ?lo ?hi)
+                                       (not (:contradicted))))
+                    :facts `((:at-most :gap 0 ,limit)))))
+    (out "~%  (:at-most :gap 0 ~s)~%" limit)
+    (dolist (line (uiop:split-string (string-right-trim '(#\Newline)
+                                                        (acceptance:judgement-explanation judgement))
+                                     :separator '(#\Newline)))
+      (out "    ~a~%" line))
+    (check (acceptance:judgement-accepted-p judgement) expected "the verdict")))
+
+(defun demo-objective ()
+  (let* ((program (make-program :rules *batch-rules* :facts '((window long 370))
+                                :backend (backend)))
+         (fact (first (query program '(batch ?a ?b ?c ?d))))
+         (worth '(+ (* 28 ?a) (* 47 ?b) (* 57 ?c) (* 21 ?d)))
+         (best (fact-optimum fact :maximize worth))
+         (stopped (fact-optimum fact :maximize worth :budget 100)))
+    (out "Four kinds of pieces take 45, 75, 90 and 35 minutes; which fit a window of 370?~%")
+    (show-list "(query program '(batch ?a ?b ?c ?d))" (list fact))
+    (out "~%They are worth 28, 47, 57 and 21. FACT-OPTIMUM of the answer, whose variables~%")
+    (out "are named a for ?a:~%")
+    (show-solution (format nil "(fact-optimum fact :maximize '~s)" worth) best)
+    (check (optimize:solution-status best) :optimal "proven")
+    (check (optimize:solution-objective best) 231 "the optimum")
+    (out "~%The search stopped after 100 steps. It has a plan, and a proof that no plan is~%")
+    (out "worth more than the bound; it does not call the plan optimal:~%")
+    (show-solution "the same with :budget 100" stopped)
+    (check (optimize:solution-status stopped) :feasible "stopped with a plan")
+    (check (<= (optimize:solution-objective stopped) 231 (optimize:solution-bound stopped)) t
+           "the optimum is between the plan and the bound")
+    (check (holds-p program `(batch ,@(mapcar (lambda (name)
+                                                (optimize:solution-value stopped name))
+                                              '(a b c d))))
+           t "the plan holds")
+    (out "~%Is it good enough? That is for the caller's purpose to say, as a fact, and JUDGE of~%")
+    (out "optimize-protocol/acceptance decides it by rules. No solver has a tolerance.~%")
+    (show-judgement stopped 10 t)
+    (show-judgement stopped 1 nil)
+    (out "~%The proven optimum meets the strict purpose too:~%")
+    (show-judgement best 1 t)))
+
+;;; 20. A variable that cannot be left out -------------------------------------
+
+(defun demo-elimination ()
+  (flet ((begins (head)
+           (shop :rules (list (first *shop-rules*)
+                              `(rule ,head :- (start ?job ?m ?s) (:where (= ?t (* 30 ?s))))))))
+    (out "The minute a job starts at, 30 times its slot, with the slot left out:~%~%")
+    (out "  (rule (begins ?job ?m ?t) :- (start ?job ?m ?s) (:where (= ?t (* 30 ?s))))~%~%")
+    (refused "The fact would have to say that ?t is a multiple of 30, and no list of linear~%constraints says that. It is not approximated; the evaluation stops:"
+             (lambda () (begins '(begins ?job ?m ?t)))
+             :integer-elimination)
+    (out "~%The way out is to keep the slot in the head:~%~%")
+    (out "  (rule (begins ?job ?m ?s ?t) :- (start ?job ?m ?s) (:where (= ?t (* 30 ?s))))~%~%")
+    (let ((program (begins '(begins ?job ?m ?s ?t))))
+      (show-list "(query program '(begins fold 0 ?s ?t))" (query program '(begins fold 0 ?s ?t)))
+      (loop for (minute expected) in '((30 1) (45 0))
+            for answers = (query program `(begins fold 0 ?s ,minute))
+            do (show-list (format nil "(query program '(begins fold 0 ?s ~d))" minute) answers)
+               (check (length answers) expected "a job begins on a slot")))))
+
 ;;; run-demos -------------------------------------------------------------------------
 
 (defun run-demos ()
@@ -924,6 +1191,12 @@ with ALLOWANCE answer it with STORE-VALUE. Return the notes."
     (section "12. Incremental against from nothing, in counts" (demo-counts))
     (section "13. A write stopped at its budget, and continued" (demo-budgeted-write))
     (section "14. A refused write changes nothing" (demo-refused-write))
+    (section "15. Whole slots and a choice of machine: (:integer x), (:boolean x)" (demo-integers))
+    (section "16. The same rules with the SAT bridge as zero-one backend" (demo-zero-one))
+    (section "17. A job comes and goes: the delta with kinds" (demo-shop-write))
+    (section "18. Why not at this slot: a core that needs the kind" (demo-shop-why-not))
+    (section "19. FACT-OPTIMUM: proven, or stopped early and judged" (demo-objective))
+    (section "20. An integer variable that cannot be left out" (demo-elimination))
     (banner "Summary")
     (format t "~d results checked against their expected values: ~d mismatched.~%"
             *checks* *mismatches*)
