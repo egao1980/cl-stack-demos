@@ -56,6 +56,40 @@
         (format t "~&Line after it: ~S~%" line)
         (assert (string= line "A"))))))
 
+(defun demo-stream-replacement ()
+  "A text stream with :REPLACEMENT needs no handler around its reads and writes."
+  (uiop:with-temporary-file (:pathname path :type "bin")
+    (flet ((spit (octets)
+             (with-open-file (out path :direction :output :element-type '(unsigned-byte 8)
+                                       :if-exists :supersede)
+               (write-sequence octets out)))
+           (line (replacement)
+             (with-open-file (in path :element-type '(unsigned-byte 8))
+               (read-line (stack-encoding:make-text-stream in :encoding :utf-8 :line-end :lf
+                                                              :replacement replacement))))
+           (sent (text replacement)
+             (with-open-file (out path :direction :output :element-type '(unsigned-byte 8)
+                                       :if-exists :supersede)
+               (let ((s (stack-encoding:make-text-stream out :encoding :iso-8859-1 :line-end :lf
+                                                             :replacement replacement)))
+                 (write-string text s)
+                 (finish-output s)))
+             (%file-octets path)))
+      (spit (%octets #x61 #xFF #x62 10))
+      (let ((replaced (line #\?)) (dropped (line nil)))
+        (format t "~&Text stream over 61 FF 62: :replacement #\\? -> ~S, NIL -> ~S~%" replaced dropped)
+        (assert (string= replaced "a?b"))
+        (assert (string= dropped "ab")))
+      (let ((octets (sent "5€" #\?)))
+        (format t "~&\"5€\" to ISO-8859-1 with #\\?: ~A~%" (%hex octets))
+        (assert (equalp octets (%octets #x35 #x3F))))
+      ;; ISO-8859-1 has no U+FFFD either: writing stays strict
+      (handler-bind ((stack-encoding:encoding-transcode-error
+                       (lambda (c)
+                         (format t "~&With U+FFFD: ~A~%Restart: use-value \"EUR\"~%" c)
+                         (use-value "EUR" c))))
+        (assert (equalp (sent "5€" (code-char #xFFFD)) (%octets #x35 #x45 #x55 #x52)))))))
+
 (defun demo-buffer-bounds ()
   "An END past a receive buffer's fill pointer is refused."
   (let ((buffer (make-array 8 :element-type '(unsigned-byte 8) :fill-pointer 2
@@ -72,4 +106,5 @@
   (demo-locale-defaults)
   (demo-replacement)
   (demo-stream-error)
+  (demo-stream-replacement)
   (demo-buffer-bounds))

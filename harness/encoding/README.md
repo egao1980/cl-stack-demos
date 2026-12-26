@@ -60,9 +60,13 @@ stays UTF-8. Reading a damaged mail body with `decode … :replacement`
 Shift_JIS; NIL drops it. Failure paths: a reader that handles only
 `stream-error` catches ill-formed UTF-8 from a text stream and continues, and
 an `:end` past the fill pointer of a receive buffer signals `type-error`
-in place of decoding the old octets behind it.
+in place of decoding the old octets behind it. A text stream made with
+`:replacement` (0.26.0) reads `61 FF 62` as `"a?b"`, or `"ab"` with NIL, with
+no handler, and writes `5€` to ISO-8859-1 as `35 3F`. Failure path: with
+U+FFFD, which ISO-8859-1 lacks too, the write signals and `use-value` puts
+`EUR` there.
 
-Run from this directory with `encoding-protocol` 0.24.0 or later.
+Run from this directory with `encoding-protocol` 0.26.0 or later.
 
 ```sh
 cl-repo run -- sbcl --non-interactive --no-userinit \
