@@ -1,58 +1,5 @@
-; cl-repo: cl-repo.lock is not current (harness-demos-wasm.asd changed); resolving
-; cl-repo: wrote cl-repo.lock (13 packages)
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/package.lisp" (written 19 DEC 2026 05:56:56 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/package-tmpGHU3ALSV.fasl
-; compilation finished in 0:00:00.006
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/demo.lisp" (written 19 DEC 2026 06:35:22 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/demo-tmpAAURSO1.fasl
-; compilation finished in 0:00:00.047
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/engine.lisp" (written 19 DEC 2026 05:56:56 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/engine-tmp5GEXGEG5.fasl
-; compilation finished in 0:00:00.006
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/debug.lisp" (written 19 DEC 2026 05:56:56 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/debug-tmpAR3FSGEY.fasl
-; compilation finished in 0:00:00.017
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/repl.lisp" (written 19 DEC 2026 05:56:56 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/repl-tmpJAIDFZTC.fasl
-; compilation finished in 0:00:00.012
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/snapshot.lisp" (written 19 DEC 2026 05:56:56 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/snapshot-tmp8V3J6PE9.fasl
-; compilation finished in 0:00:00.016
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/wasm3.lisp" (written 19 DEC 2026 05:56:56 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/wasm3-tmp9V47YWQF.fasl
-; compilation finished in 0:00:00.005
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/wasm3b.lisp" (written 19 DEC 2026 05:56:56 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/wasm3b-tmp9BN22RMA.fasl
-; compilation finished in 0:00:00.007
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/wasm3c.lisp" (written 19 DEC 2026 05:56:56 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/wasm3c-tmp1CXFJSK9.fasl
-; compilation finished in 0:00:00.007
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/wasm3d.lisp" (written 19 DEC 2026 06:35:14 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/wasm3d-tmpX4BRKI0R.fasl
-; compilation finished in 0:00:00.019
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/repl3.lisp" (written 19 DEC 2026 05:56:56 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/repl3-tmpQ371UGST.fasl
-; compilation finished in 0:00:00.003
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/wasm3e.lisp" (written 19 DEC 2026 06:35:14 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/wasm3e-tmp2OWI3Q7U.fasl
-; compilation finished in 0:00:00.011
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/forms.lisp" (written 19 DEC 2026 06:35:37 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-wasm-forms/harness/wasm/src/forms-tmp9KKTJMYV.fasl
-; compilation finished in 0:00:00.013
-wasm-protocol 0.18.0, wasm-backend-lisp 0.10.0
+; cl-repo: dependencies from cl-repo.lock (19 packages)
+wasm-protocol 0.23.0, wasm-backend-lisp 0.23.0
 
 == 1. A module read, looked at, printed and read back
   Source:
@@ -338,12 +285,12 @@ wasm-protocol 0.18.0, wasm-backend-lisp 0.10.0
     results, params, polymorphic: (("i32") NIL T)
 
   A sequence that does not type:
-  (i32.add (i32.const 1) (i64.const 2)): "instructions: i32.add (instructions 2): type mismatch: expected [i32 i32], got [i32 i64]"
+  (i32.add (i32.const 1) (i64.const 2)): "instructions: i32.add (instructions 2): type mismatch: expected [i32 i32], got [i32 i64] (line 1, column 1)"
 
   A new function checked against the module (validate-fields):
   fields read (an inline export is a second field): ("func" "wasm-export")
   validate-fields returns them: T
-  a new function whose body does not fit: "func 2 $half (body 3): type mismatch: expected [i32], got [f64]"
+  a new function whose body does not fit: "func 2 $half (body 3): type mismatch: expected [i32], got [f64] (line 1, column 1)"
 
   Redefining a function with another type. The session module:
     (module $session
@@ -352,8 +299,8 @@ wasm-protocol 0.18.0, wasm-backend-lisp 0.10.0
   Read against the module with :redefine t, the new $add takes the old one's place:
     (func $add (param i64 i64) (result i64) (i64.add (local.get 0) (local.get 1)))
   kind, and the (new . old) pairs for :replaces: (:FIELDS 1 T T)
-    => wasm-validation-error: func 1 $double: call (body 2): type mismatch: expected [i64 i64], got [i32 i32]
-  the error names the caller: ("func 1 $double: call (body 2): type mismatch: expected [i64 i64], got [i32 i32]" T (:BODY 2) ("i64" "i64") ("i32" "i32"))
+    => wasm-validation-error: func 1 $double: call (body 2): type mismatch: expected [i64 i64], got [i32 i32] (line 3, column 45)
+  the error names the caller: ("func 1 $double: call (body 2): type mismatch: expected [i64 i64], got [i32 i32] (line 3, column 45)" T (:BODY 2) ("i64" "i64") ("i32" "i32"))
   same type, a body that calls the module's $double: only the new body is checked: :VALID
 
   A module with four errors:
@@ -364,19 +311,19 @@ wasm-protocol 0.18.0, wasm-backend-lisp 0.10.0
       (global $g i32 (i64.const 0))
       (export "one" (func $one))
       (export "one" (func $two)))
-  (validate-module bad) => global 0 $g (init 1): type mismatch: expected [i32], got [i64]
+  (validate-module bad) => global 0 $g (init 1): type mismatch: expected [i32], got [i64] (line 5, column 3)
     restarts: skip-field continue abort exit
   skip-field offered: T
   message, index, path: ("type mismatch" "0 ($g)" (:INIT 1))
   A handler that records each error and takes skip-field:
-    global 0 $g (init 1): type mismatch: expected [i32], got [i64]
-    func 1 $bad: i32.add (body 2): type mismatch: expected [i32 i32], got [i32 f32]
-    func 2 $two (body 1): type mismatch: expected [i64], got [i32]
-    export "one": duplicate export name
+    global 0 $g (init 1): type mismatch: expected [i32], got [i64] (line 5, column 3)
+    func 1 $bad: i32.add (body 2): type mismatch: expected [i32 i32], got [i32 f32] (line 3, column 27)
+    func 2 $two (body 1): type mismatch: expected [i64], got [i32] (line 4, column 3)
+    export "one": duplicate export name (line 7, column 3)
   validate-module returns the module: T
-  every error, in the reference interpreter's order: ("global 0 $g (init 1): type mismatch: expected [i32], got [i64]"
-                                                      "func 1 $bad: i32.add (body 2): type mismatch: expected [i32 i32], got [i32 f32]"
-                                                      "func 2 $two (body 1): type mismatch: expected [i64], got [i32]" "export \"one\": duplicate export name")
+  every error, in the reference interpreter's order: ("global 0 $g (init 1): type mismatch: expected [i32], got [i64] (line 5, column 3)"
+                                                      "func 1 $bad: i32.add (body 2): type mismatch: expected [i32 i32], got [i32 f32] (line 3, column 27)"
+                                                      "func 2 $two (body 1): type mismatch: expected [i64], got [i32] (line 4, column 3)" "export \"one\": duplicate export name (line 7, column 3)")
 
 == 7. Running it: wasm-backend-lisp's interpreter behind the engine protocol
   engine LISP-ENGINE, capabilities (:FUEL :LIVE-FRAMES :STEP :INTERRUPT :REDEFINE :SNAPSHOT)
@@ -409,11 +356,11 @@ wasm-protocol 0.18.0, wasm-backend-lisp 0.10.0
   f64.wast: module 1/1, assert_return 2500/2500, assert_invalid 11/11, assert_malformed 2/2
   call_indirect.wast: module 3/3, assert_return 114/114, assert_trap 18/18, assert_exhaustion 2/2, assert_malformed 11/11, assert_invalid 24/24
   traps.wast: module 4/4, assert_trap 32/32
-  90 files in 1.3 s
+  90 files in 0.8 s
   failures over the whole wg-2.0 suite: 0
 
 == 9. Fix and continue: the debugger
-  wasm-protocol 0.18.0, wasm-backend-lisp 0.10.0
+  wasm-protocol 0.23.0, wasm-backend-lisp 0.23.0
   capabilities: (:FUEL :LIVE-FRAMES :STEP :INTERRUPT :REDEFINE :SNAPSHOT)
   Fix and continue: report(5, 0) calls avg(50, 0), which divides by zero.
     integer divide by zero: func 0 $avg, i32.div_s (body 2)
@@ -456,15 +403,15 @@ wasm-protocol 0.18.0, wasm-backend-lisp 0.10.0
   engine-calls finds the running call: T
   interrupt-call: T
   stopped: T
-    stop 1: func 5 $spin, i32.const (body 0 1), $i = 144998, restarts continue step-into step-over step-out restart-frame return-from-frame
-    stop 2: func 5 $spin, i32.add (body 0 2), $i = 145817, restarts continue step-into step-over step-out restart-frame return-from-frame
+    stop 1: func 5 $spin, i32.const (body 0 1), $i = 153190, restarts continue step-into step-over step-out restart-frame return-from-frame
+    stop 2: func 5 $spin, i32.add (body 0 2), $i = 154009, restarts continue step-into step-over step-out restart-frame return-from-frame
   the loop ran on between the two stops ($i grew): T
   the thread's result: unwound at the second stop: (:UNWOUND 2)
   engine-calls after: NIL
   interrupt-call of the finished call: NIL
   a plain invoke afterwards: report(7, 2): (1035)
 
-== 10. The REPL: repl-backend-wasm 0.3.0 through repl-protocol
+== 10. The REPL: repl-backend-wasm 0.5.0 through repl-protocol
   capabilities: (:EVAL :OUTPUT :INTERRUPT :COMPILE-STRING :COMPILER-NOTES :REDEFINE-FUNCTION :PATCH-LIVE-FRAME :BREAK-ON-ERROR :BACKTRACE :FRAME-LOCALS :EVAL-IN-FRAME :STEP :RESTART-ARGUMENTS
                  :RESTART-FRAME :RETURN-FROM-FRAME :DESCRIBE :DOCUMENTATION :ARGLIST :COMPLETIONS :APROPOS :MACROEXPAND)
 
@@ -673,7 +620,7 @@ wasm-protocol 0.18.0, wasm-backend-lisp 0.10.0
   (setf gc-struct-field) on the immutable tag: (WASM-PROTOCOL:WASM-ACCESS-ERROR "immutable field")
 
   A second module, $user, with the same rec group, imports make:
-    its $node: #<CANONICAL-TYPE struct final 130>
+    its $node: #<CANONICAL-TYPE struct final 203>
   $user's $node and $gc's $node are one canonical-type (EQ): T
   value-type-identity of make()'s result is it: T
   canonical-subtype-p $node $shape, depth of $node: (T 1)
@@ -695,7 +642,7 @@ wasm-protocol 0.18.0, wasm-backend-lisp 0.10.0
   wasm-snapshot-value-error for $alias: (T)
     (global $alias (mut (ref null $node)) (ref.null $node))
 
-== 16. REPL values for WebAssembly 3.0: repl-backend-wasm 0.3.0, wasm-protocol 0.18.0
+== 16. REPL values for WebAssembly 3.0: repl-backend-wasm 0.5.0, wasm-protocol 0.23.0
 
  Values wasm can build again print as the WAT that builds them:
   wasm> (v128.const i16x8 1 2 3 4 5 6 7 8)
@@ -797,7 +744,7 @@ wasm-protocol 0.18.0, wasm-backend-lisp 0.10.0
     wg-2.0: 90 files, commands passed 27977 of 27977, 41 skipped as changed by 3.0
   wg-2.0 files, failures: (90 0)
 
-== 18. WAT as Lisp forms: wasm-protocol 0.18.0
+== 18. WAT as Lisp forms: wasm-protocol 0.23.0
   The module the loop built, as WAT:
     (module
       ;;@think one function per square, made by a Lisp loop
@@ -856,6 +803,57 @@ wasm-protocol 0.18.0, wasm-backend-lisp 0.10.0
   taken with skip-field: the other fields stay: ("ok" "also-ok")
     #w on unclosed WAT: WAT syntax error in #w at line 1, column 10: unterminated block comment
   a wat-reader-error, also a reader-error, at read time: T
+
+== 19. Macros, positions, spans: wasm-protocol 0.23.0
+  DEFINE-WAT-MACRO: (repeated (n 1 4) ...) and (sum-of ...) in a module:
+    (module
+      (global (mut i32)
+        (i32.const 1)
+      )
+      (global (mut i32)
+        (i32.const 2)
+      )
+      (global (mut i32)
+        (i32.const 3)
+      )
+      (func $sum (result i32)
+        (i32.add
+          (global.get 0)
+          (i32.add
+            (global.get 1)
+            (global.get 2)
+          )
+        )
+      )
+      (export "sum" (func $sum))
+      (func
+        (loop $l
+          (br $l)
+        )
+      )
+      (export "spin" (func 1))
+    )
+  wat-macroexpand of one call: ((HARNESS-DEMOS-WASM::I32.ADD (HARNESS-DEMOS-WASM::NOP) (HARNESS-DEMOS-WASM::SUM-OF (HARNESS-DEMOS-WASM::NOP) (HARNESS-DEMOS-WASM::NOP))))
+  sum() = 1 + 2 + 3: (6)
+  an endless call, interrupted through :on-start: :INTERRUPTED
+  Typed partly folded, printed :style :source:
+    (module
+      (func $mix (param $a i32) (result i32)
+        local.get $a
+        (i32.mul
+          (i32.const 3)
+        )
+        (i32.add
+          (i32.const 1)
+          (i32.const 2)
+        )
+        i32.sub
+      )
+    )
+  and it reads back: T
+  node-position of $mix: (2 3)
+  a validation error names the line: "func 1 $half: i32.add (body 2): type mismatch: expected [i32 i32], got [i32 i64] (line 4, column 5)"
+  spans of a load: ("wasm.read" "wasm.validate" "wasm.instantiate")
 
 0 mismatches
 node v26.15.0: add(2, 3) = 5, fac(20) = 2432902008176640000

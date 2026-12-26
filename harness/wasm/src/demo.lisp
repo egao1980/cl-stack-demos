@@ -342,7 +342,7 @@ types as WAT names."
   (check "(i32.add (i32.const 1) (i64.const 2))"
          (validation-text
           (lambda () (typed "(i32.add (i32.const 1) (i64.const 2))" m)))
-         "instructions: i32.add (instructions 2): type mismatch: expected [i32 i32], got [i32 i64]")
+         "instructions: i32.add (instructions 2): type mismatch: expected [i32 i32], got [i32 i64] (line 1, column 1)")
   (format t "~&~%  A new function checked against the module (validate-fields):~%")
   (let ((fields (stack-wasm:read-wat-input
                  "(func $square (export \"square\") (param $x i64) (result i64) (i64.mul (local.get $x) (local.get $x)))"
@@ -357,7 +357,7 @@ types as WAT names."
              (stack-wasm:read-wat-input "(func $half (param f64) (result i32) (f64.div (local.get 0) (f64.const 2)))"
                                         :module m)
              m)))
-         "func 2 $half (body 3): type mismatch: expected [i32], got [f64]")
+         "func 2 $half (body 3): type mismatch: expected [i32], got [f64] (line 1, column 1)")
   (format t "~&~%  Redefining a function with another type. The session module:~%")
   (indented *session-source*)
   (let* ((s (stack-wasm:validate-module (stack-wasm:read-wat *session-source*)))
@@ -378,7 +378,7 @@ types as WAT names."
                             (stack-wasm:wasm-validation-error-path c)
                             (type-names (stack-wasm:wasm-validation-error-expected c))
                             (type-names (stack-wasm:wasm-validation-error-actual c))))
-               '("func 1 $double: call (body 2): type mismatch: expected [i64 i64], got [i32 i32]"
+               '("func 1 $double: call (body 2): type mismatch: expected [i64 i64], got [i32 i32] (line 3, column 45)"
                  t (:body 2) ("i64" "i64") ("i32" "i32")))))
     (check "same type, a body that calls the module's $double: only the new body is checked"
            (validation-text
@@ -419,10 +419,10 @@ types as WAT names."
                     (stack-wasm:validate-module bad))))
       (check "validate-module returns the module" (eq result bad) t)
       (check "every error, in the reference interpreter's order" (reverse errors)
-             '("global 0 $g (init 1): type mismatch: expected [i32], got [i64]"
-               "func 1 $bad: i32.add (body 2): type mismatch: expected [i32 i32], got [i32 f32]"
-               "func 2 $two (body 1): type mismatch: expected [i64], got [i32]"
-               "export \"one\": duplicate export name")))))
+             '("global 0 $g (init 1): type mismatch: expected [i32], got [i64] (line 5, column 3)"
+               "func 1 $bad: i32.add (body 2): type mismatch: expected [i32 i32], got [i32 f32] (line 3, column 27)"
+               "func 2 $two (body 1): type mismatch: expected [i64], got [i32] (line 4, column 3)"
+               "export \"one\": duplicate export name (line 7, column 3)")))))
 
 (defun run-demos ()
   (let ((*mismatches* 0)
@@ -446,6 +446,7 @@ types as WAT names."
       (demo-wasm3d)
       (demo-repl3)
       (demo-wasm3e)
-      (demo-forms))
+      (demo-forms)
+      (demo-source))
     (format t "~&~%~d mismatch~a~%" *mismatches* (if (= *mismatches* 1) "" "es"))
     (zerop *mismatches*)))
