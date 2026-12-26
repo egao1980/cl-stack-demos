@@ -456,6 +456,79 @@ reads them through a stream channel. Prints both sides; returns the run's lines.
 
 ;;; Entry point -------------------------------------------------------------------------
 
+(defclass sign-in () ()
+  (:documentation "A password field. The model is what it holds."))
+
+(defmethod ui:ui-init ((program sign-in)) "")
+
+(defmethod ui:ui-update ((program sign-in) model message)
+  (declare (ignore model))
+  (second message))
+
+(defmethod ui:ui-view ((program sign-in) model)
+  (ui:window (list (ui:text-input "password" :label "Password" :value model :on-change '(:password)
+                                             :a11y '(:secret t) :key "password"))
+             :title "Sign in" :key "w"))
+
+(defun field (view)
+  "What the password field of VIEW shows."
+  (labels ((walk (node)
+             (destructuring-bind (class key props children) node
+               (declare (ignore class))
+               (if (equal key "password")
+                   (return-from field (cdr (assoc :value props)))
+                   (mapc #'walk children)))))
+    (mapc #'walk (wire:wire-view-tree view))
+    nil))
+
+(defun demo-secret ()
+  (let* ((run (headless:make-headless-ui (make-instance 'sign-in) :name "sign-in"))
+         (endpoint (wire:make-wire-endpoint run :run-id "sign-in-1"))
+         (ada (ada))
+         (bo (wire:make-wire-view :principal "Bo"))
+         (sent '()))
+    (unwind-protect
+         (multiple-value-bind (connection tap) (join run endpoint ada)
+           (setf (tap-texts tap) '())
+           (flet ((shown (tap)
+                    (loop for (from text) in (show-wire tap)
+                          when (string= from "run ")
+                            do (push text sent))))
+             (out "Ada types a password.")
+             (wire:wire-view-fire ada '("w" "password") :change "correct horse")
+             (settle run connection ada)
+             (shown tap)
+             (check (show "(ui-model run)" (ui:ui-model run)) "correct horse"
+                    "the program has it")
+             (out "Bo joins.")
+             (multiple-value-bind (connection-2 tap-2) (join run endpoint bo)
+               (shown tap-2)
+               (check (show "Bo's field" (field bo)) nil "an empty field")
+               (out "The program sets another password.")
+               (ui:ui-send '(:password "battery staple") run)
+               (settle run connection ada)
+               (settle run connection-2 bo)
+               (shown tap)
+               (shown tap-2)
+               (check (show "Bo's field" (field bo)) nil "still empty")
+               (check (show "the run's own display"
+                            (cdr (assoc :value (third (first (fourth (first (headless:ui-snapshot run))))))))
+                      "battery staple" "the display draws the mask itself")
+               (out "The program clears the field.")
+               (ui:ui-send '(:password "") run)
+               (settle run connection ada)
+               (settle run connection-2 bo)
+               (shown tap)
+               (shown tap-2)
+               (check (show "Ada's field" (field ada)) "" "cleared")))
+           (check (show "texts of the run that hold a password"
+                        (count-if (lambda (text)
+                                    (or (search "horse" text) (search "staple" text)))
+                                  sent))
+                  0 "no text of the run holds it")
+           (check (plusp (length sent)) t "texts were searched"))
+      (ui:ui-stop run))))
+
 (defun run-demos ()
   "Run every section. -> true when no section stopped and no check failed."
   (setf *checks* 0 *mismatches* 0 *failed-sections* '())
@@ -469,6 +542,7 @@ reads them through a stream channel. Prints both sides; returns the run's lines.
   (section "4. An offline view replays its outbox" (demo-outbox))
   (section "5. Peers from data files and raw JSON lines" (demo-peers))
   (section "6. Failure paths: a refused view" (demo-refused))
+  (section "7. A password goes to the program and to no view (0.5.0)" (demo-secret))
   (out "~%== Summary ==")
   (out "~D self-check~:P, ~D mismatch~:*~[es~;~:;es~]; ~D section~:P stopped~@[: ~{~A~^, ~}~]"
        *checks* *mismatches* (length *failed-sections*) (reverse *failed-sections*))

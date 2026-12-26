@@ -1,4 +1,4 @@
-policy-protocol 0.4.1, logic-protocol 0.4.1, logic-backend-datalog 0.4.1, bordeaux-threads 0.9.4
+policy-protocol 0.9.0, logic-protocol 0.10.0, logic-backend-datalog 0.8.1, bordeaux-threads 0.9.4.1
 
 ========================================================================
 == 1. A layered agent-permission policy, loaded from text
@@ -112,10 +112,10 @@ Plain requests (forbid-overrides, no default):
     WebFetch(example.org)              no-decision  
     Read(docs/x.md) mode:plan          permit       s-read
     Task(fix) in-progress:client:3     forbid       s-busy
-  plain policy  : 8 threads x 200 requests = 1600 evaluations in 39.2 ms
+  plain policy  : 8 threads x 200 requests = 1600 evaluations in 30.5 ms
     wrong answers 0, errors 0; effects seen: ask, forbid, no-decision, permit
     every thread saw the same compiled program: yes
-  layered policy: 8 threads x 200 requests = 1600 evaluations in 92.2 ms
+  layered policy: 8 threads x 200 requests = 1600 evaluations in 63.7 ms
     wrong answers 0, errors 0; effects seen: ask, forbid, permit
     every thread saw the same compiled programs: yes
 
@@ -124,7 +124,7 @@ logic-protocol: one program, 8 threads x 200 QUERY calls with :assume
   base: start -> n1 -> ... -> n5, nodes x0..x9 (all cut off)
   call: :assume ((edge n5 xJ)) -> expect 9 cut-off nodes, xJ not among them
   one thread first, each xJ once: 0 wrong
-  8 threads x 200 calls (a QUERY and a HOLDS-P each) in 18.4 ms: wrong 0, errors 0
+  8 threads x 200 calls (a QUERY and a HOLDS-P each) in 11.8 ms: wrong 0, errors 0
   one thread again, each xJ once: 0 wrong
   afterwards: base facts unchanged yes (15), model unchanged yes (40 facts)
   leaked request facts (edge n5 ?x) in the program: 0; cut-off still 10
@@ -191,10 +191,10 @@ NIL                                  permit   spawn
 ((IN-PROGRESS CLIENT 6))             forbid   flood
 ((IN-PROGRESS CLIENT 40))            forbid   flood
 ((IN-PROGRESS SERVER 9))             permit   spawn
-((IN-PROGRESS CLIENT "4"))           permit   spawn
-((IN-PROGRESS CLIENT FOUR))          permit   spawn
-((IN-PROGRESS CLIENT 3.5))           policy-request-error: Invalid policy request (IN-PROGRESS CLIENT 3.5): a context fact is a ground atom (REL ARG...) of names and integers
-((IN-PROGRESS CLIENT 7/2))           policy-request-error: Invalid policy request (IN-PROGRESS CLIENT 7/2): a context fact is a ground atom (REL ARG...) of names and integers
+((IN-PROGRESS CLIENT "4"))           forbid   busy
+((IN-PROGRESS CLIENT FOUR))          forbid   busy
+((IN-PROGRESS CLIENT 3.5))           ask      busy
+((IN-PROGRESS CLIENT 7/2))           ask      busy
 
 policy-proof-text for (in-progress client 4):
     rule busy (ask) applies to resource "job"
@@ -207,17 +207,19 @@ policy-proof-text for (in-progress client 4):
         check (>= 4 3)
 why not flood? -> :CONDITION, literal (:> ("in-progress" "client") 5)
 
+(in-progress client "4") -> forbid by busy: The context fact (in-progress client) is not a number, so rule busy cannot compare it and the request is forbidden.
+
 ========================================================================
 == 11. load-policy on sexp text: canonical forms, circular input refused
 ========================================================================
-rule form:  (POL::FORBID :ID "plan-edit" :ACTION "Edit" :WHEN (AND ("mode" :PLAN) (NOT ("approved" :PLAN)))
+rule form:  (POL::FORBID :ID "plan-edit" :ACTION "Edit" :WHEN (AND ("mode" "plan") (NOT ("approved" "plan")))
              :FEEDBACK "Plan mode: propose the change, do not edit.")
 condition:  (:AND ("mode" "plan") (:NOT ("approved" "plan")))
 Edit(a.lisp) outside plan mode is permit; why not plan-edit? -> :CONDITION, literal ("mode" "plan")
 uninterned symbols anywhere in the rule form: none
 
 Circular text (#1= ... #1#), loaded inside a USE-VALUE handler:
-  policy-syntax-error: shared or circular structure (#n=)
+  policy-syntax-error: refused syntax (label)
   restarts: use-value, continue, abort, abort, exit
   -> invoking USE-VALUE with the deny-all policy
   text: (defpolicy loop () . #1=((permit :action "Read") . #1#))
@@ -226,7 +228,7 @@ Circular text (#1= ... #1#), loaded inside a USE-VALUE handler:
 ========================================================================
 == 12. logic-protocol 0.4.0: reserved names, batch add-rules, explain :depth
 ========================================================================
-+reserved-relation-names+: not next choice weak and rule = /= < <= > >= glob prefix
++reserved-relation-names+: not next choice weak aggregate and rule = /= < <= > >= glob prefix
 (RULE (NEXT ?D ?E) :- (EDGE ?D ?E))
   LOGIC-SYNTAX-ERROR: Malformed logic form (RULE (NEXT ?D ?E) :- (EDGE ?D ?E)): (next ATOM) takes exactly one atom (NEXT is a reserved name, for time-step heads: (rule (next ATOM) :- …); a relation needs another name)
 (RULE (P ?X) :- (CHOICE ?X))
@@ -234,14 +236,14 @@ Circular text (#1= ... #1#), loaded inside a USE-VALUE handler:
 (RULE (GLOB ?X) :- (EDGE ?X ?Y))
   LOGIC-SYNTAX-ERROR: Malformed logic form (RULE (GLOB ?X) :- (EDGE ?X ?Y)): (GLOB ?X) is not a rule head (GLOB is a reserved name, for the built-in (GLOB A B); a relation needs another name)
 query (weak ?x)
-  LOGIC-SYNTAX-ERROR: Malformed logic form (WEAK ?X): a pattern is an atom, a built-in, (not …) or (and LIT...) (WEAK is a reserved name, for weak-constraint heads: (rule (weak COST TERM…) :- …); a relation needs another name)
+  LOGIC-SYNTAX-ERROR: Malformed logic form (WEAK ?X): a pattern is an atom, a built-in, (not …), an aggregate or (and LIT...) (WEAK is a reserved name, for weak-constraint heads: (rule (weak COST TERM…) :- …); a relation needs another name)
 
 add-rules on a chain r(i) :- r(i-1), one batch per program:
-   250 rules: 0.7 ms (one stratification)
-  1000 rules: 4.6 ms (one stratification)
-  1000 rules one add-rule call at a time: 845.6 ms (a stratification per call)
+   250 rules: 0.6 ms (one stratification)
+  1000 rules: 3.9 ms (one stratification)
+  1000 rules one add-rule call at a time: 606.6 ms (a stratification per call)
 
-explain (r1000 a) on the 1000-rule chain (29.9 ms):
+explain (r1000 a) on the 1000-rule chain (28.4 ms):
   full proof: height 1000, proof-rules 1000, base facts ((R0 A))
   :depth 3: height 4, proof-rules 4, root first:
     (rule (r1000 ?x) :- (r999 ?x))

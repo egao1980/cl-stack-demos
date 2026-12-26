@@ -154,6 +154,27 @@
       (rebound-from (app :allowed-hosts '("mini.local")) ":allowed-hosts (\"mini.local\")" :post
                     "attacker.example:8080"))))
 
+;;; 0.11.0 (#43): <img src="http://127.0.0.1:8080/app/..."> on any page.
+(defun get-section (table)
+  (section "10. A GET from another page")
+  (let* ((workspace (make-workspace "epsilon"))
+         (transport (rh:make-htmx-transport :prefix "/app/"))
+         (app (client transport (rh:htmx-app transport table :context workspace))))
+    (loop for (label symbol site mode)
+            in '(("own page, hx-get" status "same-origin" "cors")
+                 ("<img> on evil.example" status "cross-site" "no-cors")
+                 ("fetch from port 3000" status "same-site" "cors")
+                 ("a link on evil.example" status "cross-site" "navigate")
+                 ("no Sec-Fetch headers (curl)" status nil nil)
+                 ("own page, hx-get to :notify" enqueue "same-origin" "cors"))
+          do (let ((reply (rh:htmx-request app (method-name symbol) nil
+                                           :http-method :get
+                                           :headers (append (and site `(("sec-fetch-site" . ,site)))
+                                                            (and mode `(("sec-fetch-mode" . ,mode)))))))
+               (format t "~28A GET ~(~7A~) → ~D ~A~%" label symbol (rh:htmx-reply-status reply)
+                       (rh:htmx-reply-body reply))))
+    (format t "jobs added: ~D~%" (length (workspace-jobs workspace)))))
+
 ;;; The rule is middleware-cross-origin's: it goes around any Clack app, and
 ;;; session-protocol's SESSION-HANDLER has it.
 
@@ -239,5 +260,6 @@
     (disabled-section)
     (rebound-section table)
     (middleware-section)
+    (get-section table)
     (format t "~&~%done~%")
     t))
