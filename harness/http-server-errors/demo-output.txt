@@ -1,12 +1,11 @@
-http-server-protocol 0.3.0, http-server-backend-hunchentoot 0.2.0, http-server-backend-woo 0.4.0, http-server-backend-http2 0.4.0, hunchentoot 1.3.1, woo 0.12.0, http2 2.1.13
+http-server-protocol 0.13.0, http-server-backend-hunchentoot 0.9.0, http-server-backend-woo 0.9.0, http-server-backend-http2 0.12.1, hunchentoot 1.3.1, woo 0.12.2, http2 2.2.7
 
 ========================================================================
 == 1. Three servers, one Clack app
 ========================================================================
-detached server named HTTP/2 server on https://localhost:51418/: starting
-  hunchentoot  127.0.0.1:51416  HTTP/1.1, raw-socket client
-  woo          127.0.0.1:51417  HTTP/1.1, raw-socket client
-  http2        127.0.0.1:51418  HTTP/2 over TLS, http2 client (throwaway cert, ALPN h2)
+  hunchentoot  127.0.0.1:63459  HTTP/1.1, raw-socket client
+  woo          127.0.0.1:63460  HTTP/1.1, raw-socket client
+  http2        127.0.0.1:63461  HTTP/2 over TLS, http2 client (throwaway cert, ALPN h2)
   Each HTTP/1.1 request opens a connection and reads the bytes as they come.
   Bodies are printed with CR LF shown as \r\n, so the chunk framing shows.
 
@@ -19,9 +18,6 @@ detached server named HTTP/2 server on https://localhost:51418/: starting
   woo          HTTP/1.1 200 | Transfer-Encoding: chunked
                body bytes: "8\r\npartial \r\n4\r\ndone\r\n0\r\n\r\n"
                0-length chunk: yes | status lines: 1 | server closed: no (keep-alive)
-fd:10 Connected, using HTTP2-CONNECT-CONNECTION to fd:10
-fd:10 Disconnected HTTP2-CONNECT-CONNECTION to fd:10 closed connection normally.
-                   Debug data: done.
   http2        :status 200, body "partial done", END_STREAM
 
 ========================================================================
@@ -31,13 +27,10 @@ fd:10 Disconnected HTTP2-CONNECT-CONNECTION to fd:10 closed connection normally.
                body bytes: "Internal Server Error"
                0-length chunk: no | status lines: 1 | server closed: yes
                logged 1 time
-  woo          HTTP/1.1 500 | Transfer-Encoding: chunked
-               body bytes: "15\r\nInternal Server Error\r\n0\r\n\r\n"
-               0-length chunk: yes | status lines: 1 | server closed: yes
+  woo          HTTP/1.1 500 | Content-Length: 21
+               body bytes: "Internal Server Error"
+               0-length chunk: no | status lines: 1 | server closed: yes
                logged 1 time
-fd:10 Connected, using HTTP2-CONNECT-CONNECTION to fd:10
-fd:10 Disconnected HTTP2-CONNECT-CONNECTION to fd:10 closed connection normally.
-                   Debug data: done.
   http2        :status 500, body "Internal Server Error", END_STREAM
                logged 1 time
 
@@ -48,19 +41,16 @@ fd:10 Disconnected HTTP2-CONNECT-CONNECTION to fd:10 closed connection normally.
                body bytes: "8\r\npartial \r\n"
                0-length chunk: no | status lines: 1 | server closed: yes
                logged 1 time
-               log: [2026-12-06 10:33:06 [ERROR]] boom after the head (after the response head; connection aborted)
+               log: 2026-12-26T08:47:33.308262Z ERROR HTTP-SERVER-BACKEND-HUNCHENTOOT - app error after the response head; response aborted peer-addr=127.0.0.1 peer-port=63468 method=GET target=/late trace-id=ead32d5b9de0fb67a2c3bb753583f6c8 span-id=eaf63c59e6de8eb6 server-port=63459 error="boom after the head"
   woo          HTTP/1.1 200 | Transfer-Encoding: chunked
                body bytes: "8\r\npartial \r\n"
                0-length chunk: no | status lines: 1 | server closed: yes
                logged 1 time
-               log: <ERROR> [10:33:06] http-server-backend-woo - boom after the head (after the response head; connection aborted)
-fd:10 Connected, using HTTP2-CONNECT-CONNECTION to fd:10
-fd:10 Disconnected HTTP2-CONNECT-CONNECTION to fd:10 closed connection normally.
-                   Debug data: done.
+               log: 2026-12-26T08:47:33.533441Z ERROR HTTP-SERVER-BACKEND-WOO - app error after the response head; response aborted peer-addr=127.0.0.1 peer-port=60919 method=GET target=/late trace-id=42075164478f20c4ebb5cde77ce06c2a span-id=fc4f68d52a438de5 server-port=63460 error="boom after the head"
   http2        RST_STREAM INTERNAL_ERROR
                then GET /ok on the same connection: :status 200, body "partial done", END_STREAM
                logged 1 time
-               log: [http2] boom after the head (after the response head; stream reset)
+               log: 2026-12-26T08:47:33.79107Z ERROR HTTP-SERVER-BACKEND-HTTP2 - app error after the response head; response aborted peer-addr=127.0.0.1 peer-port=63470 method=GET target=/late trace-id=0146bb8f41b54a85ca18a67d3832b362 span-id=06e0293dd1753315 server-port=63461 error="boom after the head"
 
 ========================================================================
 == 5. GET /late-length: error after the head (Content-Length: 20)
@@ -73,9 +63,6 @@ fd:10 Disconnected HTTP2-CONNECT-CONNECTION to fd:10 closed connection normally.
                body bytes: "8\r\npartial \r\n"
                0-length chunk: no | status lines: 1 | server closed: yes
                logged 1 time
-fd:10 Connected, using HTTP2-CONNECT-CONNECTION to fd:10
-fd:10 Disconnected HTTP2-CONNECT-CONNECTION to fd:10 closed connection normally.
-                   Debug data: done.
   http2        RST_STREAM INTERNAL_ERROR
                then GET /ok on the same connection: :status 200, body "partial done", END_STREAM
                logged 1 time
@@ -87,19 +74,16 @@ fd:10 Disconnected HTTP2-CONNECT-CONNECTION to fd:10 closed connection normally.
                body bytes: "8\r\npartial \r\n"
                0-length chunk: no | status lines: 1 | server closed: yes
                logged 1 time
-               log: [2026-12-06 10:33:08 [ERROR]] The value 42 is not of type SEQUENCE (after the response head; connection aborted)
+               log: 2026-12-26T08:47:34.70483Z ERROR HTTP-SERVER-BACKEND-HUNCHENTOOT - app error after the response head; response aborted peer-addr=127.0.0.1 peer-port=63474 method=GET target=/bad-chunk trace-id=a26b1cfbf16d8f2b3788c01bf0ffd703 span-id=f32c917f5217d167 server-port=63459 error="The value\n 42\nis not of type\n SEQUENCE"
   woo          HTTP/1.1 200 | Transfer-Encoding: chunked
                body bytes: "8\r\npartial \r\n"
                0-length chunk: no | status lines: 1 | server closed: yes
                logged 1 time
-               log: <ERROR> [10:33:08] http-server-backend-woo - The value 42 is not of type (OR NULL STRING (VECTOR (UNSIGNED-BYTE 8))) (after the response head; conn...
-fd:10 Connected, using HTTP2-CONNECT-CONNECTION to fd:10
-fd:10 Disconnected HTTP2-CONNECT-CONNECTION to fd:10 closed connection normally.
-                   Debug data: done.
+               log: 2026-12-26T08:47:34.946124Z ERROR HTTP-SERVER-BACKEND-WOO - app error after the response head; response aborted peer-addr=127.0.0.1 peer-port=62455 method=GET target=/bad-chunk trace-id=b006963bf868902e74a188c69c6eb08c span-id=1e9c8f884f70aec7 server-port=63460 error="The value\n 42\nis not of type\n (OR NULL STRING...
   http2        RST_STREAM INTERNAL_ERROR
                then GET /ok on the same connection: :status 200, body "partial done", END_STREAM
                logged 1 time
-               log: [http2] The value 42 is not of type (OR NULL STRING (VECTOR (UNSIGNED-BYTE 8))) (after the response head; stream reset)
+               log: 2026-12-26T08:47:35.186845Z ERROR HTTP-SERVER-BACKEND-HTTP2 - app error after the response head; response aborted peer-addr=127.0.0.1 peer-port=63476 method=GET target=/bad-chunk trace-id=6901cd02a0f81b2b36f80ae9c9f79c44 span-id=dbfed1125fe9edcc server-port=63461 error="The value\n 42\nis not of type\n (OR NULL STRI...
 
 ========================================================================
 == 7. GET /bad-list: list body ("ok" 42)
@@ -108,13 +92,10 @@ fd:10 Disconnected HTTP2-CONNECT-CONNECTION to fd:10 closed connection normally.
                body bytes: "Internal Server Error"
                0-length chunk: no | status lines: 1 | server closed: yes
                logged 1 time
-  woo          HTTP/1.1 500 | Content-Length: 0
-               body bytes: ""
+  woo          HTTP/1.1 500 | Content-Length: 21
+               body bytes: "Internal Server Error"
                0-length chunk: no | status lines: 1 | server closed: yes
                logged 1 time
-fd:10 Connected, using HTTP2-CONNECT-CONNECTION to fd:10
-fd:10 Disconnected HTTP2-CONNECT-CONNECTION to fd:10 closed connection normally.
-                   Debug data: done.
   http2        :status 500, body "Internal Server Error", END_STREAM
                logged 1 time
 
@@ -127,9 +108,6 @@ fd:10 Disconnected HTTP2-CONNECT-CONNECTION to fd:10 closed connection normally.
   woo          HTTP/1.1 503 | Content-Length: 0
                body bytes: ""
                0-length chunk: no | status lines: 1 | server closed: yes
-fd:10 Connected, using HTTP2-CONNECT-CONNECTION to fd:10
-fd:10 Disconnected HTTP2-CONNECT-CONNECTION to fd:10 closed connection normally.
-                   Debug data: done.
   http2        :status 503, content-length 0, body "", END_STREAM
 
 ========================================================================
@@ -137,16 +115,6 @@ fd:10 Disconnected HTTP2-CONNECT-CONNECTION to fd:10 closed connection normally.
 ========================================================================
   hunchentoot  "Wake-for-shutdown connect failed": 0 | other log lines: 0 | warnings: 0 | port still accepting after stop: 0/10
   woo          "Wake-for-shutdown connect failed": 0 | other log lines: 0 | warnings: 0 | port still accepting after stop: 0/10
-detached server named HTTP/2 server on https://localhost:51492/: starting
-detached server named HTTP/2 server on https://localhost:51494/: starting
-detached server named HTTP/2 server on https://localhost:51496/: starting
-detached server named HTTP/2 server on https://localhost:51498/: starting
-detached server named HTTP/2 server on https://localhost:51500/: starting
-detached server named HTTP/2 server on https://localhost:51502/: starting
-detached server named HTTP/2 server on https://localhost:51504/: starting
-detached server named HTTP/2 server on https://localhost:51506/: starting
-detached server named HTTP/2 server on https://localhost:51508/: starting
-detached server named HTTP/2 server on https://localhost:51510/: starting
   http2        "Wake-for-shutdown connect failed": 0 | other log lines: 0 | warnings: 0 | port still accepting after stop: 0/10
 
 ========================================================================

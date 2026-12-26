@@ -40,6 +40,6 @@ Needs libev for Woo (Homebrew `libev` on macOS) and the `openssl` CLI. No networ
 
 ## Notes
 
-- The `fd:10 Connected, using HTTP2-CONNECT-CONNECTION …` / `Disconnected …` lines and the `detached server named HTTP/2 server on …: starting` lines come from the `http2` library's own connection log, which goes to stdout. One Connected / Disconnected pair per section 4 to 6 shows that the reset request and the next `GET /ok` used one connection. The `Debug data: done.` is the demo client's `GOAWAY`.
-- `http2-server-log`, where the HTTP/2 backend writes app errors, is not exported and `serve` takes no `:log`: the demo sets it with `::`. Filed as [http-server-protocol#25](https://github.com/egao1980/http-server-protocol/issues/25), with the stdout connection log.
+- The `http2` library writes its own connection log to `:log` too (`fd:10 Connected …`, `detached server …: starting`). The demo leaves those lines out before it looks at the backend's.
+- Every backend takes `:log` in `serve`; the lines are log-protocol's, with peer, method, target and span ids (http-server-protocol 0.13.0).
 - The HTTP/2 client calls three internal `http2` functions (`get-result`, `present-result`, `get-code`) to read a finished stream and an `RST_STREAM` code; the rest is its exported client API.
