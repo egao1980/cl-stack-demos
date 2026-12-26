@@ -189,6 +189,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`sexp-safe-read/`](sexp-safe-read/) | Read untrusted settings and successive stream messages with `safe-read-sexp`. | [README](sexp-safe-read/README.md) |
 | [`atomic/`](atomic/) | Publish a value with a ready flag and memory barriers. | [README](atomic/README.md) |
 | [`csv/`](csv/) | Round-trip escaped fields and distinguish blank lines from empty fields. | [README](csv/README.md) |
+| [`logging/`](logging/) | A library's log lines under its own name, filtered by it; API keys and tokens masked in fields and message (`redact-secrets`, `add-redactor`); a failing redactor writes nothing. | [README](logging/README.md) |
 | [`secrets/`](secrets/) | Try the OS fallback and explicit opt-out without logging secrets. | [README](secrets/README.md) |
 
 ### Logic and verification
