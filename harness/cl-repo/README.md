@@ -22,6 +22,12 @@ Run `python3 harness/cl-repo/launchers/demo.py` from the repository root on a PO
 
 See [captured output](launchers/demo-output.txt) and [cl-repository #479](https://github.com/egao1980/cl-repository/issues/479).
 
+## Refuse an argument the command would ignore
+
+Run `python3 harness/cl-repo/arguments/demo.py` from the repository root with `cl-repo` 0.49.0 or later on PATH. The [demo](arguments/demo.py) passes a typo, another command's option, an option without its value, a surplus name, and `--lisp ccl-bin` as one shell word. Each exits 2 and names the closest valid option. Before 0.49.0 they were ignored, so the last one ran the suite on SBCL and looked like a CCL pass.
+
+See [captured output](arguments/demo-output.txt) and [cl-repository #618](https://github.com/egao1980/cl-repository/issues/618).
+
 ## Load a private dependency tree in a fresh image
 
 [The fresh image example](fresh-image/demo.lisp) starts with bordeaux-threads already loaded from the client tree. It installs the package and its dependencies in a separate store and requests them again. A new SBCL process uses the returned registry to load both bordeaux-threads and alexandria. It checks that both system definitions come from the new store.
