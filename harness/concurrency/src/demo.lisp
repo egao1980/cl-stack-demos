@@ -1,8 +1,8 @@
-;;;; A tour of concurrency-protocol 0.1.0 (egao1980/cl-stack#883): threads,
-;;;; locks, semaphores and condition variables written per Lisp, with the
-;;;; conditions and restarts of the failure paths. Every result with a known
-;;;; answer is checked: RUN-DEMOS returns NIL when one differs or a section
-;;;; stops on an error.
+;;;; A tour of concurrency-protocol 0.3.0 (egao1980/cl-stack#883): threads,
+;;;; locks, semaphores, condition variables and weak hash tables written per
+;;;; Lisp, with the conditions and restarts of the failure paths. Every result
+;;;; with a known answer is checked: RUN-DEMOS returns NIL when one differs or a
+;;;; section stops on an error.
 
 (in-package #:harness-demos-concurrency)
 
@@ -59,17 +59,9 @@
 
 ;;; 1. Which Lisp, which paths ------------------------------------------------
 
-(defparameter *paths*
-  ;; From the README table of 0.1.0. The library does not export this yet
-  ;; (concurrency-protocol#3), so the demo keys it on CONCURRENCY-IMPLEMENTATION.
-  '((:sbcl :locks :native :semaphores :native)
-    (:ccl :locks :tokens :semaphores :tokens)
-    (:ecl :locks :tokens :semaphores :native)
-    (:abcl :locks :native :semaphores :native)))
-
 (defun demo-implementation ()
-  (let* ((impl (conc:concurrency-implementation))
-         (paths (cdr (assoc impl *paths*))))
+  (let ((impl (conc:concurrency-implementation))
+        (features (conc:concurrency-features)))
     (say (format nil "(concurrency-implementation) -> ~s   (~a ~a)" impl
                  (lisp-implementation-type) (lisp-implementation-version))
          ""
@@ -78,12 +70,13 @@
          "operation; everything else runs on grant tokens: a waiter parks on a"
          "token and whoever frees the resource hands it over."
          ""
-         (format nil "On ~a (README table of 0.1.0):" impl)
-         (format nil "  locks                       ~(~a~)" (getf paths :locks))
-         (format nil "  semaphores                  ~(~a~)" (getf paths :semaphores))
-         "  condition variables, joins  tokens (every Lisp)"
-         "")
-    (check (and (member impl '(:sbcl :ccl :ecl :abcl)) t) t "a supported Lisp")
+         "(concurrency-features) ->")
+    (loop for (operation how) on features by #'cddr
+          do (say (format nil "  ~20a ~(~a~)" (format nil "~(~s~)" operation) how)))
+    (say "")
+    (check (and (member impl '(:sbcl :ccl :ecl :abcl :miser)) t) t "a supported Lisp")
+    (check (loop for (nil how) on features by #'cddr always (member how '(:native :tokens)))
+           t "every operation is native or on tokens")
     (let ((me (conc:current-thread)))
       (say (format nil "(current-thread) -> ~s, the same object twice: ~s"
                    (conc:thread-name me) (eq me (conc:current-thread))))
@@ -395,12 +388,64 @@
     (check setf-in-thread :changed "thread setf")
     (check *tenant* :global "global untouched")))
 
+;;; 9. A weak intern table shared by threads --------------------------------------
+
+(defstruct route "A parsed route. Equal texts share one object." text)
+
+(defun intern-route (text table lock)
+  "→ the one ROUTE for TEXT while anybody uses it"
+  (conc:with-lock (lock)
+    (or (gethash text table)
+        (setf (gethash text table) (make-route :text (copy-seq text))))))
+
+(defun intern-many (n table lock)
+  "Intern N routes and keep none."
+  (dotimes (i n) (intern-route (format nil "/tmp/~d" i) table lock)))
+
+(defun cons-until (predicate seconds)
+  "Make garbage until PREDICATE is true. → whether it became true in time"
+  (loop with end = (+ (get-internal-real-time) (* seconds internal-time-units-per-second))
+        for junk = (loop repeat 100 collect (make-array 10000 :initial-element 0))
+        thereis (and junk (funcall predicate) t)
+        while (< (get-internal-real-time) end)))
+
+(defun demo-weak-table ()
+  (let* ((table (conc:make-weak-hash-table :test 'equal :weakness :value))
+         (lock (conc:make-lock :name "routes"))
+         (kept (intern-route "/users/:id" table lock))
+         (from-threads (join-all (start-workers
+                                  8 (lambda (i)
+                                      (declare (ignore i))
+                                      (intern-route "/users/:id" table lock)))))
+         (shared (every (lambda (route) (eq route kept)) from-threads)))
+    (say "(make-weak-hash-table :test 'equal :weakness :value), a lock around it:"
+         (format nil "  8 threads intern \"/users/:id\"; all got the same object: ~s" shared))
+    (check shared t "one object per route")
+    (intern-many 1000 table lock)
+    (let* ((collected (cons-until (lambda () (< (hash-table-count table) 100)) 30))
+           (still-there (eq kept (gethash "/users/:id" table))))
+      (say "  1000 more routes that nobody keeps, then some garbage:"
+           (format nil "    most of them left the table: ~s" collected)
+           (format nil "    the route in use is still there: ~s" still-there))
+      (check collected t "unused entries collected")
+      (check still-there t "used entry kept"))
+    (check (route-text kept) "/users/:id" "route text")
+    (let ((table (handler-bind ((type-error
+                                  (lambda (c)
+                                    (say "" (format nil ":weakness :key with :test 'equal -> ~a for ~s"
+                                                    'type-error (type-error-datum c))
+                                         "  weak keys are compared by identity; restart store-value 'eq")
+                                    (store-value 'eq c))))
+                   (conc:make-weak-hash-table :test 'equal :weakness :key))))
+      (say (format nil "  -> a table with test ~s" (hash-table-test table)))
+      (check (hash-table-test table) 'eq "store-value fixes the test"))))
+
 ;;; Driver --------------------------------------------------------------------
 
 (defun run-demos ()
   "Run every section. → T when every check matched and no section stopped."
   (setf *checks* 0 *mismatches* 0 *failed-sections* '())
-  (out "concurrency-protocol 0.1.0 (~a ~a, ~a): threads, locks, semaphores, condition variables~%"
+  (out "concurrency-protocol 0.3.0 (~a ~a, ~a): threads, locks, semaphores, condition variables, weak tables~%"
        (lisp-implementation-type) (lisp-implementation-version) (software-type))
   (section "1. Which Lisp, which paths" (demo-implementation))
   (section "2. Threads: all join values, a failed thread's cause, join timeouts" (demo-threads))
@@ -410,6 +455,7 @@
   (section "6. A bounded producer/consumer queue on condition variables" (demo-queue))
   (section "7. interrupt-thread and destroy-thread" (demo-interrupt-destroy))
   (section "8. Special bindings in new threads" (demo-bindings))
+  (section "9. A weak intern table shared by threads" (demo-weak-table))
   (banner "Summary")
   (out "  ~d checks, ~d mismatches, ~d sections stopped~@[ (~{~a~^; ~})~]~%"
        *checks* *mismatches* (length *failed-sections*) (reverse *failed-sections*))
