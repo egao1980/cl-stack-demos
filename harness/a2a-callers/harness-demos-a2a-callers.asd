@@ -11,12 +11,12 @@
                (:version "rpc-protocol-grpc" "0.3.0")
                (:version "grpc-protocol" "0.3.0")
                (:version "grpc-backend-http2" "0.6.0")
-               "http2/client"
+               "http-backend-async/http2"
                "http2/server/threaded"
                "http-server-protocol"
                "http-server-backend-hunchentoot"
                "http-protocol"
-               "http-backend-async"
+               (:version "http-backend-async" "0.9.0")
                "event-backend-libuv"
                "concurrency-protocol")
   :serial t
