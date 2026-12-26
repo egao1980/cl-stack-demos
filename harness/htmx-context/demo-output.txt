@@ -1,4 +1,4 @@
-rpc-backend-htmx 0.8.0
+rpc-backend-htmx 0.9.0
 one transport, one handler table, two apps: :context alpha, :context beta
 (htmx-context) outside a request: NIL
 
@@ -23,5 +23,18 @@ status → "beta: 1 job (deploy)"
 no policy: status → 500, body "<p role=\"alert\">STATUS ran in an app with no :context</p>"
 policy: STATUS ran in an app with no :context → use-value guest
 status → "guest: 0 jobs ()"
+
+== 6. A POST from another origin (no :sessions, no :token)
+own page                                         → 204
+https://evil.example                             → 403 <p role="alert">htmx error 403: Cross-origin request</p>
+http://localhost:3000 (same site, other origin)  → 403 <p role="alert">htmx error 403: Cross-origin request</p>
+http://localhost:3000, in :trusted-origins       → 204
+https://evil.example                             → 403 <p role="alert">htmx error 403: Cross-origin request</p>
+handler runs: 2
+
+== 7. Posting to the handler of a disabled button
+page: <button disabled="" hx-post="/app/HARNESS-DEMOS-HTMX-CONTEXT::PUBLISH">Publish</button>
+POST publish-unchecked → 200 published
+POST publish → 409 <p role="alert">htmx error 409: Nothing to publish</p>
 
 done
