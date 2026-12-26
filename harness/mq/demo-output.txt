@@ -1,0 +1,38 @@
+; cl-repo: dependencies from cl-repo.lock (41 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+;;; Computing Hangul syllable names
+; compiling file "~/Projects/cl-workspace/lane-cl-stack-demos-small-exports/harness/mq/src/demo.lisp" (written 26 DEC 2026 10:46:39 PM):
+
+; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/Projects/cl-workspace/lane-cl-stack-demos-small-exports/harness/mq/src/demo-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.006
+
+== 1. Subscribe, then unsubscribe
+  unsubscribe: T
+  the handler got: ("order 1")
+  the topic queues for poll again: ("order 2")
+  a second unsubscribe: NIL
+
+== 2. A handler ends its own subscription after two messages
+  handled: ("tick 1" "tick 2")
+  left for poll: ("tick 3" "tick 4")
+
+== 3. A delivery still open when the subscription ends
+  open deliveries: 1
+  nack puts it back, the next consumer gets: "job 1"
+  redelivered: T
+
+== 4. Kafka's librdkafka driver only pulls
+  subscribe supported: NIL
+  unsubscribe signals mq-error: "the Kafka driver does not support unsubscribe"
+  restart use-value: :NOTHING-TO-CANCEL
+
+== 5. RabbitMQ: Basic.Cancel
+  skipped: set DEMO_AMQP_URL (amqp://user:password@host/) to run it
+
+mismatches: 0
