@@ -431,6 +431,8 @@ a point chosen first, a random objective. Deterministic in SEED."
     (section "25. Why a row of a projection holds" (demo-why))
     (section "26. The region: conditions and restarts" (demo-region-conditions))
     (section "27. Times of bounds, entailment and projection" (demo-region-times))
+    ;; 0.9.0, in short-form.lisp.
+    (section "28. The short form: WITH-SOLUTION" (demo-short-form))
     (banner "Summary")
     (format t "~d results checked against their expected values: ~d mismatched.~%~
                ~:[Every section ran to the end.~;Sections that stopped on an error: ~:*~{~a~^; ~}.~]~%"
