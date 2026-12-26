@@ -1,0 +1,100 @@
+; cl-repo: dependencies from cl-repo.lock (66 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+;;; Computing Hangul syllable namesai-agent-protocol 0.28.0, policy-protocol 0.8.1
+
+== A typed tool: one parameter list gives the schema and the checks ==
+
+  schema: {"additionalProperties":false,"properties":{"from":{"description":"The file to move.","minLength":1,"type":"string"},"mode":{"default":"rename","enum":["copy","rename"]},"to":{"description":"Where it goes.","minLength":1,"type":"string"}},"required":["from","to"],"type":"object"}
+
+2026-12-26T02:09:17.024337Z INFO COMMON-LISP-USER - agent run started session=clerk step=0 agent=clerk
+  the model reads, step 1:
+    user: Copy a.txt to b.txt.
+2026-12-26T02:09:17.071275Z WARN COMMON-LISP-USER - tool failed session=clerk step=1 tool=move_file call=call-1 kind=INPUT error=TOOL-INPUT-ERROR
+  the model reads, step 2:
+    user: Copy a.txt to b.txt.
+    tool result: Tool move_file rejected its arguments: invalid arguments: to: required
+Fix the arguments to match the tool's input schema and call it again.
+  the model reads, step 3:
+    user: Copy a.txt to b.txt.
+    tool result: Tool move_file rejected its arguments: invalid arguments: to: required
+Fix the arguments to match the tool's input schema and call it again.
+    tool result: a.txt -> b.txt (copy)
+2026-12-26T02:09:17.073058Z INFO COMMON-LISP-USER - agent run finished session=clerk step=3 reason=STOP
+  answer: Copied to b.txt.
+
+== Permission rules are a policy: which rule refused, and for what ==
+
+  git status: allow
+    Decision: permit.
+    Deciding layer: permissions.
+    Deciding rule: 0 (permit) on resource "git status".
+    Resource pattern: "git *".
+    
+  git push origin main: deny
+    Decision: forbid.
+    Deciding layer: permissions.
+    Deciding rule: 1 (forbid) on resource "git push origin main".
+    Resource pattern: "git push*".
+    Feedback: Pushing is for people.
+    
+
+== Guardrails: a key in the prompt and in a tool's output is redacted ==
+
+2026-12-26T02:09:17.084868Z INFO COMMON-LISP-USER - agent run started session=clerk step=0 agent=clerk
+  guardrail: input redacted, found aws-key, rule redact-secret-input
+  the model reads, step 1:
+    user: My key is [redacted aws-key]. Who is Ada?
+  guardrail: tool-output redacted, found aws-key, email, rule redact-secret-tool-output
+  the model reads, step 2:
+    user: My key is [redacted aws-key]. Who is Ada?
+    tool result: Ada, ada@example.org, key [redacted aws-key]
+2026-12-26T02:09:17.085469Z INFO COMMON-LISP-USER - agent run finished session=clerk step=2 reason=STOP
+  answer: Ada is a customer.
+
+== A key in the reply is refused ==
+
+2026-12-26T02:09:17.085498Z INFO COMMON-LISP-USER - agent run started session=clerk step=0 agent=clerk
+  the model reads, step 1:
+    user: What is the key?
+  guardrail: output refused, found aws-key, rule no-secret-output
+2026-12-26T02:09:17.085616Z WARN COMMON-LISP-USER - agent run failed session=clerk step=1 error=AGENT-CONTENT-REFUSED
+  the run failed: secret (aws-key) found in the model's reply: The reply holds a secret.
+
+== The same reply, and the host picks the restart REDACT ==
+
+2026-12-26T02:09:17.085681Z INFO COMMON-LISP-USER - agent run started session=clerk step=0 agent=clerk
+  the model reads, step 1:
+    user: What is the key?
+  flagged: secret (aws-key) found in the model's reply: The reply holds a secret.
+  answer: redact
+  guardrail: output redacted, found aws-key, rule no-secret-output
+2026-12-26T02:09:17.085804Z INFO COMMON-LISP-USER - agent run finished session=clerk step=1 reason=STOP
+  answer: It is [redacted aws-key].
+
+== A host's own policy: no e-mail addresses to tools, everything else redacted ==
+
+2026-12-26T02:09:17.085865Z INFO COMMON-LISP-USER - agent run started session=clerk step=0 agent=clerk
+  the model reads, step 1:
+    user: Who is Ada?
+  guardrail: tool-arguments refused, found email, rule no-pii-to-tools
+  the model reads, step 2:
+    user: Who is Ada?
+    tool result: Tool look_up was not run: permission denied
+Feedback: pii (email) found in the tool arguments: Use the customer's name.
+Do not repeat the same call. Follow the feedback above and continue.
+  guardrail: tool-output redacted, found aws-key, email, rule redact-the-rest
+  the model reads, step 3:
+    user: Who is Ada?
+    tool result: Tool look_up was not run: permission denied
+Feedback: pii (email) found in the tool arguments: Use the customer's name.
+Do not repeat the same call. Follow the feedback above and continue.
+    tool result: Ada, [redacted email], key [redacted aws-key]
+2026-12-26T02:09:17.086283Z INFO COMMON-LISP-USER - agent run finished session=clerk step=3 reason=STOP
+  answer: Ada is a customer.
+
