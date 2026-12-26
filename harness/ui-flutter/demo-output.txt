@@ -1,4 +1,4 @@
-ui-wire 0.3.0 (ui-wire/ws, wire 1.1), ui-flutter 0.3.0, ui-protocol 0.9.2, ws-protocol 0.9.0, http-server-protocol 0.10.0
+ui-wire 0.4.0 (ui-wire/ws, wire 1.1), ui-flutter 0.4.0, ui-protocol 0.10.0, ws-protocol 0.9.0, http-server-protocol 0.11.0
 (SBCL 2.6.11)
 
 == 1. A view dials a run ==
@@ -109,6 +109,18 @@ A listener other machines can reach, and an endpoint that believes every hello:
 With :authenticate on the endpoint nothing is signalled:
 (wire-listener-hosts (make-wire-listener guarded :host "0.0.0.0" :hosts '("shell.example")))
   => ("shell.example")
+
+A credential store, and a listener without TLS that has a name off loopback:
+(start-wire-listener (make-wire-listener paired :hosts '("shell.example")))
+  WIRE-LISTENER-CLEARTEXT: ui-wire: a listener on "shell.example" speaks cleartext, and its endpoint has credentials: who can read the network reads its tokens. Use TLS.
+  restart: continue
+  taken: continue, as behind a proxy that ends TLS
+(wire-listener-running-p listener)
+  => T
+
+The same store on loopback alone: nothing is signalled:
+(wire-listener-running-p listener)
+  => T
 
 A path that no request could match:
 (make-wire-listener endpoint :path "wire")
@@ -323,10 +335,19 @@ Typed, and Connect: the page shows the run.
 A code in the URL of the page:
 (pairing-url (served-shell-url served) code)
   => "http://127.0.0.1:PORT/#pairing=XXXX-XXXX"
-location.href   ; once it is there
+  the page says: A link brought this pairing code. Nothing is sent until you press Connect.
+location.href   ; the code has left the address
   => "http://127.0.0.1:PORT/"
+(mapcar #'credential-name (list-credentials store))   ; two seconds later
+  => ("typed")
+Connect is pressed: the page shows the run.
+(mapcar #'credential-name (list-credentials store))
+  => ("typed" "link")
 (mapcar #'credential-state (list-credentials store))   ; both ended here
   => (:REVOKED :REVOKED)
 
+A link with no code in it:
+  the page says: The link holds no pairing code that can be read.
+
 == Summary ==
-115 self-checks, 0 mismatches; 0 sections stopped
+124 self-checks, 0 mismatches; 0 sections stopped

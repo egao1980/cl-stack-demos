@@ -8,13 +8,13 @@
 
 Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "`ui-wire/ws` contract", "UFL Lisp side contract", "UFL web shell contract", "ui-wire pairing and credentials contract" and "UFL pairing contract". The wire itself (at most once, resync, the outbox) is shown in [`../ui-wire/`](../ui-wire/).
 
-Every value printed comes from the run, the view, the server, the page or a started process. The self-checks compare them with what the brief says, and the summary line counts the mismatches. Ports are free ones and printed as `PORT`; of a token or a code only the shape is printed, `XXXX-XXXX`. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows, SBCL 2.6.11, the published ui-wire 0.4.0 and ui-flutter 0.4.0 with ui-protocol 0.9.2), from the version line on. It was captured with everything there: 115 self-checks. Two runs gave the same text. What is missing is said in one line, `... not run ...`:
+Every value printed comes from the run, the view, the server, the page or a started process. The self-checks compare them with what the brief says, and the summary line counts the mismatches. Ports are free ones and printed as `PORT`; of a token or a code only the shape is printed, `XXXX-XXXX`. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows, SBCL 2.6.11, the published ui-wire 0.4.0 and ui-flutter 0.4.0 with ui-protocol 0.10.0), from the version line on. It was captured with everything there: 124 self-checks. Two runs gave the same text. What is missing is said in one line, `... not run ...`:
 
 | Missing | Left out | Self-checks |
 |---------|----------|-------------|
-| nothing | | 115 |
-| Chrome, Chromium and Edge | the page in a browser, in sections 9 and 11 | 97 |
-| the web build | all of section 9 but the opener, and section 11 | 80 |
+| nothing | | 124 |
+| Chrome, Chromium and Edge | the page in a browser, in sections 9 and 11 | 102 |
+| the web build | all of section 9 but the opener, and section 11 | 85 |
 | a Dart toolchain | section 7 | 8 fewer |
 
 ## Run
