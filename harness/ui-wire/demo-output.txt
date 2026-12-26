@@ -1,4 +1,4 @@
-ui-wire 0.5.0 (wire 1.1), ui-protocol 0.12.0 (ui-protocol/headless), json-protocol 0.22.0
+ui-wire 0.6.0 (wire 1.1), ui-protocol 0.14.0 (ui-protocol/headless), json-protocol 0.22.0
 (SBCL 2.6.11)
 
 == 1. Hello, welcome, the tree ==
@@ -192,8 +192,8 @@ Bo joins.
   view: {"type":"hello","versions":[1],"class":"full","principal":"Bo"}
   run : {"type":"welcome","version":[1,0],"run":"sign-in-1","view":2,"class":"full","commit":1}
   run : {"type":"frame","kind":"tree","commit":1,"ops":[["create",1,"ui-protocol:window",["title","Sign in","width",null,"height",null,"min-width",null,"min-height",null,"resizable",true,"on-close",null,"on-r ...
-          (670 characters)
-          ... d","label","Password","value",null,"placeholder",null,"required",null,"error",null,"on-change",[{"$kw":"password"}],"on-submit",null,"enabled",true,"visible",true,"a11y",[{"$kw":"secret"},true]]],["insert",1,2,0],["insert",0,1,0]],"seen":0,"keys":[[1,"w"],[2,"password"]],"rules":[{"handle":2,"event":"change","offline":"queue"}]}
+          (654 characters)
+          ... ["name","password","label","Password","value",null,"placeholder",null,"required",null,"error",null,"on-change",true,"on-submit",null,"enabled",true,"visible",true,"a11y",[{"$kw":"secret"},true]]],["insert",1,2,0],["insert",0,1,0]],"seen":0,"keys":[[1,"w"],[2,"password"]],"rules":[{"handle":2,"event":"change","offline":"queue"}]}
   view: {"type":"ack","commit":1,"results":0}
 Bo's field
   => NIL
@@ -216,5 +216,39 @@ Ada's field
 texts of the run that hold a password
   => 0
 
+== 8. A secret container covers everything in it (0.6.0) ==
+Ada's view while the panel is open.
+    window "w" "Account"
+      text "heading" "Recovery codes"
+      stack "panel"
+        card "card" "Code of Ada"
+          text "code" "tulip-4711"
+The program locks the panel: only its container gets the mark.
+  run : {"type":"frame","kind":"ops","commit":2,"ops":[["set",3,"a11y",[{"$kw":"secret"},true]],["set",4,"title",null],["set",4,"a11y",[{"$kw":"secret"},true]],["set",5,"string",null],["set",5,"a11y",[{"$kw":"secret"},true]]],"seen":0,"from":1}
+  view: {"type":"ack","commit":2,"results":0}
+texts that hold the code or its title
+  => 0
+    window "w" "Account"
+      text "heading" "Recovery codes"
+      stack "panel"
+        card "card"
+          text "code"
+Ada's view holds the code
+  => NIL
+Bo joins.
+  view: {"type":"hello","versions":[1],"class":"full","principal":"Bo"}
+  run : {"type":"welcome","version":[1,0],"run":"account-1","view":2,"class":"full","commit":2}
+  run : {"type":"frame","kind":"tree","commit":2,"ops":[["create",1,"ui-protocol:window",["title","Account","width",null,"height",null,"min-width",null,"min-height",null,"resizable",true,"on-close",null,"on-r ...
+          (936 characters)
+          ... ull,"enabled",true,"visible",true,"a11y",[{"$kw":"secret"},true]]],["create",5,"ui-protocol:text",["string",null,"enabled",true,"visible",true,"a11y",[{"$kw":"secret"},true]]],["insert",4,5,0],["insert",3,4,0],["insert",1,3,1],["insert",0,1,0]],"seen":0,"keys":[[1,"w"],[2,"heading"],[3,"panel"],[4,"card"],[5,"code"]],"rules":[]}
+  view: {"type":"ack","commit":2,"results":0}
+texts that hold the code or its title
+  => 0
+The program unlocks the panel.
+  run : {"type":"frame","kind":"ops","commit":3,"ops":[["set",3,"a11y",null],["set",4,"title","Code of Ada"],["set",4,"a11y",null],["set",5,"string","tulip-4711"],["set",5,"a11y",null]],"seen":0,"from":2}
+  view: {"type":"ack","commit":3,"results":0}
+Bo's view holds the code
+  => T
+
 == Summary ==
-57 self-checks, 0 mismatches; 0 sections stopped
+63 self-checks, 0 mismatches; 0 sections stopped
