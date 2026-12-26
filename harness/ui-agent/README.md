@@ -1,8 +1,8 @@
 # ui-protocol UA demo: agent access
 
-`harness-demos-ui-agent` runs **ui-protocol 0.17.0** (agent access, slice UA, secrets and the caret of a text field) from GHCR on its `ui-protocol/headless` backend. An agent reads the mounted tree of a running program as plain data and drives it by key path, under a policy. Nothing here uses screen coordinates or a display, and the same calls work on any backend. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "Agent access".
+`harness-demos-ui-agent` runs **ui-protocol 0.17.1** (agent access, slice UA, secrets and the caret of a text field) from GHCR on its `ui-protocol/headless` backend. An agent reads the mounted tree of a running program as plain data and drives it by key path, under a policy. Nothing here uses screen coordinates or a display, and the same calls work on any backend. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "Agent access".
 
-Every value printed comes from the run. The self-checks compare it with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows, SBCL 2.6.11, the published 0.17.0), from the version line on.
+Every value printed comes from the run. The self-checks compare it with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows, SBCL 2.6.11, the published 0.17.1), from the version line on.
 
 ## Run
 
