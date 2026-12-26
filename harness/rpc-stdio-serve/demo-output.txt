@@ -1,4 +1,4 @@
-rpc-backend-stdio 0.8.0
+rpc-backend-stdio 0.9.0
 
 ======== 1. :dispatch :reader (0.5.0 behaviour): one line at a time
   list  → "1 connection" after 2.0 s
@@ -12,6 +12,7 @@ rpc-backend-stdio 0.8.0
 ======== 3. A handler exhausts the stack (:concurrent)
 INFO: Control stack guard page unprotected "stdio-rpc request"
 Control stack guard page temporarily disabled: proceed with caution
+2026-12-26T03:02:27.332878Z ERROR COMMON-LISP-USER - rpc handler failed condition="CONTROL-STACK-EXHAUSTED: Control stack exhausted (no more space for function call frames).\nThis is probably due to heavily nested or infinitely recursive function\ncalls, or a tail call that SBCL cannot or has not optimized away.\n\nPROCEED WITH CAUTION." method=deep id=1
 INFO: Control stack guard page reprotected "stdio-rpc request"
   condition RPC-PROTOCOL:RPC-ERROR, code -32603
   message: internal error
@@ -23,5 +24,13 @@ INFO: Control stack guard page reprotected "stdio-rpc request"
   unknown method → -32601
   silent peer → :TIMEOUT
   closed transport → :DISCONNECTED
+
+======== 5. What the server and a gone peer report (0.9.0)
+  rpc-call from a :reader server → refused at once:
+    rpc-call "ping" while the only reader runs the handlers would deadlock; use :dispatch :serial or :concurrent
+  the server still answers
+  rpc-notify to a gone peer → :PEER-CLOSED
+  a failing handler leaves a log line (method and id, never params):
+2026-12-26T03:02:27.522535Z ERROR COMMON-LISP-USER - rpc handler failed condition="SIMPLE-ERROR: no such table" method=broken id=1
 
 ======== done
