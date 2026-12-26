@@ -1,4 +1,4 @@
-; cl-repo: dependencies from cl-repo.lock (27 packages)
+; cl-repo: dependencies from cl-repo.lock (28 packages)
 This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
 More information about SBCL is available at <http://www.sbcl.org/>.
 
@@ -6,9 +6,9 @@ SBCL is free software, provided as is, with absolutely no warranty.
 It is mostly in the public domain; some portions are provided under
 BSD-style licenses.  See the CREDITS and COPYING files in the
 distribution for more information.
-revision-backend-git 0.6.0: clone-repository / fetch-remote / push-remote
+revision-backend-git 0.7.0: clone-repository / fetch-remote / push-remote
 
-Remote: a bare repository at file:///private/var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/hd-git-remotes-Q8TP1G6M/origin.git, main = 834ec82b4a
+Remote: a bare repository at file:///private/var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/hd-git-remotes-1WIYJGEQ/origin.git, main = 01b409bfa8
 
 1. clone-repository: a working clone with progress, a bare shallow mirror
   (git-store-p alice)
@@ -24,27 +24,27 @@ Remote: a bare repository at file:///private/var/folders/z7/7gcqc88j6hxd63ltgkgx
 
 2. push-remote: Bob pushes a commit and a new branch
   (push-remote bob :refspecs '("main"))
-    ("refs/heads/main" "834ec82b4a" "1247ff9f56" :FAST-FORWARD)
+    ("refs/heads/main" "01b409bfa8" "a9e5e9d695" :FAST-FORWARD)
   [ok] fast-forward, OLD = the remote's id before the push
   same push again
-    ("refs/heads/main" "1247ff9f56" "1247ff9f56" :UP-TO-DATE)
+    ("refs/heads/main" "a9e5e9d695" "a9e5e9d695" :UP-TO-DATE)
   [ok] an unchanged ref is listed :up-to-date
   (push-remote bob :refspecs '("main:refs/heads/release"))
-    ("refs/heads/release" NIL "1247ff9f56" :NEW)
+    ("refs/heads/release" NIL "a9e5e9d695" :NEW)
   [ok] a new remote branch: OLD NIL
 
 3. fetch-remote: Alice sees Bob's work; prune drops a deleted branch
   (fetch-remote alice)
-    ("refs/remotes/origin/main" "834ec82b4a" "1247ff9f56" :FAST-FORWARD)
-    ("refs/remotes/origin/release" NIL "1247ff9f56" :NEW)
+    ("refs/remotes/origin/main" "01b409bfa8" "a9e5e9d695" :FAST-FORWARD)
+    ("refs/remotes/origin/release" NIL "a9e5e9d695" :NEW)
   [ok] main fast-forwards, release is new
   (fetch-remote alice) again
     => NIL
   Bob: (push-remote bob :refspecs '(":refs/heads/release"))
-    ("refs/heads/release" "1247ff9f56" NIL :DELETED)
+    ("refs/heads/release" "a9e5e9d695" NIL :DELETED)
   [ok] a deleted remote branch: NEW NIL
   (fetch-remote alice :prune t)
-    ("refs/remotes/origin/release" "1247ff9f56" NIL :DELETED)
+    ("refs/remotes/origin/release" "a9e5e9d695" NIL :DELETED)
   [ok] the pruned tracking ref is listed :deleted
 
 4. push-rejected: Alice's main diverged; force only where permit-force-p allows
@@ -55,10 +55,16 @@ Remote: a bare repository at file:///private/var/folders/z7/7gcqc88j6hxd63ltgkgx
   [ok] push-rejected, a revision-error, reason non-fast-forward
   [ok] no force restart: the store was made without :permit-force
   [ok] the remote keeps Bob's commit
+  (push-remote alice :refspecs '("+main"))
+    => "push to origin rejected refs/heads/main (non-fast-forward)"
+  [ok] "+main" without the permit: push-rejected, no force restart, remote unchanged
+  (push-remote alice :refspecs '(":main"))
+    => "push to origin rejected refs/heads/main (deletion not permitted)"
+  [ok] ":main" without the permit: push-rejected, no force restart, remote unchanged
   handler: non-fast-forward
-  -> invoke-restart 'rev:force (lease on 1247ff9f56)
+  -> invoke-restart 'rev:force (lease on a9e5e9d695)
   (push-remote gated :refspecs '("main")) with :permit-force for main
-    ("refs/heads/main" "1247ff9f56" "f70b4f66e8" :FORCED)
+    ("refs/heads/main" "a9e5e9d695" "8ca7534708" :FORCED)
   [ok] forced with a lease on the id ls-remote saw
   [ok] the remote's main is now Alice's commit
 
@@ -70,4 +76,4 @@ Remote: a bare repository at file:///private/var/folders/z7/7gcqc88j6hxd63ltgkgx
     => "The value of REVISION-BACKEND-GIT::REFSPECS is NIL, which is not of type (SATISFIES"
   [ok] type-error before any git command
 
-16 checks, 0 mismatches
+18 checks, 0 mismatches
