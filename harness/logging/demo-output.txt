@@ -1,0 +1,24 @@
+
+== Library lines carry the library's name; *package* is COMMON-LISP-USER
+2026-12-26T06:16:59.82921Z INFO HARNESS-DEMOS-LOGGING/PAYMENTS - charge amount=12 api-key=NIL
+2026-12-26T06:16:59.833706Z WARN PAYMENTS-REPORT - card declined attempt=2
+
+== A filter silences that library by name
+2026-12-26T06:16:59.834581Z INFO HARNESS-DEMOS-LOGGING - application line
+
+== redact-secrets, text: the library's api-key and a token from the context
+2026-12-26T06:16:59.834601Z INFO HARNESS-DEMOS-LOGGING/PAYMENTS - charge session-token=[REDACTED] amount=12 api-key=[REDACTED]
+
+== The same call, structured
+(:OBJECT ("ts" . "2026-12-26T06:16:59.834614Z") ("level" . "INFO")
+ ("logger" . "HARNESS-DEMOS-LOGGING/PAYMENTS") ("msg" . "charge")
+ ("fields" :OBJECT ("amount" . 12) ("api-key" . "[REDACTED]")))
+
+== An own redactor for the message (key :message)
+2026-12-26T06:16:59.836384Z WARN HARNESS-DEMOS-LOGGING - [message with a key removed] status=401
+
+== A redactor that fails: nothing is written until a restart fixes it
+signalled: no rule for :MESSAGE
+2026-12-26T06:16:59.836418Z INFO HARNESS-DEMOS-LOGGING/PAYMENTS - charge amount=12 api-key=[REDACTED]
+
+All checks passed.
