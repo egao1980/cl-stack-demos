@@ -122,6 +122,74 @@
         (format t "POST ~(~A~) → ~D ~A~%" handler (rh:htmx-reply-status reply)
                 (rh:htmx-reply-body reply))))))
 
+;;; 0.10.0 (#45): DNS rebinding. attacker.example was made to resolve to
+;;; 127.0.0.1, so for the browser the page and this server are one origin.
+
+(defvar *rebound-workspace*)
+
+(defun rebound-from (client label method host)
+  (let* ((before (length (workspace-jobs *rebound-workspace*)))
+         (reply (rh:htmx-request client (method-name (if (eq method :post) 'enqueue 'status))
+                                 (and (eq method :post) '(:job "build"))
+                                 :http-method method
+                                 :headers `(("host" . ,host)
+                                            ("origin" . ,(concatenate 'string "http://" host))
+                                            ("sec-fetch-site" . "same-origin")))))
+    (format t "~32A ~4A Host ~22A → ~D ~A~A~%" label method host (rh:htmx-reply-status reply)
+            (rh:htmx-reply-body reply)
+            (if (> (length (workspace-jobs *rebound-workspace*)) before) "(the handler ran)" ""))))
+
+(defun rebound-section (table)
+  (section "8. A page whose name was rebound to 127.0.0.1 (no :token)")
+  (let* ((*rebound-workspace* (make-workspace "delta"))
+         (transport (rh:make-htmx-transport :prefix "/app/")))
+    (flet ((app (&rest keys)
+             (client transport (apply #'rh:htmx-app transport table
+                                      :context *rebound-workspace* keys))))
+      (rebound-from (app) "default" :get "attacker.example:8080")
+      (rebound-from (app) "default" :post "attacker.example:8080")
+      (rebound-from (app) "default" :post "localhost:8080")
+      (rebound-from (app :allowed-hosts '("mini.local")) ":allowed-hosts (\"mini.local\")" :post
+                    "mini.local:8080")
+      (rebound-from (app :allowed-hosts '("mini.local")) ":allowed-hosts (\"mini.local\")" :post
+                    "attacker.example:8080"))))
+
+;;; The rule is middleware-cross-origin's: it goes around any Clack app, and
+;;; session-protocol's SESSION-HANDLER has it.
+
+(defun plain-app (env)
+  (declare (ignore env))
+  (list 200 '(:content-type "text/plain") (list "the app ran")))
+
+(defun page-post (fetch-site origin)
+  "The Clack env of a POST to localhost:8080 from a page of ORIGIN."
+  (let ((headers (make-hash-table :test 'equal)))
+    (setf (gethash "host" headers) "localhost:8080"
+          (gethash "origin" headers) origin
+          (gethash "sec-fetch-site" headers) fetch-site)
+    (list :request-method :post :path-info "/" :request-uri "/" :url-scheme "http"
+          :server-name "localhost" :server-port 8080 :remote-addr "127.0.0.1"
+          :headers headers)))
+
+(defun middleware-section ()
+  (section "9. The same rule around a plain Clack app")
+  (loop for (label app)
+          in (list (list "no middleware" #'plain-app)
+                   (list "wrap-cross-origin"
+                         (stack-middleware-cross-origin:wrap-cross-origin #'plain-app))
+                   (list "session-handler"
+                         (stack-middleware-clack:clack-app
+                          (stack-middleware:make-handler
+                           '(stack-session-middleware:session-handler
+                             stack-middleware-clack:clack-handler)
+                           :app #'plain-app))))
+        do (loop for (from fetch-site origin)
+                   in '(("own page" "same-origin" "http://localhost:8080")
+                        ("port 3000" "same-site" "http://localhost:3000"))
+                 do (let ((response (funcall app (page-post fetch-site origin))))
+                      (format t "~18A POST from ~10A → ~D ~A~%" label from (first response)
+                              (first (third response)))))))
+
 (defun run-demos ()
   (let* ((transport (rh:make-htmx-transport :prefix "/app/"))
          (table (handlers))
@@ -169,5 +237,7 @@
                   (funcall (rh:jsonrpc-handler transport table) (method-name 'status) nil)))))
     (origin-section table)
     (disabled-section)
+    (rebound-section table)
+    (middleware-section)
     (format t "~&~%done~%")
     t))
