@@ -122,4 +122,7 @@
                (demo-file-tools root outside))
           (uiop:delete-directory-tree tmp :validate t :if-does-not-exist :ignore))))
   (demo-write-check)
-  (demo-agent-relink))
+  (demo-agent-relink)
+  (if (uiop:os-windows-p)
+      (say "~%Demo 5 runs sh: skipped on Windows.")
+      (demo-possible-ban)))

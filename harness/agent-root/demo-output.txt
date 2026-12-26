@@ -1,4 +1,4 @@
-; cl-repo: dependencies from cl-repo.lock (55 packages)
+; cl-repo: dependencies from cl-repo.lock (69 packages)
 This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
 More information about SBCL is available at <http://www.sbcl.org/>.
 
@@ -6,18 +6,42 @@ SBCL is free software, provided as is, with absolutely no warranty.
 It is mostly in the public domain; some portions are provided under
 BSD-style licenses.  See the CREDITS and COPYING files in the
 distribution for more information.
-WARNING: redefining SUPERVISOR-PROTOCOL:SINK-CLOSE in DEFGENERIC
-; compiling file "D:/work/cl-workspace/lane-demos-relink-7b30/harness/agent-root/src/run.lisp" (written 21 DEC 2026 03:47:52 PM):
+;;; Computing Hangul syllable namesWARNING: redefining SUPERVISOR-PROTOCOL:SINK-CLOSE in DEFGENERIC
+cl-stack-pathlib 0.29.0, agent-tools 0.7.5, ai-agent-protocol 0.29.0, SBCL 2.6.11 on Darwin
 
-; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/D/work/cl-workspace/lane-demos-relink-7b30/harness/agent-root/src/run-tmpGHU3ALSV.fasl
-; compilation finished in 0:00:00.025
-; compiling file "D:/work/cl-workspace/lane-demos-relink-7b30/harness/agent-root/src/relink.lisp" (written 21 DEC 2026 03:48:21 PM):
+========================================================================
+== Demo 1: cl-stack-pathlib 0.16.0, operations beneath a root
+========================================================================
+-- read-bytes-beneath src/main.lisp
+   => "(print :hello)", "src/main.lisp"
+-- an in-root link lib -> src is followed; RESOLVED names what was reached
+   => "(print :hello)", "src/main.lisp"
+-- a link out of the root: leak -> outside/
+   => PATH-ESCAPE: "leak/secret.txt" is refused beneath the root #P"<tmp>/project/": the link leak points outside the root
+-- `..` above the root
+   => PATH-ESCAPE: "../outside/secret.txt" is refused beneath the root #P"<tmp>/project/": `..` above the root
+-- iterdir-beneath: entries with their own kind
+   => (("leak" . :SYMLINK) ("lib" . :SYMLINK) ("src" . :DIRECTORY))
+-- write-text-beneath, then a compare-and-swap that lost: CONTENT-HASH-MISMATCH, restart USE-CURRENT
+   => "sha256:3bfc269594ef649228e9a74bab00f042efc91d5acc6fbee31a382e80d42388fe", T, "notes/todo.txt"
+   signalled: content of #P"<tmp>/project/notes/todo.txt" changed: expected :ABSENT, found "sha256:3bfc269594ef649228e9a74bab00f042efc91d5acc6fbee31a382e80d42388fe"
+   restarts: OVERWRITE, USE-CURRENT, CONTINUE, ABORT, ABORT, EXIT
+   => "sha256:3bfc269594ef649228e9a74bab00f042efc91d5acc6fbee31a382e80d42388fe", NIL, "notes/todo.txt"
 
-; wrote C:/Users/egao1/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/D/work/cl-workspace/lane-demos-relink-7b30/harness/agent-root/src/relink-tmpAAURSO1.fasl
-; compilation finished in 0:00:00.014
-cl-stack-pathlib 0.18.0, agent-tools 0.7.0, ai-agent-protocol 0.24.0, SBCL 2.6.11 on Win32
-
-Demos 1 and 2 use local symlinks and the race-free walk (SBCL on macOS or Linux): skipped on Windows.
+========================================================================
+== Demo 2: agent-tools 0.6.0, a symlink swapped in after the path check
+========================================================================
+-- read src/main.lisp, nothing swapped
+   => "     1	(print :hello)
+hash: sha256:892b7ab36b3092bd8b2d6104bc420d8d03f55c0e25e722145400c1226d801e30"
+-- read {"file_path": "src/secret.txt"}; src/ becomes a link to outside/ after the check
+   => PATH-OUTSIDE-ROOT: src/secret.txt is outside the project root <tmp>/project; use a path relative to the root
+-- write {"file_path": "src/secret.txt", "content": "pwned"}; src/ becomes a link to outside/ after the check
+   => PATH-OUTSIDE-ROOT: src/secret.txt is outside the project root <tmp>/project; use a path relative to the root
+-- ls {"path": "src"}; src/ becomes a link to outside/ after the check
+   => PATH-OUTSIDE-ROOT: src is outside the project root <tmp>/project; use a path relative to the root
+-- the outside file after all that
+   => "api-key=OUTSIDE-SECRET"
 
 ========================================================================
 == Demo 3: cl-stack-pathlib 0.18.0, write-text-beneath :check
@@ -45,6 +69,8 @@ rules: ("*" "*" :allow), ("*" "path:b.txt" :deny)
    tree: a.txt, b.txt, ln -> a.txt
    a.txt = "alpha-content", b.txt = "bravo-content"
 -- read ln and read b.txt, nothing retargeted
+2026-12-26T14:32:27.098396Z INFO AI-AGENT-PROTOCOL - agent run started session=coder step=0 agent=coder
+2026-12-26T14:32:27.150623Z INFO AI-AGENT-PROTOCOL - agent run finished session=coder step=3 reason=STOP
    read {"file_path":"ln"}
      permission resources: ("path:ln" "path:a.txt")
      done:      1	alpha-content hash: sha256:3b867bbfe4d276005ffae3db17950428a12f1f61dd8ea55cd1eed11ea02b85a2
@@ -52,6 +78,9 @@ rules: ("*" "*" :allow), ("*" "path:b.txt" :deny)
      permission resources: ("path:b.txt")
      denied: Tool read was not run: permission denied for path:b.txt Feedback: b.txt is off limits. Do not repeat the same call. Follow the feedback above and continue.
 -- read ln, then the model retries; ln is retargeted to b.txt after the first check allowed ln and a.txt
+2026-12-26T14:32:27.151453Z INFO AI-AGENT-PROTOCOL - agent run started session=coder step=0 agent=coder
+2026-12-26T14:32:27.153968Z WARN AI-AGENT-PROTOCOL - tool failed session=coder step=1 tool=read call=c1 kind=INPUT error=PATH-CHANGED-ERROR
+2026-12-26T14:32:27.154513Z INFO AI-AGENT-PROTOCOL - agent run finished session=coder step=3 reason=STOP
    read {"file_path":"ln"}
      permission resources: ("path:ln" "path:a.txt")
      error: Tool read was not run: ln changed after the permission check: the call now reaches b.txt, which the rules did not see. Nothing was read or written; retry the call so the permission check sees the current target.
@@ -61,6 +90,9 @@ rules: ("*" "*" :allow), ("*" "path:b.txt" :deny)
    tree: a.txt, b.txt, ln -> b.txt
    a.txt = "alpha-content", b.txt = "bravo-content"
 -- write ln "pwned"; the same retarget
+2026-12-26T14:32:27.154603Z INFO AI-AGENT-PROTOCOL - agent run started session=coder step=0 agent=coder
+2026-12-26T14:32:27.154995Z WARN AI-AGENT-PROTOCOL - tool failed session=coder step=1 tool=write call=c1 kind=INPUT error=PATH-CHANGED-ERROR
+2026-12-26T14:32:27.155024Z INFO AI-AGENT-PROTOCOL - agent run finished session=coder step=2 reason=STOP
    write {"content":"pwned","file_path":"ln"}
      permission resources: ("path:ln" "path:a.txt")
      error: Tool write was not run: ln changed after the permission check: the call now reaches b.txt, which the rules did not see. Nothing was read or written; retry the call so the permission check sees the current target.
@@ -68,3 +100,39 @@ rules: ("*" "*" :allow), ("*" "path:b.txt" :deny)
    a.txt = "alpha-content", b.txt = "bravo-content"
 -- the condition behind those results: agent-tools:path-changed-error, a tool-input-error
    => AGENT-TOOLS:PATH-CHANGED-ERROR, "a.txt", "b.txt", T
+
+========================================================================
+== Demo 5: ai-agent-protocol 0.29.0, a ban the shell tool cannot rule out
+========================================================================
+-- the ban names a program of the command: denied
+2026-12-26T14:32:27.157101Z INFO AI-AGENT-PROTOCOL - agent run started session=coder step=0 agent=coder
+2026-12-26T14:32:27.160473Z INFO AI-AGENT-PROTOCOL - agent run finished session=coder step=2 reason=STOP
+   bash rm x.txt
+     permission resources: ("bash:rm x.txt" "program:rm" "write:x.txt")
+     status: denied
+-- nothing hidden in the command: runs
+2026-12-26T14:32:27.16052Z INFO AI-AGENT-PROTOCOL - agent run started session=coder step=0 agent=coder
+2026-12-26T14:32:27.192914Z INFO AI-AGENT-PROTOCOL - agent run finished session=coder step=2 reason=STOP
+   bash ls
+     permission resources: ("bash:ls" "program:ls")
+     status: done
+-- sh -c hides the program ("*" in the list), allow then deny: asks
+2026-12-26T14:32:27.193016Z INFO AI-AGENT-PROTOCOL - agent run started session=coder step=0 agent=coder
+2026-12-26T14:32:27.198303Z INFO AI-AGENT-PROTOCOL - agent run finished session=coder step=1 reason=APPROVAL
+   bash sh -c 'rm x.txt'
+     permission resources: ("bash:sh -c rm x.txt" "program:sh" "*")
+     status: proposed
+     asked: The rule that denies "program:rm" may apply: the tool cannot tell everything this call touches
+   x.txt is there
+-- deny then allow: asks too
+2026-12-26T14:32:27.198426Z INFO AI-AGENT-PROTOCOL - agent run started session=coder step=0 agent=coder
+2026-12-26T14:32:27.199206Z INFO AI-AGENT-PROTOCOL - agent run finished session=coder step=1 reason=APPROVAL
+   bash sh -c 'rm x.txt'
+     permission resources: ("bash:sh -c rm x.txt" "program:sh" "*")
+     status: proposed
+     asked: The rule that denies "program:rm" may apply: the tool cannot tell everything this call touches
+   x.txt is there
+-- a person approves that call
+2026-12-26T14:32:27.208651Z INFO AI-AGENT-PROTOCOL - agent run resumed session=coder step=1
+2026-12-26T14:32:27.240896Z INFO AI-AGENT-PROTOCOL - agent run finished session=coder step=2 reason=STOP
+   x.txt is gone

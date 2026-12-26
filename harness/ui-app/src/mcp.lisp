@@ -226,6 +226,8 @@ tools whose handler is the server's tools/call."
                        :name name
                        :description (mcp:mcp-tool-description tool)
                        :parameters (mcp:mcp-tool-input-schema tool)
+                       ;; its name, and "*" for what the server touches
+                       :permission-resources (constantly (list name "*"))
                        :handler (lambda (arguments)
                                   (let ((*standard-output* output))
                                     (ui-call client name (tool-arguments arguments)))))))))
