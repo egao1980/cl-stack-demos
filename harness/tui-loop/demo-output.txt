@@ -1,0 +1,221 @@
+== 1. Tables: ratio columns, a footer, row styles, styled cells
+  width 60:
+  | ╭──────────────────────────────────┬─────────────────┬─────╮
+  | │ Package                          │ State           │  kB │
+  | ├──────────────────────────────────┼─────────────────┼─────┤
+  | │ tui-protocol                     │ done            │  61 │
+  | │ tui-backend-tty                  │ waiting         │  18 │
+  | │ tui-markdown                     │ done            │  44 │
+  | │ ui-backend-tui                   │ waiting         │  97 │
+  | ├──────────────────────────────────┼─────────────────┼─────┤
+  | │ 4 packages                       │ 2 of 4          │ 220 │
+  | ╰──────────────────────────────────┴─────────────────┴─────╯
+  width 36:
+  | ╭──────────────────┬─────────┬─────╮
+  | │ Package          │ State   │  kB │
+  | ├──────────────────┼─────────┼─────┤
+  | │ tui-protocol     │ done    │  61 │
+  | │ tui-backend-tty  │ waiting │  18 │
+  | │ tui-markdown     │ done    │  44 │
+  | │ ui-backend-tui   │ waiting │  97 │
+  | ├──────────────────┼─────────┼─────┤
+  | │ 4 packages       │ 2 of 4  │ 220 │
+  | ╰──────────────────┴─────────┴─────╯
+  ok  one footer line
+  ok  only the word 'done' is green in the first row
+
+== 2. Progress: tqdm's bar_format
+  {desc}: {percentage:3.0f}%|{bar:20}| {n_fmt}/{total_fmt} {rate_fmt}{postfix}
+  ok  equals tqdm 4.70.1
+  | Copy:  42%|████████▌           | 17/40  2.12it/s
+  {desc:<12}[{bar}] {elapsed_s:7.2f}s
+  ok  equals tqdm 4.70.1
+  | Copy        [████▎     ]    8.00s
+  condition: Bar format field {eta}: no such field
+  ok  a wrong field, answered by USE-VALUE
+  | 17/40, ready soon
+
+== 3. TUI-END and messages from other threads
+  ok  the run ended without a condition
+  ok  TUI-END once, with the last model and :QUIT
+  ok  the message did not wait for the tick due in 60 s
+  ok  an error in TUI-UPDATE: TUI-END gets :ERROR
+  ok  and the caller still gets the error
+  ok  an error in a TASK ends the run the same way
+  ok  with the worker's own condition
+
+== 4. A program on a real pty that lends its terminal to a child
+
+  The desk starts
+  | ╭──────────────────────────────────┬─────────────────┬─────╮
+  | │ Package                          │ State           │  kB │
+  | ├──────────────────────────────────┼─────────────────┼─────┤
+  | │ tui-protocol                     │ done            │  61 │
+  | │ tui-backend-tty                  │ waiting         │  18 │
+  | │ tui-markdown                     │ done            │  44 │
+  | │ ui-backend-tui                   │ waiting         │  97 │
+  | ├──────────────────────────────────┼─────────────────┼─────┤
+  | │ 4 packages                       │ 2 of 4          │ 220 │
+  | ╰──────────────────────────────────┴─────────────────┴─────╯
+  | notes   none yet
+  | build   0% [                       ] 0.00B of 40.0MB, ? left
+  | > @ names a package
+  | 
+  | 
+  | 
+  | 
+  | 
+  | ^O note  ^X failing child  ^B build  ^Q quit
+
+  The names arrive after the typing: the menu opens by itself
+  | ╭──────────────────────────────────┬─────────────────┬─────╮
+  | │ Package                          │ State           │  kB │
+  | ├──────────────────────────────────┼─────────────────┼─────┤
+  | │ tui-protocol                     │ done            │  61 │
+  | │ tui-backend-tty                  │ waiting         │  18 │
+  | │ tui-markdown                     │ done            │  44 │
+  | │ ui-backend-tui                   │ waiting         │  97 │
+  | ├──────────────────────────────────┼─────────────────┼─────┤
+  | │ 4 packages                       │ 2 of 4          │ 220 │
+  | ╰──────────────────────────────────┴─────────────────┴─────╯
+  | notes   none yet
+  | build   0% [                       ] 0.00B of 40.0MB, ? left
+  | > see @tui-b
+  | > @tui-backend-tty
+  | 
+  | 
+  | 
+  | 
+  | ^O note  ^X failing child  ^B build  ^Q quit
+
+  ^O: a child process has the terminal
+  | ; cl-repo: dependencies from cl-repo.lock (78 packages)
+  | child: terminal 19 60, line mode
+  | note:
+
+  Typed into the child; the window got wider meanwhile
+  | ; cl-repo: dependencies from cl-repo.lock (78 packages)
+  | child: terminal 19 60, line mode
+  | note: ship it today
+
+  The desk is back, 72 columns wide, with the note
+  | ╭──────────────────────────────────────────┬─────────────────────┬─────╮
+  | │ Package                                  │ State               │  kB │
+  | ├──────────────────────────────────────────┼─────────────────────┼─────┤
+  | │ tui-protocol                             │ done                │  61 │
+  | │ tui-backend-tty                          │ waiting             │  18 │
+  | │ tui-markdown                             │ done                │  44 │
+  | │ ui-backend-tui                           │ waiting             │  97 │
+  | ├──────────────────────────────────────────┼─────────────────────┼─────┤
+  | │ 4 packages                               │ 2 of 4              │ 220 │
+  | ╰──────────────────────────────────────────┴─────────────────────┴─────╯
+  | notes   ship it today
+  | build   0% [                                   ] 0.00B of 40.0MB, ? left
+  | > see @tui-backend-tty
+  | 
+  | 
+  | 
+  | 
+  | 
+  | now 72 columns wide
+
+  ^X: a child that fails; CONTINUE keeps the desk
+  | ╭──────────────────────────────────────────┬─────────────────────┬─────╮
+  | │ Package                                  │ State               │  kB │
+  | ├──────────────────────────────────────────┼─────────────────────┼─────┤
+  | │ tui-protocol                             │ done                │  61 │
+  | │ tui-backend-tty                          │ waiting             │  18 │
+  | │ tui-markdown                             │ done                │  44 │
+  | │ ui-backend-tui                           │ waiting             │  97 │
+  | ├──────────────────────────────────────────┼─────────────────────┼─────┤
+  | │ 4 packages                               │ 2 of 4              │ 220 │
+  | ╰──────────────────────────────────────────┴─────────────────────┴─────╯
+  | notes   ship it today
+  | build   0% [                                   ] 0.00B of 40.0MB, ? left
+  | > see @tui-backend-tty
+  | 
+  | 
+  | 
+  | 
+  | 
+  | the child ended with code 3; the desk goes on
+
+  ^B: the build at 20%
+  | ╭──────────────────────────────────────────┬─────────────────────┬─────╮
+  | │ Package                                  │ State               │  kB │
+  | ├──────────────────────────────────────────┼─────────────────────┼─────┤
+  | │ tui-protocol                             │ done                │  61 │
+  | │ tui-backend-tty                          │ waiting             │  18 │
+  | │ tui-markdown                             │ done                │  44 │
+  | │ ui-backend-tui                           │ waiting             │  97 │
+  | ├──────────────────────────────────────────┼─────────────────────┼─────┤
+  | │ 4 packages                               │ 2 of 4              │ 220 │
+  | ╰──────────────────────────────────────────┴─────────────────────┴─────╯
+  | notes   ship it today
+  | build  20% [██████                        ] 8.00MB of 40.0MB, 00:01 left
+  | > see @tui-backend-tty
+  | 
+  | 
+  | 
+  | 
+  | 
+  | the child ended with code 3; the desk goes on
+
+  ^B: the build at 60%
+  | ╭──────────────────────────────────────────┬─────────────────────┬─────╮
+  | │ Package                                  │ State               │  kB │
+  | ├──────────────────────────────────────────┼─────────────────────┼─────┤
+  | │ tui-protocol                             │ done                │  61 │
+  | │ tui-backend-tty                          │ waiting             │  18 │
+  | │ tui-markdown                             │ done                │  44 │
+  | │ ui-backend-tui                           │ waiting             │  97 │
+  | ├──────────────────────────────────────────┼─────────────────────┼─────┤
+  | │ 4 packages                               │ 2 of 4              │ 220 │
+  | ╰──────────────────────────────────────────┴─────────────────────┴─────╯
+  | notes   ship it today
+  | build  60% [██████████████████            ] 24.0MB of 40.0MB, 00:00 left
+  | > see @tui-backend-tty
+  | 
+  | 
+  | 
+  | 
+  | 
+  | the child ended with code 3; the desk goes on
+
+  ^B: the build at 100%
+  | ╭──────────────────────────────────────────┬─────────────────────┬─────╮
+  | │ Package                                  │ State               │  kB │
+  | ├──────────────────────────────────────────┼─────────────────────┼─────┤
+  | │ tui-protocol                             │ done                │  61 │
+  | │ tui-backend-tty                          │ waiting             │  18 │
+  | │ tui-markdown                             │ done                │  44 │
+  | │ ui-backend-tui                           │ waiting             │  97 │
+  | ├──────────────────────────────────────────┼─────────────────────┼─────┤
+  | │ 4 packages                               │ 2 of 4              │ 220 │
+  | ╰──────────────────────────────────────────┴─────────────────────┴─────╯
+  | notes   ship it today
+  | build 100% [██████████████████████████████] 40.0MB of 40.0MB, 00:00 left
+  | > see @tui-backend-tty
+  | 
+  | 
+  | 
+  | 
+  | 
+  | the child ended with code 3; the desk goes on
+
+  ^Q: TUI-END writes to the shell's screen
+  | ; cl-repo: dependencies from cl-repo.lock (78 packages)
+  | child: terminal 19 60, line mode
+  | note: ship it today
+  | desk closed (quit), notes ship it today
+
+  ok  the program ended with code 0
+  ok  the child and the shell get the normal screen, the desk the alternate one
+  ok  the child found the terminal at 19x60 in line mode
+  ok  the table was 60 columns wide
+  ok  and 72 after the child
+  ok  the status line fills its row
+  ok  the note after its tab stop
+  ok  TUI-END's line is on the normal screen
+
+20 checks, 0 failed; 0 sections stopped.
