@@ -563,6 +563,7 @@ row an element (named by its number). Deterministic in SEED."
   (loop for (label problem budget)
           in (list (list "knapsack, 10 items" (knapsack 10) nil)
                    (list "knapsack, 20 items" (knapsack 20) nil)
+                   (list "knapsack, 25 items" (knapsack 25) nil)
                    (list "knapsack, 30 items" (knapsack 30) *bridge-decisions*)
                    (list "assignment 4x4, hours" (jobs 20) nil)
                    (list "set cover, 12 by 10" (set-cover 12 10) nil)
@@ -585,8 +586,8 @@ row an element (named by its number). Deterministic in SEED."
                    (check (solution-objective bridged) (solution-objective searched)
                           (format nil "~a, equal objectives" label))))))
   (out "~%The bridge's run on 30 items was stopped at ~d SAT decisions (:budget): it holds~%~
-        a point and the trivial bound. Without a budget it was stopped by hand after a~%~
-        minute with no answer. A knapsack row with large weights is hard for a SAT~%~
-        encoding and easy for a relaxation; rows of ones (assignment, cover) are the~%~
-        other way round.~%"
+        a point and the trivial bound. Without a budget it proves 661 in about 25 s~%~
+        (before sat-protocol 0.8.0 it did not finish). Each five items more take it ten~%~
+        times longer: a knapsack row with large weights is hard for a SAT encoding and~%~
+        easy for a relaxation; rows of ones (assignment, cover) are the other way round.~%"
        *bridge-decisions*))

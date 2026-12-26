@@ -1,7 +1,6 @@
-WARNING: System definition file #P"/Users/nikolaimatiushev/.cl-repository-client/trivial-garbage-0.21/trivial-garbage.asd" contains definition for system "trivial-garbage-tests". Please only define "trivial-garbage" and secondary systems with a name starting with "trivial-garbage/" (e.g. "trivial-garbage/test") in that file.
-;;; Computing Hangul syllable names
-; cl-repo: dependencies from cl-repo.lock (15 packages)
-This is SBCL 2.6.9, an implementation of ANSI Common Lisp.
+WARNING: redefining CONSUME-ITEM (#<BUILT-IN-CLASS COMMON-LISP:SYMBOL> #<SB-PCL:SYSTEM-CLASS COMMON-LISP:T>) in DEFMETHOD
+; cl-repo: dependencies from cl-repo.lock (16 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
 More information about SBCL is available at <http://www.sbcl.org/>.
 
 SBCL is free software, provided as is, with absolutely no warranty.
@@ -14,7 +13,7 @@ WARNING: redefining CONSUME-ITEM (#<BUILT-IN-CLASS COMMON-LISP:SYMBOL> #<SB-PCL:
 == Demo 1: css-protocol 0.1.0 model + serializer — the page, the stylesheet, pretty vs minified
 ========================================================================
 
--- the page (html-protocol 0.1.2 tree)
+-- the page (html-protocol 0.7.1 tree)
    elements: 103
    element types: 40
    html head meta title style body header h1 p nav ul li a main article h2 code h3 pre table caption thead tr th tbody td figure svg text rect figcaption form label input select option button details summary footer
@@ -1092,16 +1091,16 @@ WARNING: redefining CONSUME-ITEM (#<BUILT-IN-CLASS COMMON-LISP:SYMBOL> #<SB-PCL:
 -- layering: (merge-stylesheets (engels:stylesheet) page-sheet), then used-rules
    engels first (its :root theme, Marx's element rules, the canvas vocabulary),
    then the page's --page-* theme and rules, so on equal specificity the page wins.
-   engels top-level nodes: 140
+   engels top-level nodes: 141
    page top-level nodes: 26
    layered = engels ++ page: T
 
 -- sizes (bytes, UTF-8)
-   engels 0.2.1 in full                140 rules  pretty  19,023  minified  16,423
+   engels 0.2.2 in full                141 rules  pretty  19,032  minified  16,427
    page rules (LASS) alone              26 rules  pretty   2,120  minified   1,724
-   engels + page                       166 rules  pretty  21,144  minified  18,147
-   engels + page, used-rules           143 rules  pretty  19,555  minified  16,899
-   (engels:css-octets): 16,423 bytes = css/engels.css
+   engels + page                       167 rules  pretty  21,153  minified  18,151
+   engels + page, used-rules           144 rules  pretty  19,564  minified  16,903
+   (engels:css-octets): 16,427 bytes = css/engels.css
    pruning keeps 93% of the minified bytes
 
 -- what pruning dropped (top level)
@@ -1135,7 +1134,7 @@ WARNING: redefining CONSUME-ITEM (#<BUILT-IN-CLASS COMMON-LISP:SYMBOL> #<SB-PCL:
    class attributes in the page: 0
    no external URLs: T
    no </ inside <style>: T
-   wrote harness/css/page-lass.html: 24,454 bytes (style 19,555 bytes, 874 lines)
+   wrote harness/css/page-lass.html: 24,463 bytes (style 19,564 bytes, 877 lines)
 
 -- page-lass.html, first 24 lines
    <!DOCTYPE html>
@@ -1162,7 +1161,7 @@ WARNING: redefining CONSUME-ITEM (#<BUILT-IN-CLASS COMMON-LISP:SYMBOL> #<SB-PCL:
      --engels-on-primary: #fff;
      --engels-focus-ring: rgba(0, 123, 255, 0.5);
      --engels-input-focus-border: #80BDFF;
-   ... (965 more lines)
+   ... (968 more lines)
 
 ========================================================================
 == Demo 12: markdown-protocol 0.2.0 — images
@@ -1301,9 +1300,9 @@ WARNING: redefining CONSUME-ITEM (#<BUILT-IN-CLASS COMMON-LISP:SYMBOL> #<SB-PCL:
 "
 
 -- the page: engels, pruned to the page, inlined
-   engels rules, all / used: (140 92)
+   engels rules, all / used: (141 93)
    class attributes in the page: 1
-   bytes: 9569
+   bytes: 9573
    wrote page-markup.html
 
 ========================================================================

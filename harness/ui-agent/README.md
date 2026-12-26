@@ -1,8 +1,8 @@
 # ui-protocol UA demo: agent access
 
-`harness-demos-ui-agent` runs **ui-protocol 0.13.1** (agent access, slice UA, and secrets) from GHCR on its `ui-protocol/headless` backend. An agent reads the mounted tree of a running program as plain data and drives it by key path, under a policy. Nothing here uses screen coordinates or a display, and the same calls work on any backend. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "Agent access".
+`harness-demos-ui-agent` runs **ui-protocol 0.16.0** (agent access, slice UA, and secrets) from GHCR on its `ui-protocol/headless` backend. An agent reads the mounted tree of a running program as plain data and drives it by key path, under a policy. Nothing here uses screen coordinates or a display, and the same calls work on any backend. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "Agent access".
 
-Every value printed comes from the run. The self-checks compare it with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows, SBCL 2.6.11, the published 0.13.1), from the version line on.
+Every value printed comes from the run. The self-checks compare it with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows, SBCL 2.6.11, the published 0.16.0), from the version line on.
 
 ## Run
 
@@ -41,3 +41,4 @@ It needs SBCL and `cl-repo`. The forms use keywords, not strings, so the same li
    - A screen shows a recovery key in a badge, a code block, a table and a button's label, each marked `:a11y (:secret t)`. The tree, its text and `ui-node-props` have `:redacted` in their place; the badge with a `:label` of its own is called by it.
    - `ui-find` for a part of the key answers as it does for a wrong guess. The button still works by its path.
    - A public badge that takes the key and the mark in one step is hidden from its first commit on.
+   - An alert marked secret tells its button labels (since 0.15.0), so the agent can choose one; its title and message stay hidden. A label is public: the key does not belong in one.
