@@ -63,6 +63,65 @@
 (defun section (title)
   (format t "~&~%== ~A~%" title))
 
+;;; 0.9.0 (#42): a POST from another origin is refused in every app.
+
+(defun post-from (client label headers)
+  "ENQUEUE as a browser on another page would post it."
+  (let ((reply (rh:htmx-request client (method-name 'enqueue) '(:job "build")
+                                :http-method :post
+                                :headers (acons "host" "localhost:8080" headers))))
+    (format t "~48A → ~D~@[ ~A~]~%" label (rh:htmx-reply-status reply)
+            (rh:htmx-reply-body reply))))
+
+(defun origin-section (table)
+  (section "6. A POST from another origin (no :sessions, no :token)")
+  (let* ((transport (rh:make-htmx-transport :prefix "/app/"))
+         (open (rh:make-htmx-transport :prefix "/app/"
+                                       :trusted-origins '("http://localhost:3000")))
+         (workspace (make-workspace "gamma"))
+         (app (client transport (rh:htmx-app transport table :context workspace)))
+         (trusting (client open (rh:htmx-app open table :context workspace)))
+         (own '(("sec-fetch-site" . "same-origin") ("origin" . "http://localhost:8080")))
+         (evil '(("sec-fetch-site" . "cross-site") ("origin" . "https://evil.example")))
+         (port '(("sec-fetch-site" . "same-site") ("origin" . "http://localhost:3000"))))
+    (post-from app "own page" own)
+    (post-from app "https://evil.example" evil)
+    (post-from app "http://localhost:3000 (same site, other origin)" port)
+    (post-from trusting "http://localhost:3000, in :trusted-origins" port)
+    (post-from trusting "https://evil.example" evil)
+    (format t "handler runs: ~D~%" (length (workspace-jobs workspace)))))
+
+;;; A canvas page is stateless: the server does not know that a button was
+;;; disabled or hidden. The handler checks for itself.
+
+(defun can-publish-p (workspace)
+  (and (workspace-jobs workspace) t))
+
+(defun publish-button (&key)
+  (canvas:el :button (list* :disabled (not (can-publish-p (current-workspace 'publish-button)))
+                            (canvas:hx-post (canvas:canvas-link 'publish)))
+             "Publish"))
+
+(defun publish-unchecked (&key)
+  "published")
+
+(defun publish (&key)
+  (unless (can-publish-p (current-workspace 'publish))
+    (error 'rh:htmx-error :status 409 :message "Nothing to publish"))
+  "published")
+
+(defun disabled-section ()
+  (section "7. Posting to the handler of a disabled button")
+  (let* ((transport (rhc:make-canvas-htmx-transport :prefix "/app/"))
+         (table (rh:make-htmx-handlers 'publish-button '(publish :methods (:post))
+                                       '(publish-unchecked :methods (:post))))
+         (app (client transport (rh:htmx-app transport table :context (make-workspace "empty")))))
+    (format t "page: ~A~%" (call app 'publish-button))
+    (dolist (handler '(publish-unchecked publish))
+      (let ((reply (rh:htmx-request app (method-name handler) nil :http-method :post)))
+        (format t "POST ~(~A~) → ~D ~A~%" handler (rh:htmx-reply-status reply)
+                (rh:htmx-reply-body reply))))))
+
 (defun run-demos ()
   (let* ((transport (rh:make-htmx-transport :prefix "/app/"))
          (table (handlers))
@@ -108,5 +167,7 @@
           ;; the caller's handler-bind sees the condition and picks the restart.
           (format t "status → ~S~%"
                   (funcall (rh:jsonrpc-handler transport table) (method-name 'status) nil)))))
+    (origin-section table)
+    (disabled-section)
     (format t "~&~%done~%")
     t))
