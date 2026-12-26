@@ -1,0 +1,29 @@
+$ cl-repo test --system my-lib '--lisp ccl-bin'
+Error: cl-repo test: unknown option "--lisp ccl-bin". Did you mean --lisp and its value, as two arguments?
+[exit 2]
+
+$ cl-repo test --lips ccl-bin
+Error: cl-repo test: unknown option "--lips". Did you mean --lisp?
+[exit 2]
+
+$ cl-repo test my-lib coverage
+Error: cl-repo test: unexpected argument "coverage", it takes one. Did you mean --coverage?
+[exit 2]
+
+$ cl-repo sync --coverage
+Error: cl-repo sync: unknown option "--coverage". It takes --client-tree --config --dry-run --help --lisp --locked --namespace --no-lock --no-own-overlay --overlay --protect --quiet --registry --system
+[exit 2]
+
+$ cl-repo test --system
+Error: cl-repo test: --system needs a value
+[exit 2]
+
+$ cl-repo lock my-lib
+Error: cl-repo lock: unexpected argument "my-lib", it takes no name
+[exit 2]
+
+$ cl-repo run -- echo --lips
+--lips
+[exit 0]
+
+[ok] every ignored argument was refused with exit 2
