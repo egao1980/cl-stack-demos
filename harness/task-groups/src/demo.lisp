@@ -557,9 +557,9 @@
   (out "The origin (127.0.0.1, a raw socket server) answers 2 s after it reads the~%~
         request, and watches the socket while it waits. Each request runs in a task~%~
         group with :timeout 0.2 through http-backend-async SEND-ASYNC on the bound loop.~%~
-        http-protocol has no :token on requests yet (egao1980/http-protocol#73), so:~%~
-        a) the child returns the request's promise and ignores its token;~%~
-        b) the child bridges by hand: ON-CANCEL on its token calls CANCEL-REQUEST.~%")
+        Two ways to write the child (since 0.11.0 http-protocol also takes :token itself):~%~
+        a) it returns the request's promise and ignores its token;~%~
+        b) it bridges by hand: ON-CANCEL on its token calls CANCEL-REQUEST.~%")
   (setf hp:*http-backend* (hba:make-async-backend)
         *client* (hp:make-http-client hp:*http-backend*))
   (multiple-value-bind (port thread listener) (start-origin :delay 2.0)
@@ -606,6 +606,75 @@
   (out "~%With the bridge the socket closes at the deadline and the origin sees it;~%~
         without it the group gives up at 0.2 s but the request runs to its answer.~%"))
 
+;;; ---------------------------------------------------------------------------
+;;; 5. A worker thread blocked in a read (event-protocol 0.10.0, #53)
+
+(defun read-one-byte (stream tok notes)
+  "What a worker does: block in a read that TOK can end. The byte, or TOK's
+reason signaled by CHECK-CANCEL. NOTES: (thread that ran the way out . what
+REMOVE-ON-CANCEL said)."
+  (let* ((registration (ev:on-cancel tok (lambda (reason)
+                                           (declare (ignore reason))
+                                           (setf (car notes) (bt:current-thread))
+                                           (ios:deadline-stream-shutdown stream))))
+         (byte (read-byte stream nil :end-of-file)))
+    (setf (cdr notes) (ev:remove-on-cancel tok registration))
+    (ev:check-cancel tok)
+    byte))
+
+(defun demo-worker-case (name backend listener mode)
+  (let* ((stream (ios:socket-connect "127.0.0.1" (ios:socket-listener-port listener)))
+         (peer (ios:socket-accept listener :timeout 5))
+         (notes (list nil)) (start (now)) (took nil) (result nil))
+    (unwind-protect
+         (with-loop (backend)
+           (let ((tok (ev:make-cancel-token :timeout 0.2)) (worker nil))
+             (when (eq mode :canceled-before) (ev:request-cancel tok))
+             (setf worker (bt:make-thread
+                           (lambda ()
+                             (setf result (handler-case (read-one-byte stream tok notes)
+                                            (ev:event-canceled (c) c))
+                                   took (since start)))
+                           :name "blocked reader"))
+             (when (eq mode :answers)
+               (write-byte 42 peer)
+               (finish-output peer))
+             (ev:run backend ev:*event-loop*)
+             (bt:join-thread worker)
+             (let ((ran-on (cond ((null (car notes)) "nobody")
+                                 ((eq (car notes) worker) "the worker")
+                                 ((eq (car notes) (bt:current-thread)) "the loop's thread")
+                                 (t "another thread"))))
+               (out "~A~%" (ecase mode
+                             (:silent "a) the server stays silent")
+                             (:answers "b) the server answers at once")
+                             (:canceled-before "c) the token is canceled before the worker registers")))
+               (out "   worker: ~A after ~,1F s~%"
+                    (if (typep result 'condition) (describe-condition result) result) took)
+               (out "   shutdown run by ~A; remove-on-cancel ~A~%" ran-on (cdr notes))
+               (check (format nil "~A worker: ~(~A~)" name mode)
+                      (ecase mode
+                        (:silent (and (typep result 'ev:event-timeout) (< 0.15 took 1.0)
+                                      (string= ran-on "the loop's thread") (null (cdr notes))))
+                        (:answers (and (eql result 42) (string= ran-on "nobody")
+                                       (eq t (cdr notes))))
+                        (:canceled-before (and (typep result 'ev:event-canceled) (< took 0.15)
+                                               (string= ran-on "the worker")
+                                               (null (cdr notes)))))))))
+      (close stream :abort t)
+      (close peer :abort t))))
+
+(defun demo-worker (backends)
+  (section "5. A worker thread blocked in a read gets out through the token")
+  (out "A loopback server accepts. A worker thread blocks in READ-BYTE with no timeout.~%~
+        It has registered DEADLINE-STREAM-SHUTDOWN with ON-CANCEL from its own thread;~%~
+        it knows the token and no loop. The token's deadline is 0.2 s.~%")
+  (ios:with-listener (listener "127.0.0.1" 0)
+    (loop for (name . b) in backends
+          do (out "~%-- ~A --~%" name)
+             (dolist (mode '(:silent :answers :canceled-before))
+               (demo-worker-case name b listener mode)))))
+
 ;;; --------------------------------------------------------------------------
 
 (defun run-demos ()
@@ -621,7 +690,8 @@
     (section "2. Deadlines and :TOKEN on sleep / defer / submit / await")
     (loop for (name . b) in backends do (demo-deadlines name b))
     (demo-task-groups backends)
-    (demo-http backends))
+    (demo-http backends)
+    (demo-worker backends))
   (section "Summary")
   (out "~D checks, ~D mismatches~%" *checks* (length *mismatches*))
   (dolist (m (reverse *mismatches*)) (out "  - ~A~%" m))

@@ -1,8 +1,8 @@
 # Cancel tokens and task groups demo
 
-`harness-demos-task-groups` shows **event-protocol 0.5.0** cancel tokens and task groups ([event-protocol#32](https://github.com/egao1980/event-protocol/issues/32)) on **event-backend-libuv 0.2.7** and **event-backend-libev 0.2.3**, all from GHCR. Every task-group scenario has a twin in Python `asyncio.TaskGroup` ([`python/taskgroup_twin.py`](python/taskgroup_twin.py), stdlib only). The demo runs the twin itself with `uv` and prints the asyncio line above the libuv and libev lines. The last section cancels a real HTTP request (http-backend-async 0.4.0) to a slow loopback origin.
+`harness-demos-task-groups` shows **event-protocol 0.10.0** cancel tokens and task groups ([event-protocol#32](https://github.com/egao1980/event-protocol/issues/32), [#53](https://github.com/egao1980/event-protocol/issues/53)) on **event-backend-libuv 0.2.17** and **event-backend-libev 0.2.9**, all from GHCR. Every task-group scenario has a twin in Python `asyncio.TaskGroup` ([`python/taskgroup_twin.py`](python/taskgroup_twin.py), stdlib only). The demo runs the twin itself with `uv` and prints the asyncio line above the libuv and libev lines. Section 4 cancels a real HTTP request (http-backend-async 0.9.0) to a slow loopback origin, section 5 gets a worker thread out of a blocked socket read (io-socket 0.17.0).
 
-[`demo-output.txt`](demo-output.txt) is the last run, from the version line on (the cl-repo sync and compile output before it is cut). The demo checks itself: 46 checks, 0 mismatches. The defer-order rows are not counted as checks; they show two known issues.
+[`demo-output.txt`](demo-output.txt) is the last run, from the version line on (the cl-repo sync and compile output before it is cut). The demo checks itself: 52 checks, 0 mismatches. The defer-order rows are not counted as checks.
 
 ## Run
 
@@ -49,14 +49,17 @@ A run takes about 15 s. No network: the origin listens on 127.0.0.1.
    - `closed`: `spawn-task` while the group is canceling, and after it is done, signals `task-group-closed` (Python: `RuntimeError`); `task-group-state` is `:done`.
    - `ignores-token`: a child whose work runs on a thread is rejected at once; its work finishes later in both.
 
-   Before the scenarios, three `defer`s (a, b, c) run **c b a** on both backends, where `loop.call_soon` runs a b c: [event-backend-libuv#42](https://github.com/egao1980/event-backend-libuv/issues/42) and, found here, [event-backend-libev#31](https://github.com/egao1980/event-backend-libev/issues/31). Task groups are not affected: `spawn-task` starts children in spawn order (x y z) on both.
-4. **Cancelling real work.** A raw-socket origin on 127.0.0.1 answers 2 s after it reads the request and watches the socket while it waits. Each request runs through http-backend-async `send-async` in a group with `:timeout 0.2`. Requests don't take a `:token` yet ([http-protocol#73](https://github.com/egao1980/http-protocol/issues/73)), so two children:
+   Before the scenarios, three `defer`s (a, b, c) run a b c on both backends, as `loop.call_soon` does. `spawn-task` starts children in spawn order (x y z) on both.
+4. **Cancelling real work.** A raw-socket origin on 127.0.0.1 answers 2 s after it reads the request and watches the socket while it waits. Each request runs through http-backend-async `send-async` in a group with `:timeout 0.2`. Two ways to write the child (since http-protocol 0.11.0 a request also takes `:token` itself, [http-protocol#73](https://github.com/egao1980/http-protocol/issues/73)):
    - a) returns the request's promise and ignores its token: the group gives up at 0.20 s, but the request runs on, gets its 200 at 2.0 s, and the origin answers.
    - b) bridges by hand, `on-cancel` → `cancel-request`: the socket closes at the deadline and the origin sees the client hang up at 0.20 s; the request callback never fires.
 
    Both on libuv and on libev (http-backend-async on the bound loop of either backend).
+5. **A worker thread blocked in a read** ([event-protocol#53](https://github.com/egao1980/event-protocol/issues/53)). The worker blocks in `read-byte` with no timeout. From its own thread it has registered `deadline-stream-shutdown` with `on-cancel`; it knows the token and no loop. On each backend:
+   - a) the server stays silent: the token's 0.2 s deadline runs the shutdown on the loop's thread, the read ends, and `check-cancel` signals `event-timeout` in the worker.
+   - b) the server answers at once: `remove-on-cancel` returns T, so the shutdown never runs.
+   - c) the token is canceled before the worker registers: the shutdown runs at once on the worker's own thread.
 
 ## Issues
 
-- [event-backend-libev#31](https://github.com/egao1980/event-backend-libev/issues/31) (filed from this demo): `defer` runs callbacks newest first, like [event-backend-libuv#42](https://github.com/egao1980/event-backend-libuv/issues/42).
-- [http-protocol#73](https://github.com/egao1980/http-protocol/issues/73) (open): requests take no cancel token; section 4 b is the bridge it would build in.
+- [event-backend-libuv#42](https://github.com/egao1980/event-backend-libuv/issues/42) and [event-backend-libev#31](https://github.com/egao1980/event-backend-libev/issues/31) (`defer` ran callbacks newest first; the second was filed from this demo) are fixed in the versions used here.
