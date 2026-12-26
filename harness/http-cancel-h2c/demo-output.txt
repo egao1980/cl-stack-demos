@@ -1,0 +1,40 @@
+http-backend-async 0.9.0
+http-protocol 0.15.0
+event-protocol 0.9.1
+http2 2.2.8
+http-server-backend-http2 0.13.0
+
+== 1. Cancel a request: from another thread, by deadline, before it starts
+2026-12-26T19:52:46.193572Z WARN COMMON-LISP-USER - http request failed method=GET scheme=http host=127.0.0.1 port=65337 duration-ms=510 error=event-canceled
+  a 5 s response, canceled after 0.5 s: EVENT-CANCELED after 0.5 s
+  ok  the caller gets the very condition the token was canceled with
+  the origin stopped writing at line 5 of 50
+  ok  the connection was closed under the origin
+2026-12-26T19:52:46.326177Z WARN IO-SOCKET - io-socket close reset the connection peer=127.0.0.1:65338 dropped=12
+2026-12-26T19:52:46.608259Z WARN COMMON-LISP-USER - http request failed method=GET scheme=http host=127.0.0.1 port=65337 duration-ms=301 error=event-timeout
+  a deadline of 0.3 s: EVENT-TIMEOUT after 0.3 s
+  ok  the deadline ends it
+2026-12-26T19:52:46.614652Z WARN COMMON-LISP-USER - http request failed method=GET scheme=http host=127.0.0.1 port=65337 duration-ms=0 error=event-canceled
+  ok  a token canceled earlier: the same reason, and nothing is sent
+
+== 2. HTTP/2 without TLS: 8 threads, one connection
+  :http-version :AUTO   /hello over HTTP/1.1; connections: 8
+  ok  :AUTO: 8 answers over HTTP/1.1
+  :http-version :HTTP/2 /hello over HTTP/2; connections: 1
+  ok  :HTTP/2: 8 answers over HTTP/2
+  ok  all on one connection
+
+== 3. The server restarts while its HTTP/2 connection is pooled
+  before: /hello over HTTP/2
+  ok  before
+2026-12-26T19:52:46.753204Z WARN IO-SOCKET - io-socket close reset the connection peer=127.0.0.1:65340 dropped=12
+  after the restart, same client: /hello over HTTP/2
+  ok  after the restart, same client
+
+== 4. A loop of your own: leave nothing of it in the pool
+  /hello over HTTP/1.1
+  drop-loop-connections: 1
+  ok  the idle connection was dropped
+  ok  nothing is left to drop
+
+11 checks, 0 mismatches

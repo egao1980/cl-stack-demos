@@ -103,6 +103,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`http-telemetry/`](http-telemetry/) | http-protocol 0.15.0: a span tree and log lines for a retried request, a failed one with a restart, request cookies, an origin that answers conditional and range requests with the exported parsers. | [README](http-telemetry/README.md) |
 | [`http2-headers/`](http2-headers/) | Read repeated HTTP/2 fields in order and look up the last value. | [README](http2-headers/README.md) |
 | [`shared-loop/`](shared-loop/) | Many HTTP requests sharing one I/O loop. | [README](shared-loop/README.md) |
+| [`http-cancel-h2c/`](http-cancel-h2c/) | http-backend-async 0.9.0: cancel tokens and deadlines, HTTP/2 without TLS on one connection, a restarted server, `drop-loop-connections`. | [README](http-cancel-h2c/README.md) |
 | [`dexador-http/`](dexador-http/) | The Dexador HTTP backend: proxies, timeouts, request bodies and redirects. | [README](dexador-http/README.md) |
 | [`response-limits/`](response-limits/) | Response size limits on both HTTP client backends: endless heads, lying lengths, gzip bombs. | [README](response-limits/README.md) |
 | [`stale-replay/`](stale-replay/) | http-backend-async 0.8.0: a stale pooled connection; GET replayed by default, POST only on opt-in. | [README](stale-replay/README.md) |
