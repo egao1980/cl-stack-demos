@@ -84,7 +84,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`llama-grammar/`](llama-grammar/) | Grammar-constrained generation with llama.cpp that does not abort. | [README](llama-grammar/README.md) |
 | [`mcp-host/`](mcp-host/) | An MCP host answering sampling and elicitation requests from a server. | [README](mcp-host/README.md) |
 | [`mcp-http-auth/`](mcp-http-auth/) | MCP over HTTP with one bearer token per machine: principals in tool handlers, 401 before the body, sessions bound to their principal. | [README](mcp-http-auth/README.md) |
-| [`mcp-http-stream/`](mcp-http-stream/) | MCP over HTTP read as it arrives: a server request answered inside its POST stream, the GET stream, a legacy HTTP+SSE server, the unsupported-transport condition with a restart. | [README](mcp-http-stream/README.md) |
+| [`mcp-http-stream/`](mcp-http-stream/) | MCP over HTTP: a server request answered inside its POST stream, the GET stream, a legacy HTTP+SSE server, the unsupported-transport condition with a restart; `mcp-serve` sending progress while a tool runs, `:principal-test`, sessions that end with their client, `x-mcp-header` parameters. | [README](mcp-http-stream/README.md) |
 | [`mcp-stdio-concurrent/`](mcp-stdio-concurrent/) | Several MCP requests in flight at once over stdio. | [README](mcp-stdio-concurrent/README.md) |
 | [`lisp-mcp-inspect/`](lisp-mcp-inspect/) | lisp-mcp inspector handles over stdio. | [README](lisp-mcp-inspect/README.md) |
 | [`lisp-mcp-shared/`](lisp-mcp-shared/) | One lisp-mcp HTTP server for every session: images per session, a reconnect that adopts its image, the Host / Origin / token guard, several server roots. | [README](lisp-mcp-shared/README.md) |
@@ -231,7 +231,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 
 | Project | What it shows | README |
 |---------|---------------|--------|
-| [`cl-repo/`](cl-repo/) | Compare client releases, check a requested SBCL heap, load a private set of packages in a fresh Lisp, start the client from its saved image and give a child Lisp the test image's setup (`CL_REPO_IMAGE_SETUP`). | [README](cl-repo/README.md) |
+| [`cl-repo/`](cl-repo/) | Compare client releases, check a requested SBCL heap, load a private set of packages in a fresh Lisp, start the client from its saved image, refuse arguments a command would ignore and give a child Lisp the test image's setup (`CL_REPO_IMAGE_SETUP`). | [README](cl-repo/README.md) |
 | [`cl-repo-init-bundle/`](cl-repo-init-bundle/) | `cl-repo init` and `cl-repo bundle`. | [README](cl-repo-init-bundle/README.md) |
 | [`cl-repo-own-overlay/`](cl-repo-own-overlay/) | `cl-repo sync` / `test` in a clean clone of a native system: its own published natives copied in, `--no-own-overlay`, an unpublished version. | [README](cl-repo-own-overlay/README.md) |
 | [`imports/`](imports/) | Libraries ported from Python, installed from GHCR. | [README](imports/README.md) |
