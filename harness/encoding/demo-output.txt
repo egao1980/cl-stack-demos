@@ -65,4 +65,8 @@ Restart: continue
 Stream error: Transcode error (:UTF-8): ill-formed UTF-8: FE
 Restart: continue
 Line after it: "A"
+Text stream over 61 FF 62: :replacement #\? -> "a?b", NIL -> "ab"
+"5€" to ISO-8859-1 with #\?: 35 3F
+With U+FFFD: Transcode error (:ISO-8859-1): cannot encode '€' (U+20AC) in :ISO-8859-1
+Restart: use-value "EUR"
 Buffer with 2 live octets, :end 5 refused: 5 is not (INTEGER 0 2)

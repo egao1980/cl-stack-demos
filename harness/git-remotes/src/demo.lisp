@@ -1,6 +1,6 @@
 (in-package #:harness-demos-git-remotes)
 
-;;;; revision-backend-git 0.6.0: clone, fetch and push.
+;;;; revision-backend-git: clone, fetch and push.
 ;;;; Two people, Alice and Bob, share a bare repository reached over file://.
 ;;;; The seed history and the local commits are made with the git CLI;
 ;;;; everything that talks to the remote goes through the backend.
@@ -109,7 +109,9 @@
 
 (defun demo-push (root env url ids)
   (section 2 "push-remote: Bob pushes a commit and a new branch")
-  (let* ((bob (git:clone-repository url (merge-pathnames "bob/" root) :env env))
+  (let* ((bob (git:clone-repository
+               url (merge-pathnames "bob/" root)
+               :env env :permit-force (lambda (ref) (string= ref "refs/heads/release"))))
          (dir (git:git-store-path bob))
          (c3 (commit-file dir env "notes.txt" "Bob's notes" "Bob: notes")))
     (let ((u (git:push-remote bob :refspecs '("main"))))
@@ -141,6 +143,20 @@
     (check "the pruned tracking ref is listed :deleted"
            (update-is (first u) "refs/remotes/origin/release" (getf ids :c3) nil :deleted))))
 
+(defun demo-force-gate (origin env alice ids)
+  "`+` and deletion refspecs ask the same permit; Alice's store has none."
+  (dolist (refspec '("+main" ":main"))
+    (multiple-value-bind (c force-offered)
+        (block try
+          (handler-bind ((git:push-rejected
+                           (lambda (c) (return-from try (values c (and (find-restart 'rev:force c) t))))))
+            (git:push-remote alice :refspecs (list refspec))
+            (values nil nil)))
+      (show (format nil "(push-remote alice :refspecs '(~S))" refspec) (and c (princ-to-string c)))
+      (check (format nil "~S without the permit: push-rejected, no force restart, remote unchanged" refspec)
+             (and c (not force-offered)
+                  (equal (getf ids :c3) (git-cli origin env "rev-parse" "main")))))))
+
 (defun demo-rejected (root env alice ids)
   (section 4 "push-rejected: Alice's main diverged; force only where permit-force-p allows")
   (let* ((dir (git:git-store-path alice))
@@ -159,6 +175,7 @@
              (and (typep c 'rev:revision-error) (equal "non-fast-forward" (git:push-rejected-reason c))))
       (check "no force restart: the store was made without :permit-force" (not force-offered)))
     (check "the remote keeps Bob's commit" (equal (getf ids :c3) (git-cli origin env "rev-parse" "main")))
+    (demo-force-gate origin env alice ids)
     (let ((gated (git:make-git-store dir :env env :permit-force (lambda (ref) (string= ref "main")))))
       (unwind-protect
            (let ((u (handler-bind ((git:push-rejected
