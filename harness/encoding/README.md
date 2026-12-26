@@ -1,4 +1,4 @@
-# CP437 filenames, Base64 line breaks, LEB128 and text streams (Latin-1, GB18030, Big5, Shift_JIS, UTF-16, BOM forms)
+# CP437 filenames, Base64 line breaks, LEB128 and text streams (Latin-1, GB18030, Big5, Shift_JIS, UTF-16, BOM forms, locale defaults), replacement characters
 
 The byte `#x81` represents `ü` in CP437. This example decodes the name
 `für.txt` with `:cp437` and encodes it again with the alias `:ibm437`.
@@ -52,7 +52,17 @@ it; `FE FF` reads big-endian, and UTF-32 without a BOM reads big-endian as
 UTF-16LE with `encoding-transcode-error`, as Python does, and the handler's
 `use-value` puts U+FFFD in its place (`61 00 FD FF 62 00`).
 
-Run from this directory with `encoding-protocol` 0.22.0 or later.
+The eighth example leaves `:encoding` and `:line-end` out of
+`make-text-stream` (encoding-protocol 0.23.0): under a windows-1251 / CR LF
+locale the line `Привет` goes out as six octets and `0D 0A`, while `encode`
+stays UTF-8. Reading a damaged mail body with `decode … :replacement`
+(0.24.0) keeps the good text around a stray `81` in windows-1252 and in
+Shift_JIS; NIL drops it. Failure paths: a reader that handles only
+`stream-error` catches ill-formed UTF-8 from a text stream and continues, and
+an `:end` past the fill pointer of a receive buffer signals `type-error`
+in place of decoding the old octets behind it.
+
+Run from this directory with `encoding-protocol` 0.24.0 or later.
 
 ```sh
 cl-repo run -- sbcl --non-interactive --no-userinit \
