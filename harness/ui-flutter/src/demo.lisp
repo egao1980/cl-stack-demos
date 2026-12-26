@@ -71,10 +71,11 @@
 
 ;;; A gallery program behind an endpoint ---------------------------------------
 
-(defmacro with-counter ((run endpoint) &body body)
-  "The gallery's counter on a headless run behind an endpoint, stopped at the end."
+(defmacro with-counter ((run endpoint &rest options) &body body)
+  "The gallery's counter on a headless run behind an endpoint made with OPTIONS, stopped at
+the end."
   `(let* ((,run (headless:make-headless-ui (gallery:gallery-program :counter)))
-          (,endpoint (wire:make-wire-endpoint ,run :run-id "counter-1")))
+          (,endpoint (wire:make-wire-endpoint ,run :run-id "counter-1" ,@options)))
      (unwind-protect (progn ,@body)
        (ui:ui-stop ,run))))
 
@@ -749,6 +750,110 @@ it does for a screen reader. The page is drawn on a canvas; this is how it can b
         (out "The page: not run, no web build. Give RUN-DEMOS its directory as :WEB-BUILD.")))
   (demo-open-page))
 
+(defun masked (secret)
+  "SECRET, a code or a token, with an X for every letter and digit."
+  (substitute-if #\X #'alphanumericp secret))
+
+(defun demo-credentials ()
+  (let ((store (wire:make-credential-store)))
+    (with-counter (run endpoint :credentials store)
+      (wws:with-wire-listener (listener endpoint)
+        (out "(make-wire-endpoint run :credentials store)")
+        (flet ((attach (token)
+                 (let ((view (wire:make-wire-view :principal "Mallory" :token token)))
+                   (handler-case
+                       (progn (dial-in view listener)
+                         (run-until "an answer" run (list view) (shows "Count: 0" view))
+                         (values :attached view))
+                     (wire:wire-refused (c) (wire:wire-error-reason c))))))
+          (check (show "(attach nil)   ; a view that has no token" (attach nil))
+                 :token "refused without a token")
+          (out "~%A token is told once; the store keeps its digest:")
+          (let ((token (wire:issue-credential store "laptop" :principal '(:person "Ada"))))
+            (check (show "(masked (issue-credential store \"laptop\" :principal '(:person \"Ada\")))"
+                         (masked token))
+                   (make-string 64 :initial-element #\X) "the token's shape")
+            (multiple-value-bind (answer view) (attach token)
+              (check (show "(attach token)" answer) :attached "attached with the token")
+              (let ((credential (first (wire:list-credentials store))))
+                (out "The hello said it was Mallory. Who it acts for is the credential's to say:")
+                (check (show "(credential-principal credential)"
+                             (wire:credential-principal credential))
+                       '(:person "Ada") "the principal")
+                (out "~%Revoked, and the view says something:")
+                (wire:revoke-credential store credential)
+                (check (show "(credential-state credential)" (wire:credential-state credential))
+                       :revoked "the state")
+                (wire:wire-view-fire view '("main" "inc") :click)
+                (run-until "the view is told" run (list view)
+                           (lambda () (eq :detached (wire:wire-view-link view))))
+                (check (show "(wire-view-link view)" (wire:wire-view-link view))
+                       :detached "the session ended")
+                (check (show "(ui-model run)   ; the click was not taken" (ui:ui-model run))
+                       0 "the model")
+                (check (show "(attach token)" (attach token)) :token "refused afterwards")))))))))
+
+(defun page-keeps (page)
+  "What the browser keeps for PAGE: the address, both storages, the cookies."
+  (browser:eval-js page "JSON.stringify([location.hash, Object.keys(localStorage), Object.keys(sessionStorage), document.cookie])"))
+
+(defun pair-in-browser (page run store served)
+  "The page of SERVED pairs with a typed code, is revoked, and pairs with a code in its URL."
+  (flet ((await (text) (run-until text run '() (lambda () (search text (page-text page))))
+           (check (and (search text (page-text page)) t) t text))
+         (shown (url) (shape (ufl:served-shell-listener served) url)))
+    (browser:navigate page (ufl:served-shell-url served))
+    (enable-semantics run page)
+    (await "Refused: token")
+    (out "The page has no token, and shows its connect screen.")
+    (let ((code (wire:issue-pairing-code store "typed")))
+      (check (show "(masked (issue-pairing-code store \"typed\"))" (masked code))
+             "XXXX-XXXX" "the code's shape")
+      (type-into run page "Pairing code (if the run shows one)" code)
+      (tap run page "[role=button]" "Connect")
+      (await "Count: 0")
+      (out "Typed, and Connect: the page shows the run.")
+      (check (show "(mapcar #'credential-name (list-credentials store))"
+                   (mapcar #'wire:credential-name (wire:list-credentials store)))
+             '("typed") "one credential"))
+    (check (show "(page-keeps page)   ; hash, storages, cookies" (page-keeps page))
+           "[\"\",[],[],\"\"]" "the browser keeps nothing")
+    (out "~%(revoke-credential store 1), and nobody touches the page:")
+    (wire:revoke-credential store 1)
+    (await "Credential revoked")
+    (await "The run no longer accepts this device.")
+    (out "  the page says: Credential revoked. The run no longer accepts this device.")
+    (let* ((code (wire:issue-pairing-code store "link"))
+           (url (wire:pairing-url (ufl:served-shell-url served) code)))
+      (out "~%A code in the URL of the page:")
+      (check (show "(pairing-url (served-shell-url served) code)"
+                   (shown (concatenate 'string (subseq url 0 (search code url)) (masked code))))
+             "http://127.0.0.1:PORT/#pairing=XXXX-XXXX" "the pairing URL")
+      (browser:navigate page "about:blank")
+      (browser:navigate page url)
+      (enable-semantics run page)
+      (await "Count: 0")
+      (check (show "location.href   ; once it is there"
+                   (shown (browser:eval-js page "location.href")))
+             "http://127.0.0.1:PORT/" "the code left the address"))
+    (wire:revoke-credential store 2)
+    (check (show "(mapcar #'credential-state (list-credentials store))   ; both ended here"
+                 (mapcar #'wire:credential-state (wire:list-credentials store)))
+           '(:revoked :revoked) "nothing is live at the end")))
+
+(defun demo-pairing ()
+  (let ((build (ufl:find-web-build))
+        (program (browser:find-browser-executable))
+        (store (wire:make-credential-store)))
+    (cond ((null build)
+           (out "The page: not run, no web build. Give RUN-DEMOS its directory as :WEB-BUILD."))
+          ((null program)
+           (out "The page in a browser: not run, no Chrome, Chromium or Edge found."))
+          (t (with-counter (run endpoint :credentials store)
+               (ufl:with-served-shell (served endpoint :build build)
+                 (browser:with-browser (page :executable program)
+                   (pair-in-browser page run store served))))))))
+
 ;;; Entry points ---------------------------------------------------------------
 
 (defun run-demos (&key (web-build ufl:*web-build*))
@@ -770,6 +875,8 @@ directory of the web build section 9 serves; the published ui-flutter holds none
   (section "7. The Lisp player against the Dart end" (demo-dart-end))
   (section "8. Launching the shell" (demo-launch-shell))
   (section "9. The web shell" (let ((ufl:*web-build* web-build)) (demo-web-shell)))
+  (section "10. Credentials" (demo-credentials))
+  (section "11. The page pairs" (let ((ufl:*web-build* web-build)) (demo-pairing)))
   (out "~%== Summary ==")
   (out "~D self-check~:P, ~D mismatch~:*~[es~;~:;es~]; ~D section~:P stopped~@[: ~{~A~^, ~}~]"
        *checks* *mismatches* (length *failed-sections*) (reverse *failed-sections*))
