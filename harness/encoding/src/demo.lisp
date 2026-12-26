@@ -47,4 +47,5 @@
   (demo-cut-buffer)
   (demo-multibyte-stream)
   (demo-bom-stream)
+  (demo-locale-replace)
   t)

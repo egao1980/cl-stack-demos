@@ -1,0 +1,75 @@
+(in-package #:harness-demos-encoding)
+
+(defun %octets (&rest octets)
+  (make-array (length octets) :element-type '(unsigned-byte 8) :initial-contents octets))
+
+(defun %hex (octets)
+  (format nil "~{~2,'0X~^ ~}" (coerce octets 'list)))
+
+(defun demo-locale-defaults ()
+  "A text stream takes its encoding and line end from the locale."
+  (uiop:with-temporary-file (:pathname path :type "txt")
+    (stack-locale:with-locale-parameters (:encoding :windows-1251 :line-end :crlf)
+      (with-open-file (out path :direction :output :element-type '(unsigned-byte 8)
+                                :if-exists :supersede)
+        (let ((s (stack-encoding:make-text-stream out)))
+          (write-line "Привет" s)
+          (finish-output s)))
+      (let ((wire (%file-octets path)))
+        (format t "~&Locale windows-1251 / CR LF, file: ~A~%" (%hex wire))
+        (assert (equalp wire (%octets #xCF #xF0 #xE8 #xE2 #xE5 #xF2 13 10))))
+      (with-open-file (in path :element-type '(unsigned-byte 8))
+        (let* ((s (stack-encoding:make-text-stream in)) (line (read-line s)))
+          (format t "~&Read back: ~S (~S)~%" line (stack-encoding:text-stream-encoding s))
+          (assert (string= line "Привет"))))
+      (assert (= 12 (length (stack-encoding:encode "Привет"))))
+      (format t "~&encode \"Привет\" stays UTF-8: 12 octets~%"))))
+
+(defun demo-replacement ()
+  "Damaged text: :REPLACEMENT keeps everything but the bad octet."
+  (loop for (encoding octets expected)
+          in `((:windows-1252 ,(%octets #x63 #x61 #x66 #xE9 #x81 #x21) "café?!")
+               (:shift_jis ,(%octets #x93 #xFA #x81 #x20 #x96 #x7B) "日? 本"))
+        do (handler-case (stack-encoding:decode octets :encoding encoding)
+             (stack-encoding:encoding-transcode-error ()
+               (format t "~&~(~A~) ~A: strict decode refuses it~%" encoding (%hex octets))))
+           (let ((replaced (stack-encoding:decode octets :encoding encoding :replacement #\?))
+                 (dropped (stack-encoding:decode octets :encoding encoding :replacement nil)))
+             (format t "~&  :replacement #\\? -> ~S, NIL -> ~S~%" replaced dropped)
+             (assert (string= replaced expected))
+             (assert (string= dropped (remove #\? expected))))))
+
+(defun demo-stream-error ()
+  "A pipe reader that only knows stream errors survives ill-formed input."
+  (uiop:with-temporary-file (:pathname path :type "bin")
+    (with-open-file (out path :direction :output :element-type '(unsigned-byte 8)
+                              :if-exists :supersede)
+      (write-sequence (%octets #xFF #xFE #x41 10) out))
+    (with-open-file (in path :element-type '(unsigned-byte 8))
+      (let* ((s (stack-encoding:make-text-stream in :encoding :utf-8 :line-end :lf))
+             (line (handler-bind ((stream-error
+                                    (lambda (c)
+                                      (assert (eq s (stream-error-stream c)))
+                                      (format t "~&Stream error: ~A~%Restart: continue~%" c)
+                                      (continue c))))
+                     (read-line s))))
+        (format t "~&Line after it: ~S~%" line)
+        (assert (string= line "A"))))))
+
+(defun demo-buffer-bounds ()
+  "An END past a receive buffer's fill pointer is refused."
+  (let ((buffer (make-array 8 :element-type '(unsigned-byte 8) :fill-pointer 2
+                              :initial-contents '(104 105 111 108 100 33 33 33))))
+    (assert (string= "hi" (stack-encoding:decode-utf-8-lenient buffer)))
+    (handler-case (stack-encoding:hpack-huffman-encode buffer :end 5)
+      (type-error (c)
+        (format t "~&Buffer with 2 live octets, :end 5 refused: ~S is not ~S~%"
+                (type-error-datum c) (type-error-expected-type c)))
+      (:no-error (octets)
+        (error "Encoded old octets: ~A" (%hex octets))))))
+
+(defun demo-locale-replace ()
+  (demo-locale-defaults)
+  (demo-replacement)
+  (demo-stream-error)
+  (demo-buffer-bounds))

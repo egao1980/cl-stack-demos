@@ -5,6 +5,433 @@ SBCL is free software, provided as is, with absolutely no warranty.
 It is mostly in the public domain; some portions are provided under
 BSD-style licenses.  See the CREDITS and COPYING files in the
 distribution for more information.
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/babel/0.5.0/src/packages.lisp" (written 15 DEC 2026 08:16:57 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/babel/0.5.0/src/packages-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.001
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/babel/0.5.0/src/encodings.lisp" (written 15 DEC 2026 08:16:57 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/babel/0.5.0/src/encodings-tmpAAURSO1.fasl
+; compilation finished in 0:00:00.026
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/babel/0.5.0/src/enc-ascii.lisp" (written 15 DEC 2026 08:16:57 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/babel/0.5.0/src/enc-ascii-tmp5GEXGEG5.fasl
+; compilation finished in 0:00:00.001
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/babel/0.5.0/src/enc-ebcdic.lisp" (written 15 DEC 2026 08:16:57 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/babel/0.5.0/src/enc-ebcdic-tmpAR3FSGEY.fasl
+; compilation finished in 0:00:00.004
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/babel/0.5.0/src/enc-ebcdic-int.lisp" (written 15 DEC 2026 08:16:57 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/babel/0.5.0/src/enc-ebcdic-int-tmpJAIDFZTC.fasl
+; compilation finished in 0:00:00.001
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/babel/0.5.0/src/enc-iso-8859.lisp" (written 15 DEC 2026 08:16:57 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/babel/0.5.0/src/enc-iso-8859-tmp8V3J6PE9.fasl
+; compilation finished in 0:00:00.020
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/babel/0.5.0/src/enc-unicode.lisp" (written 15 DEC 2026 08:16:57 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/babel/0.5.0/src/enc-unicode-tmp9V47YWQF.fasl
+; compilation finished in 0:00:00.049
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/babel/0.5.0/src/enc-cp1251.lisp" (written 15 DEC 2026 08:16:57 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/babel/0.5.0/src/enc-cp1251-tmp9BN22RMA.fasl
+; compilation finished in 0:00:00.001
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/babel/0.5.0/src/enc-cp1252.lisp" (written 15 DEC 2026 08:16:57 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/babel/0.5.0/src/enc-cp1252-tmp1CXFJSK9.fasl
+; compilation finished in 0:00:00.001
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/babel/0.5.0/src/jpn-table.lisp" (written 15 DEC 2026 08:16:57 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/babel/0.5.0/src/jpn-table-tmpX4BRKI0R.fasl
+; compilation finished in 0:00:00.019
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/babel/0.5.0/src/enc-jpn.lisp" (written 15 DEC 2026 08:16:57 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/babel/0.5.0/src/enc-jpn-tmpQ371UGST.fasl
+; compilation finished in 0:00:00.010
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/babel/0.5.0/src/enc-gbk.lisp" (written 15 DEC 2026 08:16:57 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/babel/0.5.0/src/enc-gbk-tmp2OWI3Q7U.fasl
+; compilation finished in 0:00:00.003
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/babel/0.5.0/src/enc-koi8.lisp" (written 15 DEC 2026 08:16:57 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/babel/0.5.0/src/enc-koi8-tmp9KKTJMYV.fasl
+; compilation finished in 0:00:00.004
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/babel/0.5.0/src/external-format.lisp" (written 15 DEC 2026 08:16:57 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/babel/0.5.0/src/external-format-tmpJU0JWO19.fasl
+; compilation finished in 0:00:00.004
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/babel/0.5.0/src/strings.lisp" (written 15 DEC 2026 08:16:57 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/babel/0.5.0/src/strings-tmpZX2WN8N4.fasl
+; compilation finished in 0:00:00.415
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/babel/0.5.0/src/gbk-map.lisp" (written 15 DEC 2026 08:16:57 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/babel/0.5.0/src/gbk-map-tmpOU81XRV0.fasl
+; compilation finished in 0:00:00.196
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/babel/0.5.0/src/sharp-backslash.lisp" (written 15 DEC 2026 08:16:57 PM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/babel/0.5.0/src/sharp-backslash-tmpY2ML9CFA.fasl
+; compilation finished in 0:00:00.012
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/package.lisp" (written 26 DEC 2026 12:26:35 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/package-tmpX2JYJDQE.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/conditions.lisp" (written 26 DEC 2026 12:26:35 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/conditions-tmpOPCILR65.fasl
+; compilation finished in 0:00:00.010
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/octets.lisp" (written 26 DEC 2026 12:26:35 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/octets-tmpRV9F8A9A.fasl
+; compilation finished in 0:00:00.011
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/babel-adapter.lisp" (written 26 DEC 2026 12:26:35 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/babel-adapter-tmpK2ZAJT4I.fasl
+; compilation finished in 0:00:00.006
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/host-text.lisp" (written 26 DEC 2026 12:26:35 AM):
+
+; file: /Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/host-text.lisp
+; in: DEFUN CODE-POINT-STRING
+;     (>= ENCODING-PROTOCOL::CODE 65536)
+; 
+; note: deleting unreachable code
+
+;     (LET ((STRING (MAKE-STRING 2)) (ENCODING-PROTOCOL::I 0))
+;       (ENCODING-PROTOCOL::%WITH-CODE-POINT-UNITS (ENCODING-PROTOCOL::UNIT
+;                                                   ENCODING-PROTOCOL::CODE)
+;         (SETF (CHAR STRING ENCODING-PROTOCOL::I)
+;                 (CODE-CHAR ENCODING-PROTOCOL::UNIT))
+;         (INCF ENCODING-PROTOCOL::I))
+;       STRING)
+; 
+; note: deleting unreachable code
+
+; in: DEFUN STRING-CODE-POINTS
+;     (ENCODING-PROTOCOL::%HIGH-SURROGATE-P ENCODING-PROTOCOL::CODE)
+; 
+; note: deleting unreachable code
+
+;     (< ENCODING-PROTOCOL::I ENCODING-PROTOCOL::END)
+; 
+; note: deleting unreachable code
+
+;     (CHAR STRING ENCODING-PROTOCOL::I)
+; 
+; note: deleting unreachable code
+
+;     (PROG1
+;         (ENCODING-PROTOCOL::%COMBINE-SURROGATES ENCODING-PROTOCOL::CODE
+;          (CHAR-CODE (CHAR STRING ENCODING-PROTOCOL::I)))
+;       (INCF ENCODING-PROTOCOL::I))
+; 
+; note: deleting unreachable code
+
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/host-text-tmpUX5S4ADN.fasl
+; compilation finished in 0:00:00.006
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/codec.lisp" (written 26 DEC 2026 12:26:35 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/codec-tmp10401X32.fasl
+; compilation finished in 0:00:00.045
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/rle.lisp" (written 26 DEC 2026 12:26:35 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/rle-tmpZ7CBRM0G.fasl
+; compilation finished in 0:00:00.006
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/quoted-printable.lisp" (written 26 DEC 2026 12:26:35 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/quoted-printable-tmp9OZEQ0G2.fasl
+; compilation finished in 0:00:00.009
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/utf-8.lisp" (written 26 DEC 2026 12:26:35 AM):
+
+; file: /Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/utf-8.lisp
+; in: DEFUN %UTF-8-DECODE-INTO
+;     (CODE-CHAR ENCODING-PROTOCOL::UNIT)
+; 
+; note: deleting unreachable code
+; 
+; note: deleting unreachable code
+
+; in: DEFUN DECODE-UTF-8-STRICT
+;     (WRITE-CHAR (CODE-CHAR ENCODING-PROTOCOL::UNIT) ENCODING-PROTOCOL::OUT)
+; 
+; note: deleting unreachable code
+; 
+; note: deleting unreachable code
+
+; in: DEFUN %STRING-CODE-AT
+;     (ENCODING-PROTOCOL::%HIGH-SURROGATE-P ENCODING-PROTOCOL::C)
+; 
+; note: deleting unreachable code
+
+;     (1+ ENCODING-PROTOCOL::I)
+; 
+; note: deleting unreachable code
+
+;     (CHAR STRING (1+ ENCODING-PROTOCOL::I))
+; 
+; note: deleting unreachable code
+; 
+; note: deleting unreachable code
+
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/utf-8-tmpB2JTL1W9.fasl
+; compilation finished in 0:00:00.057
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/percent.lisp" (written 26 DEC 2026 12:26:35 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/percent-tmpP3BI68WQ.fasl
+; compilation finished in 0:00:00.007
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/prefix-integer.lisp" (written 26 DEC 2026 12:26:35 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/prefix-integer-tmpQDARA81Z.fasl
+; compilation finished in 0:00:00.005
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/leb128.lisp" (written 26 DEC 2026 12:26:35 AM):
+
+; file: /Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/leb128.lisp
+; in: DEFUN %ENCODE-LEB128
+;     (ENCODING-PROTOCOL::%LEB128-EMIT ENCODING-PROTOCOL::V ENCODING-PROTOCOL::OUT
+;                                      T)
+; --> LOOP BLOCK TAGBODY PROGN LET IF RETURN RETURN-FROM 
+; ==>
+;   (VECTOR-PUSH-EXTEND ENCODING-PROTOCOL::GROUP ENCODING-PROTOCOL::OUT)
+; 
+; note: unable to
+;   optimize
+; because:
+;   Upgraded element type of array is not known at compile time.
+
+; --> LOOP BLOCK TAGBODY PROGN LET IF 
+; ==>
+;   (VECTOR-PUSH-EXTEND (LOGIOR 128 ENCODING-PROTOCOL::GROUP)
+;                       ENCODING-PROTOCOL::OUT)
+; 
+; note: unable to
+;   optimize
+; because:
+;   Upgraded element type of array is not known at compile time.
+
+;     (ENCODING-PROTOCOL::%LEB128-EMIT ENCODING-PROTOCOL::V ENCODING-PROTOCOL::OUT
+;                                      NIL)
+; --> LOOP BLOCK TAGBODY PROGN LET IF RETURN RETURN-FROM 
+; ==>
+;   (VECTOR-PUSH-EXTEND ENCODING-PROTOCOL::GROUP ENCODING-PROTOCOL::OUT)
+; 
+; note: unable to
+;   optimize
+; because:
+;   Upgraded element type of array is not known at compile time.
+
+; --> LOOP BLOCK TAGBODY PROGN LET IF 
+; ==>
+;   (VECTOR-PUSH-EXTEND (LOGIOR 128 ENCODING-PROTOCOL::GROUP)
+;                       ENCODING-PROTOCOL::OUT)
+; 
+; note: unable to
+;   optimize
+; because:
+;   Upgraded element type of array is not known at compile time.
+
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/leb128-tmpYEMMM7SE.fasl
+; compilation finished in 0:00:00.044
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/hpack-tables.lisp" (written 26 DEC 2026 12:26:35 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/hpack-tables-tmp73HU0RPK.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/hpack-huffman.lisp" (written 26 DEC 2026 12:26:35 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/hpack-huffman-tmpIO5N7K88.fasl
+; compilation finished in 0:00:00.018
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/html-entities.lisp" (written 26 DEC 2026 12:26:35 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/html-entities-tmpCM21U60Z.fasl
+; compilation finished in 0:00:00.090
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/html.lisp" (written 26 DEC 2026 12:26:35 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/html-tmp9DT7SEFG.fasl
+; compilation finished in 0:00:00.016
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/protocol.lisp" (written 26 DEC 2026 12:26:35 AM):
+
+; file: /Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/protocol.lisp
+; in: DEFUN %LONE-SURROGATE-INDEX
+;     (ENCODING-PROTOCOL::%HIGH-SURROGATE-P ENCODING-PROTOCOL::CODE)
+; 
+; note: deleting unreachable code
+
+;     (1+ ENCODING-PROTOCOL::I)
+; 
+; note: deleting unreachable code
+
+;     (CHAR STRING (1+ ENCODING-PROTOCOL::I))
+; 
+; note: deleting unreachable code
+
+;     (INCF ENCODING-PROTOCOL::I 2)
+; 
+; note: deleting unreachable code
+
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/protocol-tmp8065ESJT.fasl
+; compilation finished in 0:00:00.034
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/charset-loading.lisp" (written 26 DEC 2026 12:26:35 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/charset-loading-tmp7S8Z6FGF.fasl
+; compilation finished in 0:00:00.005
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/charset-engine.lisp" (written 26 DEC 2026 12:26:35 AM):
+
+; file: /Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/charset-engine.lisp
+; in: DEFUN MULTIBYTE-ENCODE
+;     (ENCODING-PROTOCOL::%HIGH-SURROGATE-P ENCODING-PROTOCOL::CODE)
+; 
+; note: deleting unreachable code
+
+;     (< ENCODING-PROTOCOL::NEXT ENCODING-PROTOCOL::END)
+; 
+; note: deleting unreachable code
+
+;     (FUNCALL GET ENCODING-PROTOCOL::NEXT)
+; 
+; note: deleting unreachable code
+
+;     (SETF ENCODING-PROTOCOL::CODE
+;             (ENCODING-PROTOCOL::%COMBINE-SURROGATES ENCODING-PROTOCOL::CODE
+;                                                     (FUNCALL GET
+;                                                              ENCODING-PROTOCOL::NEXT))
+;           ENCODING-PROTOCOL::NEXT (1+ ENCODING-PROTOCOL::NEXT))
+; 
+; note: deleting unreachable code
+
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/charset-engine-tmpSIT3QPKP.fasl
+; compilation finished in 0:00:00.028
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/single-byte-tables.lisp" (written 26 DEC 2026 12:26:35 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/single-byte-tables-tmpE0PA0714.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/single-byte-charsets.lisp" (written 26 DEC 2026 12:26:35 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/single-byte-charsets-tmpJRWHHVG0.fasl
+; compilation finished in 0:00:00.071
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/incomplete.lisp" (written 26 DEC 2026 12:26:35 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/incomplete-tmp4WZVROCX.fasl
+; compilation finished in 0:00:00.005
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/replace.lisp" (written 26 DEC 2026 12:26:35 AM):
+
+; file: /Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/replace.lisp
+; in: DEFUN %DECODE-UNITS
+;     (WRITE-CHAR (CODE-CHAR ENCODING-PROTOCOL::UNIT) ENCODING-PROTOCOL::OUT)
+; 
+; note: deleting unreachable code
+; 
+; note: deleting unreachable code
+
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/replace-tmpA0I3UKX8.fasl
+; compilation finished in 0:00:00.019
+; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/text-stream.lisp" (written 26 DEC 2026 12:26:35 AM):
+
+; file: /Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/text-stream.lisp
+; in: DEFMETHOD SB-GRAY:STREAM-READ-CHAR (%TEXT-INPUT-STREAM)
+;     (>= ENCODING-PROTOCOL::CODE 65536)
+; 
+; note: deleting unreachable code
+
+;     (LET ((ENCODING-PROTOCOL::UNITS 'NIL))
+;       (ENCODING-PROTOCOL::%WITH-CODE-POINT-UNITS (ENCODING-PROTOCOL::UNIT
+;                                                   ENCODING-PROTOCOL::CODE)
+;         (PUSH ENCODING-PROTOCOL::UNIT ENCODING-PROTOCOL::UNITS))
+;       (SETF ENCODING-PROTOCOL::LOW (CODE-CHAR (FIRST ENCODING-PROTOCOL::UNITS))
+;             ENCODING-PROTOCOL::PAIR T)
+;       (CODE-CHAR (SECOND ENCODING-PROTOCOL::UNITS)))
+; 
+; note: deleting unreachable code
+
+; in: DEFMETHOD SB-GRAY:STREAM-UNREAD-CHAR (%TEXT-INPUT-STREAM T)
+;     (NULL ENCODING-PROTOCOL::LOW)
+; 
+; note: deleting unreachable code
+
+;     (ENCODING-PROTOCOL::%LOW-SURROGATE-P (CHAR-CODE CHAR))
+; 
+; note: deleting unreachable code
+
+; in: DEFUN %TS-FILL-CHARS
+;     (SETF (CHAR ENCODING-PROTOCOL::CHARS ENCODING-PROTOCOL::I)
+;             (CODE-CHAR ENCODING-PROTOCOL::UNIT))
+; 
+; note: deleting unreachable code
+
+;     (INCF ENCODING-PROTOCOL::I)
+; 
+; note: deleting unreachable code
+
+;     (SETF (CHAR ENCODING-PROTOCOL::CHARS ENCODING-PROTOCOL::I)
+;             (CODE-CHAR ENCODING-PROTOCOL::UNIT))
+; 
+; note: deleting unreachable code
+
+;     (INCF ENCODING-PROTOCOL::I)
+; 
+; note: deleting unreachable code
+
+; in: DEFUN %TS-ENCODE-CHAR
+;     (LET ((ENCODING-PROTOCOL::H ENCODING-PROTOCOL::HIGH))
+;       (SETF ENCODING-PROTOCOL::HIGH NIL)
+;       (IF (ENCODING-PROTOCOL::%LOW-SURROGATE-P ENCODING-PROTOCOL::CODE)
+;           (ENCODING-PROTOCOL::%TS-ENCODE-CODE ENCODING-PROTOCOL::S
+;            (ENCODING-PROTOCOL::%COMBINE-SURROGATES ENCODING-PROTOCOL::H
+;                                                    ENCODING-PROTOCOL::CODE))
+;           (PROGN
+;            (ENCODING-PROTOCOL::%TS-WRITE-ERROR ENCODING-PROTOCOL::S
+;             ENCODING-PROTOCOL::H)
+;            (ENCODING-PROTOCOL::%TS-ENCODE-CHAR ENCODING-PROTOCOL::S CHAR))))
+; 
+; note: deleting unreachable code
+
+;     (ENCODING-PROTOCOL::%HIGH-SURROGATE-P ENCODING-PROTOCOL::CODE)
+; 
+; note: deleting unreachable code
+
+;     (SETF ENCODING-PROTOCOL::HIGH ENCODING-PROTOCOL::CODE)
+; 
+; note: deleting unreachable code
+
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/encoding-protocol/0.24.0/src/text-stream-tmp267Y2N80.fasl
+; compilation finished in 0:00:00.042
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-encoding-focus/harness/encoding/src/package.lisp" (written 26 DEC 2026 12:26:02 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-encoding-focus/harness/encoding/src/package-tmpOUPE5FSJ.fasl
+; compilation finished in 0:00:00.000
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-encoding-focus/harness/encoding/src/text-stream.lisp" (written 26 DEC 2026 12:26:02 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-encoding-focus/harness/encoding/src/text-stream-tmpIGHCU6ZA.fasl
+; compilation finished in 0:00:00.003
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-encoding-focus/harness/encoding/src/multibyte-stream.lisp" (written 26 DEC 2026 12:26:02 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-encoding-focus/harness/encoding/src/multibyte-stream-tmpBO0TUGLK.fasl
+; compilation finished in 0:00:00.006
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-encoding-focus/harness/encoding/src/cut-buffer.lisp" (written 26 DEC 2026 12:26:02 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-encoding-focus/harness/encoding/src/cut-buffer-tmpIIXPIQNW.fasl
+; compilation finished in 0:00:00.005
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-encoding-focus/harness/encoding/src/bom-stream.lisp" (written 26 DEC 2026 12:26:02 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-encoding-focus/harness/encoding/src/bom-stream-tmpOHM494YR.fasl
+; compilation finished in 0:00:00.004
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-encoding-focus/harness/encoding/src/locale-replace.lisp" (written 26 DEC 2026 12:26:29 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-encoding-focus/harness/encoding/src/locale-replace-tmpOVFB07XF.fasl
+; compilation finished in 0:00:00.006
+WARNING: redefining HARNESS-DEMOS-ENCODING::%OCTETS in DEFUN
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-encoding-focus/harness/encoding/src/demo.lisp" (written 26 DEC 2026 12:26:29 AM):
+
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-encoding-focus/harness/encoding/src/demo-tmpG6VFGMYP.fasl
+; compilation finished in 0:00:00.012
+; 
+; compilation unit finished
+;   printed 39 notes
 Entry name: für.txt
 CP437 bytes: 66 81 72 2E 74 78 74
 Base64 after 64 columns: CRLF by default, LF for PEM
@@ -52,3 +479,16 @@ UTF-32 without a BOM read-line: "hi"
 Encode refused: Transcode error (:UTF-16LE): cannot encode '�' (U+D800) at index 1
 Restart: use-value U+FFFD
 UTF-16LE wire: 61 00 FD FF 62 00
+Locale windows-1251 / CR LF, file: CF F0 E8 E2 E5 F2 0D 0A
+Read back: "Привет" (:CP1251)
+encode "Привет" stays UTF-8: 12 octets
+windows-1252 63 61 66 E9 81 21: strict decode refuses it
+  :replacement #\? -> "café?!", NIL -> "café!"
+shift_jis 93 FA 81 20 96 7B: strict decode refuses it
+  :replacement #\? -> "日? 本", NIL -> "日 本"
+Stream error: Transcode error (:UTF-8): ill-formed UTF-8: FF
+Restart: continue
+Stream error: Transcode error (:UTF-8): ill-formed UTF-8: FE
+Restart: continue
+Line after it: "A"
+Buffer with 2 live octets, :end 5 refused: 5 is not (INTEGER 0 2)
