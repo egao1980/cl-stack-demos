@@ -35,7 +35,7 @@
            "the .asd, README, LICENSE, .gitignore, .gitattributes and both workflows are there")
     (out "  `cl-repo test` as created (a fresh image):~%")
     (multiple-value-bind (code output) (run-step dir '("test") :max 12 :filter #'test-line-p)
-      (check (and (eql code 0) (search "passed" output) (not (search "failed" output)))
+      (check (and (eql code 0) (search "passed" output) (or (search " 0 failed" output) (not (search "failed" output))))
              (format nil "cl-repo test passes in ~a as created" name)))
     dir))
 
