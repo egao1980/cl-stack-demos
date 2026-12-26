@@ -1,4 +1,4 @@
-rpc-backend-htmx 0.9.0
+rpc-backend-htmx 0.10.0
 one transport, one handler table, two apps: :context alpha, :context beta
 (htmx-context) outside a request: NIL
 
@@ -25,10 +25,10 @@ policy: STATUS ran in an app with no :context → use-value guest
 status → "guest: 0 jobs ()"
 
 == 6. A POST from another origin (no :sessions, no :token)
-own page                                         → 204
+own page                                         → 204 
 https://evil.example                             → 403 <p role="alert">htmx error 403: Cross-origin request</p>
 http://localhost:3000 (same site, other origin)  → 403 <p role="alert">htmx error 403: Cross-origin request</p>
-http://localhost:3000, in :trusted-origins       → 204
+http://localhost:3000, in :trusted-origins       → 204 
 https://evil.example                             → 403 <p role="alert">htmx error 403: Cross-origin request</p>
 handler runs: 2
 
@@ -36,5 +36,20 @@ handler runs: 2
 page: <button disabled="" hx-post="/app/HARNESS-DEMOS-HTMX-CONTEXT::PUBLISH">Publish</button>
 POST publish-unchecked → 200 published
 POST publish → 409 <p role="alert">htmx error 409: Nothing to publish</p>
+
+== 8. A page whose name was rebound to 127.0.0.1 (no :token)
+default                          GET  Host attacker.example:8080  → 403 <p role="alert">htmx error 403: Host not allowed: list it in :allowed-hosts</p>
+default                          POST Host attacker.example:8080  → 403 <p role="alert">htmx error 403: Host not allowed: list it in :allowed-hosts</p>
+default                          POST Host localhost:8080         → 204 (the handler ran)
+:allowed-hosts ("mini.local")    POST Host mini.local:8080        → 204 (the handler ran)
+:allowed-hosts ("mini.local")    POST Host attacker.example:8080  → 403 <p role="alert">htmx error 403: Host not allowed: list it in :allowed-hosts</p>
+
+== 9. The same rule around a plain Clack app
+no middleware      POST from own page   → 200 the app ran
+no middleware      POST from port 3000  → 200 the app ran
+wrap-cross-origin  POST from own page   → 200 the app ran
+wrap-cross-origin  POST from port 3000  → 403 Cross-origin request
+session-handler    POST from own page   → 200 the app ran
+session-handler    POST from port 3000  → 403 Cross-origin request
 
 done

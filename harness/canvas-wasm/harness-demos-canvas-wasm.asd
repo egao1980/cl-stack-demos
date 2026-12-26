@@ -4,6 +4,7 @@
   :license "MIT"
   :depends-on ((:version "canvas-protocol" "0.8.0")
                (:version "rpc-backend-htmx/canvas" "0.7.0")
+               (:version "middleware-cross-origin" "0.1.0")
                "http-server-protocol" "http-server-backend-hunchentoot"
                "sse-protocol" "crypto-backend-ironclad"
                (:version "wasm-protocol" "0.18.0")
