@@ -1,13 +1,13 @@
-# cl-repo init and cl-repo bundle (client 0.29.0 / 0.30.1)
+# cl-repo init and cl-repo bundle
 
 `harness-demos-cl-repo-init-bundle` drives the installed `cl-repo` client as a subprocess (through process-protocol) and shows the two commands new in 0.29.0 and 0.30.0:
 
 - `cl-repo init` ([cl-repository#322](https://github.com/egao1980/cl-repository/issues/322), PR [#348](https://github.com/egao1980/cl-repository/pull/348)): a new project in the first-party shape, for each template.
-- `cl-repo bundle` ([#321](https://github.com/egao1980/cl-repository/issues/321), PR [#349](https://github.com/egao1980/cl-repository/pull/349); fixes in 0.30.1, PR [#354](https://github.com/egao1980/cl-repository/pull/354); follow-up [#350](https://github.com/egao1980/cl-repository/issues/350)): an SBCL executable with its native libraries.
+- `cl-repo bundle` ([#321](https://github.com/egao1980/cl-repository/issues/321), PR [#349](https://github.com/egao1980/cl-repository/pull/349); fixes in 0.30.1, PR [#354](https://github.com/egao1980/cl-repository/pull/354); follow-up [#350](https://github.com/egao1980/cl-repository/issues/350)): an SBCL executable with its native libraries. Since 0.47.0 also their licence and notice files ([#580](https://github.com/egao1980/cl-repository/issues/580)).
 
 Then the same two steps in Python, `uv init` and PyInstaller, for scale.
 
-Everything happens in a temp directory. Every `cl-repo` call gets `XDG_DATA_HOME=<tmp>/data/`, so the store starts empty and this run fills it from GHCR. The environment that `cl-repo run` set for the demo image (`CL_SOURCE_REGISTRY`, `SBCL_HOME`, `ROS_OPTS`, ...) is removed for the child, as for a user's shell. Bundles are copied to `<tmp>/elsewhere/` and run from an empty directory with only `PATH=/usr/bin:/bin:/usr/sbin:/sbin`, an empty `HOME`, and `<tmp>/data/` renamed away. [`demo-output.txt`](demo-output.txt) is the last run (macOS 27 arm64, Homebrew SBCL 2.6.11, cl-repo 0.30.1, uv 0.13.6, Python 3.15.2, PyInstaller 6.22.3). Home and temp paths are printed as `~` and `<tmp>`. The code is in [`src/`](src/): `init.lisp` (sections 1 to 4), `bundle.lisp` (5 to 7), `compare.lisp` (8 and `run-demos`).
+Everything happens in a temp directory. Every `cl-repo` call gets `XDG_DATA_HOME=<tmp>/data/`, so the store starts empty and this run fills it from GHCR. The environment that `cl-repo run` set for the demo image (`CL_SOURCE_REGISTRY`, `SBCL_HOME`, `ROS_OPTS`, ...) is removed for the child, as for a user's shell. Bundles are copied to `<tmp>/elsewhere/` and run from an empty directory with only `PATH=/usr/bin:/bin:/usr/sbin:/sbin`, an empty `HOME`, and `<tmp>/data/` renamed away. [`demo-output.txt`](demo-output.txt) is the last run (macOS 27 arm64, Homebrew SBCL 2.6.11, cl-repo 0.47.0, uv 0.13.6, Python 3.15.2, PyInstaller 6.22.3). Home and temp paths are printed as `~` and `<tmp>`; `<scratch>` is where this run's client was installed. The code is in [`src/`](src/): `init.lisp` (sections 1 to 4), `bundle.lisp` (5 to 7), `compare.lisp` (8 and `run-demos`).
 
 ## Run
 
@@ -18,7 +18,7 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
   --eval '(harness-demos-cl-repo-init-bundle:run-demos)' > demo-output.txt 2>&1
 ```
 
-It needs `cl-repo` 0.30.1 or later on `PATH` (or `HARNESS_CL_REPO=<launcher>`), `uv`, `openssl` (for a throwaway loopback certificate) and network access to GHCR. It takes about a minute once the fasl cache is warm. `HARNESS_KEEP=1` keeps `<tmp>`. The `otool` and `DYLD_PRINT_LIBRARIES` parts run on macOS only. `run-demos` returns NIL when a check fails or a section stops.
+It needs `cl-repo` 0.47.0 or later on `PATH` (or `HARNESS_CL_REPO=<launcher>`), `uv`, `openssl` (for a throwaway loopback certificate) and network access to GHCR. It takes about a minute once the fasl cache is warm. `HARNESS_KEEP=1` keeps `<tmp>`. The `otool` and `DYLD_PRINT_LIBRARIES` parts run on macOS only. `run-demos` returns NIL when a check fails or a section stops.
 
 ## What each section shows
 
@@ -31,16 +31,16 @@ It needs `cl-repo` 0.30.1 or later on `PATH` (or `HARNESS_CL_REPO=<launcher>`), 
    - `init` again in `my-clone/`: refused, with the seven clashing files listed.
    - `My_App` (not an ASDF system name) and `--template web` are refused. Neither writes a file.
 5. **`cl-repo bundle` on the app template.**
-   - `dist/hello/hello`, 40.6 MB, and `lib/libzstd.1.dylib`: Homebrew SBCL's runtime links Homebrew's zstd, so the bundle carries it. `--output dist-z/ --compression` gives 11.1 MB.
-   - From elsewhere, with the store hidden: `--name Ada` prints `Hello, Ada!` and exits 0, the default name works, `--help` prints the usage, an unknown option exits 2 (cli-protocol's usage error). Startup median is 0.06 s (0.10 s compressed).
+   - `dist/hello/hello`, 42.1 MB, and `lib/libzstd.1.dylib`: Homebrew SBCL's runtime links Homebrew's zstd, so the bundle carries it. `--output dist-z/ --compression` gives 11.4 MB. `licenses/zstd/` holds zstd's `LICENSE` and `COPYING`, taken from its Homebrew keg.
+   - From elsewhere, with the store hidden: `--name Ada` prints `Hello, Ada!` and exits 0, the default name works, `--help` prints the usage, an unknown option exits 2 (cli-protocol's usage error). Startup median is 0.07 s (0.11 s compressed).
    - `otool -L` shows the executable links `@executable_path/lib/libzstd.1.dylib`, and nothing from `/opt/homebrew` ([#353](https://github.com/egao1980/cl-repository/issues/353), fixed in 0.30.1).
    - **5b.** `cl-repo bundle` on the library of section 1: `demo-lib has no entry point; add :entry-point "demo-lib:main"`, exit 1, no `dist/`.
 6. **An app with a native library** (`snappy-tool` on cl-stack-snappy, as in the PR's CI step).
-   - The bundle pulls cl-stack-snappy and its closure into the fresh store and copies `lib/libsnappy.1.dylib` (61 KB, linked as `@loader_path`) next to the executable.
+   - The bundle pulls cl-stack-snappy and its closure into the fresh store and copies `lib/libsnappy.1.dylib` (61 KB, linked as `@loader_path`) next to the executable, and cl-stack-snappy's `LICENSE` and `NOTICE` to `licenses/cl-stack-snappy/`.
    - From elsewhere, store hidden, `DYLD_PRINT_LIBRARIES=1`: the round trip works. Outside `/usr/lib` and `/System`, dyld loads the executable and `<tmp>/elsewhere/snappy-tool/lib/` (libzstd, libsnappy), nothing from a store or Homebrew.
    - Exit codes: `main` returning NIL exits 1. An unhandled error prints `Fatal condition:` and a backtrace and exits 1, as the reference says ([#352](https://github.com/egao1980/cl-repository/issues/352), 0.30.0 exited 99).
 7. **A TLS app** (`tls-tool`: cl-stack-ssl, usocket and bordeaux-threads; a TLS echo on 127.0.0.1 with a thread as the server).
-   - The bundle builds (exit 0) and copies `libssl.3.dylib` and `libcrypto.3.dylib` into `lib/` (linked to each other as `@loader_path`).
+   - The bundle builds (exit 0) and copies `libssl.3.dylib` and `libcrypto.3.dylib` into `lib/` (linked to each other as `@loader_path`). cl-stack-ssl's `LICENSE` and `NOTICE` (which names OpenSSL's licence) are in `licenses/cl-stack-ssl/`.
    - **7a.** From elsewhere, store hidden: `OpenSSL 3.5.9`, the round trip (`echo: ping`), exit 0. CFFI's libssl record names `<tmp>/elsewhere/tls-tool/lib/libssl.3.dylib`, so a library that reloads itself finds the bundled copy (#350).
    - **7b.** `DYLD_PRINT_LIBRARIES`: the bundle's `libcrypto.3` and `libssl.3` load before the `/usr/lib/libcrypto.46` / `libssl.48` (macOS's LibreSSL) that Security.framework brings. In 0.30.0 the bundle reopened the libraries in reverse, LibreSSL came first, its symbols won, and the app hit a memory fault in `CL-STACK-SSL:RESTORE-SSL-STATE` ([#351](https://github.com/egao1980/cl-repository/issues/351), fixed in 0.30.1).
    - **7c.** Control: the same system saved with a plain `sb-ext:save-lisp-and-die` prints the same `OpenSSL 3.5.9` and round trip, from the paths the build used (the client's own tree, `~/.cl-repository-client…`: cl-stack-ssl resolves there, [#172](https://github.com/egao1980/cl-repository/issues/172)).
@@ -53,10 +53,10 @@ The summary table, from the last run (bundle build times with a warm fasl cache 
 
 | build | build s | files | size MB | first s | median s |
 |---|---|---|---|---|---|
-| `cl-repo bundle` | 2.2 | 2 | 41.4 | 0.059 | 0.057 |
-| `cl-repo bundle --compression` | 2.8 | 2 | 11.8 | 0.100 | 0.097 |
-| PyInstaller `--onedir` | 2.5 | 3 | 22.0 | 0.062 | 0.058 |
-| PyInstaller `--onefile` | 1.6 | 1 | 10.1 | 0.320 | 0.320 |
+| `cl-repo bundle` | 1.8 | 4 | 42.9 | 0.065 | 0.065 |
+| `cl-repo bundle --compression` | 2.2 | 4 | 12.2 | 0.110 | 0.110 |
+| PyInstaller `--onedir` | 2.5 | 3 | 22.0 | 0.072 | 0.065 |
+| PyInstaller `--onefile` | 1.7 | 1 | 10.1 | 0.283 | 0.349 |
 
 | command | files | tests | CI workflows | LICENSE |
 |---|---|---|---|---|

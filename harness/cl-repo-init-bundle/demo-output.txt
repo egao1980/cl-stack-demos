@@ -1,7 +1,7 @@
 ==============================================================================
 == Versions
 ==============================================================================
-  cl-repo 0.30.1 (~/.cl-repository-client.releases/20261207T160318Z.lpE2zd/cl-oci-0.30.1/)
+  cl-repo 0.47.0 (<scratch>/.client.releases/20261226T115050Z.fQd7hE/cl-oci-0.47.0/)
   SBCL 2.6.11 (the image cl-repo test and cl-repo bundle start)
   uv 0.13.6 (Homebrew 2026-10-26 aarch64-apple-darwin)
   Darwin arm64 27.2.1
@@ -17,7 +17,7 @@
       .github/workflows/publish-checkout.yml
       .github/workflows/test.yml
     … 9 more lines
-    [exit 0, 0.9 s]
+    [exit 0, 0.4 s]
   ok  init demo-lib exits 0
   The tree:
     .gitattributes
@@ -69,12 +69,8 @@
   ok  the .asd, README, LICENSE, .gitignore, .gitattributes and both workflows are there
   `cl-repo test` as created (a fresh image):
   $ cl-repo test
-    Testing System demo-lib/tests
-      ✓ Expect (STRING= "Hello, Ada!" (GREET "Ada")) to be true.
-      ✓ Expect (GREET 42) to signal TYPE-ERROR.
-    ✓ 1 test completed
-      All 1 test passed.
-    [exit 0, 6.8 s]
+    TOTAL 1 tests: 1 passed, 0 failed, 0 skipped (0.01s)  log: /var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/rove-9DT7SEFO-tmp.log
+    [exit 0, 2.7 s]
   ok  cl-repo test passes in demo-lib as created
   The workflows (the same for every template):
   .github/workflows/test.yml:
@@ -120,6 +116,9 @@
     | cl-repo.lock
     | .cl-repository/
     | .qlot/
+    | # cl-repo sync/test: what was copied from the system's own published natives;
+    | # the copied native/ and grovel-cache/ files are listed in it
+    | .cl-repo-own-overlay.sexp
     | *.fasl
     | *.dx64fsl
     | *.lx64fsl
@@ -142,7 +141,7 @@
       .github/workflows/publish-checkout.yml
       .github/workflows/test.yml
     … 11 more lines
-    [exit 0, 1.0 s]
+    [exit 0, 0.4 s]
   ok  init kv-protocol exits 0
   The tree:
     .gitattributes
@@ -256,15 +255,8 @@
   ok  the .asd, README, LICENSE, .gitignore, .gitattributes and both workflows are there
   `cl-repo test` as created (a fresh image):
   $ cl-repo test
-    Testing System kv-protocol/tests
-      ✓ Expect (EQL 1 (STORE BACKEND "a" 1)) to be true.
-      ✓ Expect (EQL 1 (FETCH BACKEND "a")) to be true.
-      ✓ Expect (FETCH BACKEND "nope") to signal KV-NOT-FOUND.
-      ✓ Expect (MAKE-CONDITION 'KV-NOT-FOUND :KEY "k") to be an instance of KV-ERROR.
-        ✓ Expect (EQ :DEFAULT
-    ✓ 1 test completed
-      All 1 test passed.
-    [exit 0, 2.5 s]
+    TOTAL 2 tests: 2 passed, 0 failed, 0 skipped (0.02s)  log: /var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/rove-9V47YWQU-tmp.log
+    [exit 0, 1.8 s]
   ok  cl-repo test passes in kv-protocol as created
   ok  the workflows are the library's, byte for byte
   ok  the conditions are named after the protocol: kv-error, kv-not-found
@@ -278,7 +270,7 @@
       .github/workflows/publish-checkout.yml
       .github/workflows/test.yml
     … 9 more lines
-    [exit 0, 0.9 s]
+    [exit 0, 0.3 s]
   ok  init hello exits 0
   The tree:
     .gitattributes
@@ -363,14 +355,8 @@
   ok  the .asd, README, LICENSE, .gitignore, .gitattributes and both workflows are there
   `cl-repo test` as created (a fresh image):
   $ cl-repo test
-    Testing System hello/tests
-      ✓ Expect (STRING= "Hello, Ada!" (GREETING "Ada")) to be true.
-      ✓ Expect (GREETING 42) to signal TYPE-ERROR.
-      ✓ Expect (STRING= "Hello, Ada!" (RUN-QUIETLY '("--name" "Ada"))) to be true.
-      ✓ Expect (STRING= "Hello, world!" (RUN-QUIETLY 'NIL)) to be true.
-    ✓ 1 test completed
-      All 1 test passed.
-    [exit 0, 8.2 s]
+    TOTAL 2 tests: 2 passed, 0 failed, 0 skipped (0.03s)  log: /var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/rove-VTFK6ZK0-tmp.log
+    [exit 0, 6.6 s]
   ok  cl-repo test passes in hello as created
   ok  :entry-point hello:main, --author and --description in the .asd
   ok  the workflows are the library's, byte for byte
@@ -399,7 +385,7 @@
       tests/main.lisp
       tests/package.lisp
     Next: cl-repo test
-    [exit 0, 1.0 s]
+    [exit 0, 0.4 s]
   ok  init in an existing directory exits 0
   .gitignore after:
     | node_modules/
@@ -408,6 +394,9 @@
     | cl-repo.lock
     | .cl-repository/
     | .qlot/
+    | # cl-repo sync/test: what was copied from the system's own published natives;
+    | # the copied native/ and grovel-cache/ files are listed in it
+    | .cl-repo-own-overlay.sexp
     | *.dx64fsl
     | *.lx64fsl
     | *.wx64fsl
@@ -424,7 +413,7 @@
   4b. A clash: a clone that already has src/package.lisp.
   $ cl-repo init
     Error: cl-repo init: <tmp>/work/clash/ already has src/package.lisp; nothing written
-    [exit 1, 1.0 s]
+    [exit 1, 0.4 s]
   ok  init exits non-zero
   ok  and says nothing was written
   ok  the directory is byte for byte as it was
@@ -434,18 +423,18 @@
   4c. init again in the project of 4a: every template file clashes.
   $ cl-repo init
     Error: cl-repo init: <tmp>/work/my-clone/ already has .github/workflows/publish-checkout.yml, .github/workflows/test.yml, my-clone.asd, src/my-clone.lisp, src/package.lisp, tests/main.lisp, tests/package.lisp; nothing written
-    [exit 1, 1.0 s]
+    [exit 1, 0.4 s]
   ok  init exits non-zero
   ok  nothing changed
 
   4d. A name that is not an ASDF system name, and an unknown template.
   $ cl-repo init My_App
     Error: cl-repo init: "My_App" is not a project name (lower-case letters, digits, and . _ + - after the first character)
-    [exit 1, 0.9 s]
+    [exit 1, 0.3 s]
   ok  My_App is refused
   $ cl-repo init web-thing --template web
     Error: cl-repo init: no template "web" (one of: library, protocol, app)
-    [exit 1, 0.9 s]
+    [exit 1, 0.3 s]
   ok  --template web is refused
   ok  and neither wrote a file
 
@@ -453,34 +442,40 @@
 == 5. cl-repo bundle: the app template, run from a clean directory
 ==============================================================================
   $ cl-repo bundle
-    ; cl-repo: dependencies from cl-repo.lock (13 packages)
+    ; cl-repo: dependencies from cl-repo.lock (12 packages)
     ; cl-repo: bundling hello (hello:main) in a fresh image
     ; cl-repo: 0 native libraries bundled
     ; cl-repo: the SBCL runtime links libzstd.1.dylib: copied, linked from lib/
+    ; cl-repo: licence and notice files of zstd in licenses/
     Bundled hello: <tmp>/work/hello/dist/hello/hello
-    [exit 0, 2.2 s]
+    [exit 0, 1.8 s]
   ok  cl-repo bundle exits 0
   dist/:
-    hello                               40.6 MB
+    hello                               42.1 MB
     lib/libzstd.1.dylib                 810,736 bytes
-  ok  the executable, and lib/ only for what the SBCL runtime links from outside the OS
+    licenses/zstd/COPYING               18,091 bytes
+    licenses/zstd/LICENSE               1,549 bytes
+  ok  the executable, lib/ only for what the SBCL runtime links from outside the OS, and its licence files
 
   The same with --output and --compression:
   $ cl-repo bundle --output dist-z/ --compression
-    ; cl-repo: dependencies from cl-repo.lock (13 packages)
+    ; cl-repo: dependencies from cl-repo.lock (12 packages)
     ; cl-repo: bundling hello (hello:main) in a fresh image
     ; cl-repo: 0 native libraries bundled
     ; cl-repo: the SBCL runtime links libzstd.1.dylib: copied, linked from lib/
+    ; cl-repo: licence and notice files of zstd in licenses/
     compressed 65536 bytes into 590 at level 9
     compressed 0 bytes into 9 at level 9
-    compressed 42008576 bytes into 10921075 at level 9
+    compressed 43712512 bytes into 11272841 at level 9
     compressed 65536 bytes into 1320 at level 9
     compressed 0 bytes into 9 at level 9
-    Bundled hello: <tmp>/work/hello/dist-z/hello
-    [exit 0, 2.8 s]
+    … 1 more lines
+    [exit 0, 2.2 s]
   ok  exits 0
-    hello                               11.1 MB
+    hello                               11.4 MB
     lib/libzstd.1.dylib                 810,736 bytes
+    licenses/zstd/COPYING               18,091 bytes
+    licenses/zstd/LICENSE               1,549 bytes
   ok  the compressed executable is smaller
 
   Copied to <tmp>/elsewhere/, run from an empty directory with only PATH=/usr/bin:/bin,
@@ -488,11 +483,11 @@
   (store hidden: <tmp>/data/ renamed to <tmp>/data-hidden/; <tmp>/data/ exists: no)
   $ <tmp>/elsewhere/hello/hello --name Ada
     Hello, Ada!
-    [exit 0, 0.42 s]
+    [exit 0, 0.44 s]
   ok  prints Hello, Ada! and exits 0
   $ <tmp>/elsewhere/hello/hello
     Hello, world!
-    [exit 0, 0.06 s]
+    [exit 0, 0.07 s]
   ok  the default name
   $ <tmp>/elsewhere/hello/hello --help
     NAME:
@@ -503,17 +498,17 @@
           --help          display usage information and exit
           --version       display version and exit
       -n, --name <VALUE>  who to greet [default: world]
-    [exit 0, 0.10 s]
+    [exit 0, 0.06 s]
   $ <tmp>/elsewhere/hello/hello --bogus
     stderr: Unknown option --bogus of kind LONG
-    [exit 2, 0.06 s]
+    [exit 2, 0.07 s]
   ok  an unknown option: cli-protocol's usage error, exit 2
-  startup ("--name Ada", 5 runs): first 0.059 s, median 0.057 s
+  startup ("--name Ada", 5 runs): first 0.065 s, median 0.065 s
   $ <tmp>/elsewhere/hello-z/hello --name Ada
     Hello, Ada!
-    [exit 0, 0.53 s]
+    [exit 0, 0.29 s]
   ok  the compressed one runs too
-  startup ("--name Ada", 5 runs): first 0.100 s, median 0.097 s
+  startup ("--name Ada", 5 runs): first 0.110 s, median 0.110 s
   otool -L <tmp>/work/hello/dist/hello/hello:
     /usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)
     @executable_path/lib/libzstd.1.dylib (compatibility version 1.0.0, current version 1.6.0)
@@ -524,9 +519,9 @@
 
   5b. A system without :entry-point (the library of section 1):
   $ cl-repo bundle
-    ; cl-repo: dependencies from cl-repo.lock (5 packages)
+    ; cl-repo: dependencies from cl-repo.lock (1 package)
     Error: cl-repo bundle: demo-lib has no entry point; add :entry-point "demo-lib:main" to its defsystem
-    [exit 1, 0.9 s]
+    [exit 1, 0.5 s]
   ok  bundle-no-entry-point, exit non-zero
   ok  no dist/ written
 
@@ -542,33 +537,38 @@
     |   :entry-point "snappy-tool:main")
   $ cl-repo bundle
     ; cl-repo: ensure deps for local snappy-tool → cl-stack-snappy
-    ; cl-repo: found asdf-native:0.3.3 in https://ghcr.io (CL-REPO)
+    ; cl-repo: found asdf-native:0.3.4 in https://ghcr.io (CL-REPO)
     ; cl-repo: found babel:0.5.0 in https://ghcr.io (CL-REPO)
-    ; cl-repo: found buffer-protocol:0.2.0 in https://ghcr.io (CL-REPO)
-    ; cl-repo: found cffi:0.24.1 in https://ghcr.io (CL-REPO)
-    ; cl-repo: found cl-stack-snappy:1.3.1.4 in https://ghcr.io (CL-REPO)
-    ; cl-repo: found compression-protocol:0.8.0 in https://ghcr.io (CL-REPO)
-    Pulling egao1980/cl-systems/compression-protocol:0.8.0 from https://ghcr.io...
-    Installed compression-protocol 0.8.0 to <tmp>/data/cl-repository/systems/compression-protocol/0.8.0/
-    ; cl-repo: found encoding-protocol:0.6.2 in https://ghcr.io (CL-REPO)
-    … 7 more lines
-    [exit 0, 11.2 s]
+    ; cl-repo: found bordeaux-threads:0.9.4.1 in https://ghcr.io (CL-REPO)
+    ; cl-repo: found buffer-protocol:0.4.0 in https://ghcr.io (CL-REPO)
+    ; cl-repo: found cffi:0.24.1.99.1 in https://ghcr.io (CL-REPO)
+    ; cl-repo: found cl-stack-snappy:1.3.1.5 in https://ghcr.io (CL-REPO)
+    ; cl-repo: found compression-protocol:0.16.0 in https://ghcr.io (CL-REPO)
+    Pulling egao1980/cl-systems/compression-protocol:0.16.0 from https://ghcr.io...
+    Installed compression-protocol 0.16.0 to <tmp>/data/cl-repository/systems/compression-protocol/0.16.0/
+    … 13 more lines
+    [exit 0, 10.0 s]
   ok  cl-repo bundle exits 0
   dist/:
-    lib/libsnappy.1.dylib               61,280 bytes
+    lib/libsnappy.1.dylib               61,376 bytes
     lib/libzstd.1.dylib                 810,736 bytes
-    snappy-tool                         45.9 MB
+    licenses/cl-stack-snappy/LICENSE    1,074 bytes
+    licenses/cl-stack-snappy/NOTICE     267 bytes
+    licenses/zstd/COPYING               18,091 bytes
+    licenses/zstd/LICENSE               1,549 bytes
+    snappy-tool                         47.9 MB
   ok  libsnappy is copied into lib/
+  ok  its licence files are in licenses/cl-stack-snappy/ (cl-repository#580)
   otool -L <tmp>/work/snappy-tool/dist/snappy-tool/lib/libsnappy.1.dylib:
     @loader_path/libsnappy.1.dylib (compatibility version 1.0.0, current version 1.3.1)
-    /usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 2100.43.0)
-    /usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)
+    /usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 2200.32.0)
+    /usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)
 
   Run from elsewhere, the store hidden, with DYLD_PRINT_LIBRARIES=1:
   (store hidden: <tmp>/data/ renamed to <tmp>/data-hidden/; <tmp>/data/ exists: no)
   $ <tmp>/elsewhere/snappy-tool/snappy-tool 'the quick brown fox the quick brown fox the quick brown fox'
     59 bytes -> 25 compressed -> 59 back, same
-    [exit 0, 0.58 s]
+    [exit 0, 0.51 s]
   ok  the round trip works, exit 0
   dyld loaded, outside /usr/lib and /System (84 libraries in all):
     <tmp>/elsewhere/snappy-tool/snappy-tool
@@ -578,12 +578,12 @@
   ok  nothing from a cl-repo store
   Exit codes:
   $ <tmp>/elsewhere/snappy-tool/snappy-tool --nil
-    [exit 1, 0.07 s]
+    [exit 1, 0.04 s]
   ok  main returns NIL: exit 1
   $ <tmp>/elsewhere/snappy-tool/snappy-tool --error
     stderr: Fatal condition:
     stderr: snappy-tool: asked to fail
-    stderr: Backtrace for: #<SB-THREAD:THREAD tid=259 "main thread" RUNNING {8005DD0003}>
+    stderr: Backtrace for: #<SB-THREAD:THREAD tid=259 "main thread" RUNNING {8005FD0003}>
     stderr: 0: ((LAMBDA NIL :IN UIOP/IMAGE:PRINT-BACKTRACE))
     stderr: … 16 more lines
     [exit 1, 0.04 s]
@@ -601,20 +601,33 @@
     |   :components ((:file "main"))
     |   :entry-point "tls-tool:main")
   $ cl-repo bundle
-    ; cl-repo: wrote cl-repo.lock (7 packages)
-    ; cl-repo: bundling tls-tool (tls-tool:main) in a fresh image
-    ; cl-repo: 2 native libraries bundled
-    ;   libcrypto.3.dylib
-    ;   libssl.3.dylib
-    ; cl-repo: the SBCL runtime links libzstd.1.dylib: copied, linked from lib/
-    Bundled tls-tool: <tmp>/work/tls-tool/dist/tls-tool/tls-tool
-    [exit 0, 5.3 s]
+    ; cl-repo: the client's cl+ssl latest needs a dependency the project loads from the install tree; installing it there too
+    ; cl-repo: installing cl+ssl latest from cl-repo.lock
+    ; cl-repo: cl+ssl latest now names sha256:d6d7242122913ab6fa132f9e3280dc67f0f53a10ec0df47e14b587e200cffb85; installing the locked sha256:3db7194c5631139bfbc9bc100bef978ebbe0a7aa123f29a19eaee2c11567c607
+    ; cl-repo: the client's cl-stack-ssl 3.5.9.30 needs a dependency the project loads from the install tree; installing it there too
+    ; cl-repo: installing cl-stack-ssl 3.5.9.30 from cl-repo.lock
+    ; cl-repo: the client's flexi-streams 1.0.20.1 needs a dependency the project loads from the install tree; installing it there too
+    ; cl-repo: installing flexi-streams 1.0.20.1 from cl-repo.lock
+    ; cl-repo: the client's usocket 0.9.0.6 needs a dependency the project loads from the install tree; installing it there too
+    ; cl-repo: installing usocket 0.9.0.6 from cl-repo.lock
+    ; cl-repo: wrote cl-repo.lock (13 packages)
+    … 7 more lines
+    [exit 0, 10.3 s]
   ok  cl-repo bundle exits 0
     lib/libcrypto.3.dylib               4.7 MB
     lib/libssl.3.dylib                  984,288 bytes
     lib/libzstd.1.dylib                 810,736 bytes
-    tls-tool                            49.6 MB
+    licenses/cl-stack-ssl/LICENSE       1,074 bytes
+    licenses/cl-stack-ssl/NOTICE        236 bytes
+    licenses/zstd/COPYING               18,091 bytes
+    licenses/zstd/LICENSE               1,549 bytes
+    tls-tool                            50.7 MB
   ok  libssl and libcrypto are copied into lib/
+    | cl-stack-ssl bundles OpenSSL shared libraries built from upstream OpenSSL sources
+    | (https://github.com/openssl/openssl). OpenSSL is licensed under Apache License 2.0.
+    | 
+    | OpenSSL copyright: The OpenSSL Project Authors. All Rights Reserved.
+  ok  cl-stack-ssl's LICENSE and NOTICE travel with its libraries (cl-repository#580)
   otool -L <tmp>/work/tls-tool/dist/tls-tool/lib/libssl.3.dylib:
     @loader_path/libssl.3.dylib (compatibility version 3.0.0, current version 3.0.0)
     @loader_path/libcrypto.3.dylib (compatibility version 3.0.0, current version 3.0.0)
@@ -626,7 +639,7 @@
     OpenSSL: OpenSSL 3.5.9 29 Sep 2026
     libssl: <tmp>/elsewhere/tls-tool/lib/libssl.3.dylib
     TLS on 127.0.0.1: sent ping, got "echo: ping"
-    [exit 0, 0.69 s]
+    [exit 0, 0.75 s]
   ok  the bundled OpenSSL 3, the TLS round trip works, exit 0 (cl-repository#351)
   ok  CFFI's libssl record names the bundled copy (cl-repository#350)
 
@@ -645,9 +658,9 @@
     [exit 0]
   $ <tmp>/work/tls-tool/plain/tls-tool <tmp>/certs/cert.pem <tmp>/certs/key.pem
     OpenSSL: OpenSSL 3.5.9 29 Sep 2026
-    libssl: ~/.cl-repository-client.releases/20261207T160318Z.lpE2zd/cl-stack-ssl-3.5.9.9/native/libssl.3.dylib
+    libssl: <tmp>/data/cl-repository/systems/cl-stack-ssl/3.5.9.30/native/libssl.3.dylib
     TLS on 127.0.0.1: sent ping, got "echo: ping"
-    [exit 0, 0.53 s]
+    [exit 0, 0.58 s]
   ok  the plain image: the same OpenSSL 3 and round trip, from the store's paths
   The bundle now matches the plain image, without the store.
 
@@ -687,16 +700,16 @@
     hello                               1.8 MB
   $ <tmp>/elsewhere/py-hello--onedir/hello --name Ada
     Hello, Ada!
-    [exit 0, 0.58 s]
+    [exit 0, 0.41 s]
   ok  the same line as the Lisp bundle
-  startup ("--name Ada", 5 runs): first 0.062 s, median 0.058 s
-  $ uv run --no-project --with pyinstaller pyinstaller --onefile hello.py   [exit 0, 1.6 s]
+  startup ("--name Ada", 5 runs): first 0.072 s, median 0.065 s
+  $ uv run --no-project --with pyinstaller pyinstaller --onefile hello.py   [exit 0, 1.7 s]
     hello                               10.1 MB
   $ <tmp>/elsewhere/py-hello--onefile/hello --name Ada
     Hello, Ada!
-    [exit 0, 0.58 s]
+    [exit 0, 0.52 s]
   ok  the same line as the Lisp bundle
-  startup ("--name Ada", 5 runs): first 0.320 s, median 0.320 s
+  startup ("--name Ada", 5 runs): first 0.283 s, median 0.349 s
 
 ==============================================================================
 == Summary
@@ -714,9 +727,9 @@
   Executables of the hello program (run from <tmp>/elsewhere with a minimal environment):
   | build                          | build s  | files | size MB  | first s   | median s  |
   |--------------------------------|----------|-------|----------|-----------|-----------|
-  | cl-repo bundle                 |      2.2 |     2 |     41.4 |     0.059 |     0.057 |
-  | cl-repo bundle --compression   |      2.8 |     2 |     11.8 |     0.100 |     0.097 |
-  | PyInstaller --onedir           |      2.5 |     3 |     22.0 |     0.062 |     0.058 |
-  | PyInstaller --onefile          |      1.6 |     1 |     10.1 |     0.320 |     0.320 |
+  | cl-repo bundle                 |      1.8 |     4 |     42.9 |     0.065 |     0.065 |
+  | cl-repo bundle --compression   |      2.2 |     4 |     12.2 |     0.110 |     0.110 |
+  | PyInstaller --onedir           |      2.5 |     3 |     22.0 |     0.072 |     0.065 |
+  | PyInstaller --onefile          |      1.7 |     1 |     10.1 |     0.283 |     0.349 |
 
-  55 checks, 0 failed. 65 s in all.
+  57 checks, 0 failed. 53 s in all.
