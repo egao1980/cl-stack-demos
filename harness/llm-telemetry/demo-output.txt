@@ -1,0 +1,92 @@
+== A streamed call; content capture off (the default)
+span stream-generate (ok)
+    gen_ai.operation.name = chat
+    gen_ai.provider.name = example
+    gen_ai.request.model = canned
+    gen_ai.request.stream = T
+    gen_ai.response.model = canned-2026
+    gen_ai.response.id = resp-1
+    gen_ai.response.finish_reasons = (stop)
+    gen_ai.response.time_to_first_chunk = <seconds>
+    gen_ai.usage.input_tokens = 2000
+    gen_ai.usage.output_tokens = 40
+    gen_ai.usage.cache_read.input_tokens = 1800
+    gen_ai.usage.reasoning.output_tokens = 25
+    gen_ai.usage.cost = 0.001740
+metric gen_ai.client.inference.time_to_first_chunk = <time> s
+metric gen_ai.client.inference.duration = <time> s
+metric gen_ai.client.inference.usage.input_tokens = 2000 {token}
+metric gen_ai.client.inference.usage.output_tokens = 40 {token}
+metric gen_ai.client.inference.usage.cache_read.input_tokens = 1800 {token}
+metric gen_ai.client.inference.usage.reasoning.output_tokens = 25 {token}
+metric gen_ai.client.inference.operation.input_tokens = 2000 {token}
+metric gen_ai.client.inference.operation.output_tokens = 40 {token}
+metric llm.client.cost = 0.001740 USD
+
+== Content capture on: redacted, then cut to 48 octets
+span generate (ok)
+    gen_ai.operation.name = chat
+    gen_ai.provider.name = example
+    gen_ai.request.model = canned
+    gen_ai.response.model = canned-2026
+    gen_ai.response.id = resp-1
+    gen_ai.response.finish_reasons = (stop)
+    gen_ai.usage.input_tokens = 2000
+    gen_ai.usage.output_tokens = 40
+    gen_ai.usage.cache_read.input_tokens = 1800
+    gen_ai.usage.reasoning.output_tokens = 25
+    gen_ai.usage.cost = 0.001740
+    event gen_ai.client.inference.operation.details
+        gen_ai.operation.name = chat
+        gen_ai.provider.name = example
+        gen_ai.request.model = canned
+        gen_ai.input.messages = [{"role":"user","parts":[{"type":"text","content":"An olde"}]},{"role":"user","parts":[{"type":"text","content":"Why is the build red? api_key: [REDACTED]"}]}]
+        gen_ai.output.messages = [{"role":"assistant","parts":[{"type":"text","content":"A test timed out."}],"finish_reason":"stop"}]
+
+== Rate limited once: the RETRY restart, one span per attempt
+caught llm-rate-limited, invoking the RETRY restart
+span generate (error)
+    gen_ai.operation.name = chat
+    gen_ai.provider.name = example
+    gen_ai.request.model = canned
+    error.type = llm-rate-limited
+    http.response.status_code = 429
+    event exception
+        exception.type = LLM-RATE-LIMITED
+span generate (ok)
+    gen_ai.operation.name = chat
+    gen_ai.provider.name = example
+    gen_ai.request.model = canned
+    llm.request.attempt = 2
+    gen_ai.response.model = canned-2026
+    gen_ai.response.id = resp-1
+    gen_ai.response.finish_reasons = (stop)
+    gen_ai.usage.input_tokens = 2000
+    gen_ai.usage.output_tokens = 40
+    gen_ai.usage.cache_read.input_tokens = 1800
+    gen_ai.usage.reasoning.output_tokens = 25
+    gen_ai.usage.cost = 0.001740
+metric gen_ai.client.inference.duration = <time> s error.type=llm-rate-limited
+metric llm.client.errors = 1 {error} error.type=llm-rate-limited
+metric gen_ai.client.inference.duration = <time> s
+metric gen_ai.client.inference.usage.input_tokens = 2000 {token}
+metric gen_ai.client.inference.usage.output_tokens = 40 {token}
+metric gen_ai.client.inference.usage.cache_read.input_tokens = 1800 {token}
+metric gen_ai.client.inference.usage.reasoning.output_tokens = 25 {token}
+metric gen_ai.client.inference.operation.input_tokens = 2000 {token}
+metric gen_ai.client.inference.operation.output_tokens = 40 {token}
+metric llm.client.cost = 0.001740 USD
+
+== A stream the caller leaves after the first part
+span stream-generate (error)
+    gen_ai.operation.name = chat
+    gen_ai.provider.name = example
+    gen_ai.request.model = canned
+    gen_ai.request.stream = T
+    gen_ai.response.finish_reasons = (error)
+    gen_ai.response.time_to_first_chunk = <seconds>
+    error.type = canceled
+metric gen_ai.client.inference.time_to_first_chunk = <time> s
+metric gen_ai.client.inference.duration = <time> s error.type=canceled
+
+All checks passed.
