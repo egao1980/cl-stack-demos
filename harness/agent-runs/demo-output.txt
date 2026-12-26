@@ -1,0 +1,50 @@
+; cl-repo: dependencies from cl-repo.lock (47 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+ai-agent-protocol 0.27.0, log-protocol 0.2.0
+
+== Log lines of a run (a dropped request, a tool that fails) ==
+
+  INFO COMMON-LISP-USER - agent run started session=conversation-7 step=0 agent=clerk
+  WARN COMMON-LISP-USER - model call failed, retrying session=conversation-7 step=1 class=TRANSIENT attempt=1 delay=0 error="llm transport error (reset)"
+  WARN COMMON-LISP-USER - tool failed session=conversation-7 step=1 tool=save call=call-1 kind=EXECUTION error=SIMPLE-ERROR
+  INFO COMMON-LISP-USER - agent run finished session=conversation-7 step=2 reason=STOP
+The tool's arguments and its error text are not in the log.
+
+== The same run at level :warn ==
+
+  WARN COMMON-LISP-USER - model call failed, retrying session=conversation-7 step=1 class=TRANSIENT attempt=1 delay=0 error="llm transport error (reset)"
+  WARN COMMON-LISP-USER - tool failed session=conversation-7 step=1 tool=save call=call-1 kind=EXECUTION error=SIMPLE-ERROR
+
+== Every kind of event a run can report, and how often this run did ==
+
+  :STARTED                1  The run began.
+  :STEP                   2  A step is about to ask the model.
+  :PART                   2  A streamed part of the model's reply. Also goes to :ON-PART.
+  :RESPONSE               2  The model's whole reply to a step.
+  :INVOCATION             3  A tool call has a new status.
+  :HANDOFF                0  Another agent took the run over.
+  :FINISHED               1  The run ended or is paused; AGENT-RUN-FINISH-REASON says which.
+  :RETRY                  1  The step asks the model again after a failure, an overflow or a cut-off call.
+  :COMPACTED              0  The history was replaced by a summary.
+  :WRAP-UP                0  The step limit is reached; the model is asked to wrap up.
+  :CONTINUATION           0  The reply was cut off at the output limit; the model is asked to go on.
+  :TRUNCATED              0  A tool call was cut off at the output limit, so it is not run.
+  :INSTRUCTIONS           0  Instruction files for paths the run touched were added to the history.
+  :PERMISSION             0  An approval saved rules, or a call was denied.
+  :PERMISSION-DECISION    0  The rules were asked about a call. OBSERVE-AGENT-RUN only, not :ON-EVENT.
+  :SUBAGENT               0  A background subagent started, reported, failed, was lost or restored.
+  :WAITING                0  The run waits for its background subagents.
+  :INBOX                  0  Queued turns were added to the history.
+  :UNDELIVERED            0  The run ended with turns still in its inbox.
+
+== An observer method for one kind ==
+
+  (defmethod observe-agent-run (run (kind (eql :retry)) payload) ...)
+  retries seen: (:TRANSIENT)
+
