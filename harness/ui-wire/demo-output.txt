@@ -1,4 +1,4 @@
-ui-wire 0.6.0 (wire 1.1), ui-protocol 0.14.0 (ui-protocol/headless), json-protocol 0.22.0
+ui-wire 0.7.0 (wire 1.1), ui-protocol 0.20.0 (ui-protocol/headless), json-protocol 0.22.0
 (SBCL 2.6.11)
 
 == 1. Hello, welcome, the tree ==
@@ -115,7 +115,7 @@ The view typed "Ada"; after the refusal it shows the run's value:
       button "clear" "Clear"
 
 == 5. Peers from data files and raw JSON lines ==
-25 scripts for a run end and 15 for a view end are data files of ui-wire/conformance.
+25 scripts for a run end and 25 for a view end are data files of ui-wire/conformance.
 (run-conformance-script pathname), against ui-wire's own ends:
   run/at-most-once.json: at-most-once: passed
   run/queued-stale.json: queued-stale: passed
@@ -250,5 +250,54 @@ The program unlocks the panel.
 Bo's view holds the code
   => T
 
+== 9. The view end pairs (0.7.0) ==
+(make-wire-view :pairing 4711): what is no string is refused before it is said.
+  WIRE-CREDENTIAL-ERROR: ui-wire: not-a-string: a token and a pairing code are strings
+  taken: use-value, with a code the run never issued
+The run issues a code. A view says another one.
+  view: {"type":"hello","versions":[1],"class":"full","minor":1,"pairing":"<the code>"}
+  WIRE-REFUSED: ui-wire: pairing: pairing: the code is not accepted
+  reason :PAIRING, restarts: continue, use-value
+  taken: continue
+(wire-view-token guess)
+  => NIL
+
+The person types the right one, in lower case and without the hyphen.
+  view: {"type":"hello","versions":[1],"class":"full","minor":1,"pairing":"<the code>"}
+  run : {"type":"welcome","version":[1,1],"run":"tea-1","view":1,"class":"full","commit":1,"credential":"<the credential>","expires":2592000}
+  run : {"type":"frame","kind":"tree","commit":1,"ops":[["create",1,"ui-protocol:window",["title","Tea order","width",null,"height",null,"min-width",null,"min-height",null,"resizable",true,"on-close",null,"on ...
+          (1361 characters)
+          ... 11y",null]],["insert",1,6,4],["insert",0,1,0]],"seen":0,"keys":[[1,"order"],[2,"name"],[3,"add"],[4,"cups"],[5,"bell"],[6,"clear"]],"rules":[{"handle":2,"event":"change","offline":"queue"},{"handle":3,"event":"click","offline":"queue"},{"handle":5,"event":"click","offline":"drop"},{"handle":6,"event":"click","offline":"block"}]}
+  view: {"type":"ack","commit":1,"results":0}
+(wire-view-link phone)
+  => :CONNECTED
+(wire-view-credential-life phone)   ; seconds
+  => 2592000
+its token is in what it prints and describes
+  => NIL
+
+The link drops. The view comes back with its credential, not with the code.
+  view: {"type":"hello","versions":[1],"view":1,"class":"full","commit":1,"run":"tea-1","token":"<the credential>","minor":1}
+  run : {"type":"welcome","version":[1,1],"run":"tea-1","view":1,"class":"full","commit":1}
+  run : {"type":"frame","kind":"ops","commit":1,"ops":[],"seen":0,"from":1}
+  view: {"type":"ack","commit":1,"results":0}
+
+Someone who saw the code says it again.
+  view: {"type":"hello","versions":[1],"class":"full","minor":1,"pairing":"<the code>"}
+  WIRE-REFUSED: ui-wire: pairing: pairing: the code is not accepted
+  reason :PAIRING, restarts: continue, use-value
+  taken: continue
+
+The phone is lost: its credential is revoked, and the session ends.
+(wire-view-link phone)
+  => :DETACHED
+(wire-view-detach-reason phone)
+  => :REVOKED
+A view with the kept token, and :minor 1, is told the same.
+  view: {"type":"hello","versions":[1],"class":"full","token":"<the credential>","minor":1}
+  WIRE-REFUSED: ui-wire: revoked: revoked: the credential is revoked
+  reason :REVOKED, restarts: continue, use-value
+  taken: continue
+
 == Summary ==
-63 self-checks, 0 mismatches; 0 sections stopped
+75 self-checks, 0 mismatches; 0 sections stopped
