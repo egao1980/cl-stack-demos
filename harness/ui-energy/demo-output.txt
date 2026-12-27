@@ -1,0 +1,32 @@
+The day, as the picture of the flow says it in the window's accessibility tree
+  12:00 to 13:00: Roof 4.6 kW: makes power. Battery 3.0 kW: charges, 40 % full. House 0.6 kW: uses power. Car 0.0 kW: away until 18:00. Grid 1.0 kW: buys from you, 8 ct.
+  15:00 to 16:00: Roof 2.9 kW: makes power. Battery 0.0 kW: rests, 100 % full. House 0.5 kW: uses power. Car 0.0 kW: away until 18:00. Grid 2.4 kW: buys from you, 8 ct.
+  19:00 to 20:00: Roof 0.0 kW: dark. Battery 2.4 kW: gives power, 77 % full. House 2.4 kW: uses power. Car 0.0 kW: parked, 40 % full. Grid 0.0 kW: not needed.
+  1:00 to 2:00: Roof 0.0 kW: dark. Battery 0.3 kW: gives power, 3 % full. House 0.3 kW: uses power. Car 7.2 kW: charges, 47 % full. Grid 7.2 kW: sells to you, 17 ct.
+  2:00 to 3:00: Roof 0.0 kW: dark. Battery 0.0 kW: rests, 0 % full. House 0.3 kW: uses power. Car 7.2 kW: charges, 60 % full. Grid 7.5 kW: sells to you, 15 ct.
+  8:00 to 9:00: Roof 1.7 kW: makes power. Battery 0.6 kW: charges, 0 % full. House 1.1 kW: uses power. Car 0.0 kW: parked, 100 % full. Grid 0.0 kW: not needed.
+
+The car is to be full by 7:00
+  page and window: The car charges from 0:00 to 5:00: the cheapest hours before 7:00, at 14 to 19 cents a kWh.
+  page and window: €6.62 saved today
+
+The page asks for 3:00
+  page and window: the cheapest hours before 3:00
+  page and window: €5.47 saved today
+
+The window asks for 22:00, which is too early
+  page and window: The car cannot be full by 22:00. It still needs 32.4 kWh and the charger can give it 28.8 kWh by then. The earliest is 23:00, so it charges at once.
+
+The window asks for 7:00 again
+  page and window: the cheapest hours before 7:00
+
+The assistant turns a switch, and the program makes a question of it
+  page and window: The assistant suggests: Let the battery also buy power when it is cheap. That saves €0.25 today.
+
+The window refuses
+  page and window: The suggestion was refused. The plan is as it was.
+  page and window: €6.62 saved today
+
+It asks again, and the page approves
+  page and window: The suggestion is in use. It saves €0.25.
+  page and window: €6.87 saved today

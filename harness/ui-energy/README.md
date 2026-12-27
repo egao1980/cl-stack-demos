@@ -20,7 +20,7 @@ The tablet and phone pictures are the native window, made tall enough to show al
 
 ## Run
 
-It needs Windows, SBCL and `cl-repo`. The packages are pinned in `cl-repo.lock` and installed on the first run, which also compiles them.
+It needs Windows, SBCL and `cl-repo`. The packages are pinned in `cl-repo.lock`. The first run installs and compiles them, which took ten minutes on a busy PC, most of it for one file of ironclad. Later starts take about a minute.
 
 ```
 pwsh harness/ui-energy/run.ps1            # the page in your browser and the window; close the window to end it
@@ -32,6 +32,20 @@ pwsh harness/ui-energy/run.ps1 test       # all tests
 ```
 
 Only the first one shows anything on the screen. The others use a headless Chrome or Edge and a window that is never shown.
+
+## Start time and memory
+
+Measured with `run.ps1 measure` on a PC that was busy with other work (Windows 11, SBCL 2.6.11), everything compiled, two runs:
+
+| What | Time |
+|---|---|
+| `cl-repo` compares the packages with the lock | 31 to 32 s |
+| SBCL starts and loads the program | about 20 s |
+| the home with its plan | 0.01 s |
+| the window is open | 0.8 to 1.1 s |
+| its first picture | 1.0 to 1.3 s |
+
+The last three count from the end of loading. The process took 232 and 303 MB at most, with the window and without the page.
 
 ## One home, two runs
 
