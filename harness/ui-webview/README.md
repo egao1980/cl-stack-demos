@@ -33,3 +33,24 @@ The forms use keywords, not strings, so the same line works through `cl-repo.cmd
    - `use-browser` lets the run go on in `:browser` mode. With `:open nil` no browser starts, and the run still takes a click.
 
 Every run is stopped on every exit, errors included: its window closes, its helper process ends and its server goes down.
+
+## A mail program in the page (0.6.0)
+
+A second system, `harness-demos-ui-webview/page`, shows a mail program with the wider vocabulary and uses it as a person does, in a headless Chrome or Edge. No window opens. The mouse, the keys and the drag come from the browser itself (DevTools protocol), not from script in the page.
+
+[`page.mp4`](page.mp4) is the run as a video; the red dot stands for the pointer, which a headless browser does not draw. [`page-output.txt`](page-output.txt) has each step and the message the program got.
+
+![Three mails are selected and the alert asks](page.png)
+
+- **A modal alert.** Delete asks first. The alert has the focus, Escape keeps the mails and the focus goes back to the button.
+- **Selection.** A click, then Shift and the arrows, in a list of 300 mails (400 in the program, 30 days shown) of which about 30 are in the page. Scrolling asks the program for the rows in view.
+- **Drag and drop** of a mail onto a folder of the tree, and the tree by keys.
+- **What floats:** a context menu, a popover with a switch and a slider at its button.
+- **A split** with a divider to drag, and **a combobox** that searches while you type.
+
+```bash
+cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require :asdf)' \
+  --eval '(asdf:load-system :harness-demos-ui-webview/page)' \
+  --eval '(harness-demos-ui-webview/page:run-demo)' > page-output.txt 2>&1
+bash record-page.sh    # makes page.mp4; needs ffmpeg, about a minute
+```

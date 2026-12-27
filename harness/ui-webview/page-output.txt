@@ -1,0 +1,45 @@
+; cl-repo: dependencies from cl-repo.lock (116 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+;;; Computing Hangul syllable namesWARNING:
+   redefining START-WS-SERVER (#<STANDARD-CLASS WS-PROTOCOL:WS-SERVER>) in DEFMETHOD
+
+ui-backend-webview 0.6.0, ui-protocol 0.22.0: a page in a headless browser, no window.
+
+2026-12-27T14:00:12.392463Z INFO BROWSER-PROTOCOL - browser started program="C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" pid=63380 port=54373
+Click a mail, then Shift and Down twice: three are selected
+    (:SET :SELECTED (1 2 3))
+Delete asks first. The alert is modal: it has the focus, the rest waits
+    (:ASK)
+Escape keeps the mails, and the focus is back on the button
+    (:KEEP)
+Again, and this time Delete
+    (:DELETE)
+Drag a mail onto Archive
+    (:FILE ("archive") (:MAIL 4) :ON NIL)
+The tree by keys: Down to Work, Right opens it, Right goes in
+    (:SET :WORK T)
+Archive has the mail that was dropped
+    (:FOLDER (("archive")))
+And back to the inbox
+    (:FOLDER (("inbox")))
+A right click opens the menu of a mail
+    (:READ)
+A popover at its button: only what is new, of the last days
+    (:SET :DAYS 28)
+A press outside closes it
+    (:SET :SHOWING NIL)
+Scroll the list: the rows in view are asked for, the rest is not in the page
+    (:ROWS 74 30)
+The divider of the split, by the mouse
+    (:SET :POSITION 43)
+Type a letter, take a name with Down and Enter
+    (:SET :TO "Kathleen")
+30 of 275 mails are in the page.
+2026-12-27T14:00:19.516904Z INFO BROWSER-PROTOCOL - browser stopped pid=63380 exit-code=0
+0 steps failed.
