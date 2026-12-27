@@ -1,0 +1,32 @@
+ui-backend-webview 0.8.0, ui-protocol 0.26.0: a page in a headless browser, no window.
+
+    the agent reads (:VALUE "Dear ," :CARET 5 :ACTIONS
+                     (:CHANGE :FOCUS :SELECT-TEXT :INSERT-TEXT))
+The person writes. The agent reads where the caret is
+    (:LETTER "Dear ,")
+    the agent: :INSERT-TEXT "Ada"
+The agent puts the name in, at the caret
+    (:LETTER "Dear Ada,")
+One undo by the person takes it back
+    (:LETTER "Dear ,")
+    the agent reads (:VALUE "Dear ," :CARET 5 :ACTIONS
+                     (:CHANGE :FOCUS :SELECT-TEXT :INSERT-TEXT))
+    the agent: :INSERT-TEXT "Ada"
+A letter typed after the agent has read is not lost
+    (:LETTER "Dear dr Ada,")
+    the agent: :SELECT-TEXT (5 6)
+    the agent reads (:VALUE "Dear dr Ada," :CARET 6 :SELECTION (5 6) :ACTIONS
+                     (:CHANGE :FOCUS :SELECT-TEXT :INSERT-TEXT))
+The agent selects, the person types over it
+    (:LETTER "Dear Dr Ada,")
+    the agent: :SELECT-TEXT (12 12)
+Both at once: the person fills in To, the agent goes on with the letter
+    (:TO "Ada Lovelace")
+    the agent reads (:ACTIONS (:CHANGE :FOCUS :INSERT-TEXT))
+Of a secret field the agent is told no text, no caret and no length
+    (:TO "Ada Lovelace")
+A narrow window: the facts go below the letter
+    (:TO "Ada Lovelace")
+And back beside it
+    (:TO "Ada Lovelace")
+0 steps failed.

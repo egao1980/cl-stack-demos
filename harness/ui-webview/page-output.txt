@@ -1,17 +1,5 @@
-; cl-repo: dependencies from cl-repo.lock (116 packages)
-This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
-More information about SBCL is available at <http://www.sbcl.org/>.
+ui-backend-webview 0.8.0, ui-protocol 0.26.0: a page in a headless browser, no window.
 
-SBCL is free software, provided as is, with absolutely no warranty.
-It is mostly in the public domain; some portions are provided under
-BSD-style licenses.  See the CREDITS and COPYING files in the
-distribution for more information.
-;;; Computing Hangul syllable namesWARNING:
-   redefining START-WS-SERVER (#<STANDARD-CLASS WS-PROTOCOL:WS-SERVER>) in DEFMETHOD
-
-ui-backend-webview 0.7.0, ui-protocol 0.24.0: a page in a headless browser, no window.
-
-2026-12-27T15:28:36.907798Z INFO BROWSER-PROTOCOL - browser started program="C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" pid=3040 port=65138
 Click a mail, then Shift and Down twice: three are selected
     (:SET :SELECTED (1 2 3))
 Delete asks first. The alert is modal: it has the focus, the rest waits
@@ -43,5 +31,4 @@ The divider of the split, by the mouse
 Type a letter, take a name with Down and Enter
     (:SET :TO "Kathleen")
 30 of 275 mails are in the page.
-2026-12-27T15:28:45.295742Z INFO BROWSER-PROTOCOL - browser stopped pid=3040 exit-code=0
 0 steps failed.

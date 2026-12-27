@@ -5,9 +5,9 @@
 
 (defpackage #:harness-demos-ui-webview/page
   (:use #:cl)
-  (:local-nicknames (#:ui #:ui-protocol) (#:webview #:stack-ui-webview)
+  (:local-nicknames (#:ui #:ui-protocol) (#:webview #:stack-ui-webview) (#:layout #:ui-layout)
                     (#:browser #:stack-browser) (#:bt #:bordeaux-threads))
-  (:export #:run-demo))
+  (:export #:run-demo #:run-editing))
 
 (in-package #:harness-demos-ui-webview/page)
 
@@ -339,10 +339,13 @@ form EXPECTED has to become true."
     ;; the demuxer passes over the time of the last picture
     (format out "file '~A'~%" (car (first *shots*)))))
 
-(defun use-page (backend)
+(defun size-page (width height)
+  (browser:cdp-call *browser* "Emulation.setDeviceMetricsOverride"
+                    (list :width width :height height :device-scale-factor 1 :mobile nil)))
+
+(defun use-page (backend height steps)
   (browser:with-browser (*browser* :timeout 10)
-    (browser:cdp-call *browser* "Emulation.setDeviceMetricsOverride"
-                      '(:width 960 :height 720 :device-scale-factor 1 :mobile nil))
+    (size-page 960 height)
     (browser:cdp-call *browser* "Emulation.setFocusEmulationEnabled" '(:enabled t))
     (browser:cdp-call *browser* "Input.setInterceptDrags" '(:enabled t))
     (browser:on-cdp-event *browser* "Input.dragIntercepted"
@@ -350,33 +353,41 @@ form EXPECTED has to become true."
     (browser:navigate *browser* (webview:webview-open-url backend))
     (wait-until (lambda () (plusp (webview:webview-backend-views backend))))
     (picture 1)
-    (steps)
-    (format t "~&~D of ~D mails are in the page.~%"
-            (js "document.querySelectorAll('~A [role=option]').length" (node "split" "mails"))
-            (length (mails (ui:ui-model *run*))))))
+    (funcall steps)))
 
-(defun run-demo (&key frames)
-  "Use the mail program. FRAMES, a directory: write the pictures of the video there.
--> true when every step did what it says."
+(defun use-program (program steps &key frames (height 720) (agent-access :read))
+  "Run PROGRAM, whose window is \"main\", in a headless browser and call STEPS. FRAMES, a
+directory: write the pictures of the video there. -> true when every step did what it
+says."
   (let* ((backend (webview:make-webview-backend :mode :browser :open nil))
          (*frames* frames)
          (*shots* '())
          (*failed* 0)
-         (thread (bt:make-thread (lambda () (ui:run-ui (make-instance 'mail) :backend backend :name "mail"
-                                                                             :event-rules (append (ui:ui-event-rules) *rules*)))
-                                 :name "mail")))
+         (thread (bt:make-thread (lambda () (ui:run-ui program :backend backend :name "demo" :agent-access agent-access
+                                                               :event-rules (append (ui:ui-event-rules) *rules*)))
+                                 :name "demo")))
     (format t "~&ui-backend-webview ~A, ui-protocol ~A: a page in a headless browser, no window.~%~%"
             (asdf:component-version (asdf:find-system "ui-backend-webview"))
             (asdf:component-version (asdf:find-system "ui-protocol")))
     (unwind-protect
          (progn
-           (unless (wait-until (lambda () (and (ui:find-ui-run "mail") (webview:webview-backend-url backend))))
+           (unless (wait-until (lambda () (and (ui:find-ui-run "demo") (webview:webview-backend-url backend))))
              (error "the run did not start"))
-           (let ((*run* (ui:find-ui-run "mail")))
-             (use-page backend))
+           (let ((*run* (ui:find-ui-run "demo")))
+             (use-page backend height steps))
            (when *frames* (write-list)))
-      (let ((run (ui:find-ui-run "mail")))
+      (let ((run (ui:find-ui-run "demo")))
         (when run (ui:ui-stop run)))
       (bt:join-thread thread))
     (format t "~&~D step~:P failed.~%" *failed*)
     (zerop *failed*)))
+
+(defun run-demo (&key frames)
+  "Use the mail program. -> true when every step did what it says."
+  (use-program (make-instance 'mail)
+               (lambda ()
+                 (steps)
+                 (format t "~&~D of ~D mails are in the page.~%"
+                         (js "document.querySelectorAll('~A [role=option]').length" (node "split" "mails"))
+                         (length (mails (ui:ui-model *run*)))))
+               :frames frames))
