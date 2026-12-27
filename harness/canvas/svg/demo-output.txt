@@ -1,0 +1,35 @@
+Charts as SVG files (canvas-protocol 0.18.0, canvas-backend-svg 0.5.0)
+
+weekly.svg             640  x 332   80 elements, 1 style, 0 script, 0 links; same again: T
+  title: Issues by week
+  desc:  Issues opened (up) and closed (down) in six weeks. More were closed than opened from W49 on.
+weekly-light.svg       640  x 332   79 elements, 0 style, 0 script, 0 links; same again: T
+  title: Issues by week
+  desc:  Issues opened (up) and closed (down) in six weeks. More were closed than opened from W49 on.
+weekly-dark.svg        640  x 332   79 elements, 0 style, 0 script, 0 links; same again: T
+  title: Issues by week
+  desc:  Issues opened (up) and closed (down) in six weeks. More were closed than opened from W49 on.
+weekly-paper.svg       640  x 332   80 elements, 1 style, 0 script, 0 links; same again: T
+  title: Issues by week
+  desc:  Issues opened (up) and closed (down) in six weeks. More were closed than opened from W49 on.
+trend.svg              480  x 316   75 elements, 1 style, 0 script, 0 links; same again: T
+  title: Open issues in every repository of the stack, first half of December
+  desc:  Line chart of 2 series: open (15 points), goal (2 points).
+hours.svg              480  x 272   83 elements, 1 style, 0 script, 0 links; same again: T
+  title: Commits by hour
+  desc:  Heat map of 1 series: commits (20 cells).
+hostile.svg            640  x 292   41 elements, 1 style, 0 script, 0 links; same again: T
+  title: <script>alert("title")</script>
+  desc:  Bar chart of 1 series: ]]> (5 bars).
+
+What weekly.svg changes for a reader who prefers a dark scheme:
+  @media (prefers-color-scheme: dark) { #chart-issues-by-week { color: #ededf0; } #chart-issues-by-week-surface { fill: #111114; } }
+
+refused:
+  a colour that is none
+    Invalid chart series: series "s": colour "url(x)" is not #rgb, #rrggbb or a lowercase name
+  a scheme that is none
+    :SEPIA is not a (MEMBER :BOTH :DARK :LIGHT)
+  a misspelt token
+    Canvas error: the theme has no token :ACENT
+    (use-value accent) -> #3d63dd, in the file: T
