@@ -90,6 +90,30 @@ The server needs no wrapper of its own. `make-canvas-htmx-transport` sends the b
 
 The run ends with a self-check line for sections 5–12 and the output scan (70 checks, all `T`; `header-link-no-page` checks that the header link carries no `page=`). Section 4 keeps its own check line.
 
+## Charts as SVG files
+
+`chart-document` of canvas-backend-svg 0.5.0 gives a chart as one SVG file that needs no page: no stylesheet, no script, no reference to another file ([canvas-backend-svg#6](https://github.com/egao1980/canvas-backend-svg/issues/6)). One command writes the files in [`svg/`](svg/); it needs no server. The code is [`src/files.lisp`](src/files.lisp), what it prints [`svg/demo-output.txt`](svg/demo-output.txt).
+
+```bash
+cd harness/canvas
+cl-repo run -- sbcl --noinform --non-interactive --no-userinit --eval '(require :asdf)' \
+  --eval '(let ((*standard-output* (make-broadcast-stream))) (asdf:load-system :harness-demos-canvas/files))' \
+  --eval '(harness-demos-canvas-files:write-files)' > svg/demo-output.txt
+```
+
+![Issues by week, stacked bars](svg/weekly.svg)
+
+| File | What it shows |
+|------|---------------|
+| [`weekly.svg`](svg/weekly.svg) | Stacked bars, light, and dark for a reader who prefers it (one `@media` rule in the file) |
+| [`weekly-light.svg`](svg/weekly-light.svg), [`weekly-dark.svg`](svg/weekly-dark.svg) | The same in one scheme, without a `<style>` |
+| [`weekly-paper.svg`](svg/weekly-paper.svg) | The same with a surface, a text colour and a font from `derive-theme` |
+| [`trend.svg`](svg/trend.svg) | Lines on a time axis, a series with its own colour, a title in two lines. The last date is cut at the edge ([canvas-backend-svg#13](https://github.com/egao1980/canvas-backend-svg/issues/13)) |
+| [`hours.svg`](svg/hours.svg) | A heat map: its colours are its data |
+| [`hostile.svg`](svg/hostile.svg) | `<script>`, `</text></svg>`, `]]>`, a control character and other scripts as labels |
+
+Each file is read back with an XML parser, and a second call gives the same text. Refused: a colour that is none (`invalid-chart`), a scheme that is none (`type-error`), a misspelt theme token (`canvas-unknown-token`, answered with the `use-value` restart).
+
 ## Rough edges found
 
 - Fixed in canvas-protocol 0.2.2: a sortable `canvas:table` put `page=1` in its header links even with no `:page-size`, so under rpc-backend-htmx 0.3.0 a table canvas that took only `&key sort` answered 400 "Unknown param page" on the first header click, and `test-table` took `page` only for that. Its links now carry `sort` alone and `test-table` is `(&key sort)` ([canvas-protocol#13](https://github.com/egao1980/canvas-protocol/issues/13)).
