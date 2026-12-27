@@ -278,7 +278,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`tui-controls/`](tui-controls/) | Control characters kept off the terminal. | [README](tui-controls/README.md) |
 | [`tui-progress/`](tui-progress/) | Progress bars and tables with no terminal. | [README](tui-progress/README.md) |
 | [`tui-loop/`](tui-loop/) | A terminal program on a real pty that lends its terminal to a child process and takes it back; tables with footers and styles, tqdm's `bar_format`, `tui-end`; a recorded video. | [README](tui-loop/README.md) |
-| [`tui-wake/`](tui-wake/) | Results of background tasks that show at once: 100 dependent steps on a real pty, with and without wakes; native standard error kept off the screen; the terminal's size without a backend; a recorded video. | [README](tui-wake/README.md) |
+| [`tui-wake/`](tui-wake/) | Results of background tasks that show at once: 100 dependent steps on a real pty, with and without wakes; native standard error kept off the screen; the terminal's size without a backend; a headless terminal for a loop of your own; a recorded video. | [README](tui-wake/README.md) |
 | [`ui-hello-world/`](ui-hello-world/) | Start here: a greeter of about 100 lines that runs unchanged on the headless, terminal, web page and native backends; its decisions and the layout it gets on each backend are Datalog rules. | [README](ui-hello-world/README.md) |
 | [`ui-headless/`](ui-headless/) | The UI library's headless backend. | [README](ui-headless/README.md) |
 | [`ui-agent/`](ui-agent/) | An agent reads and drives a UI by key path, under a policy, and writes at the caret of a text field. | [README](ui-agent/README.md) |

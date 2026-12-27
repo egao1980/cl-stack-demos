@@ -17,7 +17,7 @@
   w: every result wakes the loop
   | ┌─100 pages, each found in the one before──────────────────────┐
   | │                                                              │
-  | │ polling  [####################] 100/100 pages   6.13 s       │
+  | │ polling  [####################] 100/100 pages   6.11 s       │
   | │                                                              │
   | │ waking   [....................]   0/100 pages   0.00 s       │
   | │                                                              │
@@ -31,9 +31,9 @@
   Both done
   | ┌─100 pages, each found in the one before──────────────────────┐
   | │                                                              │
-  | │ polling  [####################] 100/100 pages   6.13 s       │
+  | │ polling  [####################] 100/100 pages   6.11 s       │
   | │                                                              │
-  | │ waking   [####################] 100/100 pages   0.06 s       │
+  | │ waking   [####################] 100/100 pages   0.04 s       │
   | │                                                              │
   | │ library calls: 0                                             │
   | │                                                              │
@@ -45,9 +45,9 @@
   e: a library writes a warning to standard error
   | ┌─100 pages, each found in the one before──────────────────────┐
   | │                                                              │
-  | │ polling  [####################] 100/100 pages   6.13 s       │
+  | │ polling  [####################] 100/100 pages   6.11 s       │
   | │                                                              │
-  | │ waking   [####################] 100/100 pages   0.06 s       │
+  | │ waking   [####################] 100/100 pages   0.04 s       │
   | │                                                              │
   | │ library calls: 1                                             │
   | │                                                              │
@@ -70,7 +70,7 @@
   |
   |
 
-  per page: 61.3 ms polling, 0.6 ms waking
+  per page: 61.1 ms polling, 0.4 ms waking
   ok  waking is at least three times as fast
   ok  the library's warning is not on the screen
   in the file: libthumb: warning: deprecated profile
@@ -95,10 +95,29 @@
   ok  without the file the warning lands on the screen and spoils it
 
 == 3. The same program on the headless backend
-  100 pages in 0.05 s
+  100 pages in 0.04 s
   ok  no page waited for a poll of 50 ms
 
 == 4. TERMINAL-SIZE without a backend
   this process: no terminal, so NIL
 
-8 checks, 0 failed; 0 sections stopped.
+== 5. A loop of the caller's own on the headless terminal
+  | ┌─100 pages, each found in the one before──────────────────────┐
+  | │                                                              │
+  | │ polling  [....................]   0/100 pages   0.00 s       │
+  | │                                                              │
+  | │ waking   [####################] 100/100 pages   0.05 s       │
+  | │                                                              │
+  | │ library calls: 0                                             │
+  | │                                                              │
+  | │ p poll  w wake  e library warning  q quit                    │
+  | │                                                              │
+  | │                                                              │
+  | └──────────────────────────────────────────────────────────────┘
+  ok  the keys came from another thread, the loop ran on this one
+  ok  the end of the input ended the loop, and the model is its value
+  ok  the terminal knows that the loop is over
+  condition: the crawler cannot read a key
+  ok  an error of the program reaches the caller of the loop
+
+12 checks, 0 failed; 0 sections stopped.
