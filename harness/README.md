@@ -64,6 +64,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`lisp-mcp-interface/`](lisp-mcp-interface/) | lisp-mcp's exported in-process interface: the tool catalog, tools run on a host's own state with no MCP hop, the argument readers with `bad-argument` and a restart, and `close-state` killing a spawned image. | [README](lisp-mcp-interface/README.md) |
 | [`supervisor/`](supervisor/) | The process supervisor: units, restarts with backoff, logs, search, and an agent fixing a failure from logs. | [README](supervisor/README.md) |
 | [`isolation/`](isolation/) | Copy-on-write clones and sandboxed commands, shell tools and plan mode, with a live model meeting the sandbox. | [README](isolation/README.md) |
+| [`confined-terminal/`](confined-terminal/) | A sandboxed shell command may use its own terminal and no other; a pty that has a name before its child starts. | [README](confined-terminal/README.md) |
 | [`unkernel/`](unkernel/) | Commands confined in Linux compiled to wasm under Node. | [README](unkernel/README.md) |
 | [`eval/`](eval/) | Terminal-Bench style tasks run with three agents and scored. | [README](eval/README.md) |
 | [`micro/`](micro/) | cl-stack-micro: a model whose replies are Lisp run in a live image fixes a batch in place. WAT mode (0.10.0): replies in annotated WebAssembly text, a divide-by-zero trap fixed by redefinition and `(restart-frame 0)`, the session saved as `session.wasm`, resumed, and run by Node. 0.11.0: `--wat --replay` of `session.wat` after a `kill -9`, GC results printed as `struct.new`. | [README](micro/README.md) |
@@ -89,6 +90,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`lisp-mcp-inspect/`](lisp-mcp-inspect/) | lisp-mcp inspector handles over stdio. | [README](lisp-mcp-inspect/README.md) |
 | [`lisp-mcp-shared/`](lisp-mcp-shared/) | One lisp-mcp HTTP server for every session: images per session, a reconnect that adopts its image, the Host / Origin / token guard, several server roots. | [README](lisp-mcp-shared/README.md) |
 | [`repl/`](repl/) | One REPL API over Lisp, Python, JavaScript, shells and PowerShell. | [README](repl/README.md) |
+| [`cdp-attach/`](cdp-attach/) | Attach to a running Node or browser by its port. | [README](cdp-attach/README.md) |
 | [`repl-concurrency/`](repl-concurrency/) | REPL calls from several threads on one connection. | [README](repl-concurrency/README.md) |
 | [`repl-readtables/`](repl-readtables/) | Compile a function in a live image with its file's own readtable, on Slynk and Swank. | [README](repl-readtables/README.md) |
 | [`rpc-stdio-serve/`](rpc-stdio-serve/) | Serve concurrent requests and distinguish peer errors, timeouts and disconnects. | [README](rpc-stdio-serve/README.md) |

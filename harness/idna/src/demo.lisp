@@ -101,11 +101,28 @@ error code keyword; a different outcome counts as a mismatch."
                      (use-value nil c))))
     (stack-idna:to-ascii "-bad-")))
 
+(defun demo-idna2008 ()
+  (section "4. Strict IDNA2008, and ZERO WIDTH NON-JOINER by Joining_Type (0.5.0)")
+  (demo "UTS #46 alone lets symbols through, like ICU" (stack-idna:to-ascii "☃.net") "xn--n3h.net")
+  (demo "  ... :check-idna2008-p t: RFC 5892 does not allow U+2603"
+        (stack-idna:to-ascii "☃.net" :check-idna2008-p t) :idna2008)
+  (demo "  ... letters stay fine" (stack-idna:to-ascii "faß.de" :check-idna2008-p t) "xn--fa-hia.de")
+  (demo "  ... and it implies the CONTEXTO rules" (stack-idna:to-ascii "a·l" :check-idna2008-p t) :contexto)
+  (demo "the categories behind it, for a ☃ · and ZWNJ"
+        (mapcar #'stack-idna:idna2008-category '(#x61 #x2603 #xB7 #x200C))
+        '(:pvalid :disallowed :contexto :contextj))
+  (demo "a Persian name with a ZWNJ between two letters that join (0.4.0 refused it)"
+        (stack-idna:to-ascii (format nil "نامه~cای.com" (code-char #x200C)))
+        "xn--mgba3gch31f060k.com")
+  (demo "  ... between letters that do not join it stays an error"
+        (stack-idna:to-ascii (format nil "a~cb.com" (code-char #x200C))) :c1))
+
 (defun run-demos ()
   (let ((*mismatches* 0))
     (format t "cl-stack-idna ~a~%" (asdf:component-version (asdf:find-system "cl-stack-idna")))
     (demo-basics)
     (demo-checks)
     (demo-restarts)
+    (demo-idna2008)
     (format t "~&~%~d mismatch~a~%" *mismatches* (if (= *mismatches* 1) "" "es"))
     (zerop *mismatches*)))
