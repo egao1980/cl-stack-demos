@@ -1,8 +1,8 @@
 # ui-wire demo: a run and a view over the wire
 
-`harness-demos-ui-wire` runs **ui-wire 0.9.0** (slice UW) from GHCR. A tea order runs on the `ui-protocol/headless` backend behind a wire endpoint. Its views know it only through a channel of JSON texts, and the demo prints those texts. Everything runs in one process, with no network and no display. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "UW contract".
+`harness-demos-ui-wire` runs **ui-wire 0.10.0** (slice UW) from GHCR. A tea order runs on the `ui-protocol/headless` backend behind a wire endpoint. Its views know it only through a channel of JSON texts, and the demo prints those texts. Everything runs in one process, with no display and no network but a socket on 127.0.0.1 in the last section. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "UW contract".
 
-Every value and JSON text printed comes from the run or the view. The self-checks compare them with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows x64, SBCL 2.6.11, the published ui-wire 0.9.0 with ui-protocol 0.20.0), from the version line on.
+Every value and JSON text printed comes from the run or the view. The self-checks compare them with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows x64, SBCL 2.6.11, the published ui-wire 0.10.0 with ui-protocol 0.25.0), from the version line on and without the log lines of the HTTP server.
 
 ## Run
 
@@ -46,3 +46,7 @@ In the output `view:` and `run :` are the texts each end sent, `LOST:` a text th
    - The view says which classes it knows, and the frame tells it that a tile is a stack.
    - A drop says which node was dragged, so the run refuses the one of the tile on itself.
    - A view of wire 1.1 beside it gets none of the three keys and sends none.
+11. **What a peer may hold on to** (0.10.0, [ui-wire#7](https://github.com/egao1980/ui-wire/issues/7), [ui-wire#8](https://github.com/egao1980/ui-wire/issues/8), [ui-wire#10](https://github.com/egao1980/ui-wire/issues/10)). The wire over a WebSocket, with limits made small to be seen.
+   - Failure path: a refused dial signals `wire-dial-error` with the status and the text of the server, here 403 for a foreign origin.
+   - `:max-handshakes`: two sockets that say nothing are taken, the third gets a 503. `:hello-timeout`: after a second the two are closed.
+   - `:max-outbox-size`: a view says hello and then reads nothing while the program sends it 60 times 300000 characters. The run does not wait for it, the other view follows to the end, and the one that does not read is away.

@@ -1,4 +1,4 @@
-ui-wire 0.9.0 (wire 1.2), ui-protocol 0.20.0 (ui-protocol/headless), json-protocol 0.22.0
+ui-wire 0.10.0 (wire 1.2), ui-protocol 0.25.0 (ui-protocol/headless), json-protocol 0.22.0
 (SBCL 2.6.11)
 
 == 1. Hello, welcome, the tree ==
@@ -353,5 +353,30 @@ A view of 1.1 beside it is told nothing of this, and its drop has no source.
 (ui-model run)
   => ("green" "black")
 
+== 11. What a peer may hold on to (0.10.0) ==
+The same wire over a WebSocket on 127.0.0.1. The limits are small here, to be seen.
+
+A page of another origin dials. The refusal says what the server answered.
+  WIRE-DIAL-ERROR: ui-wire: no wire at <the URL>: the server answered 403: origin-not-allowed: This origin may not open the wire.
+(wire-dial-error-status c)
+  => 403
+
+Two sockets connect and say nothing. A third is one too many.
+  WIRE-DIAL-ERROR: ui-wire: no wire at <the URL>: the server answered 503: Too many connections have not said hello yet. Try again later.
+(wire-dial-error-status c)
+  => 503
+After a second without a hello they are closed, and there is room again.
+(channel-receive silent :timeout 5)   ; of each
+  => (:EOF :EOF)
+
+Ada joins, and a view that says hello and then reads nothing.
+The program sets a name of 300000 characters, 60 times.
+the slowest turn of the run took less than a second
+  => T
+Ada has the last name
+  => T
+the links of the two views
+  => (:AWAY :CONNECTED)
+
 == Summary ==
-86 self-checks, 0 mismatches; 0 sections stopped
+93 self-checks, 0 mismatches; 0 sections stopped
