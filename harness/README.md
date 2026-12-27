@@ -90,6 +90,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`lisp-mcp-shared/`](lisp-mcp-shared/) | One lisp-mcp HTTP server for every session: images per session, a reconnect that adopts its image, the Host / Origin / token guard, several server roots. | [README](lisp-mcp-shared/README.md) |
 | [`repl/`](repl/) | One REPL API over Lisp, Python, JavaScript, shells and PowerShell. | [README](repl/README.md) |
 | [`repl-concurrency/`](repl-concurrency/) | REPL calls from several threads on one connection. | [README](repl-concurrency/README.md) |
+| [`repl-readtables/`](repl-readtables/) | Compile a function in a live image with its file's own readtable, on Slynk and Swank. | [README](repl-readtables/README.md) |
 | [`rpc-stdio-serve/`](rpc-stdio-serve/) | Serve concurrent requests and distinguish peer errors, timeouts and disconnects. | [README](rpc-stdio-serve/README.md) |
 
 ### Web and network
@@ -302,7 +303,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`icu-calls/`](icu-calls/) | cl-stack-icu 79.1.5: non-ASCII MF2 messages, the shared ICU call helpers on locale case mapping, an ICU failure answered by `use-value`, IDNA error bits by name, NUL and lone surrogates reaching ICU, a `foreign-uchars` buffer for a break iterator, and a size guess that saves the size call. | [README](icu-calls/README.md) |
 | [`unicode-tiers/`](unicode-tiers/) | Which Unicode backend a Lisp gets (ICU, its own tables, pure Lisp) and the three answering the same questions. | [README](unicode-tiers/README.md) |
 | [`binary/`](binary/) | 24-bit integers and variable-length quantities: tempo events of a MIDI track, damaged input, PCM samples. | [README](binary/README.md) |
-| [`buffer/`](buffer/) | Write and read a length-prefixed binary packet in memory. | [README](buffer/README.md) |
+| [`buffer/`](buffer/) | Write and read a length-prefixed binary packet in memory; preview the start of a large file. | [README](buffer/README.md) |
 | [`encoding/`](encoding/) | Round-trip a legacy ZIP entry name in CP437, compare Base64 line breaks, read WebAssembly-style LEB128 integers, talk Latin-1 CR LF lines over a binary stream, run text streams in GB18030, Big5, Shift_JIS, UTF-16LE and the UTF-16 / UTF-32 BOM forms, refuse a lone surrogate, decode reads cut mid-character (`:incomplete :drop`), take a text stream's encoding and line end from the locale, and read damaged text with `:replacement`. | [README](encoding/README.md) |
 | [`text-non-bmp/`](text-non-bmp/) | Characters past U+FFFF through every text encoding, on every Lisp. | [README](text-non-bmp/README.md) |
 | [`text-cjk-charsets/`](text-cjk-charsets/) | Japanese and Chinese charsets equal to Python's codecs; mail labels read as their supersets. | [README](text-cjk-charsets/README.md) |

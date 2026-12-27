@@ -1,2 +1,5 @@
 Packet: #(3 0 128 255)
 Payload: #(0 128 255)
+Preview, at most 4096: 4096 octets, cut, 4097 taken from the file
+Preview, at most 200000: 200000 octets, complete, 200000 taken from the file
+All of it, at most 4096: 65536 octets exceed the limit of 4096
