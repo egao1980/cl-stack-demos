@@ -1,9 +1,4 @@
-; cl-repo: ensure deps for local harness-demos-template-html → template-backend-html
-; cl-repo: found template-backend-html:0.7.0 in https://ghcr.io (CL-REPO)
-Pulling egao1980/cl-systems/template-backend-html:0.7.0 from https://ghcr.io...
-  Recorded file manifest (37 files)
-Installed template-backend-html 0.7.0 to /Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.7.0/
-; cl-repo: wrote cl-repo.lock (22 packages)
+; cl-repo: dependencies from cl-repo.lock (25 packages)
 This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
 More information about SBCL is available at <http://www.sbcl.org/>.
 
@@ -11,43 +6,7 @@ SBCL is free software, provided as is, with absolutely no warranty.
 It is mostly in the public domain; some portions are provided under
 BSD-style licenses.  See the CREDITS and COPYING files in the
 distribution for more information.
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.7.0/src/package.lisp" (written 18 DEC 2026 10:24:47 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.7.0/src/package-tmpGHU3ALSV.fasl
-; compilation finished in 0:00:00.001
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.7.0/src/url.lisp" (written 18 DEC 2026 10:24:47 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.7.0/src/url-tmpAAURSO1.fasl
-; compilation finished in 0:00:00.027
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.7.0/src/markup.lisp" (written 18 DEC 2026 10:24:47 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.7.0/src/markup-tmp5GEXGEG5.fasl
-; compilation finished in 0:00:00.020
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.7.0/src/nodes.lisp" (written 18 DEC 2026 10:24:47 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.7.0/src/nodes-tmpAR3FSGEY.fasl
-; compilation finished in 0:00:00.005
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.7.0/src/lowering.lisp" (written 18 DEC 2026 10:24:47 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.7.0/src/lowering-tmpJAIDFZTC.fasl
-; compilation finished in 0:00:00.042
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.7.0/src/syntax.lisp" (written 18 DEC 2026 10:24:47 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.7.0/src/syntax-tmp8V3J6PE9.fasl
-; compilation finished in 0:00:00.013
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.7.0/src/environment.lisp" (written 18 DEC 2026 10:24:47 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/template-backend-html/0.7.0/src/environment-tmp9V47YWQF.fasl
-; compilation finished in 0:00:00.022
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-template/harness/template/html/src/package.lisp" (written 18 DEC 2026 10:20:38 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-template/harness/template/html/src/package-tmp9BN22RMA.fasl
-; compilation finished in 0:00:00.001
-; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-template/harness/template/html/src/demo.lisp" (written 18 DEC 2026 10:22:08 AM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-template/harness/template/html/src/demo-tmp1CXFJSK9.fasl
-; compilation finished in 0:00:00.032
-template-backend-html 0.7.0, template-backend-jinja 0.12.0, template-protocol 0.13.0, html-protocol 0.7.1, policy-protocol 0.6.1
+template-backend-html 0.7.2, template-backend-jinja 0.12.0, template-protocol 0.13.0, html-protocol 0.7.1, policy-protocol 0.9.0
 
 ==============================================================================
 == 1. One :jinja-html page through the markup emitter
@@ -275,13 +234,13 @@ a), b) each value in text and in an attribute; markup compiled / interpreted, no
   OK    nodes + serialize = markup
 
   <p title="{{ _('Say %(n)s', n=user) }}">x</p>
-    ours:  <p title="Sag &quot;&amp;#34;&amp;gt;&amp;lt;script&amp;gt;alert(&amp;#39;x&amp;#39;)&amp;lt;/script&amp;gt;&quot;">x</p>
+    ours:  <p title="Sag &quot;&#34;&gt;&lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt;&quot;">x</p>
     Jinja: <p title="Sag "&#34;&gt;&lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt;"">x</p>   (breaks the attribute)
   OK    escaped: the " cannot end the attribute
   OK    interpreted = compiled
   OK    nodes + serialize = markup
 
-  8 of 10 renders = Jinja 3.1.6; 2 fail-safe divergences (text-only values in an attribute)
+  8 of 10 renders = Jinja 3.1.6; 2 fail-safe divergences (a raw " in an attribute)
 
   safe-in-context-p :text / :attribute:
     a string                 NIL / NIL
