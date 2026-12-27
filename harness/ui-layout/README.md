@@ -1,8 +1,8 @@
 # ui-layout demo: layout constraints for ui-protocol
 
-`harness-demos-ui-layout` runs **ui-layout 0.1.0** (slice UY, [cl-stack#1134](https://github.com/egao1980/cl-stack/issues/1134)) from GHCR. A layout is written as constraints, handed to optimize-protocol as data, and solved: exactly on optimize-backend-cassowary and optimize-backend-qp, in doubles on optimize-backend-osqp. The last section uses it in a headless ui-protocol run. Everything runs in one process, with no network and no display. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "UY contract".
+`harness-demos-ui-layout` runs **ui-layout 0.4.0** (slice UY, [cl-stack#1134](https://github.com/egao1980/cl-stack/issues/1134)) from GHCR. A layout is written as constraints, handed to optimize-protocol as data, and solved: exactly on optimize-backend-cassowary and optimize-backend-qp, in doubles on optimize-backend-osqp. Sections 7 and 8 use it in headless ui-protocol runs, section 9 lays out a tree of boxes with no run. Everything runs in one process, with no network and no display. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "UY contract".
 
-Every value printed comes from the run. The self-checks compare it with what the constraints give when worked out by hand, and the summary line counts the mismatches. The code is in [`src/demo.lisp`](src/demo.lisp). [`demo-output.txt`](demo-output.txt) is the output of the last run, from the version line on: Windows, SBCL 2.6.11, ui-layout 0.1.0 on ui-protocol 0.9.0, optimize-protocol 0.6.0 and the three backends at 0.1.0.
+Every value printed comes from the run. The self-checks compare it with what the constraints give when worked out by hand, and the summary line counts the mismatches. The code is in [`src/demo.lisp`](src/demo.lisp). [`demo-output.txt`](demo-output.txt) is the output of the last run, from the version line on: Windows, SBCL 2.6.11, ui-layout 0.4.0 on ui-protocol 0.23.0, optimize-protocol 0.13.0, and the backends cassowary 0.2.0, qp 0.1.0 and osqp 0.1.1.
 
 ## Run
 
@@ -39,5 +39,10 @@ Symbols are printed by name, in lower case and without a package. A rectangle is
    - The display reports the container's size as view facts (`layout-fact-name`), and `headless-rectangles` solves the run's layouts. A narrower window is a new fact and new rectangles, with no message to the program.
    - An agent moves the slider and hides the side panel through `ui-act`; the view gives other constraints and the rectangles follow. A maximum width is a fact on the child's path.
    - At 300 wide the run signals `layout-infeasible` with the report.
+
+8. **The gallery by its shared names.** `ui-layout/gallery` has the names of `ui-protocol/gallery` (`gallery-names`, `gallery-program`, `gallery-script`, `gallery-checks`, `gallery-agent-script`), so a host that plays one plays the other.
+   - An agent plays `:workbench` and `:dialog` through `ui-act`; the steps `:view-fact` are what the display reports.
+   - The checks hold: props, children, rectangles, and for `:dialog`, which ends too narrow, the ids of the constraints that cannot hold together.
+9. **The window's edge under the pointer.** `make-layout-tree` lays out a log of 24 lines on a backend that counts what it is asked. Four new widths move 73 rectangles each and ask the solver nothing, because the tree knows how its answers move with the width. At 240 the texts wrap, and that is solved. Every width is compared with a tree made afresh.
 
 No step was worked around.
