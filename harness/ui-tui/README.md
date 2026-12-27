@@ -1,10 +1,12 @@
 # ui-backend-tui demo: the gallery in a terminal
 
-`harness-demos-ui-tui` runs **ui-backend-tui 0.1.0**, the ui-protocol backend that draws the node tree in terminal cells through tui-protocol. The same `ui-init` / `ui-update` / `ui-view` program that opens a window on the webview or IUP backends runs in a terminal. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "Terminal backend rules (U6)" and "Agent access".
+`harness-demos-ui-tui` runs **ui-backend-tui 0.5.1**, the ui-protocol backend that draws the node tree in terminal cells through tui-protocol. The same `ui-init` / `ui-update` / `ui-view` program that opens a window on the webview or IUP backends runs in a terminal. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "Terminal backend rules (U6)" and "Agent access".
 
-Every value printed comes from the run. The self-checks compare it with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run. After the `cl-repo` and SBCL banner, its first lines say where the systems came from, their versions and on which system it ran: the last capture is from the published packages on Windows 11, with ui-protocol 0.5.0 and tui-protocol 0.4.0. This repository's CI does not run the harness demos; the demo is run by hand.
+Every value printed comes from the run. The self-checks compare it with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run. Its first lines (the `cl-repo` and SBCL banner and the compiler's lines before them are cut) say where the systems came from, their versions and on which system it ran: the last capture is from the published packages on Windows 11, with ui-protocol 0.22.0 and tui-protocol 0.8.1. This repository's CI does not run the harness demos; the demo is run by hand.
 
 **No console is used.** Every screen in the output is a text capture of an in-memory terminal, so the demo runs the same on any OS and under a redirect. It was never run on a real console: see "Not shown" below.
+
+[`recordings/file-desk.mp4`](recordings/file-desk.mp4) (26 s) shows section 6: a file desk worked from the keyboard.
 
 ## Run
 
@@ -24,10 +26,18 @@ cl-repo.cmd run -- sbcl --non-interactive --no-userinit --eval "(require :asdf)"
 
 That command is also how `demo-output.txt` is captured again. It needs SBCL and `cl-repo`. The forms use keywords, not strings, so the line works through `cl-repo.cmd`. `main` exits with 0 when every gallery program matched and no check failed, and with 1 otherwise. A run takes a few seconds.
 
+The video is made from the cells the backend draws, by a headless Chrome or Chromium and ffmpeg; no terminal window opens:
+
+```bash
+cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require :asdf)' \
+  --eval '(asdf:load-system :harness-demos-ui-tui/record)' \
+  --eval '(harness-demos-ui-tui.record:record)'
+```
+
 ## What each section shows
 
 1. **The gallery in a terminal, with text captures.**
-   - Every program of `ui-protocol/gallery` is mounted on a `ui-tui-backend` (72 x 20 cells, virtual clock) with no loop: the caller's thread steps the run.
+   - Every program of `ui-protocol/gallery`, with `:vocabulary` and `:selection`, is mounted on a `ui-tui-backend` (72 x 20 cells, virtual clock) with no loop: the caller's thread steps the run.
    - The screen after the first commit is printed with `ui-tui-screen`; then the program takes its `gallery-agent-script` (`ui-act` for the `:act` steps, `ui-dispatch` for platform reports, the virtual clock for `:advance`), and the screen is printed again.
    - A headless twin takes the same steps. After the mount and after each step the backend's own tree (`ui-tui-snapshot`), the commit number and `ui-tree-text` must equal the twin's. The section ends with `gallery in the terminal: N of M programs, K of L states equal the headless twin`.
 2. **Keys become node events; an agent drives the same run.**
@@ -40,6 +50,10 @@ That command is also how `demo-output.txt` is captured again. It needs SBCL and 
    - The loop's thread is the UI thread. The demo's thread types with `tui-type`, acts with `ui-act`, reads the emulator's screen, is refused by `ui-tui-screen` (`ui-wrong-thread`), and ends the loop with `ui-stop`.
 4. **A failure path: a node with no terminal form.** A gallery program holds a `drawing-view`. The backend declares it unsupported, so ui-protocol signals `ui-unsupported-node`; the demo prints the condition and its restarts, then the screen after `use-placeholder` and after `skip-node`.
 5. **A failure path: a rejected key rule.** A rule logic-protocol rejects signals `logic-syntax-error` from `make-ui-tui-backend`, not at the first key press. With the `drop-rule` restart the backend is made without it and works.
+6. **The wider vocabulary, worked from the keyboard.** The program of the video ([`src/files.lisp`](src/files.lisp)): a tree of folders and a list of files in a split, a combobox, a popover, a context menu, a slider, a switch, a progress bar.
+   - Each step prints the events the run took and the screen: a popover opens and closes, two files are chosen with Space and Shift+ArrowDown, Shift+F10 opens the menu of the list, typing in the combobox finds a folder and Enter moves the files, ArrowRight opens a branch.
+   - The terminal says that it has no drag and drop (`:drag-and-drop` is `NIL`); an agent drops a file on a folder all the same.
+   - A failure path: an agent changes the combobox while it is disabled. `ui-act` signals `ui-not-actionable` with the reason `:disabled`; the restart `skip-action` lets the run go on.
 
 The demo drops the log-protocol records of the agent actions, since two runs take each step. [`ui-agent/`](../ui-agent/) prints them.
 
@@ -50,4 +64,5 @@ The demo drops the log-protocol records of the agent actions, since two runs tak
 
 ## What the demo found
 
-- In a horizontal row a `text` asks for the whole row, so a button after it is squeezed to one cell (the `todo` program's rows end in `[`): [ui-backend-tui#2](https://github.com/egao1980/ui-backend-tui/issues/2).
+- In a horizontal row a `text` asks for the whole row, so a button after it is squeezed to one cell (the `todo` program's rows end in `[`): [ui-backend-tui#2](https://github.com/egao1980/ui-backend-tui/issues/2), fixed in 0.4.0.
+- A key typed right after Tab, before the next frame, was lost in a text field: [ui-backend-tui#21](https://github.com/egao1980/ui-backend-tui/issues/21), fixed in 0.5.1.
