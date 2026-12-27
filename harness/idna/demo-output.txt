@@ -1,4 +1,4 @@
-cl-stack-idna 0.2.0
+cl-stack-idna 0.5.0
 
 == 1. ToASCII and ToUnicode
   mapping + Punycode
@@ -80,5 +80,28 @@ cl-stack-idna 0.2.0
   The restarts offered with the condition:
     CONTINUE: Ignore this IDNA error and go on.
     USE-VALUE: Return a value from TO-ASCII instead.
+
+== 4. Strict IDNA2008, and ZERO WIDTH NON-JOINER by Joining_Type (0.5.0)
+  UTS #46 alone lets symbols through, like ICU
+    (CL-STACK-IDNA:TO-ASCII "☃.net")
+    => "xn--n3h.net"
+    ... :check-idna2008-p t: RFC 5892 does not allow U+2603
+    (CL-STACK-IDNA:TO-ASCII "☃.net" :CHECK-IDNA2008-P T)
+    => IDNA-ERROR :IDNA2008: IDNA error IDNA2008 in label "☃": U+2603 is disallowed in IDNA2008
+    ... letters stay fine
+    (CL-STACK-IDNA:TO-ASCII "faß.de" :CHECK-IDNA2008-P T)
+    => "xn--fa-hia.de"
+    ... and it implies the CONTEXTO rules
+    (CL-STACK-IDNA:TO-ASCII "a·l" :CHECK-IDNA2008-P T)
+    => IDNA-ERROR :CONTEXTO: IDNA error CONTEXTO in label "a·l": CONTEXTO rule fails for U+00B7
+  the categories behind it, for a ☃ · and ZWNJ
+    (MAPCAR #'CL-STACK-IDNA:IDNA2008-CATEGORY '(97 9731 183 8204))
+    => (:PVALID :DISALLOWED :CONTEXTO :CONTEXTJ)
+  a Persian name with a ZWNJ between two letters that join (0.4.0 refused it)
+    (CL-STACK-IDNA:TO-ASCII (FORMAT NIL "نامه~cای.com" (CODE-CHAR 8204)))
+    => "xn--mgba3gch31f060k.com"
+    ... between letters that do not join it stays an error
+    (CL-STACK-IDNA:TO-ASCII (FORMAT NIL "a~cb.com" (CODE-CHAR 8204)))
+    => IDNA-ERROR :C1: IDNA error C1 in label "a‌b": ZERO WIDTH NON-JOINER where no letters join
 
 0 mismatches

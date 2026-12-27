@@ -1,0 +1,33 @@
+pty-protocol 0.2.0, pty-backend-native 0.3.0, compute-protocol 0.7.0, compute-backend-seatbelt 0.2.0, agent-tools 0.8.1
+
+== 1. A pty before its child: open-pty, pty-start
+  the terminal has a name and no child yet
+  ok its name is a device under /dev
+  reading now: PTY-NOT-STARTED-ERROR
+  ok reading is refused
+  ok the child's tty is that device
+  stty size in the child: 30 100
+  ok 30 rows, 100 columns
+
+== 2. A sandboxed command and its own terminal (agent-tools, the pty executor)
+  $ echo to-the-terminal > /dev/tty
+    to-the-terminal
+    [exit code 0]
+  ok says "to-the-terminal"
+  $ stty size < /dev/tty
+    50 512
+    [exit code 0]
+  ok says "50 512"
+  another terminal of the same user, opened by its name:
+  $ exec 3<>/dev/ttysNNN
+    refused
+    [exit code 0]
+  ok says "refused"
+
+== 3. The process executor: no pty, so no terminal
+  $ exec 3<>/dev/tty
+    refused
+    [exit code 0]
+  ok says "refused"
+
+mismatches: 0

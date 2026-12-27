@@ -1,0 +1,27 @@
+repl-backend-cdp 0.3.1
+
+== 1. node --inspect=9339, attached by port
+  the runtime
+    => "Node.js"
+  its state: orders.reduce((a, b) => a + b)
+    => ("12")
+  an error stops in the debugger
+    => T
+  ABORT: the reason is the bare condition
+    => "TypeError: Cannot read properties of null (reading 'total')"
+
+== 2. A headless browser on port 9340: its first page
+  document.title
+    => ("'Orders'")
+  the paragraph
+    => ("'three'")
+
+== 3. What it says when it cannot attach
+  :host without :port
+    => "REPL connection error: give :port (and :host when it is not this machine), or :url, the endpoint's websocket URL"
+  nobody on the port
+    => "REPL connection error: cannot list the targets at 127.0.0.1:9341 (connect failed: errno 61)"
+  no HTTP backend set
+    => "REPL connection error: finding the target at 127.0.0.1:9341 takes an HTTP request, and http-protocol:*http-backend* is not set: set it (http-backend-async, http-backend-dexador, …) or give :url"
+
+mismatches: 0
