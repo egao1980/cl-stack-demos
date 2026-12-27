@@ -265,7 +265,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`telemetry-redact/`](telemetry-redact/) | Secrets inside strings, URLs and exception messages, before a span stores them. | [README](telemetry-redact/README.md) |
 | [`llm-telemetry/`](llm-telemetry/) | Spans, metrics and cost of LLM calls; prompts only on request. | [README](llm-telemetry/README.md) |
 | [`command/`](command/) | Commands declared once: enabled and disabled by a rule with its explanation, command lines parsed and unparsed, a pending invocation filled step by step, a run with its restarts. | [README](command/README.md) |
-| [`cli-completion/`](cli-completion/) | Shell completion scripts built from a command tree; dynamic completion (callbacks at TAB time, bash calling the program back); typed CLI conditions with restarts. A shell defined outside cli-protocol on the exported completion model. | [README](cli-completion/README.md) |
+| [`cli-completion/`](cli-completion/) | Shell completion scripts built from a command tree; dynamic completion (callbacks at TAB time, bash calling the program back); typed CLI conditions with restarts. A shell defined outside cli-protocol on the exported completion model. The matched subcommand as a value of `parse`. | [README](cli-completion/README.md) |
 | [`tui-controls/`](tui-controls/) | Control characters kept off the terminal. | [README](tui-controls/README.md) |
 | [`tui-progress/`](tui-progress/) | Progress bars and tables with no terminal. | [README](tui-progress/README.md) |
 | [`tui-loop/`](tui-loop/) | A terminal program on a real pty that lends its terminal to a child process and takes it back; tables with footers and styles, tqdm's `bar_format`, `tui-end`; a recorded video. | [README](tui-loop/README.md) |

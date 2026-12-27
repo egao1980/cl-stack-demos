@@ -1,12 +1,4 @@
-; cl-repo: dependencies from cl-repo.lock (14 packages)
-This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
-More information about SBCL is available at <http://www.sbcl.org/>.
-
-SBCL is free software, provided as is, with absolutely no warranty.
-It is mostly in the public domain; some portions are provided under
-BSD-style licenses.  See the CREDITS and COPYING files in the
-distribution for more information.
-cli-protocol 0.7.0 + cli-backend-clingon 0.5.0 (SBCL 2.6.11, Darwin): shell completion
+cli-protocol 0.9.0 + cli-backend-clingon 0.6.0 (SBCL 2.6.11, Darwin): shell completion
 
 ==============================================================================
 == 1. emit-completion: one tree, two shells
@@ -139,7 +131,7 @@ cli-protocol 0.7.0 + cli-backend-clingon 0.5.0 (SBCL 2.6.11, Darwin): shell comp
   no ./tags file: the --tag callback's OPEN fails
   complete-words notes open --tag | -> cli-completion-error
     completion callback failed: The file
-                                #P"<tmp>/notes-completion-196613/tags"
+                                #P"<tmp>/notes-completion-101606/tags"
                                 does not exist:
                                   No such file or directory
     cause: file-does-not-exist
@@ -207,6 +199,16 @@ cli-protocol 0.7.0 + cli-backend-clingon 0.5.0 (SBCL 2.6.11, Darwin): shell comp
   emit-completion :ln :dynamic t -> cli-usage-error: no dynamic completion writer for shell :LINES (known: bash, zsh, fish, powershell, lines)
 
 ==============================================================================
+== 13. Which subcommand matched: the third value of parse
+==============================================================================
+  notes -q open todo                            -> ("open")              open todo
+  notes remote add --url https://h.test origin  -> ("remote" "add")      add origin at https://h.test
+  notes remote list                             -> ("remote" "list")     list the remotes
+  notes remote                                  -> ("remote")            remote needs a subcommand
+  notes                                         -> NIL                   needs a subcommand
+  notes opne todo                               -> NIL                   no command opne
+
+==============================================================================
 == Parity
 ==============================================================================
   cli-protocol's own tests replay Click 8.5's completions for the same tree
@@ -214,4 +216,4 @@ cli-protocol 0.7.0 + cli-backend-clingon 0.5.0 (SBCL 2.6.11, Darwin): shell comp
   pwsh 19 of 23 (PowerShell falls back to path completion).
   complete-words (the dynamic answer): 23 of 23 agree.
 
-80 checks, 0 mismatches
+92 checks, 0 mismatches

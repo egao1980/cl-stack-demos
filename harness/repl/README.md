@@ -160,8 +160,8 @@ The committed run ends with exit status 0: 67 checks, 0 mismatches.
 
 - **Fixed: repl-backend-python 0.1.0 replaced `repl-protocol:parse-location`** ([repl-backend-python#2](https://github.com/egao1980/repl-backend-python/pull/2), 0.1.1). Its package uses `repl-protocol`, and it had its own `(defun parse-location …)`. With both backends in one image, Swank locations came back without file and position, and two checks in section 1 failed. The PowerShell backend had the same clash before its first release. Both now carry a test for it.
 - **Fixed: PowerShell `repl-apropos` was too wide.** It also returned program files and unrelated commands. 0.1.0 matches names of functions, cmdlets, aliases and variables.
-- **Open: Python `repl-trace :all` reports a call that raises as a return** ([repl-backend-python#3](https://github.com/egao1980/repl-backend-python/issues/3)).
-- **Open: dash has no version** in `connection-info` ([repl-backend-shell#2](https://github.com/egao1980/repl-backend-shell/issues/2)).
+- **Fixed: Python `repl-trace :all` reported a call that raises as a return** ([repl-backend-python#3](https://github.com/egao1980/repl-backend-python/issues/3), 0.4.3). The committed run is older.
+- **Fixed: dash had no version** in `connection-info` ([repl-backend-shell#2](https://github.com/egao1980/repl-backend-shell/issues/2)). It is "unknown" since 0.4.1. The committed run is older.
 - **Open: a browser page has no pid and an empty context name** ([repl-backend-cdp#2](https://github.com/egao1980/repl-backend-cdp/issues/2)).
 - zsh claims no `:documentation` and no `:arglist` (21 capabilities against 23 for bash).
 - bash 5 and bash 3.2 claim the same 23 capabilities. They differ in features only: `associative-arrays` and `xtrace-fd`.

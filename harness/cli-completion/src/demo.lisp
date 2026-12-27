@@ -519,6 +519,46 @@
       (out "  emit-completion :ln :dynamic t -> ~(~a~): ~a~%" (type-of e) e)
       (check (and (search "dynamic" (princ-to-string e)) t) t "no dynamic writer for lines"))))
 
+;;; Which subcommand matched (cli-protocol 0.9.0, #42) --------------------------
+
+(defun make-remote-app ()
+  "notes with a nested subcommand: notes remote add | list."
+  (flet ((command (name &rest keys) (apply #'cli:make-command :name name keys)))
+    (command "notes"
+             :options (list (cli:make-option :name "quiet" :short #\q :kind :flag))
+             :subcommands
+             (list (command "open")
+                   (command "remote"
+                            :subcommands
+                            (list (command "add"
+                                           :options (list (cli:make-option :name "url" :kind :string)))
+                                  (command "list")))))))
+
+(defun dispatch (app argv)
+  "The program's own dispatch on one command tree: no handlers, no look at ARGV."
+  (multiple-value-bind (options free path) (cli:parse app argv :styles '(:posix))
+    (cond ((equal path '("remote" "add"))
+           (format nil "add ~{~a~} at ~a" free (cli:get-option options :url)))
+          ((equal path '("remote" "list")) "list the remotes")
+          ((equal path '("open")) (format nil "open ~{~a~}" free))
+          (free (format nil "no command ~a" (first free)))
+          (t (format nil "~@[~{~a ~}~]needs a subcommand" path)))))
+
+(defun section-matched-subcommand ()
+  (let ((app (make-remote-app)))
+    (loop for (argv path answer)
+            in '((("-q" "open" "todo") ("open") "open todo")
+                 (("remote" "add" "--url" "https://h.test" "origin") ("remote" "add")
+                  "add origin at https://h.test")
+                 (("remote" "list") ("remote" "list") "list the remotes")
+                 (("remote") ("remote") "remote needs a subcommand")
+                 (() () "needs a subcommand")
+                 (("opne" "todo") () "no command opne"))
+          do (let ((got (nth-value 2 (cli:parse app argv :styles '(:posix)))))
+               (out "  notes~{ ~a~}~48t-> ~s~72t ~a~%" argv got (dispatch app argv))
+               (check got path "the path")
+               (check (dispatch app argv) answer "dispatch on the path")))))
+
 (defun run-demos ()
   (setf *checks* 0 *mismatches* 0 *failed-sections* '())
   (out "cli-protocol ~a + cli-backend-clingon ~a (~a ~a, ~a): shell completion~%"
@@ -539,6 +579,7 @@
   (section "11. Dynamic scripts for four shells" (section-dynamic-scripts))
   (section "12. Another shell from outside: the completion model, register-completion-shell"
     (section-another-shell (make-app)))
+  (section "13. Which subcommand matched: the third value of parse" (section-matched-subcommand))
   (banner "Parity")
   (out "  cli-protocol's own tests replay Click 8.5's completions for the same tree~%")
   (out "  (tests/completion/click_reference.py, 23 cases): bash 23 of 23 agree.~%")
