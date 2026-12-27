@@ -87,6 +87,16 @@
       (ui:ui-stop run))
     (nreverse screens)))
 
+(defun approval-screens ()
+  "An agent asks to delete folders, a person answers."
+  (let ((run (demo:start-housekeeping))
+        (screens '()))
+    (unwind-protect
+         (demo:play-approvals run (lambda (label)
+                                    (push (list* label (screen-html run) 5/2) screens)))
+      (ui:ui-stop run))
+    (nreverse screens)))
+
 (defun reader-screens ()
   "The width goes from 68 columns to 22 and back."
   (let ((run (demo:start-reader :cols 68 :rows 16)))
@@ -148,7 +158,7 @@
     (mapc #'delete-file (list* html list frames))
     (format t "recordings/~a~%" name)))
 
-(defun record (&optional (names '("file-desk" "invitation" "reader" "two-terminals")))
+(defun record (&optional (names '("file-desk" "invitation" "reader" "two-terminals" "approval")))
   "Play the scripts NAMES and film them into recordings/."
   (let ((chrome (browser:launch-browser
                  :args (list
@@ -160,7 +170,8 @@
                  in `(("file-desk" desk-screens ,*width* ,*height*)
                       ("invitation" invitation-screens ,*width* ,*height*)
                       ("reader" reader-screens ,*width* ,*height*)
-                      ("two-terminals" pair-screens ,*pair-width* 290))
+                      ("two-terminals" pair-screens ,*pair-width* 290)
+                      ("approval" approval-screens ,*width* 420))
                when (member name names :test #'string=)
                  do (let ((*width* width) (*height* height))
                       (film chrome (format nil "~a.mp4" name) (funcall screens))))
