@@ -60,7 +60,7 @@ pwsh harness/ui-impeller-a11y/run.ps1 check
 
 This opens the front desk as an ordinary window on your desktop, until you close it. It starts no client and no screen reader and changes no setting. It writes nothing you type anywhere. At the end it says whether a screen reader asked. `check -Hidden` tries the start and the end for three seconds with no window to see.
 
-What should be heard follows from the kind, name, value and state the client read. **The exact words and their order depend on Narrator's settings and language.** The Narrator key is Caps Lock or Insert.
+What should be heard follows from the kind, name, value and state the client read. **The exact words and their order depend on Narrator's settings and language.** Only the end of step 9 uses the Narrator key, which is Caps Lock or Insert. A keyboard with neither can do that part with the mouse.
 
 1. Start Narrator with **Windows+Ctrl+Enter** and click the window's title bar. → "Library: front desk", window.
 2. The table has the focus. Press ArrowDown and ArrowUp. → Each row as its cells: "Ada, 36", "Bob, 40", "Eve, 29", and whether it is on or off.
@@ -70,10 +70,10 @@ What should be heard follows from the kind, name, value and state the client rea
 6. Tab to "Book" and type a title; it goes in front of "Emma". Tab to "Weeks" and press ArrowRight. → An edit field with its text; a slider and its number, 2, then 3.
 7. Tab to "Remind by e-mail" and press Space. → A check box, off, then on.
 8. Tab to "Bring back to". Press Space, ArrowDown, Enter. → A combo box, "Main desk", collapsed; expanded, the options by name; at the end "Night shelf".
-9. Tab to "Lend" and press Enter. In the dialog Tab to "Lend it" and press Enter. → "Lend this book?" and its buttons, nothing from behind the dialog. Then hold Caps Lock and press ArrowRight or ArrowLeft until the line under the buttons. → "Lent to Bob: …". On the way "Take back" is a button that is disabled.
+9. Tab to "Lend" and press Enter. In the dialog Tab to "Lend it" and press Enter. → "Lend this book?" and its buttons, nothing from behind the dialog. Then hold Caps Lock and press ArrowRight or ArrowLeft until the line under the buttons, or, without that key, turn on Narrator's mouse mode in its settings and point at the line. → "Lent to Bob: …". On the way "Take back" is a button that is disabled.
 10. Stop Narrator with **Windows+Ctrl+Enter** again and close the window. → The last line in the console says that a screen reader asked, with no error.
 
-**Tried on 2026-12-27** by the owner, on Windows 11 with Narrator in mouse mode: it worked. No person has confirmed the keyboard steps above (rows, typing, the dialog), and NVDA and JAWS have not been tried.
+**Tried on 2026-12-27** by the owner, on Windows 11 with Narrator, in mouse mode and by keyboard: both worked. The steps were not ticked off one by one, and the owner's keyboard has no Narrator key, so moving with Caps Lock or Insert is not checked. NVDA and JAWS have not been tried.
 
 ## Known limits
 
