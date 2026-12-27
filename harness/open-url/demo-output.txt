@@ -1,0 +1,43 @@
+open-url, process-protocol 0.19.0
+
+== The system's program (named only, not started)
+  ("/usr/bin/open")
+  [ok] a program was found
+
+== One argument, no shell
+  (open-url "https://example.org/a%20b?q=%22x%22&next=$(id)&it='s';#top")
+  [ok] open-url returned T
+  the program got 1 argument: https://example.org/a%20b?q=%22x%22&next=$(id)&it='s';#top
+  [ok] the URL arrived unchanged as one argument
+
+== Refused before anything runs
+  process error: URL refused: the scheme file is not one of http, https
+  [ok] file:///etc/passwd
+  process error: URL refused: the scheme javascript is not one of http, https
+  [ok] javascript:alert(1)
+  process error: URL refused: the scheme c is not one of http, https
+  [ok] C:\Windows\System32\calc.exe
+  process error: URL refused: it has no scheme
+  [ok] "example.org"
+  process error: URL refused: it has no host
+  [ok] "http:///x"
+  process error: URL refused: it holds a character that a URL must percent-encode
+  [ok] "http://x/a b"
+  process error: URL refused: it holds a character that a URL must percent-encode
+  [ok] "http://x/\"&calc"
+  process error: URL refused: it holds a character that a URL must percent-encode
+  [ok] "http://x/
+y"
+  process error: URL refused: the scheme ftp is not one of http, https
+  [ok] the report does not hold the URL
+  [ok] no opener ran
+
+== The caller allows one more scheme
+  [ok] mailto: opened with :schemes
+
+== A missing program, and USE-VALUE
+  process error: the program that opens URLs did not start: no-such-opener
+  the application shows it itself: http://127.0.0.1:8080/
+  [ok] use-value took another opener
+
+all checks passed
