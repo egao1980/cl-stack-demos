@@ -27,7 +27,8 @@
           (list :headers (loop for name in '("traceparent" "tracestate" "baggage")
                                for value = (hs:request-header env name)
                                when value collect (cons name value))
-                :baggage baggage))
+                :baggage baggage
+                :claimed (hs:request-baggage env)))
     (tel:with-span ("GET /stock" :backend *stock-spans* :kind :server
                     ;; :none: the server has a span of its own around this handler
                     :parent (or context :none))
@@ -118,9 +119,49 @@
     (out "  the stock service got ~s" (getf *stock-got* :headers))
     (check "no header names a span that nobody records" (null (getf *stock-got* :headers)))))
 
+(defun section-client-and-server (url server)
+  (out "~%6. The HTTP client and server do it themselves, when told to")
+  (tel:with-telemetry-attributes ("tenant.id" "west")
+    (flet ((server-span (label trust &rest options)
+             (clear)
+             (setf (hs:server-trust-trace-context server) trust)
+             (apply #'http:request :get url :timeout 10 options)
+             (let* ((span (named "http.server.request" *stock-spans*))
+                    (parent (tel:telemetry-span-parent-id span)))
+               (out "  ~36a sent ~:[nothing    ~;traceparent~]  server span's parent ~a"
+                    label (assoc "traceparent" (getf *stock-got* :headers) :test #'string=)
+                    (or parent "-"))
+               (and parent
+                    (find parent (tel:recorded-spans *shop-spans*)
+                          :key #'tel:telemetry-span-id :test #'equal)
+                    t))))
+      (check "by default the client sends nothing"
+             (and (not (server-span "nothing set" nil)) (null (getf *stock-got* :headers))))
+      (check "a host that is not named gets nothing"
+             (and (not (server-span "client names another host" t
+                                    :trace-context '("stock.internal")))
+                  (null (getf *stock-got* :headers))))
+      (check "by default the server does not believe it"
+             (not (server-span "client on, server not" nil :trace-context t)))
+      (check "both on: one trace"
+             (server-span "client names this host, server on" t
+                          :trace-context '("127.0.0.1") :trace-baggage '("tenant.id")))
+      (out "  request-baggage -> ~s" (getf *stock-got* :claimed))
+      (check "the application reads the baggage as a claim"
+             (equal '(("tenant.id" "west")) (getf *stock-got* :claimed)))
+      (flet ((from-proxy-p (request)
+               (equal "edge-1" (hs:request-header request "X-Proxy"))))
+        (check "a function decides per request"
+               (and (server-span "server asks a function: proxy" #'from-proxy-p
+                                 :trace-context t :headers '(("X-Proxy" . "edge-1")))
+                    (not (server-span "server asks a function: other" #'from-proxy-p
+                                      :trace-context t))))))))
+
 (defun run-demos ()
   "Run every section; T when every check passed."
   (setf *checks* 0 *failed* 0)
+  ;; the server's threads see the global value, the caller the binding below
+  (setf tel:*telemetry-backend* *stock-spans*)
   (out "telemetry-protocol ~a: W3C trace context"
        (asdf:component-version (asdf:find-system "telemetry-protocol")))
   (let* ((events (event-backend-libuv:make-libuv-backend))
@@ -137,7 +178,8 @@
              (section-baggage url)
              (section-from-outside url)
              (section-child-process)
-             (section-no-recorder url)))
+             (section-no-recorder url)
+             (section-client-and-server url server)))
       (hs:stop server)))
   (out "~%~d checks, ~d failed" *checks* *failed*)
   (zerop *failed*))

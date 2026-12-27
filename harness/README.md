@@ -265,8 +265,8 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`sysinfo/`](sysinfo/) | CPU, memory, disk and process facts on a live Mac, checked against psutil. | [README](sysinfo/README.md) |
 | [`telemetry/`](telemetry/) | Metrics in Prometheus and OpenMetrics text. | [README](telemetry/README.md) |
 | [`telemetry-context/`](telemetry-context/) | Route scoped attributes to spans and metrics. | [README](telemetry-context/README.md) |
-| [`trace-propagation/`](trace-propagation/) | One trace over two HTTP services and a child process: W3C `traceparent`, `tracestate`, and baggage only by choice. | [README](trace-propagation/README.md) |
-| [`telemetry-redact/`](telemetry-redact/) | Secrets inside strings, URLs and exception messages, before a span stores them. | [README](telemetry-redact/README.md) |
+| [`trace-propagation/`](trace-propagation/) | One trace over two HTTP services and a child process: W3C `traceparent`, `tracestate`, and baggage only by choice; by hand, and by the HTTP client and server when told to. | [README](trace-propagation/README.md) |
+| [`redaction/`](redaction/) | Secrets out of texts, URLs, spans and log lines. | [README](redaction/README.md) |
 | [`llm-telemetry/`](llm-telemetry/) | Spans, metrics and cost of LLM calls; prompts only on request. | [README](llm-telemetry/README.md) |
 | [`command/`](command/) | Commands declared once: enabled and disabled by a rule with its explanation, command lines parsed and unparsed, a pending invocation filled step by step, a run with its restarts. | [README](command/README.md) |
 | [`cli-completion/`](cli-completion/) | Shell completion scripts built from a command tree; dynamic completion (callbacks at TAB time, bash calling the program back); typed CLI conditions with restarts. A shell defined outside cli-protocol on the exported completion model. The matched subcommand as a value of `parse`. | [README](cli-completion/README.md) |

@@ -1,12 +1,13 @@
-telemetry-protocol 0.8.0: W3C trace context
+telemetry-protocol 0.9.0: W3C trace context
 
 1. One trace over two services
-  the stock service got (("traceparent" . "00-e5e67025dc424b3b74a67df43583f56c-b4f7047b1b2c90c9-01"))
-  shop   buy          trace e5e67025dc424b3b74a67df43583f56c  span 64bc47d922252925  parent -
-  shop   call stock   trace e5e67025dc424b3b74a67df43583f56c  span b4f7047b1b2c90c9  parent 64bc47d922252925
-  shop   GET          trace e5e67025dc424b3b74a67df43583f56c  span 0754a22737fc4cd4  parent b4f7047b1b2c90c9
-  shop   GET          trace e5e67025dc424b3b74a67df43583f56c  span 2509613fbb58f4df  parent 0754a22737fc4cd4
-  stock  GET /stock   trace e5e67025dc424b3b74a67df43583f56c  span d80c817feb0abd1b  parent b4f7047b1b2c90c9
+  the stock service got (("traceparent" . "00-404ed8d6bab0a855a4e3630e5cd3509b-41d07cec84b97189-01"))
+  shop   buy          trace 404ed8d6bab0a855a4e3630e5cd3509b  span 8abb3dca91ab9240  parent -
+  shop   call stock   trace 404ed8d6bab0a855a4e3630e5cd3509b  span 41d07cec84b97189  parent 8abb3dca91ab9240
+  shop   GET          trace 404ed8d6bab0a855a4e3630e5cd3509b  span 65194d9915a0d971  parent 41d07cec84b97189
+  shop   GET          trace 404ed8d6bab0a855a4e3630e5cd3509b  span 10e2e6893400a530  parent 65194d9915a0d971
+  stock  http.server.request trace 6d0bcf3ba37f64b6078e45a384e5bd8c  span 494dc796a15f7695  parent -
+  stock  GET /stock   trace 404ed8d6bab0a855a4e3630e5cd3509b  span 87a9eb2b0a931e8d  parent 41d07cec84b97189
   ok   same trace id
   ok   the server span is a child of the client span
 
@@ -19,16 +20,31 @@ telemetry-protocol 0.8.0: W3C trace context
 
 3. Headers from outside
   00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-00, vendor=1
-    is sent on as (("traceparent" . "00-4bf92f3577b34da6a3ce929d0e0e4736-b6050a6b07aeff8e-00") ("tracestate" . "vendor=1"))
+    is sent on as (("traceparent" . "00-4bf92f3577b34da6a3ce929d0e0e4736-3c860f117a8ce3d0-00") ("tracestate" . "vendor=1"))
   ok   trace id, the not-sampled flag and tracestate go on
   ok   a malformed traceparent starts a new trace
 
 4. A child process gets the context in its environment
-  the child printed 00-c34abdb362c08655ba1c56e5eeb3ad07-715958ecd0c11096-01
+  the child printed 00-eef8ccfd42375c9e3568810986ddd8eb-fde38ebb61222746-01
   ok   the child knows its parent span
 
 5. No telemetry set up
   the stock service got NIL
   ok   no header names a span that nobody records
 
-8 checks, 0 failed
+6. The HTTP client and server do it themselves, when told to
+  nothing set                          sent nothing      server span's parent -
+  ok   by default the client sends nothing
+  client names another host            sent nothing      server span's parent -
+  ok   a host that is not named gets nothing
+  client on, server not                sent traceparent  server span's parent -
+  ok   by default the server does not believe it
+  client names this host, server on    sent traceparent  server span's parent b704203a67e7ba5b
+  ok   both on: one trace
+  request-baggage -> (("tenant.id" "west"))
+  ok   the application reads the baggage as a claim
+  server asks a function: proxy        sent traceparent  server span's parent c8461e8df6b1c747
+  server asks a function: other        sent traceparent  server span's parent -
+  ok   a function decides per request
+
+14 checks, 0 failed
