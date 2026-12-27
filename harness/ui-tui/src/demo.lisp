@@ -477,6 +477,8 @@ stopped and no check failed."
       (demo-pair))
     (section "8. A layout that changes with the width of the terminal"
       (demo-widths))
+    (section "9. Two terminals on one run"
+      (demo-two-terminals))
     (banner "Summary")
     (out "~d checks, ~d mismatches, sections stopped: ~s~%"
          *checks* *mismatches* (reverse *failed-sections*))

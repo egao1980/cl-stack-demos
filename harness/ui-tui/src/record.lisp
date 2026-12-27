@@ -5,6 +5,7 @@
                     (#:uit #:ui-backend-tui)
                     (#:tui #:tui-protocol)
                     (#:tp #:stack-terminal)
+                    (#:tt #:tui-backend-terminal)
                     (#:browser #:stack-browser)
                     (#:film #:stack-browser/record))
   (:export #:record))
@@ -19,6 +20,8 @@
 (defparameter *width* 800)
 (defparameter *height* 460)
 
+(defparameter *pair-width* 1030 "Of a film of two terminals.")
+
 (defparameter *row* 23 "The height of a row in pixels.")
 (defparameter *ink* "#ededf0")
 (defparameter *paper* "#111114")
@@ -32,6 +35,13 @@
     (format nil "color:~a;background:~a~:[~;;font-weight:bold~]~:[~;;opacity:.55~]~:[~;;text-decoration:underline~]"
             ink paper (tp:style-bold style) (tp:style-faint style) (tp:style-underline style))))
 
+(defun cell-html (cell out)
+  (unless (eq :spacer (tp:cell-width cell))
+    (let ((text (tp:cell-text cell)))
+      (format out "<span~@[ class=wide~*~] style=\"~a\">~a</span>"
+              (eq :wide (tp:cell-width cell)) (cell-css (tp:cell-style cell))
+              (html-protocol:escape-text (if (plusp (length text)) text " "))))))
+
 (defun screen-html (run)
   "The cells of RUN's screen, a span each."
   (let* ((backend (ui:ui-run-backend run))
@@ -41,17 +51,20 @@
     (with-output-to-string (out)
       (dotimes (y (tui:canvas-rows canvas))
         (dotimes (x (tui:canvas-cols canvas))
-          (let ((cell (tui:canvas-cell canvas x y)))
-            (unless (eq :spacer (tp:cell-width cell))
-              (let ((text (tp:cell-text cell)))
-                (format out "<span~@[ class=wide~*~] style=\"~a\">~a</span>"
-                        (eq :wide (tp:cell-width cell)) (cell-css (tp:cell-style cell))
-                        (html-protocol:escape-text (if (plusp (length text)) text " ")))))))
+          (cell-html (tui:canvas-cell canvas x y) out))
         (terpri out)))))
 
-(defun page (label screen)
-  (format nil "<!doctype html><meta charset=\"utf-8\"><style>html,body{margin:0;height:100%;background:~a}p{margin:0;padding:12px 20px;color:#111114;background:#e0b060;font:18px/1.4 Helvetica,Arial,sans-serif}pre{display:inline-block;margin:12px 14px;padding:4px 6px;border:1px solid #3a3a44;font:20px/~dpx Menlo,Consolas,monospace}span{display:inline-block;width:11px;height:~:*~dpx;vertical-align:top}.wide{width:22px}</style><p>~a</p><pre>~a</pre>"
-          *paper* *row* (html-protocol:escape-text label) screen))
+(defun terminal-html (tui)
+  "The cells of an in-memory terminal, as its emulator has them."
+  (with-output-to-string (out)
+    (loop for row across (getf (tt:tui-snapshot tui) :cells)
+          do (loop for cell across row do (cell-html cell out))
+             (terpri out))))
+
+(defun page (label screens)
+  "SCREENS: the html of a screen, or a list of them, drawn side by side."
+  (format nil "<!doctype html><meta charset=\"utf-8\"><style>html,body{margin:0;height:100%;background:~a}p{margin:0;padding:12px 20px;color:#111114;background:#e0b060;font:18px/1.4 Helvetica,Arial,sans-serif}pre{display:inline-block;margin:12px 14px;padding:4px 6px;border:1px solid #3a3a44;font:20px/~dpx Menlo,Consolas,monospace}span{display:inline-block;width:11px;height:~:*~dpx;vertical-align:top}.wide{width:22px}</style><p>~a</p>~{<pre>~a</pre>~}"
+          *paper* *row* (html-protocol:escape-text label) (uiop:ensure-list screens)))
 
 (defun desk-screens ()
   "((label html . seconds) ...): the file desk after each step."
@@ -87,6 +100,20 @@
                    (loop for cols from 23 to 68 by 3 collect (screen cols)))
         (ui:ui-stop run)))))
 
+(defun pair-screens ()
+  "Ada's terminal on the left, Bo's on the right: one run."
+  (let ((pair (demo:start-pair))
+        (screens '()))
+    (unwind-protect
+         (demo:play-pair pair
+                         (lambda (label)
+                           (push (list* label (list (terminal-html (demo:pair-ada pair))
+                                                    (terminal-html (demo:pair-bo pair)))
+                                        5/2)
+                                 screens)))
+      (demo:stop-pair pair))
+    (nreverse screens)))
+
 (defun file-url (path)
   (format nil "file:///~a" (string-left-trim "/" (substitute #\/ #\\ (uiop:native-namestring path)))))
 
@@ -121,16 +148,20 @@
     (mapc #'delete-file (list* html list frames))
     (format t "recordings/~a~%" name)))
 
-(defun record ()
-  "Play the three scripts and film them into recordings/."
+(defun record (&optional (names '("file-desk" "invitation" "reader" "two-terminals")))
+  "Play the scripts NAMES and film them into recordings/."
   (let ((chrome (browser:launch-browser
                  :args (list
                         ;; the page may be up to 90 pixels lower than the window
-                        (format nil "--window-size=~d,~d" (+ *width* 40) (+ *height* 100))
+                        (format nil "--window-size=~d,~d" (+ *pair-width* 40) (+ *height* 100))
                         "--hide-scrollbars"))))
     (unwind-protect
-         (progn
-           (film chrome "file-desk.mp4" (desk-screens))
-           (film chrome "invitation.mp4" (invitation-screens))
-           (film chrome "reader.mp4" (reader-screens)))
+         (loop for (name screens width height)
+                 in `(("file-desk" desk-screens ,*width* ,*height*)
+                      ("invitation" invitation-screens ,*width* ,*height*)
+                      ("reader" reader-screens ,*width* ,*height*)
+                      ("two-terminals" pair-screens ,*pair-width* 290))
+               when (member name names :test #'string=)
+                 do (let ((*width* width) (*height* height))
+                      (film chrome (format nil "~a.mp4" name) (funcall screens))))
       (browser:close-browser chrome))))
