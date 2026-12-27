@@ -1,4 +1,4 @@
-ui-wire 0.12.0 (wire 1.2), ui-protocol 0.27.1 (ui-protocol/headless), json-protocol 0.22.0
+ui-wire 0.13.0 (wire 1.3), ui-protocol 0.27.1 (ui-protocol/headless), json-protocol 0.22.0
 (SBCL 2.6.11)
 
 == 1. Hello, welcome, the tree ==
@@ -443,5 +443,44 @@ A view that reports too much is told so, and holds nobody up. The limit is 3 her
 (length (ui-view-facts run))
   => 3
 
+== 14. Where nodes go in a view that solves nothing: wire 1.3 (0.13.0) ==
+Three panels with constraints, and two views that solve none. Each reports the size
+of the container, and ui-layout solves for each at the run.
+  view: {"type":"facts","facts":[["layout:main/work:width",1000]]}
+  view: {"type":"facts","facts":[["layout:main/work:height",600]]}
+  run : {"type":"layout","commit":1,"rectangles":[[6,[0,0,240,600]],[7,[248,0,504,600]],[8,[760,0,240,600]]]}
+  run : {"type":"ping","n":1}
+  view: {"type":"pong","n":1}
+  run : {"type":"layout","commit":1,"rectangles":[[6,[0,0,142,300]],[7,[150,0,400,300]],[8,[558,0,142,300]]]}
+  run : {"type":"ping","n":1}
+(wire-view-rectangle wide '("main" "work" "nav"))
+  => (0 0 240 600)
+(wire-view-rectangle narrow '("main" "work" "nav"))
+  => (0 0 142 300)
+(ui-run-commit run)
+  => 1
+
+Ada drags the edge of her window: 100 widths, and she reads nothing meanwhile.
+layouts sent
+  => 2
+(panels wide)
+  => ((0 0 240 500) (248 0 504 500) (760 0 240 500))
+
+She makes it smaller as the link breaks. After the return: the facts, then the places.
+  view: {"type":"hello","versions":[1],"view":1,"class":"full","principal":"Ada","commit":1,"run":"bench-1","minor":3}
+  run : {"type":"welcome","version":[1,3],"run":"bench-1","view":1,"class":"full","commit":1}
+  run : {"type":"frame","kind":"ops","commit":1,"ops":[],"seen":0,"from":1}
+  view: {"type":"facts","facts":[["layout:main/work:width",800],["layout:main/work:height",500]]}
+  view: {"type":"ack","commit":1,"results":0}
+  run : {"type":"layout","commit":1,"rectangles":[[6,[0,0,192,500]],[7,[200,0,400,500]],[8,[608,0,192,500]]]}
+  run : {"type":"ping","n":1}
+  view: {"type":"pong","n":1}
+(panels wide)
+  => ((0 0 192 500) (200 0 400 500) (608 0 192 500))
+
+A view of 1.2 reports the same and is told nothing: it shows its panels as a stack.
+layouts sent
+  => 0
+
 == Summary ==
-103 self-checks, 0 mismatches; 0 sections stopped
+111 self-checks, 0 mismatches; 0 sections stopped
