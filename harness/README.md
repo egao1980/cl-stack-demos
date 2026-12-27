@@ -195,7 +195,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`atomic/`](atomic/) | Publish a value with a ready flag and memory barriers. | [README](atomic/README.md) |
 | [`csv/`](csv/) | Round-trip escaped fields and distinguish blank lines from empty fields. | [README](csv/README.md) |
 | [`logging/`](logging/) | A library's log lines under its own name, filtered by it; API keys and tokens masked in fields and message (`redact-secrets`, `add-redactor`); a failing redactor writes nothing. | [README](logging/README.md) |
-| [`secrets/`](secrets/) | Tokens from the OS source, and two-factor login with one-time passwords (`otpauth://` URI, clock drift, no code twice, secret supplied through `use-value`). | [README](secrets/README.md) |
+| [`secrets/`](secrets/) | Tokens from the OS source, and two-factor login with one-time passwords (`otpauth://` URI, clock drift, no code twice, secret supplied through `use-value`), and an API key in the Keychain, Credential Manager or libsecret. | [README](secrets/README.md) |
 
 ### Logic and verification
 
