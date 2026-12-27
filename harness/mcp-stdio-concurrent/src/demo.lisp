@@ -1,6 +1,6 @@
 (in-package #:harness-demos-mcp-stdio-concurrent)
 
-;;; mcp-backend-stdio 0.4.0 (egao1980/mcp-backend-stdio#10): MCP-SERVE over
+;;; mcp-backend-stdio 0.6.0 (egao1980/mcp-backend-stdio#10): MCP-SERVE over
 ;;; stdio handles each request on a thread of its own. Server and client talk
 ;;; over rpc-backend-stdio's in-memory pipes; the server runs in a thread of
 ;;; its own, the client is mcp-backend-stdio's own client. Times are
@@ -45,23 +45,30 @@
 ;;; --- the server --------------------------------------------------------------
 
 (defclass demo-server (mcp:mcp-server)
-  ((cancelled :initform '() :accessor cancelled)
-   (lock :initform (bt2:make-lock :name "demo-server") :reader server-lock))
-  (:documentation "Records the request ids notifications/cancelled named."))
+  ((stopped :initform '() :accessor stopped))
+  (:documentation "STOPPED: (tool . how) of each tool that saw its cancel, newest first."))
 
-(defmethod mcp:mcp-cancel ((server demo-server) &key request-id reason)
+(defmethod mcp:mcp-cancel :before ((server demo-server) &key request-id reason)
   (say "server: notifications/cancelled for ~a (~a), on thread ~s"
-       request-id reason (bt2:thread-name (bt2:current-thread)))
-  (bt2:with-lock-held ((server-lock server)) (push request-id (cancelled server)))
-  t)
-
-(defun cancelled-p (server id)
-  (bt2:with-lock-held ((server-lock server))
-    (member id (cancelled server) :test #'equal)))
+       request-id reason (bt2:thread-name (bt2:current-thread))))
 
 (defun deep (n)
   (declare (optimize (debug 2)) (notinline deep))
   (1+ (deep (1+ n))))
+
+(defun read-from-a-silent-peer (server)
+  "A tool blocked in READ-BYTE: the request's own token ends the read."
+  (ios:with-listener (listener "127.0.0.1" 0)
+    (let* ((stream (ios:socket-connect "127.0.0.1" (ios:socket-listener-port listener)))
+           (peer (ios:socket-accept listener :timeout 5)))
+      (unwind-protect
+           (handler-case (ios:with-io-cancel (mcp:*mcp-cancel-token*) (read-byte stream))
+             (mcp:mcp-request-cancelled (c)
+               (say "server: read (~a) ended: ~a" mcp:*mcp-request-id* c)
+               (push (cons "read" c) (stopped server))
+               (error c)))
+        (close stream :abort t)
+        (close peer :abort t)))))
 
 (defun make-demo-server ()
   (let ((server (make-instance 'demo-server :name "demo" :version "0.1.0")))
@@ -72,15 +79,18 @@
       (tool "slow" "Works 2 s in 0.1 s steps, logging every 0.5 s; stops when cancelled."
             (lambda (args)
               (declare (ignore args))
-              (let ((id stdio:*stdio-rpc-request-id*))
+              (let ((id mcp:*mcp-request-id*))
                 (say "server: slow (~a) starts on thread ~s" id (bt2:thread-name (bt2:current-thread)))
                 (dotimes (step 20 (progn (say "server: slow (~a) done" id) "slow: done"))
-                  (when (cancelled-p server id)
+                  (when (mcp:mcp-request-cancelled-p)
                     (say "server: slow (~a) sees its cancel at step ~d and stops" id step)
+                    (push (cons "slow" step) (stopped server))
                     (return (format nil "slow: cancelled at step ~d" step)))
                   (when (zerop (mod step 5))
                     (mcp:mcp-log server "info" (format nil "slow ~a: step ~d of 20" id step)))
                   (sleep 0.1)))))
+      (tool "read" "Reads from a peer that never writes, with no timeout."
+            (lambda (args) (declare (ignore args)) (read-from-a-silent-peer server)))
       (tool "fast" "Answers at once."
             (lambda (args) (declare (ignore args)) (say "server: fast runs") "fast: done"))
       (tool "deep" "Recurses until the control stack is exhausted."
@@ -171,18 +181,19 @@ notifications/initialized), call FN with the client and server, then close."
   (banner "3. A client timeout cancels the running call")
   (setf *t0* (get-internal-real-time))
   (with-served-client (client server)
-    (handler-case (mcp:call-tool client "slow" (mcp:json-object) :timeout 0.7)
-      (mcp:mcp-timeout (c)
-        (say "client: ~a: ~a (code ~a, request ~a)"
-             (type-of c) (mcp:mcp-error-message c) (mcp:mcp-error-code c)
-             (mcp:mcp-timeout-request-id c))
-        (let ((id (mcp:mcp-timeout-request-id c)))
-          (check "the server got notifications/cancelled for that request while it ran"
-                 (loop repeat 100 thereis (cancelled-p server id) do (sleep 0.02)))
-          (sleep 0.3)
-          (check (format nil "tools still answer after the cancel: ~s"
-                         (tool-text (mcp:call-tool client "fast" (mcp:json-object) :timeout 10)))
-                 t))))))
+    (loop for (tool claim) in '(("slow" "slow polled MCP-REQUEST-CANCELLED-P and stopped")
+                                ("read" "the blocked READ-BYTE ended through *MCP-CANCEL-TOKEN*"))
+          do (handler-case (mcp:call-tool client tool (mcp:json-object) :timeout 0.7)
+               (mcp:mcp-timeout (c)
+                 (say "client: ~a: ~a (code ~a, request ~a)"
+                      (type-of c) (mcp:mcp-error-message c) (mcp:mcp-error-code c)
+                      (mcp:mcp-timeout-request-id c))
+                 (check claim
+                        (loop repeat 100 thereis (assoc tool (stopped server) :test #'equal)
+                              do (sleep 0.02))))))
+    (check (format nil "tools still answer after the cancels: ~s"
+                   (tool-text (mcp:call-tool client "fast" (mcp:json-object) :timeout 10)))
+           t)))
 
 (defun section-failure ()
   (banner "4. A tool that exhausts the stack: -32603, a restart, the server lives on")

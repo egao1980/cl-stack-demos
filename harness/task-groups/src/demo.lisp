@@ -664,16 +664,59 @@ REMOVE-ON-CANCEL said)."
       (close stream :abort t)
       (close peer :abort t))))
 
+(defun demo-cancel-scope (name backend listener call)
+  "CALL, of a connected stream, blocks a worker thread inside WITH-IO-CANCEL; a
+timer on the loop's thread cancels the token."
+  (let* ((stream (ios:socket-connect "127.0.0.1" (ios:socket-listener-port listener)))
+         (peer (ios:socket-accept listener :timeout 5))
+         (start (now)) (took nil) (result nil))
+    (unwind-protect
+         (with-loop (backend)
+           (let* ((tok (ev:make-cancel-token))
+                  (worker (bt:make-thread
+                           (lambda ()
+                             (setf result (handler-case
+                                              (ios:with-io-cancel (tok)
+                                                (ecase call
+                                                  (:read (read-byte stream))
+                                                  (:accept (ios:socket-accept listener))))
+                                            (ev:event-canceled (c) c))
+                                   took (since start)))
+                           :name "blocked worker")))
+             (ev:sleep* backend ev:*event-loop* 0.2 :callback (lambda () (ev:request-cancel tok)))
+             (ev:run backend ev:*event-loop*)
+             (bt:join-thread worker)
+             (write-byte 42 peer)
+             (finish-output peer)
+             (let ((after (ecase call
+                            (:read (read-byte stream))
+                            (:accept (and (ios:open-listener-p listener) :open)))))
+               (out "   ~(~A~): ~A after ~,1F s; then ~A~%" call
+                    (if (typep result 'condition) (describe-condition result) result) took
+                    (ecase call
+                      (:read (format nil "the same stream reads ~A" after))
+                      (:accept (format nil "the listener is ~(~A~)" after))))
+               (check (format nil "~A with-io-cancel: ~(~A~)" name call)
+                      (and (typep result 'ev:event-canceled) (< 0.15 took 1.0)
+                           (member after '(42 :open)) t)))))
+      (close stream :abort t)
+      (close peer :abort t))))
+
 (defun demo-worker (backends)
   (section "5. A worker thread blocked in a read gets out through the token")
   (out "A loopback server accepts. A worker thread blocks in READ-BYTE with no timeout.~%~
         It has registered DEADLINE-STREAM-SHUTDOWN with ON-CANCEL from its own thread;~%~
-        it knows the token and no loop. The token's deadline is 0.2 s.~%")
+        it knows the token and no loop. The token's deadline is 0.2 s.~%~
+        d) uses WITH-IO-CANCEL instead (io-socket 0.18.0): no callback, and the stream~%~
+        or listener stays usable.~%")
   (ios:with-listener (listener "127.0.0.1" 0)
     (loop for (name . b) in backends
           do (out "~%-- ~A --~%" name)
              (dolist (mode '(:silent :answers :canceled-before))
-               (demo-worker-case name b listener mode)))))
+               (demo-worker-case name b listener mode))
+             (out "d) inside WITH-IO-CANCEL, canceled by a timer on the loop at 0.2 s~%")
+             (dolist (call '(:read :accept))
+               (demo-cancel-scope name b listener call)))))
 
 ;;; --------------------------------------------------------------------------
 

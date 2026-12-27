@@ -1,32 +1,18 @@
-; cl-repo: dependencies from cl-repo.lock (32 packages)
-This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
-More information about SBCL is available at <http://www.sbcl.org/>.
-
-SBCL is free software, provided as is, with absolutely no warranty.
-It is mostly in the public domain; some portions are provided under
-BSD-style licenses.  See the CREDITS and COPYING files in the
-distribution for more information.
-;;; Computing Hangul syllable names
-; compiling file "~/Projects/cl-workspace/lane-cl-stack-demos-mcp-stdio-concurrent/harness/mcp-stdio-concurrent/src/demo.lisp" (written 13 DEC 2026 10:59:16 AM):
-
-; wrote ~/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64~/Projects/cl-workspace/lane-cl-stack-demos-mcp-stdio-concurrent/harness/mcp-stdio-concurrent/src/demo-tmpGHU3ALSV.fasl
-; compilation finished in 0:00:00.016
-
 ========================================================================
 == 1. :dispatch :concurrent (the 0.4.0 default): fast answers while slow runs
 ========================================================================
-  [   40 ms] server: slow (mcp-1) starts on thread "stdio-rpc request"
-  [   44 ms] client: log slow mcp-1: step 0 of 20
-  [  242 ms] client: tools/list and fast while slow runs
-  [  250 ms] client: tools/list -> slow fast deep project
-  [  251 ms] server: fast runs
-  [  251 ms] client: fast -> "fast: done"
-  [  589 ms] client: log slow mcp-1: step 5 of 20
-  [ 1114 ms] client: log slow mcp-1: step 10 of 20
-  [ 1646 ms] client: log slow mcp-1: step 15 of 20
-  [ 2196 ms] server: slow (mcp-1) done
-  [ 2196 ms] client: slow -> "slow: done"
-  ok  fast answered at 251 ms, before slow (2196 ms)
+  [   38 ms] server: slow (mcp-1) starts on thread "stdio-rpc request"
+  [   41 ms] client: log slow mcp-1: step 0 of 20
+  [  243 ms] client: tools/list and fast while slow runs
+  [  253 ms] client: tools/list -> slow read fast deep project
+  [  255 ms] server: fast runs
+  [  255 ms] client: fast -> "fast: done"
+  [  584 ms] client: log slow mcp-1: step 5 of 20
+  [ 1129 ms] client: log slow mcp-1: step 10 of 20
+  [ 1665 ms] client: log slow mcp-1: step 15 of 20
+  [ 2205 ms] server: slow (mcp-1) done
+  [ 2205 ms] client: slow -> "slow: done"
+  ok  fast answered at 255 ms, before slow (2205 ms)
   ok  the server returned at the client's EOF
 
 ========================================================================
@@ -34,16 +20,16 @@ distribution for more information.
 ========================================================================
   [    3 ms] server: slow (mcp-1) starts on thread "demo server"
   [    3 ms] client: log slow mcp-1: step 0 of 20
-  [  212 ms] client: tools/list and fast while slow runs
-  [  536 ms] client: log slow mcp-1: step 5 of 20
-  [ 1075 ms] client: log slow mcp-1: step 10 of 20
-  [ 1621 ms] client: log slow mcp-1: step 15 of 20
-  [ 2161 ms] server: slow (mcp-1) done
-  [ 2163 ms] client: tools/list -> slow fast deep project
-  [ 2163 ms] server: fast runs
-  [ 2163 ms] client: fast -> "fast: done"
-  [ 2163 ms] client: slow -> "slow: done"
-  ok  fast answered at 2163 ms, after slow (2161 ms)
+  [  213 ms] client: tools/list and fast while slow runs
+  [  553 ms] client: log slow mcp-1: step 5 of 20
+  [ 1099 ms] client: log slow mcp-1: step 10 of 20
+  [ 1633 ms] client: log slow mcp-1: step 15 of 20
+  [ 2181 ms] server: slow (mcp-1) done
+  [ 2182 ms] client: tools/list -> slow read fast deep project
+  [ 2182 ms] server: fast runs
+  [ 2182 ms] client: fast -> "fast: done"
+  [ 2182 ms] client: slow -> "slow: done"
+  ok  fast answered at 2182 ms, after slow (2181 ms)
   ok  the server returned at the client's EOF
 
 ========================================================================
@@ -51,13 +37,17 @@ distribution for more information.
 ========================================================================
   [    1 ms] server: slow (mcp-1) starts on thread "stdio-rpc request"
   [    1 ms] client: log slow mcp-1: step 0 of 20
-  [  546 ms] client: log slow mcp-1: step 5 of 20
+  [  548 ms] client: log slow mcp-1: step 5 of 20
   [  705 ms] client: MCP-TIMEOUT: tools/call timed out after 0.7 s (code -32001, request mcp-1)
   [  707 ms] server: notifications/cancelled for mcp-1 (timeout), on thread "stdio-rpc dispatcher"
-  ok  the server got notifications/cancelled for that request while it ran
-  [  766 ms] server: slow (mcp-1) sees its cancel at step 7 and stops
-  [ 1046 ms] server: fast runs
-  ok  tools still answer after the cancel: "fast: done"
+  [  762 ms] server: slow (mcp-1) sees its cancel at step 7 and stops
+  ok  slow polled MCP-REQUEST-CANCELLED-P and stopped
+  [ 1467 ms] client: MCP-TIMEOUT: tools/call timed out after 0.7 s (code -32001, request mcp-2)
+  [ 1470 ms] server: notifications/cancelled for mcp-2 (timeout), on thread "stdio-rpc dispatcher"
+  [ 1523 ms] server: read (mcp-2) ended: MCP request "mcp-2" cancelled: timeout
+  ok  the blocked READ-BYTE ended through *MCP-CANCEL-TOKEN*
+  [ 1539 ms] server: fast runs
+  ok  tools still answer after the cancels: "fast: done"
   ok  the server returned at the client's EOF
 
 ========================================================================
@@ -65,13 +55,14 @@ distribution for more information.
 ========================================================================
 INFO: Control stack guard page unprotected "stdio-rpc request"
 Control stack guard page temporarily disabled: proceed with caution
+2026-12-27T05:56:54.306726Z ERROR RPC-BACKEND-STDIO - rpc handler failed condition=CONTROL-STACK-EXHAUSTED method=tools/call id=mcp-1
 INFO: Control stack guard page reprotected "stdio-rpc request"
-  [    4 ms] client: MCP-ERROR, code -32603: Control stack exhausted (no more space for function call frames).
+  [   10 ms] client: MCP-ERROR, code -32603: internal error [-32603]
   ok  the call failed with -32603
-  [    4 ms] client: restarts RETRY, USE-VALUE, CONTINUE, ABORT, EXIT
-  [    4 ms] client: USE-VALUE with a fallback result
+  [   10 ms] client: restarts RETRY, USE-VALUE, CONTINUE, ABORT, EXIT
+  [   10 ms] client: USE-VALUE with a fallback result
   ok  USE-VALUE gave the call its value: "deep: unavailable"
-  [    5 ms] server: fast runs
+  [   11 ms] server: fast runs
   ok  the server still answers: "fast: done"
   ok  the server returned at the client's EOF
 
@@ -81,16 +72,16 @@ INFO: Control stack guard page reprotected "stdio-rpc request"
   [    1 ms] client: project (no :bindings) -> "unset"
   ok  without :bindings a handler thread sees the global value
   ok  the server returned at the client's EOF
-  [   17 ms] client: project (:bindings '(*project*)) -> "cl-stack"
+  [   43 ms] client: project (:bindings '(*project*)) -> "cl-stack"
   ok  with :bindings it sees the serving thread's value
   ok  the server returned at the client's EOF
 
 ========================================================================
 == Versions
 ========================================================================
-  mcp-backend-stdio 0.4.0
-  rpc-backend-stdio 0.6.1
-  mcp-protocol 0.7.0
-  rpc-protocol 0.2.0
+  mcp-backend-stdio 0.6.0
+  rpc-backend-stdio 0.9.2
+  mcp-protocol 0.12.0
+  rpc-protocol 0.4.0
 
-15 checks, 0 failed
+16 checks, 0 failed

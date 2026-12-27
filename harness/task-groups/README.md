@@ -1,8 +1,8 @@
 # Cancel tokens and task groups demo
 
-`harness-demos-task-groups` shows **event-protocol 0.10.0** cancel tokens and task groups ([event-protocol#32](https://github.com/egao1980/event-protocol/issues/32), [#53](https://github.com/egao1980/event-protocol/issues/53)) on **event-backend-libuv 0.2.17** and **event-backend-libev 0.2.9**, all from GHCR. Every task-group scenario has a twin in Python `asyncio.TaskGroup` ([`python/taskgroup_twin.py`](python/taskgroup_twin.py), stdlib only). The demo runs the twin itself with `uv` and prints the asyncio line above the libuv and libev lines. Section 4 cancels a real HTTP request (http-backend-async 0.9.0) to a slow loopback origin, section 5 gets a worker thread out of a blocked socket read (io-socket 0.17.0).
+`harness-demos-task-groups` shows **event-protocol 0.10.0** cancel tokens and task groups ([event-protocol#32](https://github.com/egao1980/event-protocol/issues/32), [#53](https://github.com/egao1980/event-protocol/issues/53)) on **event-backend-libuv 0.2.17** and **event-backend-libev 0.2.9**, all from GHCR. Every task-group scenario has a twin in Python `asyncio.TaskGroup` ([`python/taskgroup_twin.py`](python/taskgroup_twin.py), stdlib only). The demo runs the twin itself with `uv` and prints the asyncio line above the libuv and libev lines. Section 4 cancels a real HTTP request (http-backend-async 0.9.0) to a slow loopback origin, section 5 gets a worker thread out of a blocked socket read (io-socket 0.18.0).
 
-[`demo-output.txt`](demo-output.txt) is the last run, from the version line on (the cl-repo sync and compile output before it is cut). The demo checks itself: 52 checks, 0 mismatches. The defer-order rows are not counted as checks.
+[`demo-output.txt`](demo-output.txt) is the last run, from the version line on (the cl-repo sync and compile output before it is cut). The demo checks itself: 56 checks, 0 mismatches. The defer-order rows are not counted as checks.
 
 ## Run
 
@@ -59,6 +59,7 @@ A run takes about 15 s. No network: the origin listens on 127.0.0.1.
    - a) the server stays silent: the token's 0.2 s deadline runs the shutdown on the loop's thread, the read ends, and `check-cancel` signals `event-timeout` in the worker.
    - b) the server answers at once: `remove-on-cancel` returns T, so the shutdown never runs.
    - c) the token is canceled before the worker registers: the shutdown runs at once on the worker's own thread.
+   - d) the short way since io-socket 0.18.0 ([io-protocol#28](https://github.com/egao1980/io-protocol/issues/28)): the worker reads, or accepts, inside `(with-io-cancel (token) …)` and a timer on the loop cancels the token. No callback to register, and the stream still reads afterwards, the listener still accepts.
 
 ## Issues
 

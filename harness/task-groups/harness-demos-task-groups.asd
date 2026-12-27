@@ -8,7 +8,7 @@
                (:version "event-backend-libuv" "0.2.17")
                (:version "event-backend-libev" "0.2.9")
                (:version "http-backend-async" "0.9.0")
-               (:version "io-socket" "0.17.0")
+               (:version "io-socket" "0.18.0")
                "http-protocol"
                "usocket" "bordeaux-threads" "babel")
   :serial t
