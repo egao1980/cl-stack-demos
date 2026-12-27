@@ -1,0 +1,19 @@
+== lisp-mcp hosted by miser
+   memory after the start: 43 MB
+   /code  a.lisp (hash a38182c6d891f00e, 3 forms)
+   /code  0 replace "defun größe" a.lisp
+   /code  /etc/hosts is outside the project root <tmp>/miser/project/
+   /image => ("SBCL" 42)
+   /image DEBUGGER level 1 (thread 7): The value
+   20 sessions at once on /code: 20 fine, 0.19 s
+   a request without the token: 401
+== lisp-mcp hosted by sbcl
+   memory after the start: 288 MB
+   /code  a.lisp (hash a38182c6d891f00e, 3 forms)
+   /code  0 replace "defun größe" a.lisp
+   /code  /etc/hosts is outside the project root <tmp>/sbcl/project/
+   /image => ("SBCL" 42)
+   /image DEBUGGER level 1 (thread 7): The value
+   20 sessions at once on /code: 20 fine, 0.03 s
+   a request without the token: 401
+== replies of /code and the edited file: the same from both hosts (project root replaced)
