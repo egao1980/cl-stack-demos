@@ -42,4 +42,4 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
 ## Issues found
 
 - The inverse status line stopped where its text ended ([tui-protocol#26](https://github.com/egao1980/tui-protocol/issues/26)); fixed in 0.8.0, and checked here.
-- tui-backend-tty and tui-backend-terminal do not implement `backend-wake` yet ([tui-backend-tty#10](https://github.com/egao1980/tui-backend-tty/issues/10), [tui-backend-terminal#3](https://github.com/egao1980/tui-backend-terminal/issues/3)), so a sent message waits up to 50 ms.
+- tui-backend-tty and tui-backend-terminal did not implement `backend-wake` ([tui-backend-tty#10](https://github.com/egao1980/tui-backend-tty/issues/10), [tui-backend-terminal#3](https://github.com/egao1980/tui-backend-terminal/issues/3)), so a sent message waited up to 50 ms; fixed in 0.2.0 of both, shown in [`tui-wake`](../tui-wake/).
