@@ -16,6 +16,12 @@ Run `harness/cl-repo/saved-image/demo.sh` from the repository root on a POSIX ho
 
 On macOS arm64: about 0.24 s from the image, about 1.0 s from fasls. See [captured output](saved-image/demo-output.txt) (the image root is `<tmp>`, home is `~`) and [cl-repository #535](https://github.com/egao1980/cl-repository/issues/535).
 
+## Run the client on Miser
+
+Run `harness/cl-repo/miser-host/demo.sh MISER` from the repository root with `cl-repo` 0.53.0 or later on PATH; `MISER` is the absolute path of a `miser` executable. The [demo](miser-host/demo.sh) sets `CL_REPO_HOST_LISP`, then syncs and tests a small project with the client on Miser and again on Roswell's Lisp, each in a temporary store. The test image is SBCL both times and the lock files are identical. A path with no executable gives a note and the client runs on Roswell's Lisp.
+
+See [captured output](miser-host/demo-output.txt) and [cl-repository #630](https://github.com/egao1980/cl-repository/issues/630).
+
 ## Check a launcher before publishing
 
 Run `python3 harness/cl-repo/launchers/demo.py` from the repository root on a POSIX host with `cl-repo` on PATH. The [demo](launchers/demo.py) creates an executable in a temporary directory. It checks the warning from `cl-repo lint`, the failure from `cl-repo lint --strict`, and the successful retry after adding a Windows launcher. It never publishes anything.

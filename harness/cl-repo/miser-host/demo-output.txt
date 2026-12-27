@@ -1,0 +1,26 @@
+== miser: first run saves the client's image, later runs start it
+cl-repo 0.53.0 (<client>/cl-oci-0.53.0/)
+  exit 0, 0.40 s
+== miser: sync a project, then test it
+; cl-repo: wrote cl-repo.lock (2 packages)
+  exit 0, 4.24 s
+; cl-repo: test image: SBCL 2.6.11
+TOTAL 1 tests: 1 passed, 0 failed, 0 skipped (0.01s) 
+== roswell: first run saves the client's image, later runs start it
+cl-repo 0.53.0 (<client>/cl-oci-0.53.0/)
+  exit 0, 0.30 s
+== roswell: sync a project, then test it
+; cl-repo: wrote cl-repo.lock (2 packages)
+  exit 0, 2.78 s
+; cl-repo: test image: SBCL 2.6.11
+TOTAL 1 tests: 1 passed, 0 failed, 0 skipped (0.01s) 
+== the lock files of both hosts
+  identical, 630 bytes
+== failure path: no such executable: a note, then Roswell's Lisp
+cl-repo: host Lisp /no/such/miser: no such executable; using Roswell's Lisp
+cl-repo: building the saved image <tmp>/_no_such_miser/image/<client>/cl-oci-0.53.0/sbcl-bin-2.6.11/cl-repo (once per client and Lisp)
+cl-repo 0.53.0 (<client>/cl-oci-0.53.0/)
+  exit 0, 25.57 s
+== failure path: a package that does not exist
+Info failed: egao1980/cl-systems/no-such-system-630: package not found in registry (Not found at https://ghcr.io/v2/egao1980/cl-systems/no-such-system-630/manifests/latest)
+  exit 2, 1.31 s
