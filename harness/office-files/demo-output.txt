@@ -1,4 +1,4 @@
-; cl-repo: dependencies from cl-repo.lock (30 packages)
+; cl-repo: dependencies from cl-repo.lock (48 packages)
 This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
 More information about SBCL is available at <http://www.sbcl.org/>.
 
@@ -6,8 +6,7 @@ SBCL is free software, provided as is, with absolutely no warranty.
 It is mostly in the public domain; some portions are provided under
 BSD-style licenses.  See the CREDITS and COPYING files in the
 distribution for more information.
-WARNING: redefining IRONCLAD:BLOCK-LENGTH in DEFGENERIC
-doc-extract-render-ooxml 0.3.0 (SBCL 2.6.11, Darwin)
+doc-extract-render-ooxml 0.5.0 (SBCL 2.6.11, Darwin)
 
 ==============================================================================
 == 1. Render one document to XLSX and DOCX
@@ -63,12 +62,12 @@ doc-extract-render-ooxml 0.3.0 (SBCL 2.6.11, Darwin)
 ==============================================================================
   report.xlsx: title "Q4 report", sections ("Sales")
     cell (1 0): "North and the Northern Isles" NIL
-    cell (1 1): "120" NIL
+    cell (1 1): "120" (:VALUE-TYPE :NUMBER :VALUE 120)
     cell (1 2): "62.5%" (:VALUE-TYPE :NUMBER :VALUE 0.625d0 :NUMBER-FORMAT
                          "0.0%")
     cell (1 3): "2026-11-30" (:VALUE-TYPE :DATETIME :VALUE
                               "2026-11-30T00:00:00" :NUMBER-FORMAT "yyyy-mm-dd")
-    cell (1 4): "TRUE" NIL
+    cell (1 4): "TRUE" (:VALUE-TYPE :BOOLEAN :VALUE T)
     cell (2 3): "2026-12-01 14:05:09" (:VALUE-TYPE :DATETIME :VALUE
                                        "2026-12-01T14:05:09" :NUMBER-FORMAT
                                        "yyyy-mm-dd h:mm:ss")

@@ -15,7 +15,7 @@
                (:version "sql-backend-sqlite3" "0.2.0")
                (:version "cl-stack-duckdb" "2.0.1.3")
                "cl-stack-duckdb/arrow"
-               (:version "arrow-protocol" "0.7.0")
+               (:version "arrow-protocol" "0.8.0")
                "arrow-protocol/c-data"
                (:version "buffer-protocol" "0.2.0")
                "trivial-garbage" "cffi"

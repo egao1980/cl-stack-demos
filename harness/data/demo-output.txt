@@ -1,3 +1,48 @@
+; cl-repo: dependencies from cl-repo.lock (54 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+WARNING: redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-ERROR>
+WARNING: redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-WARNING>
+WARNING: redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-INTERFACE-ERROR>
+WARNING:
+   redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-UNIMPLEMENTED-ERROR>
+WARNING: redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-DATABASE-ERROR>
+WARNING: redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-DATA-ERROR>
+WARNING:
+   redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-OPERATIONAL-ERROR>
+WARNING: redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-INTEGRITY-ERROR>
+WARNING: redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-INTERNAL-ERROR>
+WARNING:
+   redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-PROGRAMMING-ERROR>
+WARNING:
+   redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-NOTSUPPORTED-ERROR>
+WARNING:
+   redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-ALREADY-COMMITED-ERROR>
+WARNING:
+   redefining DEFTYPE type to be a class: DBI.ERROR:<DBI-ALREADY-ROLLED-BACK-ERROR>
+WARNING: redefining DEFTYPE type to be a class: DBI.DRIVER:<DBI-DRIVER>
+WARNING: redefining DEFTYPE type to be a class: DBI.DRIVER:<DBI-CONNECTION>
+WARNING: redefining DEFTYPE type to be a class: DBI.DRIVER:<DBI-QUERY>
+WARNING:
+   bare references to struct types are deprecated. Please use (:POINTER
+                                                               (:STRUCT
+                                                                SQLITE3)) or (:STRUCT
+                                                                              SQLITE3) instead.
+WARNING:
+   bare references to struct types are deprecated. Please use (:POINTER
+                                                               (:STRUCT
+                                                                SQLITE3-STMT)) or (:STRUCT
+                                                                                   SQLITE3-STMT) instead.
+WARNING: redefining DEFTYPE type to be a class: DBD.SQLITE3:<DBD-SQLITE3>
+WARNING:
+   redefining DEFTYPE type to be a class: DBD.SQLITE3:<DBD-SQLITE3-CONNECTION>
+WARNING: redefining DEFTYPE type to be a class: DBD.SQLITE3:<DBD-SQLITE3-QUERY>
+
 ========================================================================
 == Demo 1: diff-protocol 0.3.0
 ========================================================================
@@ -97,7 +142,7 @@
       | +++ b/README
       | @@ -1,3 +1,3 @@
       |  Demo repo
-      |
+      |  
       | -Line three.
       | +Line three, edited.
       | diff --git a/docs/new.md b/docs/new.md
@@ -148,7 +193,7 @@
       | +++ b/README
       | @@ -1,3 +1,3 @@
       |  Demo repo
-      |
+      |  
       | -Line three.
       | +Line three, edited.
       | diff --git a/docs/new.md b/docs/new.md
@@ -328,7 +373,7 @@
     (schema-snapshot-equal folded v2 :dialect :sqlite3) => T
     fold of the inverted ops from v2 = v1 => T
     diff-schema v2 v2 :complete t => no ops => T
-    folding the same ops onto v2 signals SNAPSHOT-CONFLICT: sql-orm: op #<SQL-ORM:DROP-COLUMN-OP {8007E2F793}> conflicts with snapshot: no column ITEMS.LEGACY
+    folding the same ops onto v2 signals SNAPSHOT-CONFLICT: sql-orm: op #<SQL-ORM:DROP-COLUMN-OP {800A345AE3}> conflicts with snapshot: no column ITEMS.LEGACY
 
 --- 3b. alter-column-op on SQLite: table rebuild, data preserved
     op: alter-column-op items: QTY INTEGER  =>  QTY INTEGER NOT NULL DEFAULT 0
@@ -461,10 +506,10 @@
 --- 5a. source-units: the file cut into top-level forms (comments go with the next form)
     23 units; keys: in-package process-protocol, defclass process-backend, defvar *process-backend*, defclass process-handle, defun %ensure-backend, defgeneric backend-run, defgeneric backend-launch, defgeneric process-wait, defgeneric process-kill, defgeneric process-alive-p, defgeneric process-stdin, defgeneric process-stdout, defgeneric process-stderr, defgeneric process-exit-code, defun run, defun launch, defun wait, defun kill, defun alive-p, defun stdin, defun stdout, defun stderr, defun exit-code
     unit 2 text (the header comment travels with its form):
-      |
+      | 
       | ;;; Python subprocess / Java ProcessBuilder / UIOP — CLOS protocol only.
       | ;;; RPC framing lives in rpc-protocol.
-      |
+      | 
       | (defclass process-backend () ())
     units concatenate to the file exactly => T
 
@@ -505,7 +550,7 @@
       | -kills the child."))
       | +kills the child (the whole process tree with :PROCESS-GROUP T\).
       | +PROCESS-GROUP: as BACKEND-LAUNCH."))
-      |
+      |  
       | @@ -43,3 +45,4 @@
       |                                                   directory env env-mode shell
       | -                                                 element-type external-format)
@@ -523,9 +568,9 @@
       | +(BACKEND-SUPPORTS-P :PROCESS-GROUP is NIL), or a combination it cannot honour
       | +\(e.g. stdin inherited from a terminal), signals PROCESS-GROUP-ERROR instead of
       | +silently launching a lone child."))
-      |
+      |  
       | @@ -59,3 +69,15 @@
-      |
+      |  
       | -(defgeneric process-kill (handle &key force))
       | +(defgeneric process-kill (handle &key force tree)
       | +  (:documentation "Stop the process. → T.
@@ -540,9 +585,9 @@
       | +another group or session (setsid, a pty) is not. Windows: taskkill /T /F /PID,
       | +which walks parent pids at kill time (always forced); descendants whose parent
       | +already exited are not reached. Killing an exited process is not an error."))
-      |
+      |  
       | @@ -75,2 +97,19 @@
-      |
+      |  
       | +(defgeneric process-pid (handle)
       | +  (:documentation "The OS process id of the direct child (a positive integer), or NIL
       | +when the backend cannot tell (BACKEND-SUPPORTS-P :PID is NIL). On Unix with
@@ -562,12 +607,12 @@
       | +
       |  (defun run (command &rest keys &key (backend *process-backend*) &allow-other-keys)
       | @@ -88,4 +127,4 @@
-      |
+      |  
       | -(defun kill (handle &key force)
       | -  (process-kill handle :force force))
       | +(defun kill (handle &key force tree)
       | +  (process-kill handle :force force :tree tree))
-      |
+      |  
       | @@ -98 +137,6 @@
       |  (defun exit-code (handle) (process-exit-code handle))
       | +(defun pid (handle) (process-pid handle))
@@ -691,7 +736,7 @@
       conflict footprint ("lisp:/defun kill"): ours :MODIFY / theirs :MODIFY
     ours vs theirs for the conflicting form (:text engine, :unified):
       | @@ -1,3 +1,4 @@
-      |
+      |  
       | -(defun kill (handle &key force tree)
       | -  (process-kill handle :force force :tree tree))
       | +(defun kill (handle &key (force t))
@@ -854,7 +899,7 @@
 ========================================================================
 
 --- 6a. register-diff-engine and find-diff-engine
-    registered => #<HARNESS-DEMOS-DATA::ENV-DIFF-ENGINE {8006B9D703}>
+    registered => #<HARNESS-DEMOS-DATA::ENV-DIFF-ENGINE {8006E7F373}>
     find-diff-engine :env is the registered instance => T
     registering :env again keeps the first instance => T
 
@@ -944,7 +989,7 @@
     SQL> INSERT INTO "weather" ("date", "city", "temp_hi", "temp_lo") VALUES (CAST('1994-11-29' AS DATE), 'Hayward', 54, 37)
     SQL> CREATE TABLE weather_csv AS SELECT * FROM weather LIMIT 0
     (0 rows)
-    SQL> COPY "weather_csv" FROM '/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-ui-typed-value/harness/data/fixtures/duckdb/weather.csv'
+    SQL> COPY "weather_csv" FROM '/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-queue-g/harness/data/fixtures/duckdb/weather.csv'
     SQL> SELECT * FROM "weather_csv"
     COPY weather FROM 'weather.csv' loads the same three rows => T
 
@@ -1134,19 +1179,19 @@ LINE 1: SELECT "city" FROM "weather" WHERE ("temp_lo" = max("temp_lo"))
 
 --- Phase 6: zero copy, the Arrow C Data Interface (arrow-protocol/c-data)
     big: 10,000,000 rows of BIGINT i, DOUBLE d (every 10th NULL)
-    boxed decode (chunk-column-values):         0.303 s     307.0 MB consed  (20,000,000 cells)
-    query-arrow, 2.0.1.2 path (memcpy):         0.149 s     176.5 MB consed
-    with-query-arrow, C Data (zero-copy):       0.099 s      10.4 MB consed  (10,000,000 rows, 4,883 batches)
+    boxed decode (chunk-column-values):         0.300 s     307.0 MB consed  (20,000,000 cells)
+    query-arrow, 2.0.1.2 path (memcpy):         0.169 s     176.5 MB consed
+    with-query-arrow, C Data (zero-copy):       0.135 s      10.4 MB consed  (10,000,000 rows, 4,883 batches)
     every row imported => T
       1.04 bytes consed per row: per-batch headers only (the columns are 16 bytes per row)
     no per-value allocation (< 2 bytes consed per row) => T
     no DuckDB release while the table is in scope => T
     DuckDB's release ran once per batch, at scope exit => T
-    duckdb_data_chunk_to_arrow buffers[1] = #x7B09024000; imported column data = #x7B09024000 (:foreign)
+    duckdb_data_chunk_to_arrow buffers[1] = #x777C2B4000; imported column data = #x777C2B4000 (:foreign)
     the imported column is a :foreign view of DuckDB's buffer => T
     value read in place => T
     release not called inside with-imported-arrow => T
-    append-arrow-table :via :c-data of the zero-copy table: 10,000,000 rows, 0.222 s, 21.4 MB consed
+    append-arrow-table :via :c-data of the zero-copy table: 10,000,000 rows, 0.246 s, 21.4 MB consed
     exported without a Lisp-side copy (< 4 bytes consed per row; the data is 16) => T
     DuckDB released every exported slice => T
     SQL> SELECT count("d") AS "n", sum("i") AS "sum_i", sum("d") AS "sum_d" FROM "big"
@@ -1191,5 +1236,20 @@ LINE 1: SELECT "city" FROM "weather" WHERE ("temp_lo" = max("temp_lo"))
 
 --- 8e. a key the library writes itself is refused
     Arrow error: metadata key "ARROW:schema" is reserved => T
+
+========================================================================
+== Demo 9: arrow-protocol 0.8.0, float16 columns in Parquet
+========================================================================
+
+--- 9a. written with the FLOAT16 logical type, read back from it
+    the column is float16, with no ARROW:schema in the file => T
+    cells  1.5  NULL  -2.0  65504.0  0.099975586
+
+--- 9b. DuckDB reads the same file
+    duckdb  1.5  FLOAT
+    duckdb  NULL  FLOAT
+    duckdb  -2.0  FLOAT
+    duckdb  65504.0  FLOAT
+    duckdb  0.099975586  FLOAT
 
 == all demos finished
