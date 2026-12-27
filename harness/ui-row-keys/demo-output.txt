@@ -1,0 +1,36 @@
+ui-protocol 0.21.0
+
+== One selection, by index and by key
+  The list, shown twice                                index: nobody   key: nobody
+  Bo is selected in both                               index: Bo       key: Bo
+  The list is sorted: only the key is still Bo         index: Cy       key: Bo
+  A late double click on Cy's old row opens Cy         index: Cy       key: Bo
+  Abe joins at the top                                 index: Bo       key: Bo
+  Bo leaves: no other row is selected in his place     index: Cy       key: nobody
+  ok   by index: ("nobody" "Bo" "Cy" "Cy" "Bo" "Cy")
+  ok   by key: ("nobody" "Bo" "Bo" "Bo" "Bo" "nobody")
+  ok   opened by the late click: "Cy"
+
+== An agent names records
+  ok   the keys it reads: ("p1" "p2" "p3")
+2026-12-27T13:18:18.357852Z INFO UI-PROTOCOL - ui-act run=staff key-path="(staff by-key)" action=SELECT caller=agent payload=((p2))
+  ok   selected after (ui-act … :select :value ("p2")): "Ann"
+  ok   opening p1, who has left: :MISSING-ROW
+
+== Two records with one key are refused
+  ui-protocol: invalid tree: ROW-KEY ((0 1))
+  ok   reason and rows, not the key: (:ROW-KEY (0 1))
+
+== Failure path: the thread of a run has ended
+  ok   state: :THREAD-ENDED
+  ui-protocol: UI-PROTOCOL:UI-CALL on #<UI-PROTOCOL:UI-RUN "staff" thread-ended>: the UI thread of the run has ended, so nobody answers. The restart ADOPT-RUN (or UI-ADOPT-RUN) goes on with the run on the calling thread; UI-STOP ends it.
+  restart: Go on with the run on this thread.
+2026-12-27T13:18:18.372861Z INFO UI-PROTOCOL - ui-act run=staff key-path="(staff by-key)" action=SELECT caller=agent payload=((p1))
+  ok   ui-act, which waited for ever before 0.21.0: "Cy"
+  ok   state after ui-stop: :DONE
+
+== start-headless-ui: a run with a thread of its own
+2026-12-27T13:18:18.377376Z INFO UI-PROTOCOL - ui-act run=staff key-path="(staff by-key)" action=SELECT caller=agent payload=((p3))
+  ok   selected from this thread: "Bo"
+
+11 checks, 0 failed
