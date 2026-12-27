@@ -19,11 +19,12 @@
                (:file "demo")))
 
 (defsystem "harness-demos-ui-webview/page"
-  :description "Demo of ui-backend-webview 0.6.0: a mail program in the page, used with mouse, keys and drag and drop in a headless browser; writes the pictures of page.mp4"
+  :description "Demo of ui-backend-webview 0.7.0: a mail program in the page, used with mouse, keys and drag and drop in a headless browser; writes the pictures of page.mp4"
   :author "Nikolai Matiushev"
   :license "MIT"
-  :depends-on ((:version "ui-protocol" "0.20.0")
-               (:version "ui-backend-webview" "0.6.0")
+  :depends-on ((:version "ui-backend-webview" "0.7.0")
+               (:version "ui-protocol" "0.23.0")
+               "logic-protocol"
                (:version "browser-protocol" "0.4.4")
                "browser-protocol/launch"
                "bordeaux-threads")

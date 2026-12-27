@@ -34,7 +34,7 @@ The forms use keywords, not strings, so the same line works through `cl-repo.cmd
 
 Every run is stopped on every exit, errors included: its window closes, its helper process ends and its server goes down.
 
-## A mail program in the page (0.6.0)
+## A mail program in the page (0.7.0)
 
 A second system, `harness-demos-ui-webview/page`, shows a mail program with the wider vocabulary and uses it as a person does, in a headless Chrome or Edge. No window opens. The mouse, the keys and the drag come from the browser itself (DevTools protocol), not from script in the page.
 
@@ -44,7 +44,7 @@ A second system, `harness-demos-ui-webview/page`, shows a mail program with the 
 
 - **A modal alert.** Delete asks first. The alert has the focus, Escape keeps the mails and the focus goes back to the button.
 - **Selection.** A click, then Shift and the arrows, in a list of 300 mails (400 in the program, 30 days shown) of which about 30 are in the page. Scrolling asks the program for the rows in view.
-- **Drag and drop** of a mail onto a folder of the tree, and the tree by keys.
+- **Drag and drop** of a mail onto a folder of the tree, and the tree by keys. One mail is still arriving: a rule of the program about `(:drop ID SOURCE POSITION)` refuses its drop.
 - **What floats:** a context menu, a popover with a switch and a slider at its button.
 - **A split** with a divider to drag, and **a combobox** that searches while you type.
 

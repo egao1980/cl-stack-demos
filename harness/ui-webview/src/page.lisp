@@ -1,4 +1,4 @@
-;;;; ui-backend-webview 0.6.0: a mail program in the page, used as a person uses
+;;;; ui-backend-webview 0.7.0: a mail program in the page, used as a person uses
 ;;;; it. A headless Chrome or Edge gets real mouse, keyboard and drag events over
 ;;;; the DevTools protocol; every step says what is done and prints the message
 ;;;; the program got. No window opens. RECORD also writes the pictures of a video.
@@ -36,8 +36,14 @@ ten a day; :MOVED holds the folder of those that are not in the inbox."))
   "MODEL with MAILS in FOLDER, a key path."
   (list* :moved (append (loop for i in mails collect (cons i folder)) (getf model :moved)) :selected '() model))
 
+(defparameter *rules*
+  '((logic-protocol:rule (:refused ?e 45 :arriving) :-
+                         (:event ?e ?view ?folder :drop ?commit) (:drop ?e ?mail ?position) (:busy ?mail)))
+  "The program's own rule: a mail that is still arriving is not filed.")
+
 (defmethod ui:ui-init ((app mail))
-  (list :folder '("inbox") :days 30 :start 0 :position 28 :caption "A mail program in ui-protocol, shown by ui-backend-webview"))
+  (list :folder '("inbox") :days 30 :start 0 :position 28 :arriving '(5)
+        :caption "A mail program in ui-protocol, shown by ui-backend-webview"))
 
 (defmethod ui:ui-update ((app mail) model message)
   (destructuring-bind (what . more) message
@@ -68,7 +74,10 @@ ten a day; :MOVED holds the folder of those that are not in the inbox."))
          (rows (subseq mails start (min total (+ start (getf model :count 20))))))
     (ui:listbox (loop for i in rows
                       collect (ui:option (mail-line i)
-                                         :description (format nil "~:[new, ~;~]~D day~:P ago" (member i (getf model :read)) (floor i 10))
+                                         :description (if (member i (getf model :arriving))
+                                                          "still arriving"
+                                                          (format nil "~:[new, ~;~]~D day~:P ago" (member i (getf model :read)) (floor i 10)))
+                                         :busy (and (member i (getf model :arriving)) t)
                                          :drag (list :mail i) :context-menu "about" :key i))
                 :label "Mails" :total total :offset start :on-range '(:rows)
                 :selection-mode :multiple :selected (getf model :selected)
@@ -228,7 +237,7 @@ form EXPECTED has to become true."
 (defun take-step (caption expected function)
   (ui:ui-send (list :caption caption) *run*)
   (wait-until (lambda () (equal caption (js "document.querySelector('h3').textContent"))))
-  (picture 0.65)
+  (picture 0.5)
   (funcall function)
   (let ((ok (wait-until expected)))
     (unless ok (incf *failed*))
@@ -258,8 +267,12 @@ form EXPECTED has to become true."
      (wait-until (lambda () (js "!!document.querySelector('dialog[open]')")))
      (picture 0.8)
      (click "dialog button"))
-    ("Drag a mail onto Archive"
-     (equal '("archive") (cdr (first (model :moved))))
+    ("A mail that is still arriving is not filed: a rule of the program refuses the drop"
+     (not (assoc 5 (model :moved)))
+     (drag (node "split" "mails" 5) (row "split" "folders" "archive"))
+     (sleep 0.5))
+    ("Another one is: drag it onto Archive"
+     (equal '(4 "archive") (first (model :moved)))
      (drag (node "split" "mails" 4) (row "split" "folders" "archive")))
     ("The tree by keys: Down to Work, Right opens it, Right goes in"
      (model :work)
@@ -300,7 +313,7 @@ form EXPECTED has to become true."
        (browser:cdp-call *browser* "Input.dispatchMouseEvent"
                          (list :type "mouseWheel" :x (car *at*) :y (cdr *at*) :delta-x 0 :delta-y 700))
        (sleep 0.3)
-       (picture 0.35)))
+       (picture 0.25)))
     ("The divider of the split, by the mouse"
      (< 36 (model :position) 48)
      (point (format nil "~A > [role=separator]" (node "split")))
@@ -349,7 +362,8 @@ form EXPECTED has to become true."
          (*frames* frames)
          (*shots* '())
          (*failed* 0)
-         (thread (bt:make-thread (lambda () (ui:run-ui (make-instance 'mail) :backend backend :name "mail"))
+         (thread (bt:make-thread (lambda () (ui:run-ui (make-instance 'mail) :backend backend :name "mail"
+                                                                             :event-rules (append (ui:ui-event-rules) *rules*)))
                                  :name "mail")))
     (format t "~&ui-backend-webview ~A, ui-protocol ~A: a page in a headless browser, no window.~%~%"
             (asdf:component-version (asdf:find-system "ui-backend-webview"))
