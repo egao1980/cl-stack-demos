@@ -1,6 +1,9 @@
 (defpackage #:harness-demos-ui-tui
   (:use #:cl)
   (:local-nicknames (#:ui #:stack-ui)
+                    (#:cmd #:stack-ui-commands)
+                    (#:command #:stack-command)
+                    (#:policy #:stack-policy)
                     (#:uit #:ui-backend-tui)
                     (#:ws #:ui-wire.ws)
                     (#:wire #:ui-wire)
@@ -14,4 +17,5 @@
                     (#:bt #:bordeaux-threads)
                     (#:layout #:ui-layout))
   (:export #:run-demos #:main #:start-file-desk #:play-file-desk
-           #:start-invitation #:play-invitation #:start-reader #:widen #:try #:pair-bo #:pair-ada #:stop-pair #:play-pair #:start-pair))
+           #:start-invitation #:play-invitation #:start-reader #:widen #:try #:pair-bo #:pair-ada #:stop-pair #:play-pair #:start-pair
+           #:start-housekeeping #:play-approvals))

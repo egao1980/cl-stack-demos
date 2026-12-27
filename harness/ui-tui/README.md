@@ -1,17 +1,18 @@
 # ui-backend-tui demo: the gallery in a terminal
 
-`harness-demos-ui-tui` runs **ui-backend-tui 0.8.0**, the ui-protocol backend that draws the node tree in terminal cells through tui-protocol. The same `ui-init` / `ui-update` / `ui-view` program that opens a window on the webview or IUP backends runs in a terminal. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "Terminal backend rules (U6)" and "Agent access".
+`harness-demos-ui-tui` runs **ui-backend-tui 0.8.2**, the ui-protocol backend that draws the node tree in terminal cells through tui-protocol. The same `ui-init` / `ui-update` / `ui-view` program that opens a window on the webview or IUP backends runs in a terminal. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "Terminal backend rules (U6)" and "Agent access".
 
-Every value printed comes from the run. The self-checks compare it with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run. Its first lines (the `cl-repo` and SBCL banner and the compiler's lines before them are cut) say where the systems came from, their versions and on which system it ran: the last capture is from the published packages on Windows 11, with ui-protocol 0.27.0, tui-protocol 0.11.0, ui-wire 0.11.0 and ui-layout 0.7.0. This repository's CI does not run the harness demos; the demo is run by hand.
+Every value printed comes from the run. The self-checks compare it with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run. Its first lines (the `cl-repo` and SBCL banner and the compiler's lines before them are cut) say where the systems came from, their versions and on which system it ran: the last capture is from the published packages on Windows 11, with ui-protocol 0.28.0, tui-protocol 0.12.0, ui-wire 0.11.0 and ui-layout 0.7.0. This repository's CI does not run the harness demos; the demo is run by hand.
 
 **The demo itself uses no console.** Every screen in the output is a text capture of an in-memory terminal, so the demo runs the same on any OS and under a redirect. The runs on real consoles are captured apart: see [On a real console](#on-a-real-console).
 
-Four films, made from the cells the backend draws:
+Five films, made from the cells the backend draws:
 
 - [`recordings/file-desk.mp4`](recordings/file-desk.mp4) (26 s), section 6: a file desk worked from the keyboard.
 - [`recordings/invitation.mp4`](recordings/invitation.mp4) (28 s), section 7: an agent edits a text field beside the person who types in it.
 - [`recordings/reader.mp4`](recordings/reader.mp4) (23 s), section 8: a layout by constraints while the terminal goes from 68 columns to 22 and back.
 - [`recordings/two-terminals.mp4`](recordings/two-terminals.mp4) (27 s), section 9: two terminals side by side on one run.
+- [`recordings/approval.mp4`](recordings/approval.mp4) (22 s), section 10: an agent asks to delete folders, a person moves the choice and answers.
 
 ## Run
 
@@ -81,6 +82,11 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require :asdf)' \
    - Bo leaves with Ctrl+q; the run goes on.
    - A failure path: a view with a wrong pairing code signals `wire-refused`.
 
+10. **An agent asks, a person answers** ([`src/approval.lisp`](src/approval.lisp)).
+    - The agent Bo runs a command that deletes a folder; ui-protocol/commands asks the person. The chosen answer is the only inverse one and has the mark `>`. Tab, Shift+Tab and the arrows move it.
+    - After an answer the next question starts at `Do not run` again, also when it has the same words: an Enter too many never approves.
+11. **An emoji of several code points is one character** in a field: a thumb with a skin tone, a family and a flag go with one Backspace each.
+
 The demo drops the log-protocol records of the agent actions, since two runs take each step. [`ui-agent/`](../ui-agent/) prints them.
 
 ## On a real console
@@ -104,7 +110,7 @@ cl-repo.cmd ros run --eval "(asdf:load-system :harness-demos-ui-tui)" --eval "(h
 The first screen may take a few minutes: `cl-repo` checks the packages, and the first run compiles them.
 
 1. Type a place, press Tab, and type a name with an accent and an emoji (Win+. opens the emoji panel). The line at the bottom follows.
-2. Press Backspace. The emoji goes as a whole and no half of it stays. (A skin tone or a family is taken apart: [tui-protocol#38](https://github.com/egao1980/tui-protocol/issues/38).)
+2. Press Backspace. The emoji goes as a whole and no half of it stays, also one with a skin tone, a family or a flag.
 3. Make the window narrower and wider. The screen is drawn again without leftovers.
 4. Click `[ Save ]` with the mouse. The number goes up by one.
 5. Press Ctrl+q. The prompt is back, with what was on the screen before, and typing works.
@@ -112,7 +118,7 @@ The first screen may take a few minutes: `cl-repo` checks the packages, and the 
 ## Not shown
 
 - macOS: the console suite passes there in the CI of ui-backend-tui (arm64); this demo was not run there.
-- The dialog, alert, file chooser and menu overlays: the `windows` program opens and answers them inside its script, between the two captures.
+- The dialog, file chooser and menu overlays, and an alert of a program: the `windows` program opens and answers them inside its script, between the two captures.
 
 ## What the demo found
 
