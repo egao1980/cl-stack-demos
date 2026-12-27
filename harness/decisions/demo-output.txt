@@ -1,15 +1,15 @@
-decision-protocol 0.3.0, decision-backend-http 0.3.1, eval-protocol 0.4.0
+decision-protocol 0.4.0, decision-backend-http 0.4.0, eval-protocol 0.4.0
 
 == 1. Three typed questions in one request
   ticket: The parcel arrived crushed and the customer is angry.
   damaged: true 0.964  false 0.036  confidence 0.93
-  route: nothing 0.862  refund 0.138  confidence 0.72
+  route: refund 0.025  nothing 0.975  confidence 0.95
   mood: calm 0.000  annoyed 0.000  furious 1.000  score 2.00  confidence 1.00
   model ggml-org/Julia-1-GGUF, 88 input tokens
 
 == 2. Checks that need no labels
   P(damaged) + P(not damaged) misses 1 by 0.755 on average, 1.000 at worst (24 tickets)
-  bundled against one by one: 0.0 % of 72 winners flip, largest shift 0.008
+  bundled against one by one: 0.0 % of 72 winners flip, largest shift 0.011
 
 == 3. A calibration map, fitted on half of the tickets
   slope 0.090 intercept -0.167 from 12 tickets
@@ -18,7 +18,7 @@ decision-protocol 0.3.0, decision-backend-http 0.3.1, eval-protocol 0.4.0
 
 == 4. An image, a yes/no question and a box, for hosted Jev (canned reply)
   POST https://api.typesafe.ai/v1/systemone
-  {"assets":{"image-1-9DT7SEFG":{"data_base64":"iVBORw0KGgo=","format":"png","type":"image"}},"model":"jev-1.16.0","questions":{"mug":{"instructions":"the mug in `photo`","type":"box"},"there":{"instructions":"Is there a mug in `photo`?","type":"noul"}},"state":{"photo":"image-1-9DT7SEFG"}}
+  {"assets":{"image-1-5GEXGEG5":{"data_base64":"iVBORw0KGgo=","format":"png","type":"image"}},"model":"jev-1.16.0","questions":{"mug":{"instructions":"the mug in `photo`","type":"box"},"there":{"instructions":"Is there a mug in `photo`?","type":"noul"}},"state":{"photo":"image-1-5GEXGEG5"}}
   there: true 0.970  false 0.030  confidence 0.94
   mug: box 282 120 538 394 in a 640x480 image, confidence 0.92
 
@@ -56,11 +56,21 @@ decision-protocol 0.3.0, decision-backend-http 0.3.1, eval-protocol 0.4.0
   red-circle: true 1.000  false 0.000  confidence 1.00
   green-triangle: true 0.000  false 1.000  confidence 1.00
   model gpt-6-luna, 624 input tokens
-  damaged: true 0.970  false 0.030  confidence 0.94
-  mood: calm 0.000  annoyed 0.380  furious 0.620  score 1.62  confidence 0.43
+  damaged: true 0.960  false 0.040  confidence 0.92
+  mood: calm 0.000  annoyed 0.490  furious 0.510  score 1.51  confidence 0.27
   model jev-1.16.0, 322 input tokens
   red-circle: true 0.980  false 0.020  confidence 0.96
   green-triangle: true 0.010  false 0.990  confidence 0.98
-  circle-box: box 390 125 525 269 in a 640x480 image, confidence 0.46
-  model jev-1.16.0, 1153 input tokens
+  circle-box: box 390 125 518 269 in a 640x480 image, confidence 0.41
+  model jev-1.16.0, 1152 input tokens
   the circle was drawn at 380 130 520 270
+
+== 9. A spoken call, a PDF, and the order of the options, live
+  colour: red 0.001  green 0.001  blue 0.997  confidence 1.00
+  model gemini-decision-2, 263 input tokens
+  paid: true 0.999  false 0.001  confidence 1.00
+  model gemini-decision-2, 657 input tokens
+  refund 0.02  nothing 0.97  replace 0.01
+  nothing 0.94  replace 0.05  refund 0.01
+  replace 0.15  refund 0.03  nothing 0.82
+  gpt-6-luna, same question in three orders: largest shift 0.15
