@@ -1,6 +1,6 @@
 Captured from the installed packages, on Windows 11 (10.0.26300).
-ui-backend-tui 0.7.0, ui-protocol 0.25.0 (ui-protocol/headless, ui-protocol/gallery), tui-protocol 0.9.0, tui-backend-terminal 0.1.1, terminal-backend-lisp 0.2.2
-(SBCL 2.6.11)
+ui-backend-tui 0.8.0, ui-protocol 0.27.0 (ui-protocol/headless, ui-protocol/gallery), ui-wire 0.11.0, tui-protocol 0.11.0, tui-backend-terminal 0.3.0, terminal-backend-lisp 0.2.2, ui-layout 0.7.0
+(SBCL 2.6.11; two log lines of the HTTP server in section 9 are cut)
 No console is used: every screen below is a text capture of an in-memory terminal.
 
 == 1. The ui-protocol gallery in a terminal, with text captures ==
@@ -810,5 +810,101 @@ rejects signals there, not at the first key press.
     "layout:main/page:height" 256
     "layout:main/page:width" 320
 
+== 9. Two terminals on one run ==
+
+  One run, two terminals. Bo's came over a WebSocket, with a pairing code
+    ADA                                        | BO
+    A trip                                     | A trip, on a terminal
+    Place:                                     | Place:
+    Who:                                       | Who:
+    Safe code:                                 | Safe code:
+    [ Save ]                                   | [ Save ]
+    Nowhere yet, with nobody. Saved: 0         | Nowhere yet, with nobody. Saved: 0
+
+  Ada types a place
+    ADA                                        | BO
+    A trip                                     | A trip, on a terminal
+    Place: Lis                                 | Place: Lis
+    Who:                                       | Who:
+    Safe code:                                 | Safe code:
+    [ Save ]                                   | [ Save ]
+    Lis, with nobody. Saved: 0                 | Lis, with nobody. Saved: 0
+
+  Bo sees each letter
+    ADA                                        | BO
+    A trip                                     | A trip, on a terminal
+    Place: Lisbon                              | Place: Lisbon
+    Who:                                       | Who:
+    Safe code:                                 | Safe code:
+    [ Save ]                                   | [ Save ]
+    Lisbon, with nobody. Saved: 0              | Lisbon, with nobody. Saved: 0
+
+  Bo is in another field: each terminal has its own focus
+    ADA                                        | BO
+    A trip                                     | A trip, on a terminal
+    Place: Lisbon                              | Place: Lisbon
+    Who: Zoe                                   | Who: Zoe
+    Safe code:                                 | Safe code:
+    [ Save ]                                   | [ Save ]
+    Lisbon, with Zoe. Saved: 0                 | Lisbon, with Zoe. Saved: 0
+
+  An emoji takes two cells in both
+    ADA                                        | BO
+    A trip                                     | A trip, on a terminal
+    Place: Lisbon                              | Place: Lisbon
+    Who: Zoe 🍣                                | Who: Zoe 🍣
+    Safe code:                                 | Safe code:
+    [ Save ]                                   | [ Save ]
+    Lisbon, with Zoe 🍣. Saved: 0              | Lisbon, with Zoe 🍣. Saved: 0
+
+  Ada writes in the same field, before Bo's caret. His caret stays at his place
+    ADA                                        | BO
+    A trip                                     | A trip, on a terminal
+    Place: Lisbon                              | Place: Lisbon
+    Who: Max, Zoe 🍣                           | Who: Max, Zoe 🍣
+    Safe code:                                 | Safe code:
+    [ Save ]                                   | [ Save ]
+    Lisbon, with Max, Zoe 🍣. Saved: 0         | Lisbon, with Max, Zoe 🍣. Saved: 0
+
+  Bo goes on typing where he was
+    ADA                                        | BO
+    A trip                                     | A trip, on a terminal
+    Place: Lisbon                              | Place: Lisbon
+    Who: Max, Zoe 🍣 and Ann                   | Who: Max, Zoe 🍣 and Ann
+    Safe code:                                 | Safe code:
+    [ Save ]                                   | [ Save ]
+    Lisbon, with Max, Zoe 🍣 and Ann. Saved: 0 | Lisbon, with Max, Zoe 🍣 and Ann. Saved: 0
+
+  Ada types a secret. Bo's terminal is not told, not even its length
+    ADA                                        | BO
+    A trip                                     | A trip, on a terminal
+    Place: Lisbon                              | Place: Lisbon
+    Who: Max, Zoe 🍣 and Ann                   | Who: Max, Zoe 🍣 and Ann
+    Safe code: ••••                            | Safe code:
+    [ Save ]                                   | [ Save ]
+    Lisbon, with Max, Zoe 🍣 and Ann. Saved: 0 | Lisbon, with Max, Zoe 🍣 and Ann. Saved: 0
+
+  Bo presses Save
+    ADA                                        | BO
+    A trip                                     | A trip, on a terminal
+    Place: Lisbon                              | Place: Lisbon
+    Who: Max, Zoe 🍣 and Ann                   | Who: Max, Zoe 🍣 and Ann
+    Safe code: ••••                            | Safe code:
+    [ Save ]                                   | [ Save ]
+    Lisbon, with Max, Zoe 🍣 and Ann. Saved: 1 | Lisbon, with Max, Zoe 🍣 and Ann. Saved: 1
+
+  Bo leaves with Ctrl+q. The run goes on, and Ada saves again
+    ADA                                        | BO
+    A trip                                     |
+    Place: Lisbon                              |
+    Who: Max, Zoe 🍣 and Ann                   |
+    Safe code: ••••                            |
+    [ Save ]                                   |
+    Lisbon, with Max, Zoe 🍣 and Ann. Saved: 2 |
+
+  A failure path: a view with a wrong pairing code.
+  (run-ui-tui-view stranger) signals WIRE-REFUSED, reason
+    => :PAIRING
+
 == Summary ==
-38 checks, 0 mismatches, sections stopped: NIL
+51 checks, 0 mismatches, sections stopped: NIL

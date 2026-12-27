@@ -2,6 +2,9 @@
   (:use #:cl)
   (:local-nicknames (#:ui #:stack-ui)
                     (#:uit #:ui-backend-tui)
+                    (#:ws #:ui-wire.ws)
+                    (#:wire #:ui-wire)
+                    (#:uitw #:ui-backend-tui/wire)
                     (#:headless #:stack-ui-headless)
                     (#:gallery #:stack-ui-gallery)
                     (#:tui #:tui-protocol)
@@ -11,4 +14,4 @@
                     (#:bt #:bordeaux-threads)
                     (#:layout #:ui-layout))
   (:export #:run-demos #:main #:start-file-desk #:play-file-desk
-           #:start-invitation #:play-invitation #:start-reader #:widen))
+           #:start-invitation #:play-invitation #:start-reader #:widen #:try #:pair-bo #:pair-ada #:stop-pair #:play-pair #:start-pair))
