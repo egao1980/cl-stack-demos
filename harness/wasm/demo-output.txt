@@ -3752,3 +3752,111 @@ releasepair22-new-4-regions.txt
 SBCL 2.6.11 / wasm-backend-lisp 0.22.0
 WASM       COMPACT         34.109   195.478   195.762  1569.196 0 0 0 0 0 0 75111245
 real 30.10
+
+=== Compact dispatch, 0.23.0 and 0.25.0, SBCL 2.6.11 on Apple Silicon, macOS. Four alternating pairs of processes ===
+compactpair25-old-1-cpython.txt
+OK 105 15148 469188000 486040000 487155000 480735000 481193000 481091000
+PY-BYTES 226024752 26177488 654912 0 0 65472 0 0 0
+STATS 0 0 0 0 0 0 0 0 0 254541904 273142465
+       15.46 real        11.50 user         3.86 sys
+           717160448  maximum resident set size
+compactpair25-old-1-brotli-memory.txt
+BR-MS 195.8 188.9 189.8 188.8 193.9 188.4 188.2 188.0
+BR-BYTES 32229504 12887168 1696400 1761920 1696912 1696400 1696400 1696400 1696400
+Brotli COMPACT on wasm-backend-lisp 0.23.0 matched 8 mixed decodes.
+        7.73 real         4.20 user         3.41 sys
+           442810368  maximum resident set size
+compactpair25-old-2-cpython.txt
+OK 105 15148 487968000 477055000 483978000 481833000 478334000 497839000
+PY-BYTES 226005856 26177504 655168 0 0 0 0 0 0
+STATS 0 0 0 0 0 0 0 0 0 254523216 273138823
+       14.38 real        11.35 user         2.95 sys
+           716996608  maximum resident set size
+compactpair25-old-2-brotli-memory.txt
+BR-MS 193.8 189.3 187.3 187.2 187.1 186.9 187.0 186.8
+BR-BYTES 32229472 12887168 1696400 1761920 1696912 1696400 1696400 1696400 1696400
+Brotli COMPACT on wasm-backend-lisp 0.23.0 matched 8 mixed decodes.
+        7.27 real         4.15 user         3.04 sys
+           442875904  maximum resident set size
+compactpair25-old-3-cpython.txt
+OK 105 15148 481831000 466227000 489420000 462879000 481545000 464280000
+PY-BYTES 225978656 26179104 655056 0 0 65472 0 0 0
+STATS 0 0 0 0 0 0 0 0 0 254646496 273142041
+       12.54 real         9.59 user         2.88 sys
+           658849792  maximum resident set size
+compactpair25-old-3-brotli-memory.txt
+BR-MS 194.1 187.2 186.8 186.5 186.4 187.9 187.2 186.6
+BR-BYTES 32229504 12887168 1696400 1761920 1696912 1696400 1696400 1696400 1696400
+Brotli COMPACT on wasm-backend-lisp 0.23.0 matched 8 mixed decodes.
+        6.95 real         4.07 user         2.81 sys
+           442777600  maximum resident set size
+compactpair25-old-4-cpython.txt
+OK 105 15148 488525000 476061000 479395000 469444000 482195000 484206000
+PY-BYTES 226011744 26179776 654944 0 0 0 65488 0 0
+STATS 0 0 0 0 0 0 0 0 0 254531200 273140836
+       14.58 real        11.46 user         3.03 sys
+           717062144  maximum resident set size
+compactpair25-old-4-brotli-memory.txt
+BR-MS 190.8 183.8 184.2 183.9 184.1 184.5 183.4 183.9
+BR-BYTES 32229504 12887168 1696400 1761920 1696912 1696400 1696400 1696400 1696400
+Brotli COMPACT on wasm-backend-lisp 0.23.0 matched 8 mixed decodes.
+        6.93 real         4.00 user         2.86 sys
+           442793984  maximum resident set size
+compactpair25-new-1-cpython.txt
+OK 105 15148 213429000 213200000 210666000 203889000 214357000 215221000
+PY-BYTES 225968544 26182000 655072 0 0 0 65520 0 0
+STATS 0 0 0 0 0 0 0 0 0 254489968 273140100
+       11.58 real         8.46 user         3.01 sys
+           648904704  maximum resident set size
+compactpair25-new-1-brotli-memory.txt
+BR-MS 110.0 102.0 102.9 102.5 102.4 102.2 102.1 102.5
+BR-BYTES 32220128 12889792 1696400 1762064 1696688 1696400 1696400 1696400 1696400
+Brotli COMPACT on wasm-backend-lisp 0.25.0 matched 8 mixed decodes.
+        6.83 real         3.60 user         3.15 sys
+           441483264  maximum resident set size
+compactpair25-new-2-cpython.txt
+OK 105 15148 206155000 204891000 214140000 209912000 204790000 213759000
+PY-BYTES 225974448 26181824 655072 0 0 0 65520 0 0
+STATS 0 0 0 0 0 0 0 0 0 254644608 273137270
+        9.91 real         6.66 user         3.18 sys
+           658014208  maximum resident set size
+compactpair25-new-2-brotli-memory.txt
+BR-MS 108.3 101.3 101.9 101.9 101.8 102.5 102.4 101.8
+BR-BYTES 32220128 12889792 1696400 1762064 1696688 1696400 1696400 1696400 1696400
+Brotli COMPACT on wasm-backend-lisp 0.25.0 matched 8 mixed decodes.
+        6.75 real         3.49 user         3.19 sys
+           441450496  maximum resident set size
+compactpair25-new-3-cpython.txt
+OK 105 15148 216455000 219528000 210609000 213067000 211020000 203202000
+PY-BYTES 225968544 26182000 654928 0 0 0 65520 0 0
+STATS 0 0 0 0 0 0 0 0 0 254489824 273143305
+       12.14 real         8.34 user         3.73 sys
+           648871936  maximum resident set size
+compactpair25-new-3-brotli-memory.txt
+BR-MS 106.7 99.6 100.6 100.1 99.4 99.8 99.3 101.8
+BR-BYTES 32293568 12885408 1696400 1762080 1696688 1696400 1696400 1696400 1696400
+Brotli COMPACT on wasm-backend-lisp 0.25.0 matched 8 mixed decodes.
+        8.15 real         5.08 user         3.01 sys
+           475594752  maximum resident set size
+compactpair25-new-4-cpython.txt
+OK 105 15148 215960000 215292000 209953000 213989000 217343000 217420000
+PY-BYTES 225974448 26181824 654928 0 0 0 65520 0 0
+STATS 0 0 0 0 0 0 0 0 0 254644464 273142214
+       10.16 real         6.64 user         3.44 sys
+           657981440  maximum resident set size
+compactpair25-new-4-brotli-memory.txt
+BR-MS 116.6 101.9 101.8 101.3 101.3 101.2 101.2 101.1
+BR-BYTES 32220096 12889792 1696400 1762064 1696688 1696400 1696400 1696400 1696400
+Brotli COMPACT on wasm-backend-lisp 0.25.0 matched 8 mixed decodes.
+        6.79 real         3.50 user         3.22 sys
+           441450496  maximum resident set size
+
+=== refusals.lisp ===
+wasm-backend-lisp 0.25.0
+1. The compiled tier says what it did (log level :debug)
+2026-12-27T01:47:01.912162Z DEBUG WASM-BACKEND-LISP - compiled function=0 name=sum unit=LOOP ms=1.842
+2026-12-27T01:47:01.918045Z DEBUG WASM-BACKEND-LISP - compiled function=0 name=sum unit=SPAN ms=1.4
+sum(10000) = 50005000
+2. A redefinition the host has no memory for
+refused: out of memory: memory 1 $huge
+nothing changed: read(16) = 42, sum(10) = 55

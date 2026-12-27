@@ -1,5 +1,39 @@
 # WebAssembly: read, print, recover, run, save
 
+## Faster compact dispatch
+
+wasm-backend-lisp 0.25.0 runs a warm CPython route in **213 ms instead of 481 ms** and a warm mixed Brotli decode in **102 ms instead of 187 ms**, compared with 0.23.0. Allocation did not change.
+
+A CPU profile and a count of executed operations showed where the time went. **43% of the 273 million instructions CPython runs are `block`**: compilers open one block per `br_table` target, nested directly inside each other, and each one went through the whole dispatch loop. Such a chain now opens in one step. Brotli spends its time on locals, constants and i32 arithmetic. Stretches of those now run in one loop that keeps the position and stack height in local variables and writes them back before anything that can trap, call or stop.
+
+Four alternating pairs of fresh processes on Apple Silicon, macOS, SBCL 2.6.11. Medians across the processes. CPython routes use the guest's clock, the rest CPU time.
+
+| | 0.23.0 | 0.25.0 |
+|---|---:|---:|
+| CPython, one warm route, ms | 481 | 213 |
+| CPython, whole process, user s | 11.4 | 7.5 |
+| Brotli, first mixed decode, ms | 194 | 109 |
+| Brotli, warm mixed decode, ms | 187 | 102 |
+| Brotli, whole process, user s | 4.1 | 3.5 |
+| CPython, peak RSS, MB | 717 | 653 |
+| Brotli, peak RSS, MB | 443 | 441 |
+
+The CPython peak varies between runs (659 to 717 MB before, 649 to 658 MB now), so do not read much into that row.
+
+What did not help: writing the i32 operations into the existing loop and flattening its dispatch. That changed nothing for Brotli (186 to 191 ms) and made CPython slightly slower (490 to 520 ms) in single runs in one image, most likely because the loop's variables lived on the stack across every call. The gain came from a separate loop without calls.
+
+The default interpreter tier is not faster. Its remaining cost is mostly two generic readers in wasm-protocol, see [wasm-protocol#78](https://github.com/egao1980/wasm-protocol/issues/78).
+
+Every route returned cost 105 and distance sum 15,148, and every Brotli byte matched. The mixed input still takes exactly 75,111,245 direct dispatches over eight calls. The compact tier passed 93,176 commands across 348 spec files, and [interrupt-loop.lisp](interrupt-loop.lisp), [compact.lisp](compact.lisp) and [regions.lisp](regions.lisp) passed as before. To repeat the timings, run `cpython.lisp` and `brotli-memory.lisp` as described under [the phase counters](#reproduce-the-phase-counters); `BR-MS` lists the eight decodes.
+
+### What the backend tells you
+
+[refusals.lisp](refusals.lisp) shows two additions from 0.24.0. With the log level at `:debug` the compiled tier logs one line for each compilation. A redefinition that asks for more memory than the host can give is refused as a whole, and the instance keeps its old functions and memory.
+
+```sh
+cl-repo run -- sbcl --noinform --no-userinit --no-sysinit --script refusals.lisp
+```
+
 ## Allocation by phase
 
 On the compact tier, CPython 3.15.3 allocated **70% fewer bytes** from setup through shutdown, and eight mixed Brotli decodes allocated **85% fewer bytes**. The live heap stayed almost unchanged. The shorter startup helped a six-route Python job finish sooner, but each warm route took **8% longer** in alternating tests. Brotli improved both at setup and during decoding.
