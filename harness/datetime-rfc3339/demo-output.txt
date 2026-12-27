@@ -1,4 +1,5 @@
-datetime-protocol 0.9.0, cl-stack-tzdata 2026.6.0.1
+; cl-repo: dependencies from cl-repo.lock (2 packages)
+datetime-protocol 0.10.0, cl-stack-tzdata 2026.6.0.1
 
 == 1. Lenient ISO 8601 profile vs strict RFC 3339
   "2026-03-28T09:00:00+01:00" :strict t
@@ -115,4 +116,12 @@ datetime-protocol 0.9.0, cl-stack-tzdata 2026.6.0.1
   ok        INVALID-DATE preserves the supplied year, month and day
   ok        NORMALIZE-DATE carries the extra days into March 3
 
-37 checks, 0 mismatches
+== 8. A delivery calendar for the week Samoa lost a day
+  Apia       2011-12-28 2011-12-29 2011-12-31
+  Pago Pago  2011-12-28 2011-12-29 2011-12-30 2011-12-31
+  ok        Apia went from 29 to 31 December 2011
+  ok        Pago Pago, the neighbour, had all four days
+  ok        a delivery at noon on the 30th moves to the 31st in Apia
+  ok        with :on-gap :strict it signals NONEXISTENT-LOCAL-TIME
+
+41 checks, 0 mismatches
