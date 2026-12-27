@@ -54,3 +54,23 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require :asdf)' \
   --eval '(harness-demos-ui-webview/page:run-demo)' > page-output.txt 2>&1
 bash record-page.sh    # makes page.mp4; needs ffmpeg, about a minute
 ```
+
+## An agent beside the person, and a layout by width (0.8.0)
+
+The same system has a second program, a letter, in the same headless browser. [`editing.mp4`](editing.mp4) is the run as a video, [`editing-output.txt`](editing-output.txt) has each step with what the agent reads and does.
+
+![A letter that a person and an agent write](editing.png)
+
+- **The caret.** The agent reads where the person's caret is and inserts a name there. One Ctrl+Z by the person takes it back.
+- **No letter is lost.** The person types on after the agent has read the field. The insert goes behind what is there now.
+- **A selection.** The agent selects a letter, the person types over it.
+- **Both at once.** The person fills in one field while the agent goes on in the other. The focus stays with the person.
+- **A secret field.** The agent is told no text, no caret and no length. It is told that it can insert.
+- **The layout** is ui-layout's `constrained` container (`ui-backend-webview/layout`). The program hears of the container's width and puts the facts beside the letter or below it. The typed PIN stays: nothing is drawn again.
+
+```bash
+cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require :asdf)' \
+  --eval '(asdf:load-system :harness-demos-ui-webview/page)' \
+  --eval '(harness-demos-ui-webview/page:run-editing)' > editing-output.txt 2>&1
+bash record-page.sh editing    # makes editing.mp4
+```
