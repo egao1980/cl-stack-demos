@@ -61,7 +61,7 @@
 (defun save-pictures (directory)
   "The page and the window as a tablet and as a phone, light and dark, as PNG files in DIRECTORY."
   (loop for (scheme step) in '((:light 3) (:dark 14))
-        do (loop for (layout width height) in '(("tablet" 820 1750) ("phone" 390 2300))
+        do (loop for (layout width height) in '(("tablet" 820 2050) ("phone" 390 2300))
                  do (with-stage (stage :width width :height height :scheme scheme)
                       (energy:tell (stage-home stage) (list :goto step))
                       (page-press stage "Ask the assistant")

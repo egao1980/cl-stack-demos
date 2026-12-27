@@ -55,10 +55,10 @@ the letters of these fonts are."
                          (level (percent level)))))
       (append
        (list (canvas:draw-oval x y width height (canvas:make-fill-paint (ink (color part)))))
-       (when level
+       (when (and level (plusp level))
          (list (canvas:draw-path (list (canvas:path-move (+ x (/ width 2)) (+ y 3))
                                        (canvas:path-arc (+ x 3) (+ y 3) (- width 6) (- height 6)
-                                                        -90 (max 1 (* 359 level))))
+                                                        -90 (* 359 level)))
                                  (canvas:make-stroke-paint (ink "#000000") :width 2 :cap :round))))
        (list (centered-text (flow-name flow) x (if second (- middle (* size 5/8)) middle) width size 600))
        (when second
