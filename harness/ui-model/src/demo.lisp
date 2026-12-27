@@ -321,14 +321,53 @@ read the first; both are answered, and the handler runs once:~%  ~{~A~^ -> ~}"
                                          (fixture "wire-step-0")))
          "leaked" "the leak is caught"
          :test (lambda (got want) (and (consp got) (equal (second got) want))))
-  (out "~%A frame lost before the view read it, and the view is back with no commit (ui-wire#29):")
-  (let ((contract (replay-answer (ui-spec.wire:make-message-driver) (fixture "wire-unheard-0")))
-        (built (replay-answer (ui-spec.wire:make-message-driver) (fixture "wire-asbuilt-0"))))
-    (out "the contract's trace:")
-    (show-divergence contract)
-    (out "the trace of ui-wire 0.9.0 as it is built:")
-    (show-divergence built)
-    (check (count :ok (list contract built)) 1 "ui-wire follows exactly one of the two")))
+  (out "~%A frame lost before the view read it, and the view is back with no commit (ui-wire#29).
+The contract's trace, where it gets the tree:")
+  (check (show-divergence (replay-answer (umw:make-message-driver) (fixture "wire-unheard-0")))
+         :ok "ui-wire gives the tree")
+  (out "The rule of ui-wire before 0.11.0, ops from the lost frame, is a fault of the model now:")
+  (check (show-divergence (replay-answer (umw:make-message-driver)
+                                         (fixture "wire-fault-counts-from-handed-0")))
+         "toView" "ui-wire does not follow the old rule"
+         :test (lambda (got want) (and (consp got) (equal (second got) want)))))
+
+(defun last-answers (trace)
+  "What the last action of TRACE was answered, as the model says."
+  (spec:seq-elements
+   (itf:state-value (first (last (itf:trace-states trace))) "lastResults")))
+
+(defun demo-drops ()
+  (out "Two cards and a bin. View 1 is shown everything and may drop on the desk only; view 2 is
+shown the desk. A drop names its source, and is judged when it lands. ~D scenarios, each with
+what its last action was answered, replayed on ui-protocol and through ui-wire:"
+       (length drops:*scenarios*))
+  (loop for (name) in drops:*scenarios*
+        for trace = (fixture (format nil "drops-scenario-~(~a~)-0" name))
+        for wire = (handler-case (replay-answer (umw:make-wire-drops-driver) trace)
+                     (umw:not-on-the-wire () :not-on-the-wire))
+        do (out "  ~(~18a ~{~a~^ ~}~62t~a~)" name (last-answers trace) wire)
+           (check (replay-answer (umh:make-drops-driver) trace) :ok name)
+           (check wire (if (eq name :foreign) :not-on-the-wire :ok) name))
+  (out "foreign: the view names a card it was never sent. A view behind a wire cannot say it.")
+  (out "~%A card is dragged while the view is away, and another node takes its place:~%  ~{~A~^ -> ~}"
+       (trace-actions (fixture "drops-scenario-source-remounted-0")))
+  (out "~%Seeded fault in the run: the program has lost its rule about drops.")
+  (check (show-divergence (replay-answer (umh:make-drops-driver :drop-rules '())
+                                         (fixture "drops-scenario-locked-while-away-0")))
+         '("comeBack" "lastResults") "a locked card is dropped")
+  (out "~%The failure path: a model where a drop follows its source to the node in its place.")
+  (let ((driver (umh:make-drops-driver)))
+    (unwind-protect
+         (check (show "replay-trace returned"
+                      (nth-value 1
+                                 (handler-bind ((spec:spec-conformance-divergence
+                                                  (lambda (c)
+                                                    (show-divergence c)
+                                                    (out "  ~(~A~): invoking the restart abort-trace" (type-of c))
+                                                    (invoke-restart 'spec:abort-trace))))
+                                   (mbt:replay-trace driver (fixture "drops-fault-follows-a-remount-0")))))
+                :aborted "ui-protocol does not follow it")
+      (umh:driver-stop driver))))
 
 (defun system-version (name)
   (asdf:component-version (asdf:find-system name)))
@@ -352,6 +391,7 @@ read the first; both are answered, and the handler runs once:~%  ~{~A~^ -> ~}"
   (section "6. The driver notices a run that is not the model's" (demo-wrong-run))
   (section "7. Several views on one run" (demo-views))
   (section "8. The wire between a run and a view, message by message" (demo-wire))
+  (section "9. Drops: who may drop what where" (demo-drops))
   (out "~%~D self-checks, ~D mismatch~:*~[es~;~:;es~], ~D section~:P stopped~@[: ~{~A~^; ~}~]"
        *checks* *mismatches* (length *failed-sections*) (reverse *failed-sections*))
   (and (zerop *mismatches*) (null *failed-sections*)))
