@@ -1,0 +1,21 @@
+May the service connect to it?
+
+  address                    own list   ip-global-p
+  93.184.216.34              yes        yes            a public web server
+  2606:4700:4700::1111       yes        yes            a public resolver, IPv6
+  10.0.0.5                   no         no             private
+  169.254.169.254            no         no             cloud metadata
+  ::1                        yes        no             loopback, IPv6
+  fd00::5                    yes        no             unique local, IPv6
+  100.64.0.1                 yes        no             carrier NAT
+  0.0.0.0                    yes        no             this host
+  ::ffff:169.254.169.254     no         no             metadata, IPv4-mapped
+  64:ff9b::a9fe:a9fe         yes        no             metadata behind NAT64
+  64:ff9b::5db8:d822         yes        yes            the public web server behind NAT64
+  2002:a00:5::1              yes        no             10.0.0.5 in 6to4
+  2001:0:a00:5::1            yes        no             Teredo
+  ::10.0.0.5                 yes        no             IPv4-compatible
+  224.0.0.1                  yes        no             multicast
+
+The hand-written list lets 9 addresses through that are not public.
+ip-global-p: all as expected

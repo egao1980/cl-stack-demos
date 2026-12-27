@@ -1,4 +1,4 @@
-event-protocol 0.10.0, event-backend-libuv 0.2.17, event-backend-libev 0.2.9, http-backend-async 0.9.0 (SBCL 2.6.11)
+event-protocol 0.10.0, event-backend-libuv 0.2.17, event-backend-libev 0.2.9, http-backend-async 0.9.2 (SBCL 2.6.11)
 
 ==============================================================================
 == 1. Cancel tokens: reasons, ON-CANCEL, CHECK-CANCEL, :PARENT
@@ -38,21 +38,21 @@ b) cancel-after 0.5 s, then cancel-after 0.03 s (replaces it); the sleep holds a
 c) sleep-promise 1 s :token, canceled from a 0.02 s timer: event-canceled: timer said stop after 0.022 s
 d) defer-promise :token, canceled before the loop runs: event-canceled: canceled; the function ran: NIL
 e) submit-promise (a 0.2 s thunk on the pool) :token with a 0.02 s deadline:
-   event-timeout: deadline of 0.02 s passed after 0.021 s; thunk finished then: NIL
-   0.3 s later the thunk has finished (at 0.22 s): cancellation is cooperative
+   event-timeout: deadline of 0.02 s passed after 0.022 s; thunk finished then: NIL
+   0.3 s later the thunk has finished (at 0.21 s): cancellation is cooperative
 f) (await p :token tok), tok with a 0.03 s deadline, p a 1 s sleep without a token:
    event-timeout: deadline of 0.03 s passed after 0.032 s; p is still pending (pass the token to the work too)
 g) sleep-promise with a token canceled beforehand: rejected before the loop runs; await: event-canceled: already off
 
 -- libev --
 a) (make-cancel-token :timeout 0.05), a 1 s sleep-promise with :token:
-   event-timeout: deadline of 0.05 s passed after 0.057 s; event-timeout-seconds 0.05; an event-canceled too: T
+   event-timeout: deadline of 0.05 s passed after 0.056 s; event-timeout-seconds 0.05; an event-canceled too: T
 b) cancel-after 0.5 s, then cancel-after 0.03 s (replaces it); the sleep holds a child token:
    event-timeout: deadline of 0.03 s passed after 0.040 s; child's reason is the parent's: T
-c) sleep-promise 1 s :token, canceled from a 0.02 s timer: event-canceled: timer said stop after 0.030 s
+c) sleep-promise 1 s :token, canceled from a 0.02 s timer: event-canceled: timer said stop after 0.023 s
 d) defer-promise :token, canceled before the loop runs: event-canceled: canceled; the function ran: NIL
 e) submit-promise (a 0.2 s thunk on the pool) :token with a 0.02 s deadline:
-   event-timeout: deadline of 0.02 s passed after 0.021 s; thunk finished then: NIL
+   event-timeout: deadline of 0.02 s passed after 0.024 s; thunk finished then: NIL
    0.3 s later the thunk has finished (at 0.21 s): cancellation is cooperative
 f) (await p :token tok), tok with a 0.03 s deadline, p a 1 s sleep without a token:
    event-timeout: deadline of 0.03 s passed after 0.033 s; p is still pending (pass the token to the work too)
@@ -98,13 +98,13 @@ same-tick-failures
 one-canceled
   asyncio ok (a nil c) completed={a,c} canceled={b}  0.03s
   libuv   ok (a nil c) completed={a,c} canceled={b}  0.03s  same
-  libev   ok (a nil c) completed={a,c} canceled={b}  0.03s  same
+  libev   ok (a nil c) completed={a,c} canceled={b}  0.04s  same
 
 nested
   asyncio group-error [(group inner boom)] completed={} canceled={inner-slow,outer-slow}  0.01s
   libuv   group-error [(group inner boom)] completed={} canceled={inner-slow,outer-slow}  0.01s  same
           condition: task-group-error: task group: 1 task failed   task group: 1 task failed   inner boom
-  libev   group-error [(group inner boom)] completed={} canceled={inner-slow,outer-slow}  0.01s  same
+  libev   group-error [(group inner boom)] completed={} canceled={inner-slow,outer-slow}  0.02s  same
           condition: task-group-error: task group: 1 task failed   task group: 1 task failed   inner boom
 
 group-timeout
@@ -118,7 +118,7 @@ group-timeout
 
 thread-cancel
   asyncio canceled completed={} canceled={s1,s2}  0.06s
-  libuv   canceled completed={} canceled={s1,s2}  0.05s  same
+  libuv   canceled completed={} canceled={s1,s2}  0.06s  same
           condition: event-canceled: stopped from another thread
           request-cancel ran on the loop thread (through wake-call): T
   libev   canceled completed={} canceled={s1,s2}  0.06s  same
@@ -173,9 +173,9 @@ a) token ignored
    the request's own callback, 2.3 s later: (:response 200)
    origin: GET /slow/ignore HTTP/1.1; answered at 2.00 s; closed at 2.00 s
 b) ON-CANCEL -> CANCEL-REQUEST
-   group: event-timeout: deadline of 0.2 s passed after 0.21 s
+   group: event-timeout: deadline of 0.2 s passed after 0.20 s
    the request's own callback, 2.3 s later: :pending
-   origin: GET /slow/bridge HTTP/1.1; client hung up at 0.21 s; closed at 0.21 s
+   origin: GET /slow/bridge HTTP/1.1; client hung up at 0.20 s; closed at 0.20 s
 
 With the bridge the socket closes at the deadline and the origin sees it;
 without it the group gives up at 0.2 s but the request runs to its answer.
@@ -186,6 +186,8 @@ without it the group gives up at 0.2 s but the request runs to its answer.
 A loopback server accepts. A worker thread blocks in READ-BYTE with no timeout.
 It has registered DEADLINE-STREAM-SHUTDOWN with ON-CANCEL from its own thread;
 it knows the token and no loop. The token's deadline is 0.2 s.
+d) uses WITH-IO-CANCEL instead (io-socket 0.18.0): no callback, and the stream
+or listener stays usable.
 
 -- libuv --
 a) the server stays silent
@@ -197,6 +199,9 @@ b) the server answers at once
 c) the token is canceled before the worker registers
    worker: event-canceled: canceled after 0.0 s
    shutdown run by the worker; remove-on-cancel NIL
+d) inside WITH-IO-CANCEL, canceled by a timer on the loop at 0.2 s
+   read: event-canceled: canceled after 0.2 s; then the same stream reads 42
+   accept: event-canceled: canceled after 0.2 s; then the listener is open
 
 -- libev --
 a) the server stays silent
@@ -208,8 +213,11 @@ b) the server answers at once
 c) the token is canceled before the worker registers
    worker: event-canceled: canceled after 0.0 s
    shutdown run by the worker; remove-on-cancel NIL
+d) inside WITH-IO-CANCEL, canceled by a timer on the loop at 0.2 s
+   read: event-canceled: canceled after 0.2 s; then the same stream reads 42
+   accept: event-canceled: canceled after 0.2 s; then the listener is open
 
 ==============================================================================
 == Summary
 ==============================================================================
-52 checks, 0 mismatches
+56 checks, 0 mismatches

@@ -85,7 +85,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`mcp-host/`](mcp-host/) | An MCP host answering sampling and elicitation requests from a server. | [README](mcp-host/README.md) |
 | [`mcp-http-auth/`](mcp-http-auth/) | MCP over HTTP with one bearer token per machine: principals in tool handlers, 401 before the body, sessions bound to their principal. | [README](mcp-http-auth/README.md) |
 | [`mcp-http-stream/`](mcp-http-stream/) | MCP over HTTP: a server request answered inside its POST stream, the GET stream, a legacy HTTP+SSE server, the unsupported-transport condition with a restart; `mcp-serve` sending progress while a tool runs, `:principal-test`, sessions that end with their client, `x-mcp-header` parameters. | [README](mcp-http-stream/README.md) |
-| [`mcp-stdio-concurrent/`](mcp-stdio-concurrent/) | Several MCP requests in flight at once over stdio. | [README](mcp-stdio-concurrent/README.md) |
+| [`mcp-stdio-concurrent/`](mcp-stdio-concurrent/) | Several MCP requests in flight at once over stdio; a cancelled tool call stops, even in a blocked read. | [README](mcp-stdio-concurrent/README.md) |
 | [`lisp-mcp-inspect/`](lisp-mcp-inspect/) | lisp-mcp inspector handles over stdio. | [README](lisp-mcp-inspect/README.md) |
 | [`lisp-mcp-shared/`](lisp-mcp-shared/) | One lisp-mcp HTTP server for every session: images per session, a reconnect that adopts its image, the Host / Origin / token guard, several server roots. | [README](lisp-mcp-shared/README.md) |
 | [`repl/`](repl/) | One REPL API over Lisp, Python, JavaScript, shells and PowerShell. | [README](repl/README.md) |
@@ -303,11 +303,12 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`unicode-cl-unicode/`](unicode-cl-unicode/) | Unicode data, emoji properties and opt-in IDNA checks on the portable backend. | [README](unicode-cl-unicode/README.md) |
 | [`icu-calls/`](icu-calls/) | cl-stack-icu 79.1.5: non-ASCII MF2 messages, the shared ICU call helpers on locale case mapping, an ICU failure answered by `use-value`, IDNA error bits by name, NUL and lone surrogates reaching ICU, a `foreign-uchars` buffer for a break iterator, and a size guess that saves the size call. | [README](icu-calls/README.md) |
 | [`unicode-tiers/`](unicode-tiers/) | Which Unicode backend a Lisp gets (ICU, its own tables, pure Lisp) and the three answering the same questions. | [README](unicode-tiers/README.md) |
-| [`binary/`](binary/) | 24-bit integers and variable-length quantities: tempo events of a MIDI track, damaged input, PCM samples. | [README](binary/README.md) |
+| [`binary/`](binary/) | 24-bit integers, variable-length quantities and the bits of floats: a MIDI track, damaged input, PCM samples, NaN payloads through CBOR and Avro. | [README](binary/README.md) |
 | [`buffer/`](buffer/) | Write and read a length-prefixed binary packet in memory; preview the start of a large file. | [README](buffer/README.md) |
 | [`encoding/`](encoding/) | Round-trip a legacy ZIP entry name in CP437, compare Base64 line breaks, read WebAssembly-style LEB128 integers, talk Latin-1 CR LF lines over a binary stream, run text streams in GB18030, Big5, Shift_JIS, UTF-16LE and the UTF-16 / UTF-32 BOM forms, refuse a lone surrogate, decode reads cut mid-character (`:incomplete :drop`), take a text stream's encoding and line end from the locale, and read damaged text with `:replacement`. | [README](encoding/README.md) |
 | [`text-non-bmp/`](text-non-bmp/) | Characters past U+FFFF through every text encoding, on every Lisp. | [README](text-non-bmp/README.md) |
 | [`text-cjk-charsets/`](text-cjk-charsets/) | Japanese and Chinese charsets equal to Python's codecs; mail labels read as their supersets. | [README](text-cjk-charsets/README.md) |
+| [`ip-global/`](ip-global/) | Which addresses may a service fetch from: private hosts hidden in IPv6 forms (SSRF). | [README](ip-global/README.md) |
 | [`mail-addr-spec/`](mail-addr-spec/) | Strict checks of e-mail addresses. | [README](mail-addr-spec/README.md) |
 | [`locale/`](locale/) | Canonical locale tags, OS locale discovery, Accept-Language negotiation, formatting arguments that default from the locale, text encoding and line end from the OS codeset. | [README](locale/README.md) |
 | [`datetime-rfc3339/`](datetime-rfc3339/) | Gregorian date validation and recovery, strict internet timestamps, time zone suffixes, durations, and dates a time zone left out. | [README](datetime-rfc3339/README.md) |

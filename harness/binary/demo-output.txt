@@ -14,4 +14,20 @@ a run of continuation bytes: variable-length quantity longer than 4 bytes, at 0
 -> (0 1 -1 8388607 -8388608)
 9000000 out of range [-8388608, 8388607]: use-value 8388607
 -> FF FF 7F
+-- the bits of a float --
+value                  half   single     double
+1.5d0                  3E00   3FC00000   3FF8000000000000
+-0.0d0                 8000   80000000   8000000000000000
+0.1d0                  2E66   3DCCCCCD   3FB999999999999A
+65504                  7BFF   477FE000   40EFFC0000000000
+5.960464477539063d-8   0001   33800000   3E70000000000000
+infinity               7C00   7F800000   7FF0000000000000
+a NaN with a payload   FE01   FFC02000   FFF8040000000000
+all 65536 halves come back, NaN payloads too
+65520 does not fit in a half: floating-point-overflow
+-- a NaN with a payload, through CBOR and Avro --
+CBOR (big-endian after FB): FB FF F8 00 00 12 34 56 78
+Avro (little-endian):       78 56 34 12 00 00 F8 FF
+both read back with sign and payload
+Avro error: 1.0d39 is too large for an Avro float
 all checks passed
