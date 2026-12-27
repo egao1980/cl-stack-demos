@@ -1,0 +1,257 @@
+(in-package #:harness-demos-ui-impeller-windows)
+
+;;; The script. Each step says what it shows, does it as a person would, and compares what came of
+;;; it with what should have.
+
+(defun names (stage)
+  "The routes from the top of the table down, as the window shows them."
+  (let ((nodes (client-nodes stage "routes")))
+    (mapcar (lambda (row)
+              (getf (third (find (first (fourth row)) nodes :key #'first)) :label))
+            (sort (remove-if-not (lambda (node)
+                                   (and (eq (second node) :row) (getf (third node) :label)))
+                                 nodes)
+                  #'< :key (lambda (row) (second (getf (third row) :bounds)))))))
+
+(defun inked (image)
+  "How many of the pixels of IMAGE differ from its first one, a part from 0 to 1."
+  (let ((pixels (image:image-pixels image)))
+    (declare (type octets pixels))
+    (/ (loop for at from 0 below (length pixels) by 4
+             count (loop for i below 3 thereis (/= (aref pixels i) (aref pixels (+ at i)))))
+       (/ (length pixels) 4))))
+
+(defun check-pictures (stage)
+  "Both windows have a picture of their size that is not empty. What stands on the film is what
+the windows show now, not an older frame."
+  (settle stage)
+  (let ((scale (core:rendered-backend-scale (stage-backend stage))))
+    (loop for (key) in *places*
+          for picture = (ui:ui-capture (list key) :run (stage-run stage))
+          do (check-equal (list (image:image-width picture) (image:image-height picture))
+                          (list (ceiling (* scale (window-width stage key))) (ceiling (* scale +height+)))
+                          (format nil "the size of the picture of ~a" key))
+             (check (< 1/50 (inked picture)) "the window ~a is empty" key)
+             (when (and *film* (film-stream *film*))
+               (check (equalp (image:image-pixels picture) (image:image-pixels (picture-of stage key)))
+                      "the film shows an old frame of ~a" key)))))
+
+(defun show-windows (stage)
+  (say stage "One run, two windows" "A walking club's routes and its map: one program with one model, and a tray.")
+  (let ((run (stage-run stage)) (resources (backend:impeller-backend-resources (stage-backend stage))))
+    (out "~%1. One run, two windows")
+    (out "  windows: ~{~{~a~}~^, ~}" (core:rendered-windows run))
+    (out "  native: ~d windows, ~d Impeller context, ~d renderer, ~d tray icons"
+         (getf resources :windows) (getf resources :contexts) (getf resources :renderers)
+         (getf resources :trays))
+    (check-equal (core:rendered-windows run) '(("routes") ("map")) "the windows")
+    (check-equal (loop for name in '(:windows :contexts :renderers :trays)
+                       collect (getf resources name))
+                 '(2 1 1 0) "what is alive"))
+  (pause stage 2)
+  (check-pictures stage))
+
+(defun show-table (stage)
+  (say stage "A row is its record" "The route that is chosen stays chosen when the table is sorted by its length.")
+  (out "~%2. A table with row keys")
+  (let* ((before (client-nodes stage "routes"))
+         (names (names stage))
+         (ids (mapcar (lambda (name) (row-identity before name)) names)))
+    (click stage (node-on-film stage "routes" (client-row before "Old mill loop")))
+    (check-equal (getf (stage-model stage) :picked) "mill" "the route that is chosen")
+    (pause stage 1/2)
+    (flet ((sort-by-km (order)
+             (click stage (node-on-film stage "routes" (client-node before "km" :column-header)) 1/2)
+             (let ((nodes (client-nodes stage "routes")))
+               (out "  sort ~s: ~{~a~^, ~}" (getf (stage-model stage) :sort) (names stage))
+               (check-equal (names stage) order "the order")
+               (check-equal (mapcar (lambda (name) (row-identity nodes name)) names) ids
+                            "the ids of the rows and cells")
+               (check-equal (loop for (nil role properties) in nodes
+                                  when (and (eq role :row) (getf properties :selected))
+                                    collect (getf properties :label))
+                            '("Old mill loop, 7.5, 120") "the chosen row"))
+             (pause stage 3/4)))
+      (sort-by-km '("Cliff stairs" "Harbour path" "Old mill loop" "Moor crossing"))
+      (sort-by-km '("Moor crossing" "Old mill loop" "Harbour path" "Cliff stairs")))
+    (out "  chosen: ~a; the ids a client has for the four rows and their cells are the same"
+         (route-name (stage-model stage) (getf (stage-model stage) :picked)))
+    ;; a client that kept an id from before the sorts
+    (core:with-rendered-window ((stage-run stage) '("routes"))
+      (let ((answer (core:rendered-accessibility-act
+                     (stage-run stage)
+                     (list :action :click :target (first (row-identity before "Harbour path"))))))
+        (settle stage)
+        (out "  a client clicks the id it had for Harbour path: ~(~a~), chosen ~a" (first answer)
+             (route-name (stage-model stage) (getf (stage-model stage) :picked)))
+        (check-equal (getf (stage-model stage) :picked) "harbour" "the record a client means"))))
+  (pause stage 1/2)
+  (check-pictures stage))
+
+(defun show-tree (stage)
+  (out "~%3. A tree for a client")
+  (let ((nodes (client-nodes stage "routes")))
+    (loop for (label should) in '(("Spring" "1 of 2") ("Harbour path" "1 of 2")
+                                  ("Old mill loop" "2 of 2") ("Autumn" "2 of 2")
+                                  ("Moor crossing" "1 of 2") ("Cliff stairs (closed)" "2 of 2"))
+          for node = (client-node nodes label :tree-item)
+          for place = (place-in-set nodes node)
+          do (out "  ~:[~;  ~]~a, ~a" (plusp (getf (third node) :level)) label place)
+             (check-equal place should label)
+             (when (member label '("Harbour path" "Old mill loop") :test #'equal)
+               (say stage "What a screen reader is told"
+                    (format nil "\"~a, ~a\": the place among the walks of its season." label place))
+               (setf (stage-outline stage) (list "routes" (node-rectangle stage node)))
+               (pause stage 5/4))))
+  (setf (stage-outline stage) nil))
+
+(defun drag-walk (stage label)
+  "Drag the walk LABEL from the tree to the card of Sunday."
+  (drag stage (node-on-film stage "routes" (client-node (client-nodes stage "routes") label :tree-item))
+        (on-film stage '("routes" "desk" "sunday") :across 2/3 :down 2/3)))
+
+(defun show-drops (stage)
+  (out "~%4. The program's rule about drops: a closed path is not planned")
+  (say stage "A walk is planned" "Harbour path is dragged from the tree to next Sunday.")
+  (drag-walk stage "Harbour path")
+  (out "  Harbour path: planned ~s" (getf (stage-model stage) :sunday))
+  (check-equal (getf (stage-model stage) :sunday) '("harbour") "what is planned")
+  (pause stage 3/4)
+  (say stage "A rule refuses a drop" "Cliff stairs is closed. A rule of the program refuses it, and the program hears nothing.")
+  (let ((before (stage-model stage)))
+    (drag-walk stage "Cliff stairs (closed)")
+    (out "  Cliff stairs: planned ~s; the model is ~:[another~;the same~]"
+         (getf (stage-model stage) :sunday) (eq before (stage-model stage)))
+    (check (eq before (stage-model stage)) "the program heard of a drop that is refused"))
+  (pause stage 3/4)
+  (check-pictures stage))
+
+(defun show-desktop (stage)
+  (out "~%5. From the desktop")
+  (say stage "A file from the desktop" "ridge.route is dropped on the first window, and its route is in the table, in its place.")
+  (bring stage (on-film stage '("routes" "desk" "table") :across 2/3 :down 2/3) sdl:+sdl-event-drop-file+
+         (list (uiop:native-namestring
+                (asdf:system-relative-pathname "harness-demos-ui-impeller-windows" "data/ridge.route"))))
+  (out "  ridge.route: ~a" (getf (stage-model stage) :news))
+  (check-equal (names stage)
+               '("Moor crossing" "Old mill loop" "Ridge walk" "Harbour path" "Cliff stairs")
+               "the routes with that of the file")
+  (pause stage 1)
+  (flet ((check-texts (what note pinned)
+           (let ((model (stage-model stage)))
+             (out "  a text on ~a: note ~s, pinned ~s" what (getf model :note) (getf model :pinned))
+             (check-equal (list (getf model :note) (getf model :pinned)) (list note pinned) what))))
+    (say stage "A text on a field" "The text goes into the field it is dropped on.")
+    (bring stage (on-film stage '("map" "note") :across 1/2 :down 3/4) sdl:+sdl-event-drop-text+
+           '("Bring a lamp"))
+    (check-texts "the field" "Bring a lamp" nil)
+    (pause stage 1/2)
+    (say stage "A text on the window" "Anywhere else the window gets it, and this program pins it.")
+    (bring stage (on-film stage '("map" "profile")) sdl:+sdl-event-drop-text+
+           '("The ferry stops at six"))
+    (check-texts "the window" "Bring a lamp" "The ferry stops at six"))
+  (pause stage 3/4)
+  (check-pictures stage))
+
+(defparameter *walk* '((52 112) (100 170) (170 205) (240 170) (275 110) (330 60) (400 90) (440 170))
+  "Where the person draws, in units of the map.")
+
+(defun show-map (stage)
+  (out "~%6. A drawing with a pointer, and one that moves")
+  (say stage "A line is drawn" "The map is a drawing of the program. It hears the pointer in its own units.")
+  (destructuring-bind (left top) (on-film stage '("map" "map") :across 0 :down 0)
+    (flet ((place (point) (list (+ left (first point)) (+ top (second point)))))
+      (glide stage (place (first *walk*)) 1/2)
+      (button stage t)
+      (check (getf (stage-model stage) :drawing) "the map did not hear the button")
+      (loop with steps = 66
+            for i from 1 to steps
+            for (x y) = (mapcar #'rational (point-on *walk* (/ i steps)))
+            do (move-pointer stage (+ left x) (+ top y)))
+      (button stage nil)))
+  (let* ((points (getf (stage-model stage) :points)) (last (first (last points))))
+    (out "  the line: ~d points, ~a km, ~d m of climb" (length points)
+         (kilometres (* 10 (line-length points))) (climb points))
+    (check (< 60 (length points) 75) "the line has ~d points" (length points))
+    (check (every (lambda (is should) (< (abs (- is should)) 1)) last '(440 170))
+           "the line ends at ~s" last)
+    (check (< (abs (- (line-length points) (line-length *walk*))) 12) "the line is ~a long"
+           (line-length points)))
+  (say stage "A drawing that moves" "The walker goes along the line, and the profile below goes with him.")
+  (let ((start (getf (stage-model stage) :at)))
+    (pause stage 3)
+    (let ((went (- (getf (stage-model stage) :at) start)))
+      (out "  in 3 seconds the walker went ~,2f of the way" went)
+      (check (< 55/100 went 65/100) "the walker went ~a of the way" went)))
+  (check-pictures stage))
+
+(defun show-tray (stage)
+  (out "~%7. The tray, as data")
+  (dolist (tray (core:rendered-trays (stage-run stage)))
+    (out "  ~a" (getf tray :tooltip))
+    (dolist (entry (getf tray :entries))
+      (out "    ~(~a~)~@[ ~s~]~:[~;, checked~]" (getf entry :kind) (getf entry :label)
+           (getf entry :checked))))
+  (flet ((checked-p ()
+           (getf (find '("tray" "menu" "walk")
+                       (getf (first (core:rendered-trays (stage-run stage))) :entries)
+                       :key (lambda (entry) (getf entry :key-path)) :test #'equal)
+                 :checked)))
+    (say stage "An entry of the tray" "\"The walker walks\" is chosen, and he stands still.")
+    (choose-in-tray stage '("tray" "menu" "walk"))
+    (check (not (checked-p)) "the entry is still checked")
+    (let ((at (getf (stage-model stage) :at)))
+      (pause stage 3/2)
+      (out "  \"The walker walks\" is chosen: checked ~(~a~); he ~:[walks~;stands still~]"
+           (checked-p) (eql at (getf (stage-model stage) :at)))
+      (check-equal (getf (stage-model stage) :at) at "where the walker stands"))
+    (choose-in-tray stage '("tray" "menu" "walk"))
+    (check (checked-p) "the entry is not checked again")
+    (say stage "An entry of the tray" "Chosen again, he goes on.")
+    (pause stage 1)
+    (setf (stage-chosen stage) nil)))
+
+(defun check-desk (stage)
+  "Whether the parts of the first window stand as *DESK* says."
+  (flet ((part (key)
+           (core:with-rendered-window ((stage-run stage) '("routes"))
+             (core:rendered-rectangle (stage-run stage) (list "routes" "desk" key)))))
+    (let* ((tree (part "tree")) (card (part "sunday")) (news (part "news"))
+           (gap (- (first card) (first tree) (third tree)))
+           (foot (+ (second news) (fourth news))))
+      (out "  the window ~d wide: tree ~,1f, card ~,1f, the news end at ~d of ~d"
+           (window-width stage "routes") (third tree) (third card) (round foot) +height+)
+      (check (<= (abs (- (* 2 (third card)) (* 3 (third tree)))) 3) "the card is ~a wide, the tree ~a"
+             (third card) (third tree))
+      (check (<= (abs (- gap 16)) 1) "the gap is ~a" gap)
+      (check (<= (abs (- foot (- +height+ 20))) 1) "the news end at ~a" foot))))
+
+(defun show-layout (stage)
+  (out "~%8. A constrained layout")
+  (say stage "A layout from constraints" "The card keeps three parts of the width and the tree two, and the news stay at the foot.")
+  (check-desk stage)
+  (loop with steps = 36
+        for i from 1 to steps
+        do (resize stage "routes" (+ +routes-width+ (round (* 100 i) steps))))
+  (check-equal (window-width stage "routes") (+ +routes-width+ 100) "the width of the first window")
+  (check-desk stage)
+  (pause stage 1)
+  (check-pictures stage))
+
+(defun show-end (stage)
+  "Quit, chosen in the tray, ends the run with both windows."
+  (out "~%9. Quit, in the tray")
+  (choose-in-tray stage '("tray" "menu" "quit"))
+  (check (not (ui:ui-run-live-p (stage-run stage))) "the run goes on"))
+
+(defun play ()
+  (let ((backend nil))
+    (with-stage (stage (make-instance 'club) :rules (club-rules))
+      (setf backend (stage-backend stage))
+      (dolist (step '(show-windows show-table show-tree show-drops show-desktop show-map show-tray
+                      show-layout show-end))
+        (funcall step stage)))
+    (let ((left (loop for (name count) on (backend:impeller-backend-resources backend) by #'cddr
+                      unless (eql count 0) collect name)))
+      (out "  the run has ended; native things left: ~:[~s~;none~]" (null left) left)
+      (check (null left) "~s are left" left))))
