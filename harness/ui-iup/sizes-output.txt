@@ -1,0 +1,30 @@
+; cl-repo: dependencies from cl-repo.lock (51 packages)
+ui-backend-iup 0.4.0, ui-protocol 0.22.0, cl-stack-iup 4.0.0.3, SBCL 2.6.11
+
+Fields
+  the labelled and the unlabelled field have the same left edge and width: T
+  rows of the notes: 3
+  lines of the code: 4
+  rows of the notes, after 6 were asked for: 6
+  lines of the code, with 8: 8
+  lines of the code, with 2000: it scrolls inside: (20 2000)
+
+A page that does not fit the screen (900 x 640)
+   1 steps, window 420 x 614: on the screen: T
+   2 steps, window 420 x 614: on the screen: T
+   3 steps, window 420 x 614: on the screen: T
+   4 steps, window 420 x 614: on the screen: T
+   5 steps, window 420 x 614: on the screen: T
+   6 steps, window 420 x 617: on the screen: T
+   8 steps, window 420 x 640: on the screen: T
+  10 steps, window 420 x 640: on the screen: T
+  15 steps, window 420 x 640: on the screen: T
+  20 steps, window 420 x 640: on the screen: T
+  30 steps, window 420 x 640: on the screen: T
+  the last step shows: NIL
+  the last step shows, after scrolling: T
+  step 9 shows, after it got the focus: T
+  the page is short again, the first field shows: T
+
+0 mismatches
+sizes.mp4: 22.4 seconds

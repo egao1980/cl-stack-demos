@@ -41,3 +41,20 @@ That command is also how `demo-output.txt` is captured again. It needs SBCL and 
 The demo drops the log-protocol records of the agent actions, since two runs take each step. [`ui-agent/`](../ui-agent/) prints them.
 
 The `unlabelled` program has no script, so its run is stopped right after its window appears: a `ui-stop` from another thread while the first commit is still showing the window. An early build of the backend crashed there; the demo found it, and it was fixed before 0.1.0.
+
+## Sizes: a form, and a page that needs scrolling
+
+`harness-demos-ui-iup/sizes` ([`src/sizes.lisp`](src/sizes.lisp)) shows what **ui-backend-iup 0.4.0** changed ([#9](https://github.com/egao1980/ui-backend-iup/issues/9), [#10](https://github.com/egao1980/ui-backend-iup/issues/10)). [`sizes-output.txt`](sizes-output.txt) is the last run (Windows 11, the published packages, with `:film t`), [`sizes.mp4`](sizes.mp4) the film of it.
+
+- **The form.** A field with a label and one without line up. The notes show the `rows` the program asks for, first 3, then 6. The code block shows its 4 lines, then 8; with 2000 lines it stops at 20 and scrolls inside itself.
+- **The page.** The program adds steps until the window reaches the work area. It stays on the screen, and the rest of the page is scrolled to. `backend-focus` on a field that is out of view brings it back.
+- The work area is 900 x 640 here: the demo's backend class specialises `iup-work-areas`.
+
+**On Windows no window comes to your desktop.** `main` starts a second Lisp on a private desktop (`cl-stack-accesskit/desktop`). On macOS and Linux a window is shown without taking the focus; the demo has not been run there.
+
+```powershell
+cd harness\ui-iup
+cl-repo.cmd run -- ros +Q run -- --non-interactive --eval "(asdf:load-system :harness-demos-ui-iup/sizes)" --eval "(harness-demos-ui-iup.sizes:main)" > sizes-output.txt 2>&1
+```
+
+The film is made by `(harness-demos-ui-iup.sizes:main :film t)`: the same script, with a picture taken after each step. The window draws it into a bitmap (`PrintWindow`), so this part needs Windows, and `ffmpeg` on the `PATH`.
