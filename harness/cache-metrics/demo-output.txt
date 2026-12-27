@@ -1,0 +1,52 @@
+cache-protocol 0.5.0, telemetry-protocol 0.8.0 (SBCL 2.6.11)
+
+=== 1. A page of metrics for two caches ===
+
+# HELP cache_hits_total Look-ups that found an entry.
+# TYPE cache_hits_total counter
+cache_hits_total{cache="sessions"} 2.0
+cache_hits_total{cache="thumbnails"} 0.0
+# HELP cache_misses_total Look-ups that found none.
+# TYPE cache_misses_total counter
+cache_misses_total{cache="sessions"} 3.0
+cache_misses_total{cache="thumbnails"} 0.0
+# HELP cache_evictions_total Entries dropped to stay within a bound.
+# TYPE cache_evictions_total counter
+cache_evictions_total{cache="sessions"} 1.0
+cache_evictions_total{cache="thumbnails"} 1.0
+# HELP cache_expirations_total Entries dropped because their time was over.
+# TYPE cache_expirations_total counter
+cache_expirations_total{cache="sessions"} 0.0
+cache_expirations_total{cache="thumbnails"} 0.0
+# HELP cache_entries Entries in the cache.
+# TYPE cache_entries gauge
+cache_entries{cache="sessions"} 2.0
+cache_entries{cache="thumbnails"} 1.0
+# HELP cache_weight Total weight of the entries, in the unit of the cache's weigher.
+# TYPE cache_weight gauge
+cache_weight{cache="sessions"} 2.0
+cache_weight{cache="thumbnails"} 700.0
+
+=== 2. Nothing private on it ===
+
+  "example.org" on the page: no
+  "anna"       on the page: no
+  "token-of"   on the page: no
+  "holiday"    on the page: no
+  "jpg"        on the page: no
+
+=== 3. Read when the page is read ===
+
+Two minutes later, with no look-up in between:
+  cache_hits_total{cache="sessions"} 2.0
+  cache_misses_total{cache="sessions"} 3.0
+  cache_evictions_total{cache="sessions"} 1.0
+  cache_expirations_total{cache="sessions"} 2.0
+  cache_entries{cache="sessions"} 0.0
+  cache_weight{cache="sessions"} 0.0
+
+=== 4. A cache that is not watched any more ===
+
+  samples of sessions: 0
+
+12 results checked against their expected values: 0 mismatched.

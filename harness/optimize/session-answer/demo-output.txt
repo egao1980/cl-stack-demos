@@ -1,0 +1,41 @@
+optimize-protocol 0.12.0, optimize-backend-cassowary 0.1.1, optimize-backend-simplex 0.4.0 (SBCL 2.6.11)
+
+=== 1. The answer on the screen, judged ===
+
+The user drags the divider and lets go. Where the session settles depends on
+what happened before:
+  on the screen:                 ((LEFT . 0) (RIGHT . 100))
+  the same problem solved again: ((LEFT . 100) (RIGHT . 0))
+
+Is the right panel at least 30 wide? Judging the second solve answers for a
+layout nobody sees:
+    not accepted: status :optimal, accuracy 0
+      held (:answered)
+      failed (not (:contradicted))
+        (:at-least :value right 30)
+        (:measured :value right 0 0)
+      held (not (:unsure))
+      held (not (:coarse))
+      no estimate, not judged for coarseness: :value left, :value right
+
+SESSION-SOLUTION is the answer of the session, without a solve:
+    accepted: status :optimal, accuracy 0
+      held (:answered)
+      held (not (:contradicted))
+      held (not (:unsure))
+      held (not (:coarse))
+      no estimate, not judged for coarseness: :value left, :value right
+
+=== 2. A change: no answer until the next update ===
+
+  after ADD-CONSTRAINT: NIL
+  after UPDATE:         ((LEFT . 50) (RIGHT . 50))
+
+=== 3. An impossible layout: a certificate anyone can check ===
+
+  status:      :INFEASIBLE
+  certificate: (:INFEASIBLE :MULTIPLIERS
+                ((WINDOW . 1) (WIDE-LEFT . -1) (WIDE-RIGHT . -1)))
+  checked:     T
+
+9 results checked against their expected values: 0 mismatched.
