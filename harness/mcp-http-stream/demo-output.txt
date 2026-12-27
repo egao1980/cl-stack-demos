@@ -1,12 +1,12 @@
 ========================================================================
-== mcp-backend-streamable-http 0.11.1: MCP over HTTP, client and server
+== mcp-backend-streamable-http 0.12.0: MCP over HTTP, client and server
 ========================================================================
 
 ========================================================================
 == 1. A server request answered while its POST stream is still open
 ========================================================================
   transport: streamable-http
-  scan -> scanned file:///home/demo/project (0.04 s)
+  scan -> scanned file:///home/demo/project (0.02 s)
   ok   the server got roots/list's answer before it ended the stream
   ok   the answer was POSTed at once (no wait for a timeout)
   ok   the log notification reached the handler during the call
@@ -18,8 +18,8 @@
   open-server-stream -> server-stream, open: T
   ok   tools/list_changed on the GET stream reached :on-tools-changed
   ok   the server's ping on the GET stream was answered by POST
-2026-12-27T12:27:22.184232Z INFO MCP-BACKEND-STREAMABLE-HTTP - server stream ended
-  close-server-stream took 0.02 s; open: NIL
+2026-12-27T13:44:50.016776Z INFO MCP-BACKEND-STREAMABLE-HTTP - server stream ended
+  close-server-stream took 0.01 s; open: NIL
   ok   close does not wait for the server to end the stream
   a server without a GET stream (405) -> NIL
   ok   open-server-stream is NIL when the server offers none
@@ -34,27 +34,28 @@
   ok   calls work, responses matched by id on the GET stream
   POSTs: 3, all to "/messages?sessionId=legacy-1"
   ok   every message went to the endpoint, query kept
-2026-12-27T12:27:22.254828Z INFO MCP-BACKEND-STREAMABLE-HTTP - server stream ended
+2026-12-27T13:44:50.043452Z INFO MCP-BACKEND-STREAMABLE-HTTP - server stream ended
   rpc-protocol:rpc-close closed the stream and its reader
 
 ========================================================================
 == 4. No endpoint: MCP-TRANSPORT-UNSUPPORTED, and a restart that picks another URL
 ========================================================================
+2026-12-27T13:44:50.049815Z INFO MCP-PROTOCOL - server/discover refused code=NIL
   signalled MCP-BACKEND-STREAMABLE-HTTP:MCP-TRANSPORT-UNSUPPORTED (an mcp-error: T)
     status 405, transport :SSE
   handler: invoke USE-URL with the legacy server
   ok   405 with no endpoint signalled MCP-TRANSPORT-UNSUPPORTED once
   echo -> echo: after the restart
   ok   after the restart the client talks to the legacy server
-2026-12-27T12:27:22.279828Z INFO MCP-BACKEND-STREAMABLE-HTTP - server stream ended
+2026-12-27T13:44:50.053754Z INFO MCP-BACKEND-STREAMABLE-HTTP - server stream ended
 
 ========================================================================
 == 5. mcp-serve sends progress while the tool runs
 ========================================================================
-  progress 1 at 0.02 s
-  progress 2 at 0.22 s
-  progress 3 at 0.43 s
-  count -> counted to 3 at 0.64 s
+  progress 1 at 0.01 s
+  progress 2 at 0.21 s
+  progress 3 at 0.42 s
+  count -> counted to 3 at 0.63 s
   ok   three progress messages arrived
   ok   the first one came at least 0.3 s before the result
 
@@ -64,8 +65,8 @@
   ann opened session demo-session
   whoami -> ann
   ok   ann's next request is still ann's, with a new claims table
-2026-12-27T12:27:23.172312Z WARN MCP-BACKEND-STREAMABLE-HTTP - session refused: the caller's principal does not match the one that opened it. This may be another caller. If callers lose their own sessions, :AUTHENTICATE may build a fresh object per request, which the default EQUAL does not match: pass :PRINCIPAL-TEST. Logged once per app. peer-addr=127.0.0.1 peer-port=58115 method=POST target=/ trace-id=445516a1e8012bc351eb612c60ccae27 span-id=1f2cc1193f397f6c
-2026-12-27T12:27:23.173312Z INFO MCP-BACKEND-STREAMABLE-HTTP - request refused peer-addr=127.0.0.1 peer-port=58115 method=POST target=/ trace-id=445516a1e8012bc351eb612c60ccae27 span-id=1f2cc1193f397f6c status=404 reason="unknown or expired session" remote-addr=127.0.0.1
+2026-12-27T13:44:50.904366Z WARN MCP-BACKEND-STREAMABLE-HTTP - session refused: the caller's principal does not match the one that opened it. This may be another caller. If callers lose their own sessions, :AUTHENTICATE may build a fresh object per request, which the default EQUAL does not match: pass :PRINCIPAL-TEST. Logged once per app. peer-addr=127.0.0.1 peer-port=51780 method=POST target=/ trace-id=63015c96202b68a7b44ef70fa54cde79 span-id=6413c29354af36f8
+2026-12-27T13:44:50.904398Z INFO MCP-BACKEND-STREAMABLE-HTTP - request refused peer-addr=127.0.0.1 peer-port=51780 method=POST target=/ trace-id=63015c96202b68a7b44ef70fa54cde79 span-id=6413c29354af36f8 status=404 reason="unknown or expired session" remote-addr=127.0.0.1
   bob with ann's session id: HTTP 404 unknown or expired session [-32603]
   ok   bob cannot use it
   ok   rpc-close ended the session on the server (mcp-session-ended ran)
@@ -80,10 +81,10 @@
 ========================================================================
 == 8. A client that hangs up
 ========================================================================
-2026-12-27T12:27:23.405787Z INFO MCP-BACKEND-STREAMABLE-HTTP - client hung up, request cancelled method=tools/call id=1
+2026-12-27T13:44:51.111472Z INFO MCP-BACKEND-STREAMABLE-HTTP - client hung up, request cancelled method=tools/call id=1
   2026-07-28: the client closed its connection; the tool cancelled after 0.2 s
   ok   2026-07-28: the request is cancelled
-  2025-11-25: the client closed its connection; the tool finished after 2.5 s
+  2025-11-25: the client closed its connection; the tool finished after 2.3 s
   ok   2025-11-25: the request goes on
 
 ========================================================================

@@ -1,6 +1,6 @@
 # MCP host demo: sampling and elicitation answered by the host
 
-`harness-demos-mcp-host` uses **mcp-protocol 0.5.0** ("host answers", [egao1980/mcp-protocol#17](https://github.com/egao1980/mcp-protocol/issues/17), [#18](https://github.com/egao1980/mcp-protocol/pull/18)) from GHCR. A client with sampling and elicitation handlers talks to a stub MCP server over the in-memory pipe pair of **rpc-backend-stdio** (`make-stdio-rpc-pair`). The client is wired with `mcp-client-transport-handlers`. The server is an `rpc-serve` loop around `dispatch-mcp-method`, in a thread of its own, and it records each request and its answer. The sampling "model" and the elicitation "user" are Lisp functions. Everything is in [`src/demo.lisp`](src/demo.lisp), and [`demo-output.txt`](demo-output.txt) is the output of the last run.
+`harness-demos-mcp-host` uses **mcp-protocol 0.13.1** ("host answers", since 0.5.0, [egao1980/mcp-protocol#17](https://github.com/egao1980/mcp-protocol/issues/17), [#18](https://github.com/egao1980/mcp-protocol/pull/18)) from GHCR. A client with sampling and elicitation handlers talks to a stub MCP server over the in-memory pipe pair of **rpc-backend-stdio** (`make-stdio-rpc-pair`). The client is wired with `mcp-client-transport-handlers`. The server is an `rpc-serve` loop around `dispatch-mcp-method`, in a thread of its own, and it records each request and its answer. The sampling "model" and the elicitation "user" are Lisp functions. Everything is in [`src/demo.lisp`](src/demo.lisp), and [`demo-output.txt`](demo-output.txt) is the output of the last run.
 
 ## Run
 
@@ -30,7 +30,7 @@ It needs SBCL and `cl-repo`. There is no model, network or git step. Every `tool
    - how the pair is built;
    - why a 2026-07-28 server never calls the client: the MRTR answers come back in the next `tools/call`;
    - `mcp-input-response` outside a request, which returns `NIL`, `NIL`;
-   - the loaded versions (mcp-protocol 0.5.0, rpc-backend-stdio 0.4.1, …).
+   - the loaded versions (mcp-protocol 0.13.1, rpc-backend-stdio 0.9.2, …).
 
 ## Notes
 

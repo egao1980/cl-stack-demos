@@ -139,13 +139,9 @@ the top on every round)."
 ;;; --- the pair ----------------------------------------------------------------
 
 (defun serve-one (server method params)
-  "DISPATCH-MCP-METHOD for the server loop; an MCP-ERROR is answered as an RPC
-error with its code, message and data (SERVE-MCP's mapping)."
-  (handler-case (mcp:dispatch-mcp-method server method params)
-    (mcp:mcp-error (c)
-      (error 'rpc:rpc-error :message (or (mcp:mcp-error-message c) "mcp error")
-                            :code (or (mcp:mcp-error-code c) rpc:+internal-error+)
-                            :data (mcp:mcp-error-data c)))))
+  "DISPATCH-MCP-METHOD for the server loop, with SERVE-MCP's mapping of errors."
+  (mcp:with-mcp-errors-as-rpc-errors ()
+    (mcp:dispatch-mcp-method server method params)))
 
 (defun join-bounded (thread seconds)
   "Join THREAD if it ends within SECONDS; otherwise say so and leave it."

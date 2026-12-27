@@ -244,7 +244,7 @@ POST URIs seen, oldest first."
                        (rpc-protocol:encode-error-response
                         (or (mcp:mcp-error-code c) rpc-protocol:+internal-error+)
                         (or (mcp:mcp-error-message c) "error")
-                        :id id)))))
+                        :id id :data (mcp:mcp-error-data c))))))
                 '(202 () (""))))
              (t '(405 (:content-type "text/plain" :allow "GET") ("Method Not Allowed"))))))
        (lambda () (cp:with-lock (lock) (reverse posts)))))))
