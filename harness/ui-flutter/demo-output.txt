@@ -1,4 +1,4 @@
-ui-wire 0.9.0 (ui-wire/ws, wire 1.2), ui-flutter 0.9.0, ui-protocol 0.23.0, ws-protocol 0.10.0, http-server-protocol 0.19.0
+ui-wire 0.11.0 (ui-wire/ws, wire 1.2), ui-flutter 0.11.0, ui-protocol 0.25.0, ws-protocol 0.10.0, http-server-protocol 0.19.0
 (SBCL 2.6.11)
 
 == 1. A view dials a run ==
@@ -139,7 +139,7 @@ The listener has stopped, so nobody listens there:
 
 == 6. Gallery sessions ==
 (gallery-session-names)
-  => (:COUNTER :FORM :TODO :BROWSER :WINDOWS :CLOCK :UNLABELLED :CATALOG :VOCABULARY :SELECTION)
+  => (:COUNTER :FORM :TODO :BROWSER :WINDOWS :CLOCK :UNLABELLED :CATALOG :VOCABULARY :SELECTION :WORKBENCH :DIALOG)
 
 The counter, run with its script; what the run and a view say is written down:
 (gallery-session-text (record-gallery-session :counter))
@@ -359,7 +359,8 @@ A link with no code in it:
   the page says: The link holds no pairing code that can be read.
 
 == 12. Pictures, a class of the program's own, and drags ==
-  :asset-origins '("http://127.0.0.1:PORT")
+serve-shell reads the origins of the assets in the endpoint; the page's policy has
+  connect-src 'self' http://127.0.0.1:PORT
 
 The pot is there; the server has no cup, so a placeholder with its :alt stands for it.
 (picture-p page "A pot")
@@ -386,9 +387,59 @@ White went after it into the basket, and that is all that changed:
 
 What is no origin is refused, before anything listens:
 (serve-shell endpoint :asset-origins '("https://assets.example/pot.png"))
-  ASSET-ORIGIN-ERROR: An asset origin is http:// or https:// with a host and, if need be, a port, and nothing after it.
+  ASSET-ORIGIN-ERROR: An asset origin is http:// or https:// with a host and, if need be, a port, and nothing after it; the URL of a declared asset begins with one.
   restart: continue
   taken: continue
 
+== 13. The same drags without a pointer ==
+The tea shelf again, and no mouse. After the keys, what the page says; it is a live
+region, so a screen reader reads it.
+
+Green goes below White.
+  [Tab]
+  [Ctrl+X]
+    Holding Green. Before Black, in Teas. Tab and arrow keys move, Enter puts it down, Escape lets go.
+  [ArrowDown]
+    On Black, in Teas.
+  [End]
+    After White, in Teas.
+  [Enter]
+    Green was put down after White, in Teas.
+
+Black goes into the basket. Tab is the way from one target to the next.
+  [Shift+Tab]
+  [Shift+Tab]
+  [Ctrl+X]
+    Holding Black. Before White, in Teas. Tab and arrow keys move, Enter puts it down, Escape lets go.
+  [Tab]
+    On Basket: empty.
+  [Enter]
+    Black was put down on Basket: empty.
+
+The basket goes onto the teas. The rule that refused the mouse refuses the keys.
+  [Ctrl+X]
+    Holding Basket: Black. On Teas. Tab and arrow keys move, Enter puts it down, Escape lets go.
+  [Enter]
+    Basket: Black was not put down: pinned: (:DROP 3 8 :ON) (:HANDLER 8 :DROP)
+
+Picked up and let go: nothing is sent.
+  [Ctrl+X]
+    Holding Basket: Black. On Teas. Tab and arrow keys move, Enter puts it down, Escape lets go.
+  [Escape]
+    Let go of Basket: Black.
+
+White goes into the basket. It has no action of its own, so Enter picks it up too.
+  [Shift+Tab]
+  [Shift+Tab]
+  [Enter]
+    Holding White. Before Green, in Teas. Tab and arrow keys move, Enter puts it down, Escape lets go.
+  [Tab]
+  [Enter]
+    White was put down on Basket: Black.
+
+The same model as after the drags with the mouse:
+(ui-model run)
+  => (:TEAS ("Green") :BASKET ("Black" "White"))
+
 == Summary ==
-135 self-checks, 0 mismatches; 0 sections stopped
+137 self-checks, 0 mismatches; 0 sections stopped

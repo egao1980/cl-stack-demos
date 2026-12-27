@@ -1,14 +1,16 @@
 #!/usr/bin/env pwsh
-# Records recordings/pictures-and-drag.mp4: the tea shelf of section 12 in the page. No
-# window opens. FILM-SHELF of the demo (src/shelf.lisp) drags in a headless browser and
-# writes a picture of the page after every step; ffmpeg joins them, ten a second.
+# Records recordings/pictures-and-drag.mp4, the tea shelf of section 12 in the page, or with
+# -Film keys recordings/keyboard-drag.mp4, that of section 13. No window opens. FILM-SHELF
+# (src/shelf.lisp) or FILM-KEYS (src/keys.lisp) drives a headless browser and writes a picture
+# of the page after every step; ffmpeg joins them, ten a second.
 #
-#   pwsh record-shelf.ps1 -WebBuild PATH-TO/ui-flutter/app/build/web
+#   pwsh record-shelf.ps1 -WebBuild PATH-TO/ui-flutter/app/build/web [-Film keys]
 #
 # Needs Chrome or Edge, and sbcl, cl-repo.cmd, ffmpeg and ffprobe on PATH.
 param(
   [Parameter(Mandatory)][string]$WebBuild,
-  [string]$Out = (Join-Path $PSScriptRoot 'recordings/pictures-and-drag.mp4')
+  [ValidateSet('shelf', 'keys')][string]$Film = 'shelf',
+  [string]$Out = (Join-Path $PSScriptRoot ($Film -eq 'keys' ? 'recordings/keyboard-drag.mp4' : 'recordings/pictures-and-drag.mp4'))
 )
 $ErrorActionPreference = 'Stop'
 $build = (Resolve-Path $WebBuild).Path.Replace('\', '/')
@@ -19,7 +21,7 @@ Push-Location $PSScriptRoot
 try {
   cl-repo.cmd run -- sbcl --non-interactive --no-userinit --eval '(require :asdf)' `
     --eval '(asdf:load-system :harness-demos-ui-flutter)' `
-    --eval "(harness-demos-ui-flutter:film-shelf \`"$frames/\`" :web-build \`"$build/\`")" *> $log
+    --eval "(harness-demos-ui-flutter:film-$Film \`"$frames/\`" :web-build \`"$build/\`")" *> $log
   if ($LASTEXITCODE -ne 0) { throw "the film failed, see $log" }
   $null = New-Item -ItemType Directory -Force (Split-Path $Out)
   # The last picture stays for a second.

@@ -1,13 +1,13 @@
 (defsystem "harness-demos-ui-flutter"
-  :version "0.8.0"
-  :description "Demo of ui-wire's ui-wire/ws, the UI wire over a WebSocket that the Flutter shells dial, and of ui-flutter, the Lisp side of those shells: views that dial a run, come back and are refused, credentials and pairing codes, ui-wire's player against the Dart view end, launching the desktop shell, and the web shell in a headless browser, with declared pictures, a class of the program's own and drags (wire 1.2)"
+  :version "0.9.0"
+  :description "Demo of ui-wire's ui-wire/ws, the UI wire over a WebSocket that the Flutter shells dial, and of ui-flutter, the Lisp side of those shells: views that dial a run, come back and are refused, credentials and pairing codes, ui-wire's player against the Dart view end, launching the desktop shell, and the web shell in a headless browser, with declared pictures, a class of the program's own and drags with the mouse and with the keyboard"
   :author "Nikolai Matiushev"
   :license "MIT"
-  :depends-on ((:version "ui-wire" "0.9.0")
+  :depends-on ((:version "ui-wire" "0.11.0")
                "ui-wire/ws"
                "ui-wire/conformance"
                "ui-wire/sessions"
-               (:version "ui-flutter" "0.9.0")
+               (:version "ui-flutter" "0.11.0")
                (:version "ui-protocol" "0.23.0")
                "ui-protocol/headless"
                "ui-protocol/gallery"
@@ -26,4 +26,5 @@
                (:file "demo")
                (:file "film")
                (:file "shelf")
+               (:file "keys")
                (:static-file "shell" :pathname "../stand-in/shell.lisp")))

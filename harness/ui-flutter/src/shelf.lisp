@@ -46,7 +46,7 @@ plist: :TEAS in their order, and :BASKET, the ones taken."))
                      (ui:image "cup" :key "cup" :alt "A cup")
                      (tile (loop for tea in teas
                                  collect (ui:text tea :key tea :drag (list :tea tea)))
-                           :key "teas" :on-drop '(:put))
+                           :key "teas" :a11y '(:label "Teas") :on-drop '(:put))
                      (ui:text (format nil "Basket: ~:[empty~;~:*~{~A~^, ~}~]" basket)
                               :key "basket" :drag '(:basket) :on-drop '(:take)))
                :key "shelf" :title "Tea shelf")))
@@ -83,7 +83,7 @@ the origin of the pictures, which is another port."
                         :assets (list (cons "pot" (concatenate 'string origin "/pot.png"))
                                       (cons "cup" (concatenate 'string origin "/cup.png"))))))
         (unwind-protect
-             (ufl:with-served-shell (served endpoint :build build :asset-origins (list origin))
+             (ufl:with-served-shell (served endpoint :build build)
                (browser:with-browser (page :executable program :args '("--window-size=640,480"))
                  (browser:navigate page (ufl:served-shell-url served))
                  (run-until "the page attaches" run '() (lambda () (attached-p run endpoint))
@@ -130,8 +130,31 @@ called after every move."
                       1))
       (mouse "mouseReleased" end 0))))
 
+(defun connect-sources (page)
+  "The sources of connect-src in the policy PAGE came with."
+  (let ((policy (browser:eval-js page "(() => {
+  const request = new XMLHttpRequest();
+  request.open('GET', '/', false);
+  request.send();
+  return request.getResponseHeader('content-security-policy'); })()")))
+    (rest (find "connect-src"
+                (mapcar (lambda (directive)
+                          (uiop:split-string (string-trim " " directive) :separator " "))
+                        (uiop:split-string policy :separator ";"))
+                :key #'first :test #'string=))))
+
+(defun in-order-p (page labels)
+  "True when PAGE shows LABELS one below the other."
+  (let ((points (mapcar (lambda (label) (node-point page label 0.5)) labels)))
+    (and (every #'identity points)
+         (apply #'< (mapcar #'second points)))))
+
 (defun shelf-page (page run origin)
-  (out "  :asset-origins '(~S)" (concatenate 'string (subseq origin 0 17) "PORT"))
+  (let ((sources (connect-sources page)))
+    (out "serve-shell reads the origins of the assets in the endpoint; the page's policy has~%  connect-src~{ ~A~}"
+         (substitute (concatenate 'string (subseq origin 0 17) "PORT") origin sources
+                     :test #'string=))
+    (check sources (list "'self'" origin) "what the page may ask"))
   (out "~%The pot is there; the server has no cup, so a placeholder with its :alt stands for it.")
   (run-until "the pot" run '() (lambda () (picture-p page "A pot")))
   (check (show "(picture-p page \"A pot\")" (picture-p page "A pot")) t "a declared picture")
@@ -140,7 +163,13 @@ called after every move."
   (out "~%The teas are in a node of the class TILE, which the page has no widget for. The run told~%it that a tile is a stack, so it is drawn as one, and takes drops as one.")
   (flet ((await-model (model)
            (run-until model run '() (lambda () (equal model (ui:ui-model run))))
-           (check (show "(ui-model run)" (ui:ui-model run)) model "the model")))
+           (check (show "(ui-model run)" (ui:ui-model run)) model "the model")
+           ;; The next drag starts from what the page shows, so it has to show this.
+           (run-until "the page shows it" run '()
+                      (lambda ()
+                        (in-order-p page (append (getf model :teas)
+                                                 (list (format nil "Basket: ~:[empty~;~:*~{~A~^, ~}~]"
+                                                               (getf model :basket)))))))))
     (out "~%Green is dragged below White:")
     (drag run page "Green" "White" :height 0.9)
     (await-model '(:teas ("Black" "White" "Green") :basket ()))
@@ -180,9 +209,10 @@ called after every move."
 
 ;;; The film ------------------------------------------------------------------
 
-(defun film-shelf (frames &key (web-build ufl:*web-build*))
-  "Write the page of the shelf, ten pictures a second, to frame-0001.png and on in the
-directory FRAMES: the drags of the demo. No window is opened."
+(defun call-with-shelf-film (frames web-build function)
+  "Write pictures of the page of the shelf, ten a second, to frame-0001.png and on in the
+directory FRAMES while FUNCTION runs. It is called with the page, the run, and a function that
+films for a number of seconds; with none, a single picture. No window is opened."
   (let ((ufl:*web-build* web-build)
         (frames (uiop:ensure-directory-pathname frames))
         (count 0))
@@ -197,22 +227,28 @@ directory FRAMES: the drags of the demo. No window is opened."
                                         :direction :output :if-exists :supersede
                                         :element-type '(unsigned-byte 8))
                     (write-sequence (browser:screenshot page) file)))
-                (moved ()
-                  (headless:ui-step run)
-                  (frame))
-                (hold (seconds)
-                  (loop repeat (round (* 10 seconds))
-                        do (linger run 1/20)
-                           (frame)))
-                (drag-slowly (from to height)
-                  (drag run page from to :height height :each-move #'moved)
-                  (hold 3/2)))
+                (film (&optional seconds)
+                  (cond (seconds (loop repeat (round (* 10 seconds))
+                                       do (linger run 1/20)
+                                          (frame)))
+                        (t (headless:ui-step run)
+                           (frame)))))
          (run-until "the pot" run '() (lambda () (picture-p page "A pot")))
-         (hold 2)
-         (drag-slowly "Green" "White" 0.9)
-         (drag-slowly "Black" "Basket: empty" 0.5)
-         (drag-slowly "Basket: Black" "White" 0.5)
-         (drag-slowly "White" "Basket: Black" 0.5)
-         (hold 1)
+         (film 2)
+         (funcall function page run #'film)
+         (film 1)
          (assert (equal '(:teas ("Green") :basket ("Black" "White")) (ui:ui-model run)))
          (out "FILM: ~D frames" count))))))
+
+(defun film-shelf (frames &key (web-build ufl:*web-build*))
+  "Film the drags of the demo, as CALL-WITH-SHELF-FILM does."
+  (call-with-shelf-film
+   frames web-build
+   (lambda (page run film)
+     (flet ((drag-slowly (from to height)
+              (drag run page from to :height height :each-move film)
+              (funcall film 3/2)))
+       (drag-slowly "Green" "White" 0.9)
+       (drag-slowly "Black" "Basket: empty" 0.5)
+       (drag-slowly "Basket: Black" "White" 0.5)
+       (drag-slowly "White" "Basket: Black" 0.5)))))

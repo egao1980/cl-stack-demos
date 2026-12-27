@@ -394,8 +394,8 @@ what arrives to the run; the run belongs to this thread."
 
 (defun demo-gallery-sessions ()
   (check (show "(gallery-session-names)" (sessions:gallery-session-names))
-         '(:counter :form :todo :browser :windows :clock :unlabelled :catalog :vocabulary
-           :selection)
+         '(:counter :form :todo :browser :windows :clock :unlabelled :catalog :vocabulary :selection
+           :workbench :dialog)
          "the sessions")
   (out "~%The counter, run with its script; what the run and a view say is written down:")
   (out "(gallery-session-text (record-gallery-session :counter))")
@@ -950,6 +950,8 @@ directory of the web build section 9 serves; the published ui-flutter holds none
   (section "11. The page pairs" (let ((ufl:*web-build* web-build)) (demo-pairing)))
   (section "12. Pictures, a class of the program's own, and drags"
     (let ((ufl:*web-build* web-build)) (demo-shelf)))
+  (section "13. The same drags without a pointer"
+    (let ((ufl:*web-build* web-build)) (demo-keys)))
   (out "~%== Summary ==")
   (out "~D self-check~:P, ~D mismatch~:*~[es~;~:;es~]; ~D section~:P stopped~@[: ~{~A~^, ~}~]"
        *checks* *mismatches* (length *failed-sections*) (reverse *failed-sections*))
