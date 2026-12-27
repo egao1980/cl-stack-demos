@@ -1,0 +1,44 @@
+Captured on 2026-12-27 from: cl-repo.cmd run -- sbcl --noinform --non-interactive --no-userinit --eval "(require :asdf)" --eval "(let ((*standard-output* (make-broadcast-stream))) (asdf:load-system :harness-demos-ui-rendered))" --eval "(harness-demos-ui-rendered:main)" (published packages; what the resolver and the compiler said and the log lines of ui-act left out)
+ui-backend-rendered 0.1.0
+ui-backend-impeller 0.5.0
+ui-protocol 0.29.0
+canvas-protocol 0.21.0
+canvas-backend-svg 0.7.0
+
+== vocabulary on two hosts ==
+svg-host says it does (:REDRAW)
+it draws 70 operations
+  yes both hosts show the same nodes
+
+== The gallery's script on both ==
+(:ACT ("main" "tools" "docs") :CLICK)
+  svg-host: the same picture, 0 requests to draw again
+  yes both hosts show the same nodes
+(:ACT ("main" "panes" "controls" "volume") :CHANGE 7)
+  svg-host: a new picture, 2 requests to draw again
+  yes both hosts show the same nodes
+(:ACT ("main" "panes" "controls" "dark") :CHANGE T)
+  svg-host: a new picture, 1 request to draw again
+  yes both hosts show the same nodes
+(:ACT ("main" "panes" "controls" "size") :CHANGE "l")
+  svg-host: a new picture, 1 request to draw again
+  yes both hosts show the same nodes
+(:ACT ("main" "panes") :CHANGE 55)
+  svg-host: a new picture, 1 request to draw again
+  yes both hosts show the same nodes
+(:ACT ("main" "tip") :CLOSE)
+  svg-host: a new picture, 1 request to draw again
+  yes both hosts show the same nodes
+(:ACT ("main" "tools" "info") :MENU)
+  svg-host: the same picture, 0 requests to draw again
+  yes both hosts show the same nodes
+(:ACT ("main" "ctx" "mute") :CLICK)
+  svg-host: a new picture, 2 requests to draw again
+  yes both hosts show the same nodes
+
+== The pictures ==
+  yes a page may show the SVG
+  yes asked again it is the same text
+written: impeller.png, page.html
+
+checks that failed: 0
