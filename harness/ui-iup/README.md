@@ -58,3 +58,19 @@ cl-repo.cmd run -- ros +Q run -- --non-interactive --eval "(asdf:load-system :ha
 ```
 
 The film is made by `(harness-demos-ui-iup.sizes:main :film t)`: the same script, with a picture taken after each step. The window draws it into a bitmap (`PrintWindow`), so this part needs Windows, and `ffmpeg` on the `PATH`.
+
+## Drawing: a control of your own on a canvas
+
+`harness-demos-ui-iup/drawing` ([`src/drawing.lisp`](src/drawing.lisp)) uses the binding alone, **cl-stack-iup**, for what 4.0.0.4 added ([#7](https://github.com/egao1980/cl-stack-iup/issues/7), [#2](https://github.com/egao1980/cl-stack-iup/issues/2)). [`drawing-output.txt`](drawing-output.txt) is the last run (Windows 11, the published packages, with `:film t`), [`drawing.mp4`](drawing.mp4) the film of it.
+
+- **IupDraw.** The canvas's `ACTION` callback draws a slider, a button and a wheel: gradient, rounded rectangles, text, a path and a turned coordinate system. `iup-draw-get-image` reads each paint back as a picture. The checks look at its pixels, and the film is made of these pictures.
+- **Key codes.** The slider and the button obey `+k-right+`, `+k-shift-right+`, `+k-home+`, `+k-ctrl-e+` and `+k-sp+`. `+k-a+` and `+k-upper-a+` are two keys. The demo calls the `K_ANY` callback IUP holds, as IUP calls it: it sends no key to the system.
+- **Hit test.** `iup-draw-path-contains` tells whether a point is inside a path.
+- **A failure path.** A library of another version signals `iup-version-mismatch`, and the restart `continue` accepts it.
+
+On Windows it runs on a private desktop, as the sizes demo does. On macOS and Linux a window is shown without taking the focus. The script also passes on Linux (GTK 3, Xvfb); it has not been run on macOS. `ffmpeg` is needed for the film only.
+
+```powershell
+cd harness\ui-iup
+cl-repo.cmd run -- ros +Q run -- --non-interactive --eval "(asdf:load-system :harness-demos-ui-iup/drawing)" --eval "(harness-demos-ui-iup.drawing:main :film t)" > drawing-output.txt 2>&1
+```

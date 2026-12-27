@@ -1,0 +1,28 @@
+; cl-repo: dependencies from cl-repo.lock (51 packages)
+cl-stack-iup 4.0.0.5, IUP 4.0.0, windows-amd64
+Drawing in the ACTION callback, driver D2D
+  ACTION was called: T
+  size: (480 300)
+  text has a size: T
+Keys, by the constants of iupkey.h
+  knob, read back at 20: (40 110 220)
+  value after ten times +k-right+: 40
+  key: Shift+Right
+  value after +k-shift-right+: 60
+  knob, read back at 60: (40 110 220)
+  button, read back: (230 232 240)
+  button after +k-sp+: (30 150 90)
+  +k-a+ is: a
+  +k-upper-a+ is: A
+  +k-sys-q+ is: Sys+Q
+  value after +k-ctrl-e+: 100
+  value after +k-home+: 0
+  button, off again: (230 232 240)
+A path as a shape to hit
+  (60, 40) is in the triangle: 1
+  (15, 80) is not: 0
+A library that is not the bindings' version
+  The loaded IUP library is version 4.0.0, and version 9.9.9 was expected.
+  IUP-VERSION-MISMATCH, restart CONTINUE: T
+Mismatches: 0
+drawing.mp4: 220 pictures, 11.0 seconds
