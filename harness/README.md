@@ -59,7 +59,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`plan/`](plan/) | Plan mode headless, against a scripted model server. | [README](plan/README.md) |
 | [`image/`](image/) | lisp-mcp's tools inside an agent: spawned Lisp images, observe mode, background debuggers and a seeded bug fixed. | [README](image/README.md) |
 | [`code-index/`](code-index/) | The lisp-mcp code index over a generated tree of forty repositories, and the index kept on disk across restarts (`--index-cache`). | [README](code-index/README.md) |
-| [`lisp-mcp-readtables/`](lisp-mcp-readtables/) | lisp-mcp on a file in other readtables' syntax (`in-readtable`, `#w`, `#?"…"`, `[a, b]`): outlined, checked and edited, its regions kept byte for byte. | [README](lisp-mcp-readtables/README.md) |
+| [`lisp-mcp-readtables/`](lisp-mcp-readtables/) | lisp-mcp on a file in other readtables' syntax (`in-readtable`, `#w`, `#?"…"`, `[a, b]`): outlined, checked and edited, its regions kept byte for byte; compiled in an image with the file's readtable. | [README](lisp-mcp-readtables/README.md) |
 | [`lisp-mcp-read-roots/`](lisp-mcp-read-roots/) | lisp-mcp read-only roots (`--read-root`): a published system's installed source outlined, read and checked by absolute path; `edit` refused, the file unchanged; not scanned by `source-find-*`. | [README](lisp-mcp-read-roots/README.md) |
 | [`lisp-mcp-interface/`](lisp-mcp-interface/) | lisp-mcp's exported in-process interface: the tool catalog, tools run on a host's own state with no MCP hop, the argument readers with `bad-argument` and a restart, and `close-state` killing a spawned image. | [README](lisp-mcp-interface/README.md) |
 | [`supervisor/`](supervisor/) | The process supervisor: units, restarts with backoff, logs, search, and an agent fixing a failure from logs. | [README](supervisor/README.md) |
@@ -262,6 +262,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`sysinfo/`](sysinfo/) | CPU, memory, disk and process facts on a live Mac, checked against psutil. | [README](sysinfo/README.md) |
 | [`telemetry/`](telemetry/) | Metrics in Prometheus and OpenMetrics text. | [README](telemetry/README.md) |
 | [`telemetry-context/`](telemetry-context/) | Route scoped attributes to spans and metrics. | [README](telemetry-context/README.md) |
+| [`telemetry-redact/`](telemetry-redact/) | Secrets inside strings, URLs and exception messages, before a span stores them. | [README](telemetry-redact/README.md) |
 | [`llm-telemetry/`](llm-telemetry/) | Spans, metrics and cost of LLM calls; prompts only on request. | [README](llm-telemetry/README.md) |
 | [`command/`](command/) | Commands declared once: enabled and disabled by a rule with its explanation, command lines parsed and unparsed, a pending invocation filled step by step, a run with its restarts. | [README](command/README.md) |
 | [`cli-completion/`](cli-completion/) | Shell completion scripts built from a command tree; dynamic completion (callbacks at TAB time, bash calling the program back); typed CLI conditions with restarts. A shell defined outside cli-protocol on the exported completion model. | [README](cli-completion/README.md) |

@@ -153,15 +153,81 @@ It sat in no repository, so the check read every Lisp file under the root
     (format t "both calls took under 60 s: ~A~%"
             (< (- (get-internal-real-time) start) (* 60 internal-time-units-per-second)))))
 
+;;; lisp-mcp 0.35.0 (#201): with an image, a form is compiled in the syntax its
+;;; file selects.
+
+(defparameter *readtable-file*
+  "(defpackage #:bracket-demo (:use #:cl) (:export #:read-vector #:corners))
+(in-package #:bracket-demo)
+
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (defun read-vector (stream char)
+    (declare (ignore char))
+    (cons 'vector (read-delimited-list #\\] stream t))))
+
+(named-readtables:defreadtable :brackets
+  (:merge :standard)
+  (:macro-char #\\[ #'read-vector)
+  (:syntax-from :standard #\\) #\\]))
+")
+
+(defparameter *bracket-file*
+  "(in-package #:bracket-demo)
+(named-readtables:in-readtable :brackets)
+
+(defun corners (w h)
+  [[0 0] [w 0] [w h] [0 h]])
+")
+
+(defun scene-201 (root)
+  (banner "6. lisp-mcp#201: repl-compile and edit compile:true use the file's readtable")
+  (write-file root "readtable.lisp" *readtable-file*)
+  (write-file root "corners.lisp" *bracket-file*)
+  (write-string *bracket-file*)
+  (let ((text (call "repl-spawn" "name" "demo")))
+    (unless (search "common-lisp " text) (error "No image: ~A" text)))
+  (unwind-protect
+       (flet ((image (code) (string-trim '(#\Newline) (call "repl-eval" "code" code))))
+         (format t "~%The image has no :brackets readtable yet: its own error comes back.~%")
+         (let ((text (image (format nil "(progn ~{(asdf:load-asd ~S) ~}(asdf:load-system \"named-readtables\") (find-package \"NAMED-READTABLES\"))"
+                                    ;; this image's ASDF finds them, the spawned one's does not
+                                    (loop for system in '("mgl-pax-bootstrap" "named-readtables")
+                                          collect (namestring (asdf:system-source-file system)))))))
+           (unless (search "#<PACKAGE" text) (error "named-readtables did not load: ~A" text)))
+         (image "(defpackage #:bracket-demo (:use #:cl))")
+         (let ((text (call "repl-compile" "path" "corners.lisp" "locator" "defun corners")))
+           (format t "~A~%" (subseq text 0 (position #\Newline text)))
+           (assert (search "DEBUGGER" text)))
+         (call "debug-invoke-restart" "restart" 0)
+         (call "repl-compile" "path" "readtable.lisp")
+         (show "With it, repl-compile of corners:"
+               (call "repl-compile" "path" "corners.lisp" "locator" "defun corners"))
+         (let ((value (image "(bracket-demo:corners 4 3)")))
+           (format t "(corners 4 3) ~A~%" value)
+           (assert (search "#(#(0 0) #(4 0) #(4 3) #(0 3))" value)))
+         (show "edit with compile: true:"
+               (edit-call "corners.lisp"
+                          '(("op" "replace" "locator" "(defun corners ___)"
+                             "code" "(defun corners (w h) [[0 0] [w h]])"))
+                          "compile" t))
+         (let ((value (image "(bracket-demo:corners 4 3)")))
+           (format t "(corners 4 3) ~A~%" value)
+           (assert (search "#(#(0 0) #(4 3))" value)))
+         (let ((value (image "(symbol-name '[a)")))
+           (format t "The image's own readtable is as before: '[a names ~A~%" value)
+           (assert (search "\"[A\"" value))))
+    (call "repl-disconnect")))
+
 (defun run-demos ()
-  (flet ((in-fresh-root (function)
+  (flet ((in-fresh-root (function &rest server-keys)
            (let ((root (uiop:ensure-directory-pathname
                         (merge-pathnames (format nil "lisp-mcp-readtables-~D/" (random 1000000 (make-random-state t)))
                                          (uiop:temporary-directory)))))
              (ensure-directories-exist root)
-             (let ((*server* (lisp-mcp:make-lisp-mcp-server :root root :tools "code")))
+             (let ((*server* (apply #'lisp-mcp:make-lisp-mcp-server :root root server-keys)))
                (unwind-protect (funcall function root)
                  (uiop:delete-directory-tree root :validate t :if-does-not-exist :ignore))))))
-    (in-fresh-root #'scenes)
-    (in-fresh-root #'scene-137)
+    (in-fresh-root #'scenes :tools "code")
+    (in-fresh-root #'scene-137 :tools "code")
+    (in-fresh-root #'scene-201)
     (values)))
