@@ -1,5 +1,4 @@
-; cl-repo: dependencies from cl-repo.lock (54 packages)
-ui-backend-iup 0.7.0, ui-protocol 0.26.0, cl-stack-iup 4.0.0.5, SBCL 2.6.11
+ui-backend-iup 0.7.3, ui-protocol 0.27.1, cl-stack-iup 4.0.0.8, SBCL 2.6.11
 
 Native controls
   panes/folders: "tree"
@@ -14,37 +13,37 @@ Native controls
 
 A tree and a list
   Inbox: "COLLAPSED"
-2026-12-27T17:53:59.675828Z INFO UI-PROTOCOL - ui-act run=demo key-path="(w panes folders inbox)" action=TOGGLE caller=agent payload=(T)
+2026-12-27T19:25:24.102748Z INFO UI-PROTOCOL - ui-act run=demo key-path="(w panes folders inbox)" action=TOGGLE caller=agent payload=(T)
   Inbox, opened: "EXPANDED"
-2026-12-27T17:54:00.024673Z INFO UI-PROTOCOL - ui-act run=demo key-path="(w panes folders)" action=SELECT caller=agent payload="(((inbox home)))"
+2026-12-27T19:25:24.51041Z INFO UI-PROTOCOL - ui-act run=demo key-path="(w panes folders)" action=SELECT caller=agent payload="(((inbox home)))"
   the folder chosen: ("Home")
-2026-12-27T17:54:00.377112Z INFO UI-PROTOCOL - ui-act run=demo key-path="(w panes mails)" action=SELECT caller=agent payload=((Bob))
-2026-12-27T17:54:00.7254Z INFO UI-PROTOCOL - ui-act run=demo key-path="(w panes mails)" action=SELECT caller=agent payload="((Bob Eve))"
+2026-12-27T19:25:24.87343Z INFO UI-PROTOCOL - ui-act run=demo key-path="(w panes mails)" action=SELECT caller=agent payload=((Bob))
+2026-12-27T19:25:25.213953Z INFO UI-PROTOCOL - ui-act run=demo key-path="(w panes mails)" action=SELECT caller=agent payload="((Bob Eve))"
   lines chosen: "-++-"
-2026-12-27T17:54:01.049791Z INFO UI-PROTOCOL - ui-act run=demo key-path="(w panes folders archive)" action=DROP caller=agent payload="((MAIL Eve) ON NIL)"
+2026-12-27T19:25:25.583219Z INFO UI-PROTOCOL - ui-act run=demo key-path="(w panes folders archive)" action=DROP caller=agent payload="((MAIL Eve) ON NIL)"
   after Eve's letter was dropped on it: "Archive (1)"
   letters left: "3"
 
 Inputs
-2026-12-27T17:54:01.432319Z INFO UI-PROTOCOL - ui-act run=demo key-path="(w volume)" action=CHANGE caller=agent payload=(6)
-2026-12-27T17:54:01.732291Z INFO UI-PROTOCOL - ui-act run=demo key-path="(w volume)" action=CHANGE caller=agent payload=(8)
-2026-12-27T17:54:02.014357Z INFO UI-PROTOCOL - ui-act run=demo key-path="(w volume)" action=CHANGE caller=agent payload=(10)
+2026-12-27T19:25:25.998393Z INFO UI-PROTOCOL - ui-act run=demo key-path="(w volume)" action=CHANGE caller=agent payload=(6)
+2026-12-27T19:25:26.296539Z INFO UI-PROTOCOL - ui-act run=demo key-path="(w volume)" action=CHANGE caller=agent payload=(8)
+2026-12-27T19:25:26.613039Z INFO UI-PROTOCOL - ui-act run=demo key-path="(w volume)" action=CHANGE caller=agent payload=(10)
   the slider: 10.0
-2026-12-27T17:54:02.310164Z INFO UI-PROTOCOL - ui-act run=demo key-path="(w dark)" action=CHANGE caller=agent payload=(T)
-  the switch: "ON"
-2026-12-27T17:54:02.643732Z INFO UI-PROTOCOL - ui-act run=demo key-path="(w size)" action=CHANGE caller=agent payload=(l)
+2026-12-27T19:25:26.920871Z INFO UI-PROTOCOL - ui-act run=demo key-path="(w dark)" action=CHANGE caller=agent payload=(T)
+  the switch, drawn as one: ("YES" "ON")
+2026-12-27T19:25:27.232844Z INFO UI-PROTOCOL - ui-act run=demo key-path="(w size)" action=CHANGE caller=agent payload=(l)
   the radio button that is on: "Large"
-2026-12-27T17:54:02.999507Z INFO UI-PROTOCOL - ui-act run=demo key-path="(w fruit)" action=SEARCH caller=agent payload=(ap)
+2026-12-27T19:25:27.59325Z INFO UI-PROTOCOL - ui-act run=demo key-path="(w fruit)" action=SEARCH caller=agent payload=(ap)
   fruit that begins with ap: ("Apple" "Apricot" NIL)
-2026-12-27T17:54:03.330523Z INFO UI-PROTOCOL - ui-act run=demo key-path="(w fruit)" action=CHANGE caller=agent payload=(apricot)
+2026-12-27T19:25:27.974431Z INFO UI-PROTOCOL - ui-act run=demo key-path="(w fruit)" action=CHANGE caller=agent payload=(apricot)
   the fruit chosen: "Apricot"
   progress: 8.0
 
 Panes and a popover
   the tree is wider at 60 of 100: T
-2026-12-27T17:54:08.123193Z INFO UI-PROTOCOL - ui-act run=demo key-path="(w tools more)" action=CLICK caller=agent
+2026-12-27T19:25:32.949507Z INFO UI-PROTOCOL - ui-act run=demo key-path="(w tools more)" action=CLICK caller=agent
   the popover is under its button: (0 0)
-2026-12-27T17:54:08.537284Z INFO UI-PROTOCOL - ui-act run=demo key-path="(w tools pop)" action=CLOSE caller=agent
+2026-12-27T19:25:33.388306Z INFO UI-PROTOCOL - ui-act run=demo key-path="(w tools pop)" action=CLOSE caller=agent
   and gone: NIL
 
 0 mismatches

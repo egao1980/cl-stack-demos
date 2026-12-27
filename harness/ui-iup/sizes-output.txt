@@ -1,5 +1,5 @@
-; cl-repo: dependencies from cl-repo.lock (51 packages)
-ui-backend-iup 0.4.2, ui-protocol 0.23.0, cl-stack-iup 4.0.0.3, SBCL 2.6.11
+; cl-repo: dependencies from cl-repo.lock (55 packages)
+ui-backend-iup 0.7.3, ui-protocol 0.27.1, cl-stack-iup 4.0.0.8, SBCL 2.6.11
 
 Fields
   the labelled and the unlabelled field have the same left edge and width: T
