@@ -35,17 +35,17 @@ Only the first one shows anything on the screen. The others use a headless Chrom
 
 ## Start time and memory
 
-Measured with `run.ps1 measure` on a PC that was busy with other work (Windows 11, SBCL 2.6.11), everything compiled, two runs:
+Measured with `run.ps1 measure` (Windows 11, SBCL 2.6.11, everything compiled), two runs each:
 
-| What | Time |
-|---|---|
-| `cl-repo` compares the packages with the lock | 31 to 32 s |
-| SBCL starts and loads the program | about 20 s |
-| the home with its plan | 0.01 s |
-| the window is open | 0.8 to 1.1 s |
-| its first picture | 1.0 to 1.3 s |
+| What | PC about 80 % busy | PC about 7 % busy |
+|---|---|---|
+| `cl-repo` starts and compares the packages with the lock ([cl-repository#638](https://github.com/egao1980/cl-repository/issues/638)) | 31 to 32 s | 25 to 27 s |
+| SBCL starts and loads the program | about 20 s | not measured alone |
+| the home with its plan | 0.01 s | 0.01 s |
+| the window is open | 0.8 to 1.1 s | 0.5 to 0.6 s |
+| its first picture | 1.0 to 1.3 s | 0.7 to 0.8 s |
 
-The last three count from the end of loading. The process took 232 and 303 MB at most, with the window and without the page.
+The last three count from the end of loading. The program took at most 232 and 303 MB with the window alone, and 349 and 376 MB with the window and the page together. The headless browser is not in that: its processes add up to 557 MB, with shared memory counted more than once.
 
 ## One home, two runs
 
@@ -85,6 +85,7 @@ It uses the public agent interface of `ui-protocol`: it finds the switch "The ba
 - The sun, the use and the prices are known in advance and always come true, so the plan never has to be corrected.
 - The battery follows a fixed rule (store what is left of the sun, use it when the house needs it) unless it may buy. Only then is it planned together with the car.
 - The right edge of what scrolls in the window is under the scroll bar: [ui-backend-impeller#29](https://github.com/egao1980/ui-backend-impeller/issues/29).
+- The text in the drawing asks for Segoe UI only, because the window does not take a list of fonts in order: [canvas-backend-impeller#8](https://github.com/egao1980/canvas-backend-impeller/issues/8).
 - The window's legend shows an area and a line as the same square: [canvas-protocol#87](https://github.com/egao1980/canvas-protocol/issues/87).
 - Charts are line charts, because the window does not draw every kind yet: [ui-backend-impeller#22](https://github.com/egao1980/ui-backend-impeller/issues/22).
 - The text in the page's charts has another font than the page: [canvas-backend-svg#17](https://github.com/egao1980/canvas-backend-svg/issues/17). The page takes its theme from a global variable: [ui-backend-webview#46](https://github.com/egao1980/ui-backend-webview/issues/46).

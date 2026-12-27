@@ -13,7 +13,7 @@ squares around their circles and each label beside its line."
          (reach-x (min (- center-x radius margin) 230))
          (reach-y (- center-y radius margin))
          (label-width (* radius 3/2)) (label-height (* radius 2/3))
-         (beside 10))
+         (beside 17))
     (flet ((circle (name x y) (list name (- x radius) (- y radius) side side))
            (label (name x y) (list name x y label-width label-height)))
       (let ((above (- center-y label-height beside)) (aside (+ center-x beside))
@@ -34,6 +34,14 @@ squares around their circles and each label beside its line."
   "Pixels for POWER in kW."
   (if (zerop power) 1 (+ 2 (* 3/2 (min power 8)))))
 
+(defun head-size (power)
+  "The length of the arrow head for POWER in kW."
+  (+ 8 (line-width power)))
+
+(defun head-width (power)
+  "The width of the arrow head for POWER in kW."
+  (* 4/3 (head-size power)))
+
 (defun middle (place)
   (destructuring-bind (x y width height) (rest place)
     (values (+ x (/ width 2)) (+ y (/ height 2)))))
@@ -44,7 +52,7 @@ the letters of these fonts are."
   (canvas:draw-text string x (- middle (* size 2/3))
                     (canvas:make-text-style :size size :weight weight :align :center :max-lines 1
                                             :line-height 4/3 :color (ink "#000000")
-                                            :families '("Segoe UI" "Roboto" "sans-serif"))
+                                            :families '("Segoe UI" "sans-serif"))
                     :width width))
 
 (defun disc (place part flow)
@@ -86,7 +94,7 @@ the letters of these fonts are."
       (if (null (flow-direction flow))
           (list (canvas:draw-line x y to-x to-y
                                   (canvas:make-stroke-paint (ink "#8A8F98") :width 1 :dashes '(3 5))))
-          (let ((size (+ 8 width)) (in (eq :in (flow-direction flow))))
+          (let ((size (head-size (flow-power flow))) (in (eq :in (flow-direction flow))))
             (destructuring-bind (left top label-width label-height) (rest label)
               (list (if in
                         (canvas:draw-line (+ x (* dx size)) (+ y (* dy size)) to-x to-y

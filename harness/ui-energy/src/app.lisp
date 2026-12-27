@@ -43,11 +43,11 @@
     (list (ui:every 1/4 '(:tick)))))
 
 (defun wide-page (state)
-  "The page scrolls by itself, so there is no scroll box in it."
+  "The page scrolls by itself, so there is no scroll box in it. All of it fits a height of 1000."
   (ui:stack (list (day-head state)
-                  (ui:grid (list (flow-view state 500 380) (planner state)) :columns 2 :key "top")
+                  (ui:grid (list (flow-view state 500 360) (planner state)) :columns 2 :key "top")
                   (flow-cards state 5)
-                  (ui:grid (list (power-chart state 330 240) (price-chart state 330 240) (battery-chart state 330 240))
+                  (ui:grid (list (power-chart state 330 190) (price-chart state 330 190) (battery-chart state 330 190))
                            :columns 3 :key "charts"))
             :key "page"))
 

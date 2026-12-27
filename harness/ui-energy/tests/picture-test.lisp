@@ -2,7 +2,7 @@
 
 ;;;; The picture of the flow: right directions, widths and numbers, and nothing on top of another.
 
-(defparameter *pictures* '((540 380) (740 400) (330 330)) "The wide, the tablet and the phone size.")
+(defparameter *pictures* '((500 360) (740 400) (330 330)) "The wide, the tablet and the phone size.")
 
 (defun flow-of (part flows) (find part flows :key #'picture:flow-part))
 
@@ -55,6 +55,18 @@
                  (destructuring-bind (x y w h) (rest place)
                    (and (<= 0 x) (<= 0 y) (<= (+ x w) width) (<= (+ y h) height))))
                places))))
+
+(deftest-parametrize no-arrow-head-reaches-a-label ((width height) :rows *pictures*)
+  (let ((places (picture:places width height)) (half (/ (picture:head-width 8) 2)))
+    (flet ((place (name) (rest (assoc name places))))
+      (destructuring-bind (x y w h) (place :house)
+        (let ((middle-x (+ x (/ w 2))) (middle-y (+ y (/ h 2))))
+          (dolist (name '(:sun-label :battery-label))
+            (ok (< (+ middle-x half) (first (place name)))))
+          (dolist (name '(:grid-label :car-label))
+            (destructuring-bind (left top label-width label-height) (place name)
+              (declare (ignore left label-width))
+              (ok (< (+ top label-height) (- middle-y half))))))))))
 
 (deftest-parametrize the-picture-can-be-drawn ((width height) :rows *pictures*)
   (loop for messages in *cases*

@@ -43,14 +43,14 @@
   "sha256:5cc1ea5a6ca72a4c4d9f1ebb30b86efb26b7e8fe76e1268cf3694e263130a6c8"
   :registry "https://ghcr.io" :source-digest
   "sha256:536523f1ffecca2c0fd9b6a2d158131bd4bd19ba88f837b5d4ec9099aa9aaa51")
- (:system "canvas-backend-svg" :version "0.6.0" :index-digest
-  "sha256:3729210fef802dc94cc0c0a35484f1b9c30e49f4662ddd5f407e2d37800c3c71"
+ (:system "canvas-backend-svg" :version "0.7.0" :index-digest
+  "sha256:c494497772011fef5f5b48294af56e86205410539d2c8c1698354a387d0e1fb7"
   :registry "https://ghcr.io" :source-digest
-  "sha256:4fcb75ec20060374fa214fd576a63889673452b3aa64ce7e58fbea503b8887c6")
- (:system "canvas-protocol" :version "0.20.0" :index-digest
-  "sha256:c7656b98cd71c3d502fd68a322eb4807a07b432bf3ba9a470602e00fc239f271"
+  "sha256:a535013f2b143c23344ef8177b6c4384a2ec95cb60f40fccdfe48dac4ec5dde9")
+ (:system "canvas-protocol" :version "0.21.0" :index-digest
+  "sha256:178712a2cda4007a772e6b854cec867d421b64aaa989ac3b2780452b7979b2cf"
   :registry "https://ghcr.io" :source-digest
-  "sha256:48ff0790cd52e432a0f2268144299bd75260e61b0e63b9fb50aefef770b96762")
+  "sha256:256451d9fb4c23d12eb199c18339a5b80ab737ad8cfc0c664e13ba0a07947715")
  (:system "cffi" :version "0.24.1.99.1" :index-digest
   "sha256:6d09964a586dcb6d310d42417298ad6cb635323e2060132772977eb5b0729e0a"
   :registry "https://ghcr.io" :source-digest
@@ -136,10 +136,10 @@
   "sha256:386b921857731d8bdba5bda1a3e8a14af0032a14481754456efc2a432e15710d"
   :overlay-digests
   ("sha256:386b921857731d8bdba5bda1a3e8a14af0032a14481754456efc2a432e15710d"))
- (:system "cl-stack-unicode" :version "0.1.2" :index-digest
-  "sha256:59ac9b102d5e051bbfd7237f7ba2a8e7cc0465bd4e9ef1d035703ad801bc4592"
+ (:system "cl-stack-unicode" :version "0.1.3" :index-digest
+  "sha256:ee630b961624553f35e1a74e1087680ffe72b512059b9997a50426e2438379e6"
   :registry "https://ghcr.io" :source-digest
-  "sha256:040511dab8dc9880e4d82f5864839d658faf772c27c852ec1756b69ec94f85c5")
+  "sha256:296909cce43ef56ff999f6aa3be8428dc83a84ba20bc7b85cf096edf289217b1")
  (:system "cl-unicode" :version "0.3.5" :index-digest
   "sha256:f4991d8f4ce4548c97df47eaf1acc826c46b4904262f44840319461164814bcf"
   :registry "https://ghcr.io" :source-digest
@@ -460,22 +460,22 @@
   "sha256:7552ff05b08852175b8d5d7b5165b1a4784d5b8dcf912a05d45603319b1c763b"
   :registry "https://ghcr.io" :source-digest
   "sha256:46ab7de6871b170e81e036c07738ca80166f7bfdf2741035d21fff3b2d5c1e6f")
- (:system "ui-backend-impeller" :version "0.4.0" :index-digest
-  "sha256:216f5eb0acc521231a5e2b89b63b954a6b1a9a1a38a1f0356c53210499525946"
+ (:system "ui-backend-impeller" :version "0.4.1" :index-digest
+  "sha256:fd7c09bee7ab0dd485445ff7302f0c591327817704b074e32927686d0877cc67"
   :registry "https://ghcr.io" :source-digest
-  "sha256:31c33c84da29ee4e35adf025a5dccec8d4ab9d0ce2ba2840d0d374494d2c6203")
- (:system "ui-backend-webview" :version "0.9.1" :index-digest
-  "sha256:5970e9814872c8c2fd552a0232d3f961a0e823f3410a999d537b02a459bfce58"
+  "sha256:d299edb6475d505449288ae9d05a6af2bd3cbcca9ee61349db2d7bdb296af52c")
+ (:system "ui-backend-webview" :version "0.10.0" :index-digest
+  "sha256:e40fa20a95d97db041fe3160c03b8842e77a27c027403ef84e89217220803e34"
   :registry "https://ghcr.io" :source-digest
-  "sha256:6ca9bd9034cf1bc9a5a94c82568970b094aca9098a6050ccaba81b1df40a8d0f")
+  "sha256:b7019f0e04951739d1948148eddfd90135a72223feb440ad4d3136a7140aa321")
  (:system "ui-layout" :version "0.7.1" :index-digest
   "sha256:147d978fef354489dbe87f73d6af9bdc09d1f005ccb72923a1992c5891cf6a4e"
   :registry "https://ghcr.io" :source-digest
   "sha256:78d33c66c6a8210131f6ec84ff1eb3eb621535cfcbe457cd23e5a3a816436f1f")
- (:system "ui-protocol" :version "0.28.0" :index-digest
-  "sha256:8841cd255eaf1e5027489647fa92108cad85215dd7f67956571f801ab7c17636"
+ (:system "ui-protocol" :version "0.29.0" :index-digest
+  "sha256:16cfb2b4c94541b65a4d4e23a4f9fb845628c5787ef2170afaf462f961636735"
   :registry "https://ghcr.io" :source-digest
-  "sha256:820a7a9b4a397a6475676fcdce04fbdd89d2ea46be51f18fed23108c5d8ece62")
+  "sha256:b8912f38794793e003f69950409ff4ee183fd9c8c98b95812341b0ff606885f6")
  (:system "unicode-backend-icu" :version "0.3.0" :index-digest
   "sha256:b8fc5e284d504f353c2638bd610883c4e19c98b7ad68d4a7c6f0b7579000edc6"
   :registry "https://ghcr.io" :source-digest
@@ -527,4 +527,4 @@
 ;;; the project files this lock was resolved from
 (:inputs
  (("harness-demos-ui-energy.asd"
-   "sha256:951fa0041870410a947722c36afb5a158706e90c47e6818d6d4becf54be51cb8")))
+   "sha256:e609877414ae76b579d9e52c6d1c76f2336551ea549fc9be9e191e0c5a8647a2")))

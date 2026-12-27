@@ -18,7 +18,7 @@
   :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ("harness-demos-ui-energy/model"
-               (:version "canvas-protocol" "0.20.0"))
+               (:version "canvas-protocol" "0.21.0"))
   :serial t
   :pathname "picture"
   :components ((:file "package") (:file "flows") (:file "picture")))
@@ -29,11 +29,11 @@
   :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ("harness-demos-ui-energy/picture"
-               (:version "ui-protocol" "0.28.0")
+               (:version "ui-protocol" "0.29.0")
                (:version "policy-protocol" "0.9.0")
-               (:version "canvas-backend-svg" "0.6.0")
-               (:version "ui-backend-webview" "0.9.1")
-               (:version "ui-backend-impeller" "0.4.0"))
+               (:version "canvas-backend-svg" "0.7.0")
+               (:version "ui-backend-webview" "0.10.0")
+               (:version "ui-backend-impeller" "0.4.1"))
   :serial t
   :pathname "src"
   :components ((:file "package") (:file "parts") (:file "assistant") (:file "app") (:file "views"))
