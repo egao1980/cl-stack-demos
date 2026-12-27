@@ -1,0 +1,17 @@
+cl-stack-webview 0.12.0 on linux-amd64: WebKitGTK 2.52.6, features (:CAPTURE)
+1. A window on this thread
+  ok  the calling thread is the UI thread
+  ok  a new title
+  ok  a new size, 860 x 480
+  webview-capture: a PNG of 860 x 480
+  ok  the picture has the new size
+2. make-webview on another thread
+  cl-stack-webview: create: the web engine belongs to the thread that made the first webview, for the life of the process. Make every webview on that thread.
+  ok  webview-wrong-thread, and the process goes on
+3. A second window on the first thread
+  a thunk failed: the thunk's own error; restart CONTINUE
+  ok  the loop goes on after it
+  cl-stack-webview: capture failed with code -101: timed out.
+  ok  the capture of a busy page ends at its limit of one second
+  ok  the next capture waits for the page
+0 checks failed
