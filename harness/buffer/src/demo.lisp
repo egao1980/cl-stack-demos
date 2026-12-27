@@ -40,4 +40,5 @@
 (defun run-demos ()
   (packet-demo)
   (preview-demo)
+  (format t "CFFI in this image: ~:[no~;yes~]~%" (find-package '#:cffi))
   t)

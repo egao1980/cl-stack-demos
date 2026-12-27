@@ -13,7 +13,10 @@ a 200,000-byte file. It says that the content was cut and takes only one
 byte more than asked for. With the default `:on-max :error` the same limit
 signals `buffer-limit-exceeded`, for a caller that needs all of it or nothing.
 
-Run from this directory with `buffer-protocol` 0.6.0 or later.
+The demo depends on `buffer-protocol/octets`, the part of buffer-protocol that
+does not load CFFI. The last line of the output checks that.
+
+Run from this directory with `buffer-protocol` 0.7.0 or later.
 
 ```sh
 cl-repo run -- sbcl --non-interactive --no-userinit \
