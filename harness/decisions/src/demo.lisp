@@ -284,6 +284,50 @@
                       :instructions "the red circle in `photo`"))
           (format t "  the circle was drawn at 380 130 520 270~%"))))))
 
+(defun section-media-and-order ()
+  (banner "9. A spoken call, a PDF, and the order of the options, live")
+  (flet ((file (name)
+           (with-open-file (in (asdf:system-relative-pathname
+                                "harness-demos-decisions"
+                                (concatenate 'string "data/" name))
+                               :element-type '(unsigned-byte 8))
+             (let ((octets (make-array (file-length in)
+                                       :element-type '(unsigned-byte 8))))
+               (read-sequence octets in)
+               octets)))
+         (key-p (name) (plusp (length (uiop:getenv name)))))
+    (if (key-p "GEMINI_API_KEY")
+        (let ((backend (dbh:make-gemini-decision-backend)))
+          (ask-live backend
+                    (list (cons "call" (dec:make-decision-media
+                                        :kind :audio :media-type "audio/wav"
+                                        :octets (file "call.wav"))))
+                    '(:type :choice :id :colour :instructions "What colour is the broken item?"
+                      :criteria (:red "" :green "" :blue "")))
+          (ask-live backend
+                    (list (cons "invoice" (dec:make-decision-media
+                                           :kind :document :octets (file "invoice.pdf"))))
+                    '(:type :noul :id :paid :instructions "Is the invoice paid?")))
+        (format t "  GEMINI_API_KEY is not set: skipped~%"))
+    (if (key-p "OPENAI_API_KEY")
+        (let ((runs (mapcar #'mass
+                            (dec:permute
+                             (dbh:make-openai-decision-backend)
+                             '(:state "The mug arrived with a small chip. The customer says it is fine."
+                               :questions ((:type :choice :id :route
+                                            :instructions "What should support do?"
+                                            :criteria (:refund "Send the money back"
+                                                       :nothing "No action"
+                                                       :replace "Send a new one"))))
+                             :route :n-perm 3))))
+          (dolist (run runs)
+            (format t "  ~{~a~^  ~}~%"
+                    (loop for (key . p) in run
+                          collect (format nil "~(~a~) ~,2f" key p))))
+          (format t "  gpt-6-luna, same question in three orders: largest shift ~,2f~%"
+                  (reduce #'max (ev:option-order-spread runs) :key #'cdr)))
+        (format t "  OPENAI_API_KEY is not set: skipped~%"))))
+
 (defun run-demos (&key (url (or (uiop:getenv "HARNESS_DECISION_URL")
                                 "http://127.0.0.1:8019"))
                     (model (or (uiop:getenv "HARNESS_DECISION_MODEL")
@@ -306,5 +350,6 @@
     (progn
       (section-failures backend)
       (section-llm (uiop:getenv "HARNESS_CHAT_URL"))
-      (section-hosted-live)))
+      (section-hosted-live)
+      (section-media-and-order)))
   (values))
