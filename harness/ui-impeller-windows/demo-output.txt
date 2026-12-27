@@ -1,5 +1,5 @@
-Systems from unpublished git checkouts of ui-backend-impeller.
-ui-backend-impeller 0.4.0, ui-protocol 0.27.0, ui-layout 0.7.0, canvas-backend-impeller 0.2.0, cl-stack-sdl3 3.4.22.4, cl-stack-impeller 1.4.0.3
+Systems from the installed packages.
+ui-backend-impeller 0.4.0, ui-protocol 0.28.0, ui-layout 0.7.1, canvas-backend-impeller 0.2.0, cl-stack-sdl3 3.4.22.4, cl-stack-impeller 1.4.0.3
 SBCL 2.6.11, Win32 X86-64
 Drawn by NVIDIA GeForce RTX 3060/PCIe/SSE2, not a software driver; SDL's video driver is windows; 2 pixels a unit.
 Accessibility of the hidden windows: waiting.
