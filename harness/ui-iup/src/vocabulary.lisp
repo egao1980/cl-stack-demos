@@ -144,7 +144,8 @@
   (check "the slider" (cl-stack-iup.ffi:iup-get-float (native '("w" "volume")) "VALUE") 10.0)
   (act '("dark") :change t)
   (show 1)
-  (check "the switch" (attribute '("dark") "VALUE") "ON")
+  (check "the switch, drawn as one"
+         (list (attribute '("dark") "SWITCH") (attribute '("dark") "VALUE")) '("YES" "ON"))
   (act '("size") :change "l")
   (show 1.5)
   (check "the radio button that is on"

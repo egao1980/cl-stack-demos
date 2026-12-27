@@ -1,5 +1,5 @@
-; cl-repo: dependencies from cl-repo.lock (51 packages)
-cl-stack-iup 4.0.0.5, IUP 4.0.0, windows-amd64
+; cl-repo: dependencies from cl-repo.lock (55 packages)
+cl-stack-iup 4.0.0.8, IUP 4.0.0, windows-amd64
 Drawing in the ACTION callback, driver D2D
   ACTION was called: T
   size: (480 300)
