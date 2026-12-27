@@ -1,0 +1,19 @@
+ui-wire 0.6.0 (ui-wire/ws, wire 1.1), ui-flutter 0.7.0, ui-protocol 0.18.0, ws-protocol 0.9.1, http-server-protocol 0.16.0
+(SBCL 2.6.11)
+
+Opening the page, through process-protocol's OPEN-URL. The opener is the stand-in of
+section 8; the system's own, which would show a browser, is not run:
+(launch-shell "http://127.0.0.1:7000/" :target :web)   ; with process-protocol:*url-opener* set
+the value
+  => T
+What the opener was given:
+  argument http://127.0.0.1:7000/
+  end of input
+
+A URL with a blank in it, which a command line could take for two:
+(launch-shell "http://127.0.0.1:7000/a page" :target :web)
+  SHELL-URL-ERROR: The URL of a shell is a string that begins with ws:// or wss:// (of a page, for the target :WEB: http:// or https://), names a host, has no query, no fragment and no user info (no ?, # or @), and is written in the ASCII characters of a URL: no space, no quote, no backslash, no & and no % but before two hex digits. A host in another script is given in its xn-- form.
+An opener that is not there, and USE-VALUE with a function of the URL:
+  URL-OPENER-ERROR: process error: the program that opens URLs did not start: no-such-opener
+what the function got
+  => ("http://127.0.0.1:7000/")

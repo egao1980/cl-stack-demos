@@ -1,4 +1,4 @@
-;;;; markdown-protocol 0.3.0: a GFM note through parse, write and parse
+;;;; markdown-protocol 0.6.0: a GFM note through parse, write and parse
 ;;;; again. RUN-DEMOS returns NIL when a check differs or a section stops
 ;;;; on an error.
 
@@ -105,6 +105,21 @@ Docs at www.commonmark.org and https://github.github.com/gfm/.
       (out "  writing the re-parsed AST gives the same text: ~s~%" (string= text third-pass))
       (check (string= text third-pass) t "write is stable"))))
 
+(defun demo-unicode ()
+  "Codes, so that this file reads the same in every encoding."
+  (flet ((text (&rest codes) (map 'string #'code-char codes)))
+    (loop for (name label definition)
+            in (list (list "Greek" (text #x391 #x3A9) (text #x3B1 #x3C9))
+                     (list "sharp s" (text #x1E9E) "SS")
+                     (list "Cyrillic" (text #x416) (text #x436)))
+          do (let ((ast (md:parse-markdown (format nil "[~a]~2%[~a]: /found~%" label definition))))
+               (out "  ~10a [~a] finds the definition of [~a]: ~s~%" name label definition ast)
+               (check ast `((:paragraph ((:link "/found" (,label))))) name)))
+    ;; An opening * between a letter and punctuation is text; #xAB is punctuation.
+    (let ((ast (md:parse-markdown (concatenate 'string "a*" (text #xAB) "b" (text #xBB) "*"))))
+      (out "  no emphasis between a letter and a quotation mark: ~s~%" ast)
+      (check (length (second (first ast))) 1 "flanking"))))
+
 (defun demo-parity ()
   (out "  From markdown-protocol's own tests (tests/spec-test.lisp, corpora in tests/corpus/):~%")
   (out "    CommonMark 0.31.2 spec.json                  652 / 652~%")
@@ -122,7 +137,8 @@ Docs at www.commonmark.org and https://github.github.com/gfm/.
             (lisp-implementation-type) (lisp-implementation-version) (software-type))
     (section "1. Parse with +gfm-extensions+: the AST" (demo-parse))
     (section "2. write-markdown and parse again: an EQUAL AST" (demo-round-trip))
-    (section "3. Conformance (the library's own numbers)" (demo-parity))
+    (section "3. Letters and punctuation of other scripts" (demo-unicode))
+    (section "4. Conformance (the library's own numbers)" (demo-parity))
     (banner "Summary")
     (format t "~d results checked against their expected values: ~d mismatched.~%~
                ~:[Every section ran to the end.~;Sections that stopped on an error: ~:*~{~a~^; ~}.~]~%"

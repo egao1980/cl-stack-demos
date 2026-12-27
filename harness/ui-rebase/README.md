@@ -1,8 +1,8 @@
 # ui-protocol UR demo: who changed what, stale changes and why
 
-`harness-demos-ui-rebase` runs **ui-protocol 0.5.0** (slice UR) from GHCR on its `ui-protocol/headless` backend. Two people, Ada and Bo, and an agent work on one run: the run keeps a fact base, says who last changed each value, refuses a change made against a value that someone else changed meanwhile, and explains every refusal. Everything runs in one process, with no network and no display. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "UR contract".
+`harness-demos-ui-rebase` runs **ui-protocol 0.18.0** from GHCR on its `ui-protocol/headless` backend. Two people, Ada and Bo, and an agent work on one run: the run keeps a fact base, says who last changed each value, refuses a change made against a value that someone else changed meanwhile, and explains every refusal. Everything runs in one process, with no network and no display. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "UR contract".
 
-Every value printed comes from the run. The self-checks compare it with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows, SBCL 2.6.11, the published 0.5.0), from the version line on.
+Every value printed comes from the run. The self-checks compare it with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run (macOS arm64, SBCL 2.6.11, the published 0.18.0), from the version line on.
 
 ## Run
 
@@ -52,3 +52,9 @@ The program is a shared shelf form: a "Stock: N" text, a name field anyone may o
    - `force` under the access level `:act` performs the action as `:last-wins`. On a run whose policy permits only `"read"` and `"change"` it is `ui-not-actionable` with reason `:denied`.
    - The `log` lines are the records `ui-act` writes through log-protocol, with the caller. As published, an action that ends in a refusal after the stale check is still logged as `:info "ui-act"`.
 8. **A given-up view id.** A view attached as `"tab-7"` is detached. Attaching `"tab-7"` again signals `ui-unknown-view`; the handler prints the condition and invokes `use-value` with `"tab-8"`, which is attached with its principal. Unhandled, the caller gets the error.
+9. **A read-only field** (0.18.0). The program locks a note that Ada and Bo have open, then writes to it.
+   - Both views show the program's text.
+   - Bo's `:change`, made at the commit he sees, is refused, `:read-only`. `ui-explain` gives the text and `:current`, which his view puts back.
+   - The same from the run's own display is dropped.
+   - A letter typed at the commit before the lock is kept.
+   - `(ui-facts run :read-only)` is the standing fact the rule reads.

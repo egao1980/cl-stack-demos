@@ -1,4 +1,4 @@
-cache-protocol 0.5.0, telemetry-protocol 0.8.0 (SBCL 2.6.11)
+cache-protocol 0.5.0, telemetry-protocol 0.9.0 (SBCL 2.6.11)
 
 === 1. A page of metrics for two caches ===
 
@@ -49,4 +49,9 @@ Two minutes later, with no look-up in between:
 
   samples of sessions: 0
 
-12 results checked against their expected values: 0 mismatched.
+=== 5. A Redis cache ===
+
+  cache_hits_total{cache="carts"} 1.0
+  cache_misses_total{cache="carts"} 2.0
+
+15 results checked against their expected values: 0 mismatched.
