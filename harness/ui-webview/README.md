@@ -74,3 +74,23 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require :asdf)' \
   --eval '(harness-demos-ui-webview/page:run-editing)' > editing-output.txt 2>&1
 bash record-page.sh editing    # makes editing.mp4
 ```
+
+## Charts, light and dark (0.9.0)
+
+The third program shows charts as canvas-backend-svg draws them, in the same headless browser. [`charts.mp4`](charts.mp4) is the run as a video, [`charts-output.txt`](charts-output.txt) has the steps. Until 0.9.0 the page had an empty place where a chart belongs.
+
+![One chart of each kind, in the dark](charts.png)
+
+- **The options** that a backend has to name in `:charts` of `backend-capabilities`: a value at each bar, a line at each tick, horizontal bars.
+- **New numbers** reach the picture as any other change does.
+- **A name an agent sends** is a text in the page, also when it looks like markup.
+- **Dark:** the charts follow the system as the rest of the page does. No chart is drawn again for it.
+- **One chart of each kind.** At each step the demo checks that no text reaches over the edge of its chart.
+- **What cannot be drawn is refused.** The same program with a chart backend that has no horizontal bars: `ui-unsupported-node`, and the restart `use-placeholder` puts a text in the place.
+
+```bash
+cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require :asdf)' \
+  --eval '(asdf:load-system :harness-demos-ui-webview/page)' \
+  --eval '(harness-demos-ui-webview/page:run-charts)' > charts-output.txt 2>&1
+bash record-page.sh charts    # makes charts.mp4
+```
