@@ -73,7 +73,7 @@ What should be heard follows from the kind, name, value and state the client rea
 9. Tab to "Lend" and press Enter. In the dialog Tab to "Lend it" and press Enter. → "Lend this book?" and its buttons, nothing from behind the dialog. Then hold Caps Lock and press ArrowRight or ArrowLeft until the line under the buttons. → "Lent to Bob: …". On the way "Take back" is a button that is disabled.
 10. Stop Narrator with **Windows+Ctrl+Enter** again and close the window. → The last line in the console says that a screen reader asked, with no error.
 
-Until somebody has done this, that part of the slice is open.
+**Tried on 2026-12-27** by the owner, on Windows 11 with Narrator in mouse mode: it worked. No person has confirmed the keyboard steps above (rows, typing, the dialog), and NVDA and JAWS have not been tried.
 
 ## Known limits
 
