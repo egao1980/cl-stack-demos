@@ -150,6 +150,31 @@
     (check "NORMALIZE-DATE carries the extra days into March 3"
            (dt:value= date (dt:make-date 2026 3 3)))))
 
+(defun delivery-dates (first days zone)
+  "The dates ZONE had among the DAYS dates from FIRST on."
+  (loop for i below days
+        for date = (dt:date+ first (dt:days i))
+        when (dt:local-date-exists-p date zone)
+          collect (dt:print-iso-date date)))
+
+(defun section-skipped-date ()
+  (section "8. A delivery calendar for the week Samoa lost a day")
+  (let* ((apia (dt:resolve-zone-id "Pacific/Apia"))
+         (first (dt:make-date 2011 12 28))
+         (in-apia (delivery-dates first 4 apia))
+         (in-pago-pago (delivery-dates first 4 (dt:resolve-zone-id "Pacific/Pago_Pago")))
+         (noon (dt:make-moment (dt:make-date 2011 12 30) (dt:make-time-of-day 12 0 0))))
+    (format t "  Apia       ~{~a~^ ~}~%  Pago Pago  ~{~a~^ ~}~%" in-apia in-pago-pago)
+    (check "Apia went from 29 to 31 December 2011"
+           (equal in-apia '("2011-12-28" "2011-12-29" "2011-12-31")))
+    (check "Pago Pago, the neighbour, had all four days" (= 4 (length in-pago-pago)))
+    (check "a delivery at noon on the 30th moves to the 31st in Apia"
+           (string= "2011-12-31T12:00:00+14:00"
+                    (dt:print-rfc3339 (dt:moment-in-zone noon apia))))
+    (check "with :on-gap :strict it signals NONEXISTENT-LOCAL-TIME"
+           (typep (outcome #'dt:moment-in-zone noon apia :on-gap :strict)
+                  'dt:nonexistent-local-time))))
+
 (defun run-demos ()
   (setf *checks* 0 *mismatches* 0)
   (format t "datetime-protocol ~a, cl-stack-tzdata ~a~%"
@@ -162,5 +187,6 @@
   (section-durations)
   (section-suite)
   (section-invalid-date)
+  (section-skipped-date)
   (format t "~%~d checks, ~d mismatches~%" *checks* *mismatches*)
   (zerop *mismatches*))
