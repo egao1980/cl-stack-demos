@@ -1,0 +1,22 @@
+== SBCL 2.6.11: no display, page, window (milliseconds from each press to the new text) ==
+HEADLESS ("06:00, solar 0.4 kW, use 1.2 kW" "07:00, solar 1.1 kW, use 1.6 kW"
+          "08:00, solar 2.0 kW, use 1.1 kW" "09:00, solar 3.0 kW, use 0.8 kW")
+WEB ((:PHONE 85 14 25 23 24 23 22 20 22 25 23 20 24 23 23 21 22)
+     (:TABLET 21 14 16 15 15 14 15 13 17 13 13 14 13 14 12 14 13))
+WINDOW ((:PHONE 13 12 4 4 4 5 4 6 9 4 4 5 4 4 4 4 4)
+        (:TABLET 275 4 4 4 4 4 4 4 5 5 4 4 4 6 5 4 4))
+
+== Miser 0c6f58a: no display, page ==
+HEADLESS ("06:00, solar 0.4 kW, use 1.2 kW" "07:00, solar 1.1 kW, use 1.6 kW" "08:00, solar 2.0 kW, use 1.1 kW" "09:00, solar 3.0 kW, use 0.8 kW")
+Unhandled SIMPLE-ERROR: Waited 15 seconds for the new text.
+
+== Miser 0c6f58a: window ==
+Unhandled SIMPLE-TYPE-ERROR: The value of UI-BACKEND-RENDERED::ACTION is :CLICK, which is not of type (SATISFIES UI-BACKEND-RENDERED::ACTION-P).
+
+== One file, no display: medians of 7 runs (fastest and slowest start) ==
+miser-0.exe    34.9 MB  start    62 ms (60-105)  step 1.635 ms  idle  18.3 MB  peak  21.5 MB  runs 7
+miser-1.exe    31.1 MB  start    59 ms (58-95)  step 1.545 ms  idle  14.4 MB  peak  17.0 MB  runs 7
+miser-2.exe    28.4 MB  start    58 ms (57-100)  step 1.609 ms  idle  14.2 MB  peak  16.9 MB  runs 7
+miser-3.exe     8.8 MB  start    56 ms (55-113)  step 1.639 ms  idle  11.8 MB  peak  14.4 MB  runs 7
+miser-4.exe     8.8 MB  start    60 ms (55-122)  step 1.616 ms  idle  11.8 MB  peak  14.6 MB  runs 7
+sbcl.exe       71.3 MB  start   114 ms (112-131)  step 0.095 ms  idle 103.8 MB  peak 131.7 MB  runs 7
