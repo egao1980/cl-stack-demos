@@ -1,10 +1,10 @@
 # ui-flutter demo: a run behind a WebSocket, and the Lisp side of the Flutter shell
 
-`harness-demos-ui-flutter` runs **ui-wire 0.11.0** from GHCR: the UI wire over a WebSocket (`ui-wire/ws`), with its credentials and pairing codes, which is what the Flutter shells of [ui-flutter](https://github.com/egao1980/ui-flutter) dial, and **ui-flutter 0.11.0**, the Lisp side of those shells. It has three parts:
+`harness-demos-ui-flutter` runs **ui-wire 0.13.0** from GHCR: the UI wire over a WebSocket (`ui-wire/ws`), with its credentials and pairing codes, which is what the Flutter shells of [ui-flutter](https://github.com/egao1980/ui-flutter) dial, and **ui-flutter 0.12.0**, the Lisp side of those shells. It has three parts:
 
-- `run-demos` checks itself, with no display. Sections 1 to 5 put ui-wire's own view in the shell's place: one process, real sockets on 127.0.0.1. Sections 6 to 9 are ui-flutter's, 10 and 11 the pairing, 12 is wire 1.2, 13 the keyboard's drags; 7 needs a Dart toolchain, 9 and 11 to 13 a web build of the shell and a browser, and what is missing is left out.
+- `run-demos` checks itself, with no display. Sections 1 to 5 put ui-wire's own view in the shell's place: one process, real sockets on 127.0.0.1. Sections 6 to 9 are ui-flutter's, 10 and 11 the pairing, 12 is wire 1.2, 13 the keyboard's drags, 14 a layout the run solves; 7 needs a Dart toolchain, 9 and 11 to 14 a web build of the shell and a browser, and what is missing is left out.
 - `serve-gallery` runs a gallery program behind a listener for a real shell ([below](#with-the-flutter-shell-by-hand)), and serves its page too when asked ([below](#the-web-shell-by-hand)).
-- `film-web-shell` and `film-pairing` show the page in a browser window for the [recordings](#recordings); `film-shelf` and `film-keys` make theirs with no window.
+- `film-web-shell` and `film-pairing` show the page in a browser window for the [recordings](#recordings); `film-shelf`, `film-keys` and `film-layout` make theirs with no window.
 
 Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "`ui-wire/ws` contract", "UFL Lisp side contract", "UFL web shell contract", "ui-wire pairing and credentials contract" and "UFL pairing contract". The wire itself (at most once, resync, the outbox) is shown in [`../ui-wire/`](../ui-wire/).
 
@@ -12,8 +12,8 @@ Every value printed comes from the run, the view, the server, the page or a star
 
 | Missing | Left out |
 |---------|----------|
-| Chrome, Chromium and Edge | the page in a browser, in sections 9 and 11 to 13 |
-| the web build | all of section 9 but the opener, and sections 11 to 13 |
+| Chrome, Chromium and Edge | the page in a browser, in sections 9 and 11 to 14 |
+| the web build | all of section 9 but the opener, and sections 11 to 14 |
 | a Dart toolchain | section 7 |
 
 ## Run
@@ -28,7 +28,7 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require :asdf)' \
 
 It needs SBCL and `cl-repo`. In PowerShell with `cl-repo.cmd`, write the quotes of the path as `\"`. The exit status is 1 when a self-check fails or a section stops on an error.
 
-Sections 9 and 11 to 13 serve a web build of the shell, which the published ui-flutter does not hold. Make one in a checkout ([below](#the-web-shell-by-hand)) and give its directory as `:web-build`, or set `ui-flutter:*web-build*`; `(run-demos)` with neither leaves the page out. The browser is the one `stack-browser:find-browser-executable` finds, and its name is in the output.
+Sections 9 and 11 to 14 serve a web build of the shell, which the published ui-flutter does not hold. Make one in a checkout ([below](#the-web-shell-by-hand)) and give its directory as `:web-build`, or set `ui-flutter:*web-build*`; `(run-demos)` with neither leaves the page out. The browser is the one `stack-browser:find-browser-executable` finds, and its name is in the output.
 
 Section 7 looks for `dart` under `FLUTTER_ROOT`, then on `PATH`. For the whole output set `FLUTTER_ROOT` to a Flutter SDK, and `PUB_CACHE` if the package cache is not in its usual place, for example in PowerShell:
 
@@ -50,7 +50,7 @@ The program is the gallery's counter (`(gallery-program :counter)`) on the `ui-p
    - The texts of the refusals are read with the stack's own HTTP client, which sends the handshake's headers with a GET.
 5. **Conditions and restarts.** `wire-listener-open` for a host off loopback in front of an endpoint without `:authenticate`, and `continue`. `wire-listener-cleartext` for a listener without TLS that has a credential store and a name off loopback, and `continue`; the listener is bound to 127.0.0.1 all the same. A `type-error` for a `:path` without a slash, and `store-value`. `wire-dial-error` for a port nobody listens on.
 6. **Gallery sessions.** They are `ui-wire/sessions`' now. The names; the counter's session recorded and its first lines; the same text a second time and in the copy the Dart tests of the installed ui-flutter read; ui-wire's own view plays it.
-7. **The Lisp player against the Dart end.** One Dart process plays six of ui-wire's published view scripts, three of them of wire 1.2. A script with a wrong step fails at that step, and the process serves on. `dart-not-found`, and `use-value`.
+7. **The Lisp player against the Dart end.** One Dart process plays seven of ui-wire's published view scripts, three of them of wire 1.2 and one of 1.3. A script with a wrong step fails at that step, and the process serves on. `dart-not-found`, and `use-value`.
 8. **Launching the shell.** `launch-shell` on a stand-in, [`stand-in/shell.lisp`](stand-in/shell.lisp), which writes down its arguments and its standard input.
    - The token is on standard input and in no argument. A token function is called once.
    - A token with a line end is refused, with a report that does not show it.
@@ -81,6 +81,10 @@ The program is the gallery's counter (`(gallery-program :counter)`) on the `ui-p
    - `Ctrl+X` picks a tea up, the arrows and End go from place to place, Tab to the next target, Enter puts it down. The output has each key and what the page says after it.
    - The rule that refused the basket refuses it here, and the page says why. Escape lets go, and nothing is sent.
    - The run's model ends as it does with the mouse.
+14. **The run lays out a `constrained` container** (ui-flutter 0.12.0, wire 1.3). Three panels in a row, a text that wraps and a line under it, and two buttons at the right ([`src/layout.lisp`](src/layout.lisp)). [Filmed](#a-layout-the-run-solves).
+   - The page says how large it and its nodes are, `ui-layout` solves at the run, and the page puts them where the run says. The output has the rectangles at three widths, and compares them with where the page shows the nodes.
+   - A narrow page wraps the text. Its height comes one answer after its width, the line under it goes down, and then the run has nothing more to say.
+   - The same program on a run that solves nothing, which is also what a ui-wire before 0.13.0 gives: a stack.
 
 ## With the Flutter shell by hand
 
@@ -153,6 +157,7 @@ It prints the page's URL, `http://127.0.0.1:7000/`, to open in a browser. The de
 | [`recordings/pairing.mp4`](recordings/pairing.mp4) | the page pairs, and is told that its credential was revoked | [`record-web.ps1`](record-web.ps1) `-Film pairing` |
 | [`recordings/pictures-and-drag.mp4`](recordings/pictures-and-drag.mp4) | a picture, a placeholder, and nodes dragged in the page | [`record-shelf.ps1`](record-shelf.ps1), with no window |
 | [`recordings/keyboard-drag.mp4`](recordings/keyboard-drag.mp4) | the same drags with the keyboard | [`record-shelf.ps1`](record-shelf.ps1) `-Film keys`, with no window |
+| [`recordings/constrained-resize.mp4`](recordings/constrained-resize.mp4) | a `constrained` container while its window is resized, beside the same program as a stack | [`record-layout.ps1`](record-layout.ps1), with no window |
 | [`recordings/macos-drag.mp4`](recordings/macos-drag.mp4), [`linux-drag.mp4`](recordings/linux-drag.mp4) | a picture, a drag with the mouse and one with the keys in the desktop shells | [`record-ci.ps1`](record-ci.ps1) `-Film drag`, from a CI run |
 
 ### The desktop shell
@@ -253,6 +258,16 @@ pwsh record-shelf.ps1 -WebBuild PATH-TO/ui-flutter/app/build/web
 
 ```powershell
 pwsh record-shelf.ps1 -WebBuild PATH-TO/ui-flutter/app/build/web -Film keys
+```
+
+### A layout the run solves
+
+[`recordings/constrained-resize.mp4`](recordings/constrained-resize.mp4) is section 14 in two pages, both of whose windows get narrower and wider again. On the left the run lays out the container: the panels share the width, the text wraps and what is under it makes room, the buttons stay at the right. On the right is the same program on a run that solves nothing: a stack. The grey is beside the window.
+
+The browsers are headless: `film-layout` sets the width of the two pages and takes a picture of each, one after the other. The film is made of these pictures at ten a second, so it does not show how long an answer takes.
+
+```powershell
+pwsh record-layout.ps1 -WebBuild PATH-TO/ui-flutter/app/build/web
 ```
 
 ### Drags in the desktop shells
