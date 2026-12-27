@@ -1,4 +1,4 @@
-ui-wire 0.4.0 (ui-wire/ws, wire 1.1), ui-flutter 0.5.0, ui-protocol 0.10.0, ws-protocol 0.9.0, http-server-protocol 0.11.0
+ui-wire 0.9.0 (ui-wire/ws, wire 1.2), ui-flutter 0.9.0, ui-protocol 0.23.0, ws-protocol 0.10.0, http-server-protocol 0.19.0
 (SBCL 2.6.11)
 
 == 1. A view dials a run ==
@@ -137,32 +137,30 @@ The listener has stopped, so nobody listens there:
 (typep (wire-dial-error-cause c) 'ws-protocol:ws-connection-error)
   => T
 
-== 6. Golden sessions ==
-(golden-session-names)
+== 6. Gallery sessions ==
+(gallery-session-names)
   => (:COUNTER :FORM :TODO :BROWSER :WINDOWS :CLOCK :UNLABELLED :CATALOG :VOCABULARY :SELECTION)
 
 The counter, run with its script; what the run and a view say is written down:
-(golden-session-text (record-golden-session :counter))
+(gallery-session-text (record-gallery-session :counter))
   {
     "name": "counter",
     "end": "view",
-    "about": "A program of ui-protocol's gallery run with its script, recorded i...
+    "about": "A program of ui-protocol's gallery run with its script, recorded b...
     "setup": {"reported":[]},
     "steps": [
       {"expect":{"type":"hello","versions":[1]}},
-      {"send":{"class":"full","commit":1,"run":"golden","type":"welcome","versio...
+      {"send":{"class":"full","commit":1,"run":"gallery","type":"welcome","versi...
       {"send":{"commit":1,"keys":[[1,"main"],[2,"count"],[3,"inc"],[4,"dec"]],"k...
       {"expect":{"commit":1,"results":0,"type":"ack"}},
       {"do":"fire","event":"click","path":["main","dec"]},
       {"expect":{"events":[{"commit":1,"event":"click","handle":4,"id":1}],"type...
   (30 more lines)
 
-Recorded again, and the file the Dart tests read:
-(string= text (golden-session-text (record-golden-session :counter)))
+Recorded again, and the copy the Dart tests of the installed ui-flutter read:
+(string= text (gallery-session-text (record-gallery-session :counter)))
   => T
-(golden-session-pathname :counter)   ; in the installed ui-flutter
-  => "packages/ui_wire/test/golden/counter.json"
-(string= text (uiop:read-file-string file :external-format :utf-8))
+(string= text "packages/ui_wire/test/conformance/gallery/counter.json"'s text)
   => T
 
 A session is a script of ui-wire's suite. Its own view, in Lisp, plays it:
@@ -174,6 +172,9 @@ One process, dart run ui_wire:conformance_harness, plays ui-wire's view scripts:
   hello         6 steps  passed
   fire-ack     24 steps  passed
   gap-resync   22 steps  passed
+  classes       7 steps  passed
+  assets        9 steps  passed
+  drop-source  18 steps  passed
 
 hello again, with an ack expected after the hello, which no view owes:
 (list (getf failure :step) (getf failure :got))
@@ -221,7 +222,7 @@ A token with a line end:
 
 A shell that is not there:
 (launch-shell url :executable "/no/such/ui_flutter_shell.exe")
-  SHELL-NOT-FOUND: There is no shell at /no/such/ui_flutter_shell.exe. Build it (flutter build windows, macos or linux, in app/), or set *SHELL-EXECUTABLE*.
+  SHELL-NOT-FOUND: There is no shell at /no/such/ui_flutter_shell.exe. Set *SHELL-EXECUTABLE* to one, or build it in a checkout (flutter build windows, macos or linux, in app/): the published package holds no build.
   restart: use-value
   taken: use-value program
 (shell-command shell)   ; without a token
@@ -286,11 +287,11 @@ A mouse click on its +:
 (wire-dial wire-url)   ; the port is closed
   => :UNREACHABLE
 
-Opening the page. The opener is the stand-in of section 8; the system's own, which
-would show a browser, is not run:
-(launch-shell "http://127.0.0.1:7000/" :target :web)   ; with *url-opener* set
-(shell-command shell)   ; after the program
-  => ("http://127.0.0.1:7000/")
+Opening the page, through process-protocol's OPEN-URL. The opener is the stand-in of
+section 8; the system's own, which would show a browser, is not run:
+(launch-shell "http://127.0.0.1:7000/" :target :web)   ; with process-protocol:*url-opener* set
+the value
+  => T
 What the opener was given:
   argument http://127.0.0.1:7000/
   end of input
@@ -298,6 +299,10 @@ What the opener was given:
 A URL with a blank in it, which a command line could take for two:
 (launch-shell "http://127.0.0.1:7000/a page" :target :web)
   SHELL-URL-ERROR: The URL of a shell is a string that begins with ws:// or wss:// (of a page, for the target :WEB: http:// or https://), names a host, has no query, no fragment and no user info (no ?, # or @), and is written in the ASCII characters of a URL: no space, no quote, no backslash, no & and no % but before two hex digits. A host in another script is given in its xn-- form.
+An opener that is not there, and USE-VALUE with a function of the URL:
+  URL-OPENER-ERROR: process error: the program that opens URLs did not start: no-such-opener
+what the function got
+  => ("http://127.0.0.1:7000/")
 
 == 10. Credentials ==
 (make-wire-endpoint run :credentials store)
@@ -353,5 +358,37 @@ Connect is pressed: the page shows the run.
 A link with no code in it:
   the page says: The link holds no pairing code that can be read.
 
+== 12. Pictures, a class of the program's own, and drags ==
+  :asset-origins '("http://127.0.0.1:PORT")
+
+The pot is there; the server has no cup, so a placeholder with its :alt stands for it.
+(picture-p page "A pot")
+  => T
+(picture-p page "A cup")
+  => NIL
+
+The teas are in a node of the class TILE, which the page has no widget for. The run told
+it that a tile is a stack, so it is drawn as one, and takes drops as one.
+
+Green is dragged below White:
+(ui-model run)
+  => (:TEAS ("Black" "White" "Green") :BASKET NIL)
+
+Black is dragged into the basket:
+(ui-model run)
+  => (:TEAS ("White" "Green") :BASKET ("Black"))
+
+The basket is dragged onto the teas. The page says what it drags, and the rule refuses:
+  (:refused ?e 45 :pinned) :- (:drop ?e ?source ?position) (:handler ?source :drop)
+White went after it into the basket, and that is all that changed:
+(ui-model run)
+  => (:TEAS ("Green") :BASKET ("Black" "White"))
+
+What is no origin is refused, before anything listens:
+(serve-shell endpoint :asset-origins '("https://assets.example/pot.png"))
+  ASSET-ORIGIN-ERROR: An asset origin is http:// or https:// with a host and, if need be, a port, and nothing after it.
+  restart: continue
+  taken: continue
+
 == Summary ==
-125 self-checks, 0 mismatches; 0 sections stopped
+135 self-checks, 0 mismatches; 0 sections stopped

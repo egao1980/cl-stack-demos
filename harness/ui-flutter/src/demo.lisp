@@ -392,28 +392,27 @@ what arrives to the run; the run belongs to this thread."
       (out "  ~A~:[~;...~]" (subseq line 0 (min width (length line))) (> (length line) width)))
     (out "  (~D more lines)" (- (length lines) count))))
 
-(defun demo-golden-sessions ()
-  (check (show "(golden-session-names)" (ufl:golden-session-names))
+(defun demo-gallery-sessions ()
+  (check (show "(gallery-session-names)" (sessions:gallery-session-names))
          '(:counter :form :todo :browser :windows :clock :unlabelled :catalog :vocabulary
            :selection)
          "the sessions")
   (out "~%The counter, run with its script; what the run and a view say is written down:")
-  (out "(golden-session-text (record-golden-session :counter))")
-  (let* ((session (ufl:record-golden-session :counter))
-         (text (ufl:golden-session-text session))
-         (file (ufl:golden-session-pathname :counter)))
+  (out "(gallery-session-text (record-gallery-session :counter))")
+  (let* ((session (sessions:record-gallery-session :counter))
+         (text (sessions:gallery-session-text session))
+         (copy "packages/ui_wire/test/conformance/gallery/counter.json"))
     (show-lines text 12)
-    (out "~%Recorded again, and the file the Dart tests read:")
-    (check (show "(string= text (golden-session-text (record-golden-session :counter)))"
-                 (string= text (ufl:golden-session-text (ufl:record-golden-session :counter))))
+    (out "~%Recorded again, and the copy the Dart tests of the installed ui-flutter read:")
+    (check (show "(string= text (gallery-session-text (record-gallery-session :counter)))"
+                 (string= text (sessions:gallery-session-text
+                                (sessions:record-gallery-session :counter))))
            t "the second recording")
-    (check (show "(golden-session-pathname :counter)   ; in the installed ui-flutter"
-                 (uiop:unix-namestring
-                  (uiop:enough-pathname file (asdf:system-source-directory "ui-flutter"))))
-           "packages/ui_wire/test/golden/counter.json" "the file's place")
-    (check (show "(string= text (uiop:read-file-string file :external-format :utf-8))"
-                 (string= text (uiop:read-file-string file :external-format :utf-8)))
-           t "the committed file")
+    (check (show (format nil "(string= text ~S's text)" copy)
+                 (string= text (uiop:read-file-string
+                                (asdf:system-relative-pathname "ui-flutter" copy)
+                                :external-format :utf-8)))
+           t "the copy")
     (out "~%A session is a script of ui-wire's suite. Its own view, in Lisp, plays it:")
     (check (show "(conformance-report-passed-p (run-conformance-script session))"
                  (conf:conformance-report-passed-p (conf:run-conformance-script session)))
@@ -422,9 +421,10 @@ what arrives to the run; the run belongs to this thread."
 ;;; 7. The Lisp player against the Dart end --------------------------------------
 
 (defun view-script (name)
-  "The script NAME for a view end, as ui-wire publishes it, decoded."
+  "The script NAME for a view end, of wire 1.0, 1.1 or 1.2, as ui-wire publishes it, decoded."
   (json:decode (uiop:read-file-string
-                (find name (conf:conformance-scripts :end :view)
+                (find name (append (conf:conformance-scripts :end :view)
+                                   (conf:conformance-scripts :end :view :minor 2))
                       :key #'pathname-name :test #'string=)
                 :external-format :utf-8)))
 
@@ -442,7 +442,7 @@ what arrives to the run; the run belongs to this thread."
 (defun demo-dart-end-with (dart)
   (out "One process, dart run ui_wire:conformance_harness, plays ui-wire's view scripts:")
   (ufl:with-harness-process (process :dart dart)
-    (dolist (name '("hello" "fire-ack" "gap-resync"))
+    (dolist (name '("hello" "fire-ack" "gap-resync" "classes" "assets" "drop-source"))
       (let* ((script (view-script name))
              (report (play-in-dart process script)))
         (out "  ~12A ~2D steps  ~:[failed ~S~;passed~]" (conf:conformance-report-script report)
@@ -942,12 +942,14 @@ directory of the web build section 9 serves; the published ui-flutter holds none
   (section "3. The listener stops, the view comes back" (demo-away-and-back))
   (section "4. Who may dial" (demo-who-may-dial))
   (section "5. Conditions and restarts" (demo-conditions))
-  (section "6. Golden sessions" (demo-golden-sessions))
+  (section "6. Gallery sessions" (demo-gallery-sessions))
   (section "7. The Lisp player against the Dart end" (demo-dart-end))
   (section "8. Launching the shell" (demo-launch-shell))
   (section "9. The web shell" (let ((ufl:*web-build* web-build)) (demo-web-shell)))
   (section "10. Credentials" (demo-credentials))
   (section "11. The page pairs" (let ((ufl:*web-build* web-build)) (demo-pairing)))
+  (section "12. Pictures, a class of the program's own, and drags"
+    (let ((ufl:*web-build* web-build)) (demo-shelf)))
   (out "~%== Summary ==")
   (out "~D self-check~:P, ~D mismatch~:*~[es~;~:;es~]; ~D section~:P stopped~@[: ~{~A~^, ~}~]"
        *checks* *mismatches* (length *failed-sections*) (reverse *failed-sections*))
