@@ -133,6 +133,10 @@ server closes or WAIT seconds pass.  → octets, and :CLOSED or :OPEN."
       ((string= path "/slow")
        (sleep 0.6)
        '(200 (:content-type "text/plain") ("slow reply done")))
+      ((string= path "/large")
+       (list 200 '(:content-type "application/octet-stream")
+             (make-array (* 32 1024 1024) :element-type '(unsigned-byte 8)
+                                          :initial-element 120)))
       ((string= path "/env")
        (list 200 '(:content-type "text/plain")
              (list (format nil "~s ~s ~s ~s" (getf env :url-scheme) (getf env :server-protocol)
@@ -344,6 +348,30 @@ server closes or WAIT seconds pass.  → octets, and :CLOSED or :OPEN."
                (srv:stop second))))
       (srv:stop first))))
 
+(defun demo-write-timeout ()
+  (out "(make-async-backend :max-workers 1 :write-timeout 1): client A asks for 32 MiB and~%")
+  (out "reads nothing, so it holds the only worker. Client B asks for /hello.~%")
+  (log-lines)
+  (let* ((s (serve-async :backend (async:make-async-backend :max-workers 1 :write-timeout 1)))
+         (port (srv:server-port s))
+         (a (io:socket-connect "127.0.0.1" port :connect-timeout 5 :write-timeout 5)))
+    (unwind-protect
+         (progn
+           (write-sequence (octets (wire "GET /large HTTP/1.1" "Host: x")) a)
+           (finish-output a)
+           (sleep 0.2)
+           (let* ((t0 (get-internal-real-time))
+                  (reply (raw-exchange port (wire "GET /hello HTTP/1.1" "Host: x" "Connection: close")
+                                       :wait 10))
+                  (elapsed (/ (- (get-internal-real-time) t0) internal-time-units-per-second 1.0)))
+             (out "  B got its reply after ~,1f s: A's connection was dropped~%" elapsed)
+             (check (count-of "hello from" reply) 1 "the second client was served")
+             (check (< elapsed 5) t "the worker came back in time"))
+           (show-log))
+      (close a :abort t)
+      (srv:stop s)))
+  (out "The default is 20 s; NIL is no limit. Hunchentoot and HTTP/2 have the same option.~%"))
+
 ;;; Entry -----------------------------------------------------------------------
 
 (defun version-of (system)
@@ -377,5 +405,6 @@ server closes or WAIT seconds pass.  → octets, and :CLOSED or :OPEN."
     (section "6. TLS" (demo-tls))
     (section "7. Soft stop and restart" (demo-soft-stop))
     (section "8. Bind failure: condition and restart" (demo-bind-failure))
+    (section "9. A client that stops reading" (demo-write-timeout))
     (out "~%~d checks, ~d mismatches~%" *checks* *mismatches*)
     (zerop *mismatches*)))

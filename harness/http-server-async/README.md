@@ -31,8 +31,9 @@ Needs the `openssl` CLI for the throwaway certificate. No network beyond 127.0.0
 6. **TLS.** `:ssl-cert` / `:ssl-key` with a throwaway self-signed certificate. HTTPS through the stack client (`:verify nil`). Plain HTTP on the TLS port gets no reply and one log line. `:ssl-cert` without `:ssl-key` is refused with `http-server-start-error` before anything binds.
 7. **Soft stop and restart.** `(stop s :soft t)` while a request runs: the reply still arrives. `start` binds the same port again.
 8. **Bind failure: condition and restart.** SERVE on a port another async server holds signals `http-server-bind-error`. The demo's `serve-on` offers a `use-other-port` restart; a `handler-bind` invokes it with port 0 and the second server answers.
+9. **A client that stops reading.** `:write-timeout 1` (0.7.0, default 20 s): a client that asks for 32 MiB and reads nothing holds the only worker until the timeout drops it; then the waiting client is served. The log has one line.
 
-Last run: 14 checks, 0 mismatches.
+Last run: 16 checks, 0 mismatches.
 
 ## Notes
 

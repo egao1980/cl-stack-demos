@@ -4,7 +4,7 @@
   :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ((:version "http-server-protocol" "0.11.0")
-               (:version "http-server-backend-async" "0.2.0")
+               (:version "http-server-backend-async" "0.7.0")
                (:version "http-protocol" "0.12.0")
                (:version "http-backend-async" "0.8.1")
                (:version "event-backend-libuv" "0.2.14")
