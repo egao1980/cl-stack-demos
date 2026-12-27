@@ -202,6 +202,40 @@ AFTER-WARNING: the text that shows the library has written. → its exit code."
   (multiple-value-bind (cols rows) (tty:terminal-size)
     (out "  this process: ~:[no terminal, so NIL~;~:*~D x ~D~]" cols rows)))
 
+;;; 5. OPEN-HEADLESS-TUI: the terminal is there first, and this thread runs the loop.
+
+(defclass fragile-crawler (crawler) ()
+  (:documentation "A crawler with a defect: it fails on the first key."))
+
+(defmethod tui:tui-update :before ((crawler fragile-crawler) model (message tui:key-message))
+  (declare (ignore model message))
+  (error "the crawler cannot read a key"))
+
+(defun run-here (crawler tui)
+  "The loop of CRAWLER on TUI's terminal, on this thread. → the final model."
+  (tui:run-tui crawler :backend (headless:headless-tui-backend tui) :alt-screen nil))
+
+(defun demo-own-loop ()
+  (let* ((crawler (make-instance 'crawler))
+         (tui (headless:open-headless-tui :cols 64 :rows 12))
+         (person (bt2:make-thread
+                  (lambda ()
+                    (headless:tui-type tui "w")
+                    (prog1 (headless:tui-wait-for tui "100/100" :timeout 30)
+                      ;; no quit key: the terminal goes away
+                      (headless:tui-hang-up tui)))
+                  :name "person")))
+    (let ((model (run-here crawler tui)))
+      (show (headless:tui-screen tui))
+      (check (bt2:join-thread person) "the keys came from another thread, the loop ran on this one")
+      (check model "the end of the input ended the loop, and the model is its value")
+      (check (not (headless:tui-running-p tui)) "the terminal knows that the loop is over")))
+  (let ((tui (headless:open-headless-tui :cols 64 :rows 12)))
+    (headless:tui-type tui "w")         ; before the loop: kept for it
+    (check (handler-case (progn (run-here (make-instance 'fragile-crawler) tui) nil)
+             (simple-error (condition) (out "  condition: ~A" condition) t))
+           "an error of the program reaches the caller of the loop")))
+
 (defun run-demos ()
   "Print the tour. Returns T when every check held and no section failed."
   (setf *checks* 0 *mismatches* 0 *failed-sections* '())
@@ -209,6 +243,7 @@ AFTER-WARNING: the text that shows the library has written. → its exit code."
   (section "2. A file that does not open: TTY-STDERR-ERROR, answered by CONTINUE" (demo-without))
   (section "3. The same program on the headless backend" (demo-headless))
   (section "4. TERMINAL-SIZE without a backend" (demo-size))
+  (section "5. A loop of the caller's own on the headless terminal" (demo-own-loop))
   (out "~%~D checks, ~D failed; ~D section~:P stopped." *checks* *mismatches*
        (length *failed-sections*))
   (and (zerop *mismatches*) (null *failed-sections*)))

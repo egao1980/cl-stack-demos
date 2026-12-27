@@ -1,6 +1,6 @@
 # TUI demo: background results that show at once
 
-`harness-demos-tui-wake` runs **tui-backend-tty 0.2.0** and **tui-backend-terminal 0.2.0** from GHCR. A small terminal program follows a chain of 100 links; the address of each page is in the one before, so nothing can be asked for ahead of time. The pages are computed at once, with no network: what you see is only how long finished results wait for the program's loop.
+`harness-demos-tui-wake` runs **tui-backend-tty 0.2.0** and **tui-backend-terminal 0.3.0** from GHCR. A small terminal program follows a chain of 100 links; the address of each page is in the one before, so nothing can be asked for ahead of time. The pages are computed at once, with no network: what you see is only how long finished results wait for the program's loop.
 
 [`src/crawler.lisp`](src/crawler.lisp) is the program, [`src/demo.lisp`](src/demo.lisp) the tour. [`demo-output.txt`](demo-output.txt) is the output of the last run, on Windows 11 x86-64 with SBCL 2.6.11 (the lines before section 1 are cut). [`recording/tui-wake.mp4`](recording/tui-wake.mp4) shows the pty session at its own speed.
 
@@ -34,3 +34,4 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
 2. **A file that does not open.** `tty-stderr-error` is signalled before the terminal is touched. The program's handler notes it and invokes `continue`; then the same warning lands on the screen and spoils it.
 3. **The headless backend**: the same program and 100 pages, in the tests' own terminal.
 4. **`terminal-size` of the demo's own process**: `NIL` when its output is no terminal.
+5. **A loop of the caller's own** (tui-backend-terminal 0.3.0): `open-headless-tui` gives a terminal without a program, and the demo calls `run-tui` on its own thread. Another thread types, waits for the screen, then `tui-hang-up` ends the input and with it the loop; `run-tui` returns the final model. Failure path: a program that fails on a key typed before the loop began; its error reaches the caller.

@@ -5,14 +5,15 @@
   :license "MIT"
   :depends-on ((:version "tui-protocol" "0.9.0")
                (:version "tui-backend-tty" "0.2.0")
-               (:version "tui-backend-terminal" "0.2.0")
+               (:version "tui-backend-terminal" "0.3.0")
                (:version "terminal-protocol" "0.2.0")
                (:version "terminal-backend-lisp" "0.2.2")
                (:version "pty-protocol" "0.2.0")
                (:version "pty-backend-native" "0.3.0")
                (:version "process-protocol" "0.20.0")
                (:version "process-backend-uiop" "0.8.0")
-               "uiop")
+               "uiop"
+               "bordeaux-threads")
   :serial t
   :pathname "src"
   :components ((:file "package")
