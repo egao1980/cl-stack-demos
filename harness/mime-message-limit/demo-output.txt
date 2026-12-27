@@ -1,0 +1,3 @@
+default (64 MiB)         refused, :MAX-OCTETS 67,108,864; 67,174,400 of 73,400,336 octets taken from the file
+:max-octets 1 MiB        refused, :MAX-OCTETS 1,048,576; 1,114,112 of 73,400,336 octets taken from the file
+:max-octets 80 MiB       read, body of 73,400,320 octets; 73,400,336 of 73,400,336 octets taken from the file
