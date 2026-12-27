@@ -3,6 +3,7 @@
   (:local-nicknames (#:ui #:stack-ui)
                     (#:headless #:stack-ui-headless)
                     (#:gallery #:stack-ui-gallery)
+                    (#:layout #:ui-layout)
                     (#:logic #:stack-logic)
                     (#:wire #:ui-wire)
                     (#:wws #:ui-wire.ws)
@@ -12,4 +13,5 @@
                     (#:browser #:stack-browser)
                     (#:json #:json-protocol)
                     (#:hp #:http-protocol))
-  (:export #:run-demos #:serve-gallery #:film-web-shell #:film-pairing #:film-shelf #:film-keys))
+  (:export #:run-demos #:serve-gallery #:film-web-shell #:film-pairing #:film-shelf #:film-keys
+           #:film-layout))
