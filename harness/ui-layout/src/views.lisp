@@ -1,7 +1,7 @@
 (in-package #:harness-demos-ui-layout)
 
 ;;;; 11. Two views of one run, each behind a wire, each with its own layout
-;;;; (ui-layout 0.7.0, ui-layout#4).
+;;;; (ui-layout, ui-layout#4). The rectangles come in ui-wire's message LAYOUT.
 
 ;;; The program ---------------------------------------------------------------
 
@@ -50,52 +50,79 @@
                       :key "walk" :constraints (list *walk-rules*)))
    :title "Walk" :key "w"))
 
+;;; The run's end -------------------------------------------------------------
+
+(defun layout-endpoint (run)
+  "An endpoint for RUN that tells each view its rectangles: the recipe of ui-layout's
+README. -> the endpoint and its view layouts"
+  (let (endpoint layouts)
+    (setf endpoint (wire:make-wire-endpoint
+                    run :after-turn (lambda (lost)
+                                      (dolist (view lost)
+                                        (repeat-view-layouts layouts view))
+                                      (update-view-layouts layouts)))
+          layouts (make-view-layouts
+                   run (lambda (view commit rectangles)
+                         (wire:wire-send-layout endpoint view commit rectangles))))
+    (values endpoint layouts)))
+
 ;;; A view behind the wire ----------------------------------------------------
 ;;;
 ;;; It knows the wire and no layout: it measures, reports sizes, and puts things
-;;; where it is told. ui-wire has no message for rectangles yet, so a channel beside
-;;; the wire stands in for that one.
+;;; where it is told.
 
 (defclass remote-view ()
   ((name :initarg :name :reader view-name)
    (width :initarg :width :accessor view-width)
    (height :initarg :height :reader view-height)
-   (wire :initform (wire:make-wire-view) :reader view-wire)
-   (connection :accessor view-connection)
-   (answers-out :accessor view-answers-out :documentation "The run's end.")
-   (answers-in :accessor view-answers-in)
-   (rectangles :initform '() :accessor view-rectangles
-               :documentation "((HANDLE LEFT TOP WIDTH HEIGHT) ...), as last told.")
+   (wire :initarg :wire :reader view-wire)
+   (connection :initform nil :accessor view-connection)
+   (texts :initform '() :accessor view-texts
+          :documentation "The messages LAYOUT read since VIEW-TURN gave them, the last first.")
    (reported :initform '() :accessor view-reported
              :documentation "The width of the text whose height was reported.")))
 
-(defun connect-view (endpoint name width height)
-  (let ((view (make-instance 'remote-view :name name :width width :height height)))
-    (multiple-value-bind (run-end view-end) (wire:make-memory-channel-pair)
-      (setf (view-connection view) (wire:wire-accept endpoint run-end))
-      (wire:wire-view-connect (view-wire view) view-end))
-    (setf (values (view-answers-out view) (view-answers-in view))
-          (wire:make-memory-channel-pair))
-    (wire:wire-pump (view-connection view))
-    (wire:wire-view-pump (view-wire view))
-    view))
+(defclass shown-channel (wire:wire-channel)
+  ((inner :initarg :inner :reader inner-channel)
+   (view :initarg :view :reader channel-view))
+  (:documentation "INNER, with the messages LAYOUT that VIEW reads kept to be shown."))
 
-(defun created-handles (view)
-  "((KEY . HANDLE) ...) of the panes, read from the frame VIEW was sent."
-  (let ((children (loop for (nil ops) in (wire:wire-view-frames (view-wire view))
-                        append (loop for (kind parent handle) in ops
-                                     when (eq :insert kind)
-                                       collect (cons parent handle)))))
-    ;; the panes are the children of the only child of the window
-    (let* ((window (cdr (assoc 0 children)))
-           (container (cdr (assoc window children))))
-      (loop for key in '("stops" "map" "about")
-            for (nil . handle) in (remove container children :key #'car :test-not #'eql)
-            collect (cons key handle)))))
+(defmethod wire:channel-receive ((channel shown-channel) &key (timeout 0))
+  (let ((text (wire:channel-receive (inner-channel channel) :timeout timeout)))
+    (when (and (stringp text) (equal "layout" (gethash "type" (json:decode text))))
+      (push text (view-texts (channel-view channel))))
+    text))
+
+(defmethod wire:channel-send ((channel shown-channel) text)
+  (wire:channel-send (inner-channel channel) text))
+
+(defmethod wire:channel-close ((channel shown-channel))
+  (wire:channel-close (inner-channel channel)))
+
+(defmethod wire:channel-open-p ((channel shown-channel))
+  (wire:channel-open-p (inner-channel channel)))
+
+(defun link-view (endpoint view)
+  "VIEW on a new link: the first one, or after BREAK-LINK."
+  (multiple-value-bind (run-end view-end) (wire:make-memory-channel-pair)
+    (setf (view-connection view) (wire:wire-accept endpoint run-end))
+    (wire:wire-view-connect (view-wire view)
+                            (make-instance 'shown-channel :inner view-end :view view)))
+  (wire:wire-pump (view-connection view))
+  (wire:wire-view-pump (view-wire view))
+  view)
+
+(defun break-link (view)
+  (wire:wire-connection-close (view-connection view))
+  (wire:wire-view-pump (view-wire view)))
+
+(defun connect-view (endpoint name width height &key (minor 3))
+  (link-view endpoint (make-instance 'remote-view :name name :width width :height height
+                                                  :wire (wire:make-wire-view :minor minor))))
 
 (defun pane-rectangle (view key)
   "Where VIEW has the pane KEY; NIL before it was told."
-  (cdr (assoc (cdr (assoc key (created-handles view) :test #'equal)) (view-rectangles view))))
+  (wire:wire-view-rectangle (view-wire view) (list "w" "walk" key)))
 
 (defun text-height (width)
   "A character of the text is 8 wide, a line 20 high."
@@ -125,33 +152,15 @@ there was something to say"
       (say-size view '("w" "walk" "about") :natural-height (text-height width))
       t)))
 
-(defun send-answer (views)
-  "The ANSWER of view layouts for VIEWS: it stands in for a message of the wire."
-  (lambda (id commit rectangles)
-    (let ((view (find id views :key (lambda (view)
-                                      (wire:wire-connection-view (view-connection view)))
-                               :test #'equal)))
-      (wire:channel-send (view-answers-out view)
-                         (json:encode (wire:wire-value (cons commit rectangles)))))))
-
-(defun run-turn (views layouts)
-  "The run reads what came, and answers. -> the number of views answered"
+(defun run-turn (views)
+  "The run reads what came, and answers."
   (dolist (view views)
-    (wire:wire-pump (view-connection view)))
-  (update-view-layouts layouts))
+    (wire:wire-pump (view-connection view))))
 
 (defun view-turn (view)
-  "VIEW takes what came. -> the texts of the answers"
+  "VIEW takes what came. -> the messages LAYOUT among it"
   (wire:wire-view-pump (view-wire view))
-  (loop for text = (wire:channel-receive (view-answers-in view))
-        while (stringp text)
-        collect text
-        do (destructuring-bind (commit . rectangles) (wire:wire-datum (json:decode text))
-             (declare (ignore commit))
-             (loop for (handle . rectangle) in rectangles
-                   do (setf (view-rectangles view)
-                            (cons (cons handle rectangle)
-                                  (remove handle (view-rectangles view) :key #'first)))))))
+  (reverse (shiftf (view-texts view) '())))
 
 ;;; Section 11 ----------------------------------------------------------------
 
@@ -161,69 +170,106 @@ there was something to say"
                                 collect (cons key (pane-rectangle view key))))
          expected (view-name view)))
 
-(defun round-trip (views layouts)
-  (check (run-turn views layouts) 1 "one view is answered")
-  (dolist (view views)
-    (dolist (text (view-turn view))
-      (out "  to the ~A: ~A" (view-name view) text))))
+(defun answers (views)
+  "One turn of the run and of VIEWS. -> ((VIEW . TEXT) ...), what they were told"
+  (run-turn views)
+  (loop for view in views
+        append (loop for text in (view-turn view)
+                     collect (cons view text))))
+
+(defun show-answers (answers)
+  (loop for (view . text) in answers
+        do (out "  to the ~A: ~A" (view-name view) text)))
+
+(defun round-trip (views)
+  (let ((answers (answers views)))
+    (check (length answers) 1 "one view is answered")
+    (show-answers answers)))
+
+(defun settled-answers (view views)
+  "What VIEWS are told until there is no more, VIEW wrapping its text on the way."
+  (loop repeat 4
+        append (answers views)
+        do (report-wrapped view)))
+
+(defun show-log (text)
+  "TEXT, one line of a log, without its time and without the rest of the report."
+  (let ((report "cannot hold together"))
+    (check (count #\Newline text) 1 "it is logged once")
+    (out "  ~A..." (subseq text (search "WARN" text) (+ (search report text) (length report))))))
 
 (defun demo-views ()
   (let ((run (headless:make-headless-ui (make-instance 'walk) :name "walk-demo")))
     (unwind-protect
-         (let* ((endpoint (wire:make-wire-endpoint run))
-                (desktop (connect-view endpoint "desktop" 900 400))
-                (phone (connect-view endpoint "phone" 360 600))
-                (plain (connect-view endpoint "old view" 360 600))
-                (views (list desktop phone plain))
-                (layouts (make-view-layouts run (send-answer views))))
-           (out "Three views of one run behind ui-wire. Two report sizes as facts:")
-           (report-all desktop)
-           (report-all phone)
-           (check (run-turn views layouts) 2 "two views are answered")
-           (mapc #'view-turn views)
-           (show-view desktop '(("stops" 0 0 180 400) ("map" 188 0 712 352)
-                                ("about" 188 360 712 40)))
-           (show-view phone '(("stops" 0 0 360 84) ("map" 0 92 360 420)
-                              ("about" 0 520 360 80)))
-           (check (view-rectangles plain) '() "a view that reports nothing")
-           (out "The third says nothing, is told nothing, and shows a stack.")
-           (out "The text of the desktop is ~D wide, not 900, so its height is said again:"
-                (third (pane-rectangle desktop "about")))
-           (out "  ~:[nothing new~;reported~], ~D high" (report-wrapped desktop)
-                (text-height (third (pane-rectangle desktop "about"))))
-           (check (run-turn views layouts) 0 "the same height")
-           (report-wrapped phone)
-           (out "~%The phone gets narrower, 360 to 240. First round trip, the widths:")
-           (let ((commit (ui:ui-run-commit run)))
-             (resize-view phone 240)
-             (round-trip views layouts)
-             (out "Second round trip, because the text wraps at the new width:")
+         (multiple-value-bind (endpoint layouts) (layout-endpoint run)
+           (let* ((desktop (connect-view endpoint "desktop" 900 400))
+                  (phone (connect-view endpoint "phone" 360 600))
+                  (old (connect-view endpoint "old view" 360 600 :minor 2))
+                  (views (list desktop phone old)))
+             (out "Three views of one run behind ui-wire. Each reports its sizes as facts:")
+             (mapc #'report-all views)
+             (check (mapcar #'first (answers views)) (list desktop phone) "two views are answered")
+             (show-view desktop '(("stops" 0 0 180 400) ("map" 188 0 712 352)
+                                  ("about" 188 360 712 40)))
+             (show-view phone '(("stops" 0 0 360 84) ("map" 0 92 360 420)
+                                ("about" 0 520 360 80)))
+             (check (loop for key in '("stops" "map" "about") collect (pane-rectangle old key))
+                    '(nil nil nil) "a view of an older wire")
+             (out "The third speaks wire 1.2, is told nothing, and shows a stack.")
+             (out "The text of the desktop is ~D wide, not 900, so its height is said again:"
+                  (third (pane-rectangle desktop "about")))
+             (out "  ~:[nothing new~;reported~], ~D high" (report-wrapped desktop)
+                  (text-height (third (pane-rectangle desktop "about"))))
+             (check (answers views) '() "the same height")
              (report-wrapped phone)
-             (round-trip views layouts)
-             (check (ui:ui-run-commit run) commit "a resize is no commit"))
-           (show-view phone '(("stops" 0 0 240 84) ("map" 0 92 240 400)
-                              ("about" 0 500 240 100)))
-           (out "The desktop's window crosses the breakpoint of the rules, 900 to 500:")
-           (resize-view desktop 500)
-           (round-trip views layouts)
-           (report-wrapped desktop)
-           (round-trip views layouts)
-           (show-view desktop '(("stops" 0 0 500 84) ("map" 0 92 500 240)
-                                ("about" 0 340 500 60)))
-           (out "~%A view that lies: the phone says it is -5 wide, then that its map cannot be~%~
-      lower than 5000.")
-           (resize-view phone -5)
-           (check (run-turn views layouts) 0 "no size, no answer")
-           (resize-view phone 240)
-           (say-size phone '("w" "walk" "map") :min-height 5000)
-           (check (run-turn views layouts) 0 "no layout, no answer")
-           (loop for (path condition) in (view-layouts-problems
-                                          layouts
-                                          (wire:wire-connection-view (view-connection phone)))
-                 do (out "  ~A keeps its rectangles:" (text path))
-                    (show-text (layout-report-text (layout-infeasible-report condition))))
-           (show-view phone '(("stops" 0 0 240 84) ("map" 0 92 240 400)
-                              ("about" 0 500 240 100)))
-           (out "The desktop hears nothing of it.")
-           (check (view-turn desktop) '() "nothing for the desktop"))
+             (out "~%The phone gets narrower, 360 to 240. First round trip, the widths:")
+             (let ((commit (ui:ui-run-commit run)))
+               (resize-view phone 240)
+               (round-trip views)
+               (out "Second round trip, because the text wraps at the new width:")
+               (report-wrapped phone)
+               (round-trip views)
+               (check (ui:ui-run-commit run) commit "a resize is no commit"))
+             (show-view phone '(("stops" 0 0 240 84) ("map" 0 92 240 400)
+                                ("about" 0 500 240 100)))
+             (out "The desktop's window crosses the breakpoint of the rules, 900 to 500:")
+             (resize-view desktop 500)
+             (round-trip views)
+             (report-wrapped desktop)
+             (round-trip views)
+             (show-view desktop '(("stops" 0 0 500 84) ("map" 0 92 500 240)
+                                  ("about" 0 340 500 60)))
+             (out "~%The phone loses its link and is 600 wide when it is back. Until then it keeps~%~
+      what it had, and then it is told everything:")
+             (break-link phone)
+             (resize-view phone 600)
+             (check (answers (list desktop old)) '() "nobody hears of it")
+             (check (pane-rectangle phone "map") '(0 92 240 400) "away, the phone keeps what it had")
+             (link-view endpoint phone)
+             (show-answers (settled-answers phone views))
+             (show-view phone '(("stops" 0 0 180 600) ("map" 188 0 412 532)
+                                ("about" 188 540 412 60)))
+             (out "~%A slow phone: its window goes from 600 to 501 in steps of one, and it reads nothing~%~
+      meanwhile. Then it reads what there is, and wraps its text:")
+             (loop for width from 600 downto 501
+                   do (resize-view phone width)
+                      (run-turn views))
+             (show-answers (settled-answers phone views))
+             (out "~%A view that lies: the phone says it is -5 wide, then that its map cannot be~%~
+      lower than 5000. The log of the run has one line of it:")
+             (resize-view phone -5)
+             (check (answers views) '() "no size, no answer")
+             (resize-view phone 501)
+             (say-size phone '("w" "walk" "map") :min-height 5000)
+             (show-log (with-output-to-string (stream)
+                         (let ((log:*log-backend* (log:make-stream-log-backend :stream stream)))
+                           (check (answers views) '() "no layout, no answer"))))
+             (loop for (path condition) in (view-layouts-problems
+                                            layouts
+                                            (wire:wire-connection-view (view-connection phone)))
+                   do (out "  ~A keeps its rectangles:" (text path))
+                      (show-text (layout-report-text (layout-infeasible-report condition))))
+             (show-view phone '(("stops" 0 0 501 84) ("map" 0 92 501 440)
+                                ("about" 0 540 501 60)))
+             (out "The desktop heard nothing of it.")))
       (ui:ui-stop run))))

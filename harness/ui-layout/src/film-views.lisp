@@ -18,7 +18,7 @@
 (defvar *frames* nil "The directory of the pictures.")
 (defvar *shots* nil "(file . seconds) of each picture, the last first.")
 (defvar *views*)
-(defvar *layouts*)
+(defvar *endpoint*)
 (defvar *caption* "")
 (defvar *messages* '() "What went over the link last, by view: (NAME DIRECTION TEXT).")
 
@@ -128,7 +128,7 @@
 
 (defun answer-comes (view)
   "The run answers and VIEW takes it."
-  (run-turn *views* *layouts*)
+  (run-turn *views*)
   (dolist (text (view-turn view))
     (note view "is told" text)))
 
@@ -145,6 +145,21 @@
     (answer-comes view)
     (say after 2.2)))
 
+(defun lose-link (view to)
+  "VIEW is TO wide when it comes back."
+  (setf *messages* '())
+  (break-link view)
+  (resize-view view to)
+  (note view "has no link" (format nil "width ~D" to))
+  (say "The phone lost its link. Its window changes, and it keeps what it had." 2.4)
+  (link-view *endpoint* view)
+  (setf *messages* '())
+  (loop repeat 3
+        do (answer-comes view)
+           (when (report-wrapped view)
+             (note view "says" "the height of its text at that width")))
+  (say "It is back, says its sizes again, and is told everything." 2.6))
+
 (defun drag (view to step)
   "The person drags the edge of VIEW's window; the link is quick now."
   (setf *messages* '())
@@ -152,10 +167,10 @@
         for width = (if (< from to) (min to (+ (view-width view) step))
                         (max to (- (view-width view) step)))
         do (resize-view view width)
-           (run-turn *views* *layouts*)
+           (run-turn *views*)
            (view-turn view)
            (when (report-wrapped view)
-             (run-turn *views* *layouts*)
+             (run-turn *views*)
              (view-turn view))
            (take 0.05)
         until (= width to)))
@@ -167,7 +182,7 @@
     (report-all phone)
     (setf *messages* (list (list "both" "say" "how large they are")))
     (say "Each says how large it is. Until the answer it shows a stack." 1.8)
-    (run-turn *views* *layouts*)
+    (run-turn *views*)
     (setf *messages* (loop for view in *views*
                            append (loop for text in (view-turn view)
                                         collect (list (view-name view) "is told" text))))
@@ -180,6 +195,8 @@
     (resize-slowly desktop 500
                    "The desktop crosses a breakpoint of the rules."
                    "The panes stand below each other now. The phone did not move.")
+    (lose-link phone 320)
+    (setf *messages* '())
     (say "On a quick link the panes follow the edge." 1)
     (drag desktop 700 10)
     (take 0.6)
@@ -204,10 +221,9 @@
          (*shots* '())
          (*messages* '())
          (run (headless:make-headless-ui (make-instance 'walk) :name "walk-film"))
-         (endpoint (wire:make-wire-endpoint run))
-         (*views* (list (connect-view endpoint "desktop" 720 400)
-                        (connect-view endpoint "phone" 360 500)))
-         (*layouts* (make-view-layouts run (send-answer *views*))))
+         (*endpoint* (layout-endpoint run))
+         (*views* (list (connect-view *endpoint* "desktop" 720 400)
+                        (connect-view *endpoint* "phone" 360 500))))
     (unwind-protect
          (browser:with-browser (*browser* :timeout 20)
            (browser:cdp-call *browser* "Emulation.setDeviceMetricsOverride"

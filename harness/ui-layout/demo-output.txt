@@ -1,4 +1,4 @@
-ui-layout 0.7.0, ui-protocol 0.26.0, ui-wire 0.11.0, optimize-protocol 0.13.0, optimize-backend-cassowary 0.2.0, optimize-backend-qp 0.1.0, optimize-backend-osqp 0.1.1
+ui-layout 0.7.1, ui-protocol 0.28.0, ui-wire 0.14.0, optimize-protocol 0.13.0, optimize-backend-cassowary 0.2.0, optimize-backend-qp 0.1.0, optimize-backend-osqp 0.1.1
 (SBCL 2.6.11)
 
 == 1. A layout is data, and so is its problem ==
@@ -474,7 +474,7 @@ a program that takes no change of its layout
   => :program
 
 == 11. Two views behind a wire, each with its own layout ==
-Three views of one run behind ui-wire. Two report sizes as facts:
+Three views of one run behind ui-wire. Each reports its sizes as facts:
   desktop, 900 x 400
     "stops"  left 0      top 0     width 180    height 400
     "map"    left 188    top 0     width 712    height 352
@@ -483,28 +483,43 @@ Three views of one run behind ui-wire. Two report sizes as facts:
     "stops"  left 0      top 0     width 360    height 84
     "map"    left 0      top 92    width 360    height 420
     "about"  left 0      top 520   width 360    height 80
-The third says nothing, is told nothing, and shows a stack.
+The third speaks wire 1.2, is told nothing, and shows a stack.
 The text of the desktop is 712 wide, not 900, so its height is said again:
   reported, 40 high
 
 The phone gets narrower, 360 to 240. First round trip, the widths:
-  to the phone: [1,[3,0,0,240,84],[7,0,92,240,420],[8,0,520,240,80]]
+  to the phone: {"type":"layout","commit":1,"rectangles":[[3,[0,0,240,84]],[7,[0,92,240,420]],[8,[0,520,240,80]]]}
 Second round trip, because the text wraps at the new width:
-  to the phone: [1,[7,0,92,240,400],[8,0,500,240,100]]
+  to the phone: {"type":"layout","commit":1,"rectangles":[[7,[0,92,240,400]],[8,[0,500,240,100]]]}
   phone, 240 x 600
     "stops"  left 0      top 0     width 240    height 84
     "map"    left 0      top 92    width 240    height 400
     "about"  left 0      top 500   width 240    height 100
 The desktop's window crosses the breakpoint of the rules, 900 to 500:
-  to the desktop: [1,[3,0,0,500,84],[7,0,92,500,260],[8,0,360,500,40]]
-  to the desktop: [1,[7,0,92,500,240],[8,0,340,500,60]]
+  to the desktop: {"type":"layout","commit":1,"rectangles":[[3,[0,0,500,84]],[7,[0,92,500,260]],[8,[0,360,500,40]]]}
+  to the desktop: {"type":"layout","commit":1,"rectangles":[[7,[0,92,500,240]],[8,[0,340,500,60]]]}
   desktop, 500 x 400
     "stops"  left 0      top 0     width 500    height 84
     "map"    left 0      top 92    width 500    height 240
     "about"  left 0      top 340   width 500    height 60
 
+The phone loses its link and is 600 wide when it is back. Until then it keeps
+what it had, and then it is told everything:
+  to the phone: {"type":"layout","commit":1,"rectangles":[[3,[0,0,180,600]],[7,[188,0,412,492]],[8,[188,500,412,100]]]}
+  to the phone: {"type":"layout","commit":1,"rectangles":[[7,[188,0,412,532]],[8,[188,540,412,60]]]}
+  phone, 600 x 600
+    "stops"  left 0      top 0     width 180    height 600
+    "map"    left 188    top 0     width 412    height 532
+    "about"  left 188    top 540   width 412    height 60
+
+A slow phone: its window goes from 600 to 501 in steps of one, and it reads nothing
+meanwhile. Then it reads what there is, and wraps its text:
+  to the phone: {"type":"layout","commit":1,"rectangles":[[7,[188,0,411,532]],[8,[188,540,411,60]]]}
+  to the phone: {"type":"layout","commit":1,"rectangles":[[3,[0,0,501,84]],[7,[0,92,501,440]],[8,[0,540,501,60]]]}
+
 A view that lies: the phone says it is -5 wide, then that its map cannot be
-lower than 5000.
+lower than 5000. The log of the run has one line of it:
+  WARN UI-LAYOUT - a layout keeps its last rectangles view=2 path="(w walk)" problem="container (\"walk\")\ninfeasible layout: 8 constraints cannot hold together...
   ("w" "walk") keeps its rectangles:
     infeasible layout: 8 constraints cannot hold together
       :container-height: (= (height :self) 600)
@@ -523,11 +538,11 @@ lower than 5000.
       map.min-height: (>= (height "map") 5000)
       (:lower stops.height): (>= (height "stops") 0)
       (:lower about.height): (>= (height "about") 0)
-  phone, 240 x 600
-    "stops"  left 0      top 0     width 240    height 84
-    "map"    left 0      top 92    width 240    height 400
-    "about"  left 0      top 500   width 240    height 100
-The desktop hears nothing of it.
+  phone, 501 x 600
+    "stops"  left 0      top 0     width 501    height 84
+    "map"    left 0      top 92    width 501    height 440
+    "about"  left 0      top 540   width 501    height 60
+The desktop heard nothing of it.
 
 == Summary ==
-121 self-checks, 0 mismatches; 0 sections stopped
+124 self-checks, 0 mismatches; 0 sections stopped

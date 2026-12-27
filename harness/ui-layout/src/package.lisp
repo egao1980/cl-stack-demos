@@ -10,9 +10,10 @@
                     (#:wire #:ui-wire)
                     (#:json #:json-protocol))
   (:export #:run-demos
-           ;; for the films
+           ;; for the films and the measurement
            #:mail #:open-mail #:shown-constraints #:show-panes #:agent-rules
            #:walk #:*walk-stops* #:*walk-text*
-           #:remote-view #:connect-view #:view-name #:view-width #:view-height
-           #:pane-rectangle #:resize-view #:report-all #:report-wrapped
-           #:send-answer #:run-turn #:view-turn))
+           #:layout-endpoint #:remote-view #:connect-view #:link-view #:break-link
+           #:view-name #:view-width #:view-height #:view-wire
+           #:pane-rectangle #:text-height #:say-size #:resize-view #:report-all #:report-wrapped
+           #:run-turn #:view-turn))

@@ -1,8 +1,8 @@
 # ui-layout demo: layout constraints for ui-protocol
 
-`harness-demos-ui-layout` runs **ui-layout 0.7.0** (slice UY, [cl-stack#1134](https://github.com/egao1980/cl-stack/issues/1134)) from GHCR. A layout is written as constraints, handed to optimize-protocol as data, and solved: exactly on optimize-backend-cassowary and optimize-backend-qp, in doubles on optimize-backend-osqp. Sections 7, 8 and 10 use it in headless ui-protocol runs, section 9 lays out a tree of boxes with no run, section 11 puts ui-wire between the run and its views. Everything runs in one process, with no network and no display. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "UY contract", "Layout rules contract" and "Layout for a view behind a wire".
+`harness-demos-ui-layout` runs **ui-layout 0.7.1** (slice UY, [cl-stack#1134](https://github.com/egao1980/cl-stack/issues/1134)) from GHCR. A layout is written as constraints, handed to optimize-protocol as data, and solved: exactly on optimize-backend-cassowary and optimize-backend-qp, in doubles on optimize-backend-osqp. Sections 7, 8 and 10 use it in headless ui-protocol runs, section 9 lays out a tree of boxes with no run, section 11 puts ui-wire between the run and its views. Everything runs in one process, with no network and no display. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "UY contract", "Layout rules contract" and "Layout for a view behind a wire".
 
-Every value printed comes from the run. The self-checks compare it with what the constraints give when worked out by hand, and the summary line counts the mismatches. The code is in [`src/demo.lisp`](src/demo.lisp). [`demo-output.txt`](demo-output.txt) is the output of the last run, from the version line on: Windows, SBCL 2.6.11, ui-layout 0.7.0 on ui-protocol 0.26.0, ui-wire 0.11.0, optimize-protocol 0.13.0, and the backends cassowary 0.2.0, qp 0.1.0 and osqp 0.1.1.
+Every value printed comes from the run. The self-checks compare it with what the constraints give when worked out by hand, and the summary line counts the mismatches. The code is in [`src/demo.lisp`](src/demo.lisp). [`demo-output.txt`](demo-output.txt) is the output of the last run, from the version line on: Windows, SBCL 2.6.11, ui-layout 0.7.1 on ui-protocol 0.28.0, ui-wire 0.14.0, optimize-protocol 0.13.0, and the backends cassowary 0.2.0, qp 0.1.0 and osqp 0.1.1.
 
 ## Run
 
@@ -51,17 +51,38 @@ Symbols are printed by name, in lower case and without a package. A rectangle is
    - The person pins the folders at 220 in a window of 640. That cannot hold, and the report names the rule and the fact of the pin beside those of the arrangement.
    - An agent reads the rules as data with `ui-node-props`, adds a rule and a set, and sends them with `agent-change-constraints`. A rule that sets the width it reads is refused, and so is any change in a program without a method for `layout-change-message`.
 
-11. **Two views behind a wire** ([`src/views.lisp`](src/views.lisp)). One run shows a walk: its stops, a map and a text that wraps. A desktop of 900 and a phone of 360 follow it over ui-wire. They have no solver: they report sizes as the wire's facts, and `make-view-layouts` answers each with its own rectangles, by the same constraints and rules.
+11. **Two views behind a wire** ([`src/views.lisp`](src/views.lisp)). One run shows a walk: its stops, a map and a text that wraps. A desktop of 900 and a phone of 360 follow it over ui-wire. They have no solver: they report sizes as the wire's facts, and `make-view-layouts` answers each with its own rectangles, by the same constraints and rules. The rectangles come in the message `layout` of wire 1.3; `layout-endpoint` is all the code that joins ui-layout and ui-wire.
    - The phone narrows to 240. The first round trip gives the widths, the second the height the text needs at its new width. Neither is a commit of the run.
    - The desktop crosses the breakpoint 560, and only its panes go below each other.
-   - A third view reports nothing. It is told nothing and shows a stack.
-   - The phone lies about its sizes. It keeps its last rectangles, the report says why, and the desktop hears nothing.
-   - ui-wire has no message for rectangles yet ([ui-wire#33](https://github.com/egao1980/ui-wire/issues/33)). They go over a second channel in its place.
+   - A third view speaks wire 1.2. It reports its sizes too, is told nothing and shows a stack.
+   - The phone loses its link, and its window changes meanwhile. It keeps what it had, and when it is back it is told everything.
+   - The phone reads nothing while its window goes through 100 widths. It gets the first layout and the newest, not the 98 between.
+   - The phone lies about its sizes. It keeps its last rectangles, the report says why, the run logs it once, and the desktop hears nothing.
+
+## What a resize costs over the wire
+
+`harness-demos-ui-layout/measure` ([`src/measure.lisp`](src/measure.lisp)) puts the walk of section 11 behind a WebSocket on loopback, both ends in one process, and measures at the view: from the moment it says a new width until it has the rectangles. A time is added to each round trip. The view polls without a pause, and the added time stands on the way down.
+
+```bash
+cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require :asdf)' \
+  --eval '(asdf:load-system :harness-demos-ui-layout/measure)' \
+  --eval '(harness-demos-ui-layout/measure:measure-resizes)'
+```
+
+[`measure-output.txt`](measure-output.txt), Windows 11, SBCL 2.6.11, ui-wire 0.13.0, other work on the machine, in milliseconds:
+
+| Added to a round trip | A new width to its rectangles (200 runs) | The height that follows it (200 runs) | The last width of a drag (20 drags) |
+|---|---|---|---|
+| 0 | 0.38, 95% 0.47 | 0.69, 95% 0.85 | 0.70, longest 1.03 |
+| 30 | 30.8, 95% 31.2 | 31.2, 95% 31.6 | 49.9, longest 60.4 |
+| 100 | 100.9, 95% 101.2 | 101.3, 95% 101.8 | 155.5, longest 202.4 |
+
+The first number is the median. A drag is 91 to 110 widths, one each 16 ms. Its last width can wait for two round trips: one for the layout that is under way, one for its own. Not measured: a real network, a browser, Flutter.
 
 ## The videos
 
 [`rules.mp4`](rules.mp4) shows the program of section 10 for 32 seconds: the panes are the rectangles of the run, and below the window stand the rules that apply. `./record-rules.sh` makes it: [`src/film.lisp`](src/film.lisp) draws each step as SVG, a headless Chrome or Edge takes the picture, ffmpeg joins them. No window opens. `SBCL` names the program when `sbcl` is not on `PATH`.
 
-[`views.mp4`](views.mp4) shows the two views of section 11. The link is slow on purpose, so that the time between a resize and its answers can be seen: the panes stay where they were, clipped to the window. At the end it is quick. `./record-views.sh` makes it from [`src/film-views.lisp`](src/film-views.lisp), in the same way.
+[`views.mp4`](views.mp4) shows the two views of section 11. The link is slow on purpose, so that the time between a resize and its answers can be seen: the panes stay where they were, clipped to the window. Then the phone loses its link and comes back. At the end the link is quick. The texts at the bottom are the messages as they went over the wire. `./record-views.sh` makes it from [`src/film-views.lisp`](src/film-views.lisp), in the same way.
 
-No step was worked around, but for the second channel of section 11.
+No step was worked around.
