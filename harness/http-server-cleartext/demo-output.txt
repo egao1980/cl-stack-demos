@@ -1,9 +1,9 @@
-http-server-protocol 0.13.0
-http-server-http1 0.1.0
-http-server-backend-http2 0.12.1
-http-server-backend-hunchentoot 0.9.0
-telemetry-protocol 0.5.1
-cl-stack-ssl 3.5.9.30
+http-server-protocol 0.19.0
+http-server-http1 0.4.1
+http-server-backend-http2 0.16.0
+http-server-backend-hunchentoot 0.12.1
+telemetry-protocol 0.9.0
+cl-stack-ssl 3.5.9.32
 
 == 1. One cleartext port: HTTP/2 with prior knowledge and HTTP/1.1
   $ curl --http2-prior-knowledge http://127.0.0.1:PORT/hello
@@ -16,22 +16,22 @@ cl-stack-ssl 3.5.9.30
   ok  HTTP/1.1 200
 
 == 2. The request span, and one log line that names the request
-  span http.server.request  trace 91733932 parent -        OK     /hello 200
-  span load-greeting        trace 91733932 parent 5e081ad2 OK     
-  span http.server.request  trace eed6411e parent -        ERROR  /fail 500
-  span http.server.request  trace 69359869 parent -        OK     /hello 200
-  span load-greeting        trace 69359869 parent 26b9b6a4 OK     
-  span http.server.request  trace b3b7d92c parent -        ERROR  /fail 500
+  span http.server.request  trace 3e972b70 parent -        OK     /hello 200
+  span load-greeting        trace 3e972b70 parent fb2241ea OK     
+  span http.server.request  trace 68eb01e0 parent -        ERROR  /fail 500
+  span http.server.request  trace c9073369 parent -        OK     /hello 200
+  span load-greeting        trace c9073369 parent 9f052a5e OK     
+  span http.server.request  trace ae521151 parent -        ERROR  /fail 500
   log:
-    2026-12-26T08:45:50.699137Z ERROR HTTP-SERVER-BACKEND-HTTP2 - app error peer-addr=127.0.0.1 peer-port=63154 method=GET target=/fail trace-id=eed6411e31d9b2508c07c60ca137fcfa span-id=cc4013a2d669c374 server-port=63150 error="the database is away"
-    2026-12-26T08:45:50.749198Z ERROR HTTP-SERVER-BACKEND-HTTP2 - app error peer-addr=127.0.0.1 peer-port=63156 method=GET target=/fail trace-id=b3b7d92ce2b85ea95bdaafdfde51cecb span-id=101a6d6c709122c8 server-port=63150 error="the database is away"
+    2026-12-27T17:31:27.566941Z ERROR HTTP-SERVER-BACKEND-HTTP2 - app error peer-addr=127.0.0.1 peer-port=56164 method=GET target=/fail trace-id=68eb01e0b4dd23a3c3c2a43dd3f0e696 span-id=a8684cde41275da3 server-port=56160 error=SIMPLE-ERROR
+    2026-12-27T17:31:27.625404Z ERROR HTTP-SERVER-BACKEND-HTTP2 - app error peer-addr=127.0.0.1 peer-port=56166 method=GET target=/fail trace-id=ae521151a123897eb86fcc44216d782d span-id=c080a62456a68ef7 server-port=56160 error=SIMPLE-ERROR
   ok  each app span has the request's span as its parent
   ok  two failed requests, two spans in error, two log lines
   ok  each log line has its request's trace id
 
 == 3. Read timeout 1 s: 3 octets of an HTTP/2 body, then silence for 3 s
   curl: (16) Error in the HTTP2 framing layer
-  log: 2026-12-26T08:45:52.29731Z WARN HTTP-SERVER-BACKEND-HTTP2 - request body stalled; connection closed server-port=63150 peer-addr=127.0.0.1 peer-port=63157
+  log: 2026-12-27T17:31:29.120735Z WARN HTTP-SERVER-BACKEND-HTTP2 - request body stalled; connection closed server-port=56160 peer-addr=127.0.0.1 peer-port=56174
   ok  the server let go of the stalled request
   ok  and still answers
 
@@ -45,4 +45,16 @@ cl-stack-ssl 3.5.9.30
   again: GET /tls over HTTP/1.1, https
   ok  again: Reused, answered 200
 
-9 checks, 0 mismatches
+== 5. A 64 MiB reply to a slow client: the app's writes wait
+  curl: 67108864 octets in 1.997938 s
+  the app's writes took 1.9 s
+  ok  the whole reply arrives
+  ok  the app was held to the client's pace
+
+== 6. Open requests per connection: 100 by default, here 2
+  SETTINGS_MAX_CONCURRENT_STREAMS 100; curl, six at once: 6 x 200
+  ok  announced, and all six are answered
+  SETTINGS_MAX_CONCURRENT_STREAMS 2; curl, six at once: 6 x 200
+  ok  announced, and all six are answered
+
+13 checks, 0 mismatches
