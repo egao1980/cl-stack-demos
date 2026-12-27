@@ -7,7 +7,7 @@
   (:use #:cl)
   (:local-nicknames (#:ui #:ui-protocol) (#:webview #:stack-ui-webview) (#:layout #:ui-layout)
                     (#:browser #:stack-browser) (#:bt #:bordeaux-threads))
-  (:export #:run-demo #:run-editing))
+  (:export #:run-demo #:run-editing #:run-charts))
 
 (in-package #:harness-demos-ui-webview/page)
 
@@ -343,9 +343,9 @@ form EXPECTED has to become true."
   (browser:cdp-call *browser* "Emulation.setDeviceMetricsOverride"
                     (list :width width :height height :device-scale-factor 1 :mobile nil)))
 
-(defun use-page (backend height steps)
+(defun use-page (backend width height steps)
   (browser:with-browser (*browser* :timeout 10)
-    (size-page 960 height)
+    (size-page width height)
     (browser:cdp-call *browser* "Emulation.setFocusEmulationEnabled" '(:enabled t))
     (browser:cdp-call *browser* "Input.setInterceptDrags" '(:enabled t))
     (browser:on-cdp-event *browser* "Input.dragIntercepted"
@@ -355,7 +355,7 @@ form EXPECTED has to become true."
     (picture 1)
     (funcall steps)))
 
-(defun use-program (program steps &key frames (height 720) (agent-access :read))
+(defun use-program (program steps &key frames (width 960) (height 720) (agent-access :read))
   "Run PROGRAM, whose window is \"main\", in a headless browser and call STEPS. FRAMES, a
 directory: write the pictures of the video there. -> true when every step did what it
 says."
@@ -374,7 +374,7 @@ says."
            (unless (wait-until (lambda () (and (ui:find-ui-run "demo") (webview:webview-backend-url backend))))
              (error "the run did not start"))
            (let ((*run* (ui:find-ui-run "demo")))
-             (use-page backend height steps))
+             (use-page backend width height steps))
            (when *frames* (write-list)))
       (let ((run (ui:find-ui-run "demo")))
         (when run (ui:ui-stop run)))
