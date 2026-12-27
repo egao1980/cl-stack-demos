@@ -153,9 +153,8 @@ polled without sleeping."
 ;;; 3. TTL values --------------------------------------------------------------
 
 (defun nan ()
-  "A quiet double-float NaN, or NIL where this Lisp has no way to make one."
-  #+sbcl (sb-kernel:make-double-float #x7FF80000 0)
-  #-sbcl nil)
+  "A quiet double-float NaN."
+  (binary-protocol:bits-float #x7ff8000000000000 64))
 
 (defun demo-ttl-values ()
   (let* ((now 0)
@@ -164,9 +163,9 @@ polled without sleeping."
                  ("1/3" 1/3 "kept" "gone")
                  ("0" 0 "gone" "gone")
                  ("-5" -5 "gone" "gone")
-                 #+sbcl ("+inf (double)" ,sb-ext:double-float-positive-infinity "kept" "kept")
-                 #+sbcl ("+inf (single)" ,sb-ext:single-float-positive-infinity "kept" "kept")
-                 #+sbcl ("-inf" ,sb-ext:double-float-negative-infinity "gone" "gone"))))
+                 ("+inf (double)" ,(binary-protocol:bits-float #x7ff0000000000000 64) "kept" "kept")
+                 ("+inf (single)" ,(binary-protocol:bits-float #x7f800000 32) "kept" "kept")
+                 ("-inf" ,(binary-protocol:bits-float #xfff0000000000000 64) "gone" "gone"))))
     (say "Each value put at t=0 and read at t=0 and at t=10^9 (cachetools semantics for"
          "the infinities):")
     (out "    ~16a ~8a ~a~%" ":ttl" "t=0" "t=10^9")
@@ -180,11 +179,9 @@ polled without sleeping."
             (out "    ~16a ~8a ~a~%" label at-0 later)
             (check (list at-0 later) (list expect-0 expect-later)
                    (format nil ":ttl ~a at t=0 and t=10^9" label)))))))
-  (let ((nan (nan)))
-    (when nan
-      (let ((r (outcome (cache:cache-put (cache:make-in-memory-ttl-cache) "k" "v" :ttl nan))))
-        (out "  :ttl NaN -> ~a~%" r)
-        (check (error-p r) t ":ttl NaN signals cache-error")))))
+  (let ((r (outcome (cache:cache-put (cache:make-in-memory-ttl-cache) "k" "v" :ttl (nan)))))
+    (out "  :ttl NaN -> ~a~%" r)
+    (check (error-p r) t ":ttl NaN signals cache-error")))
 
 ;;; 4. Atomic incr and cas -------------------------------------------------------
 
