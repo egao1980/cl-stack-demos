@@ -160,6 +160,25 @@
                    (kept-lines backend))
          0 "no argument is in the log"))
 
+(defun demo-filling ()
+  (let ((run (start-notes))
+        (told '()))
+    (unwind-protect
+         (progn
+           (play-filling run (lambda (label answer)
+                               (out "~%  ~a~%" label)
+                               (when answer
+                                 (push answer told)
+                                 (out "    the agent is told: ~s~%" answer))
+                               (show-screen (uit:ui-tui-screen run))))
+           (check (mapcar (lambda (answer) (if (consp answer) (first answer) answer)) (reverse told))
+                  '(:filling-in :filling-in :filling-in :done :done)
+                  "what the agent was told")
+           (check (count-if (lambda (answer) (search "Zo" (prin1-to-string answer))) told)
+                  0 "the agent is not told what was typed")
+           (check (titles run) '("Call Zoe") "only the person's note was sent"))
+      (ui:ui-stop run))))
+
 ;;; Entry ---------------------------------------------------------------------------
 
 (defun version (system) (asdf:component-version (asdf:find-system system)))
@@ -187,6 +206,8 @@
       (demo-questions))
     (section "6. The log of the agent's calls"
       (demo-log backend))
+    (section "7. A person is filling in a form and the agent tries to close it"
+      (demo-filling))
     (out "~%~d checks, ~d mismatches, sections stopped: ~s~%" *checks* *mismatches*
          (reverse *stopped*))
     (and (zerop *mismatches*) (null *stopped*))))

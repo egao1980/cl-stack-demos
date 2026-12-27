@@ -57,16 +57,16 @@ was told, and the screen."
                      (if (consp told) (second told) (format nil "~(~s~)" told))))
           screen))
 
-(defun screens ()
-  "((page . seconds) ...): the script, a page for each step."
+(defun screens (play)
+  "((page . seconds) ...): the script PLAY, a page for each step."
   (let ((run (demo:start-notes))
         (pages '()))
     (unwind-protect
-         (demo:play-script run (lambda (label told)
-                                 (push (cons (page label told (screen-html run))
-                                             ;; about 20 characters a second, and a look
-                                             (+ 0.7 (/ (length label) 50.0)))
-                                       pages)))
+         (funcall play run (lambda (label told)
+                             (push (cons (page label told (screen-html run))
+                                         ;; about 20 characters a second, and a look
+                                         (+ 0.7 (/ (length label) 50.0)))
+                                   pages)))
       (ui:ui-stop run))
     (nreverse pages)))
 
@@ -105,11 +105,13 @@ was told, and the screen."
     (format t "recordings/~a~%" name)))
 
 (defun record ()
-  "Play the script and film it into recordings/palette.mp4."
+  "Film the two scripts into recordings/palette.mp4 and recordings/filling-in.mp4."
   (let ((chrome (browser:launch-browser
                  :args (list
                         ;; the page may be up to 90 pixels lower than the window
                         (format nil "--window-size=~d,~d" (+ *width* 40) (+ *height* 100))
                         "--hide-scrollbars"))))
-    (unwind-protect (film chrome "palette.mp4" (screens))
+    (unwind-protect
+         (progn (film chrome "palette.mp4" (screens #'demo:play-script))
+           (film chrome "filling-in.mp4" (screens #'demo:play-filling)))
       (browser:close-browser chrome))))
