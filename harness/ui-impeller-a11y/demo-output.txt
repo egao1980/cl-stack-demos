@@ -1,0 +1,126 @@
+Systems from unpublished git checkouts of ui-backend-impeller.
+ui-backend-impeller 0.3.0, ui-protocol 0.19.1, cl-stack-accesskit 0.24.0.0, cl-stack-sdl3 3.4.22.3, cl-stack-impeller 1.4.0.2
+SBCL 2.6.11, Win32
+
+On this desktop no client starts
+  private-desktop-error: This runs on a private desktop only, and the thread is on "Default". A UI Automation client can take the focus from the person at the machine.
+
+0. Nobody has asked: no tree is made
+  statistics: (:state :waiting :trees 0 :updates 0 :requests 0 :refused 0 :dropped 0 :error nil)
+  60 turns that change one label: median 16.7 ms a turn, of it 0.06 ms update and 1.15 ms drawing
+
+A client of UI Automation comes: AutoSetFocus is off, and its desktop is a private one
+
+1. The client walks the window: kind, name, value, states; x, y, width, height in pixels
+  Window "Library: front desk"                                               0 0 1520 1280
+    TitleBar "", value "Library: front desk"                                 44 -45 1476 45
+      MenuBar "System"                                                       0 -45 44 44
+        MenuItem "System", collapsed                                         0 -45 44 44
+      Button "Minimize"                                                      1387 -46 46 46
+      Button "Maximize"                                                      1431 -46 46 46
+      Button "Close"                                                         1475 -46 46 46
+    Table "Readers"                                                          40 40 708 330
+      DataItem ""                                                            42 87 704 59
+        DataItem "Name"                                                      42 87 362 59
+        DataItem "Age"                                                       404 87 342 59
+      DataItem "Ada, 36", on                                                 42 146 704 74
+        DataItem "Ada"                                                       42 146 362 72
+        DataItem "36"                                                        404 146 342 72
+      DataItem "Bob, 40", off                                                42 220 704 74
+        DataItem "Bob"                                                       42 220 362 72
+        DataItem "40"                                                        404 220 342 72
+      DataItem "Eve, 29", off                                                42 294 704 74
+        DataItem "Eve"                                                       42 294 362 72
+        DataItem "29"                                                        404 294 342 72
+    Edit "Card number", value "LX-2040", read-only                           40 394 708 121
+    Edit "Note"                                                              40 539 708 225
+    Edit "Staff password", value "", password                                40 788 708 121
+    Edit "Book", value "Emma"                                                772 40 708 121
+    Slider "Weeks", value 2                                                  772 185 708 81
+    CheckBox "Remind by e-mail", off                                         772 290 300 48
+    ComboBox "Bring back to", value "Main desk", collapsed                   772 362 708 121
+    Button "Lend"                                                            772 507 123 68
+    Button "Take back", disabled                                             919 507 193 68
+    Text "Nothing lent yet."                                                 772 599 708 48
+  the program hears  nothing
+
+2. A row is read as its cells; for UI Automation a row that can be chosen is a toggle
+  reads   DataItem "Ada, 36", on
+  reads   DataItem "Bob, 40", off
+  Toggle  DataItem "Bob, 40", on
+  the program hears  (:SET :READER (1))
+  reads   Edit "Card number", value "LX-2041", read-only
+
+3. A text, a number, a check box, a list
+  reads   Edit "Book", value "Emma"
+  SetValue "The Sea Atlas"  Edit "Book", value "The Sea Atlas"
+  the program hears  (:SET :BOOK "The Sea Atlas")
+  reads   Slider "Weeks", value 2
+  SetValue 5  Slider "Weeks", value 5
+  the program hears  (:SET :WEEKS 5)
+  reads   CheckBox "Remind by e-mail", off
+  Toggle  CheckBox "Remind by e-mail", on
+  the program hears  (:SET :REMIND T)
+  reads   ComboBox "Bring back to", value "Main desk", collapsed
+  Expand  ComboBox "Bring back to", value "Main desk", expanded
+  reads   ListItem "Book bus"
+  Select  ComboBox "Bring back to", value "Book bus", collapsed
+  the program hears  (:SET :PLACE "bus")
+
+4. What the person may not do, the client may not do either
+  reads   Edit "Card number", value "LX-2041", read-only
+  SetValue "LX-9999"  refused: InvalidOperation
+  reads   Button "Take back", disabled
+  Invoke  refused: the element does not offer that
+  the program hears  nothing
+
+5. The password: 0, 3 and 30 characters, and the client reads the same each time
+  reads   Edit "Staff password", value "", password
+   0 characters from the program: Edit "Staff password", value "", password; 87 properties and texts, none differs
+   3 characters from the program: Edit "Staff password", value "", password; 87 properties and texts, none differs
+  30 characters from the program: Edit "Staff password", value "", password; 87 properties and texts, none differs
+  the program hears  nothing
+  the program hears  (:SET :PIN "(not shown)")
+   3 characters from the client: Edit "Staff password", value "", password; 87 properties and texts, none differs
+  the program hears  (:SET :PIN "(not shown)")
+  30 characters from the client: Edit "Staff password", value "", password; 87 properties and texts, none differs
+
+6. A text by character, word and line, at the caret
+  reads   Edit "Note"; it has a text to walk through
+  caret before character  8: character "l", word "lot ", line "Reads a lot 😀 these days."
+  caret before character 12: character "😀", word "😀 ", line "Reads a lot 😀 these days."
+  caret before character 28: character "k", word "Likes ", line "Likes maps and old atlases."
+  the program hears  nothing
+
+7. A button opens a dialog, and the client sees only that
+  reads   Button "Lend"
+  the program hears  :ASK
+  Window "Library: front desk"
+    TitleBar "", value "Library: front desk"
+      MenuBar "System"
+        MenuItem "System", collapsed
+      Button "Minimize"
+      Button "Maximize"
+      Button "Close"
+    Window "Lend this book?"
+      Text "Bob takes The Sea Atlas for 5 weeks."
+      Button "Not now"
+      Button "Lend it"
+  the program hears  :LEND
+  Invoke  Text "Lent to Bob: The Sea Atlas, 5 weeks."
+
+8. After the client's visit
+  statistics: (:state :active :trees 1 :updates 11 :requests 13 :refused 0 :dropped 0 :error nil)
+  60 turns that change one label: median 16.7 ms a turn, of it 0.06 ms update and 1.15 ms drawing
+  59 updates were sent for the 60 turns
+
+9. A tree that is none is refused before AccessKit sees it
+  an update whose button has a child, 7, that is nowhere
+  accesskit-invalid-tree: The accessibility tree is not valid: MISSING-CHILD 7.
+  restart continue: Do nothing and return NIL.
+  the update answers NIL
+  the next one, a new label, answers T: the client still has its tree
+
+The watcher on this desktop, during the run and 5 seconds after: no window of ours came to the front.
+
+96 checks, 0 failed
