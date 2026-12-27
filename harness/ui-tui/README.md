@@ -2,7 +2,7 @@
 
 `harness-demos-ui-tui` runs **ui-backend-tui 0.8.2**, the ui-protocol backend that draws the node tree in terminal cells through tui-protocol. The same `ui-init` / `ui-update` / `ui-view` program that opens a window on the webview or IUP backends runs in a terminal. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "Terminal backend rules (U6)" and "Agent access".
 
-Every value printed comes from the run. The self-checks compare it with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run. Its first lines (the `cl-repo` and SBCL banner and the compiler's lines before them are cut) say where the systems came from, their versions and on which system it ran: the last capture is from the published packages on Windows 11, with ui-protocol 0.27.1, tui-protocol 0.12.0, ui-wire 0.11.0 and ui-layout 0.7.0. This repository's CI does not run the harness demos; the demo is run by hand.
+Every value printed comes from the run. The self-checks compare it with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run. Its first lines (the `cl-repo` and SBCL banner and the compiler's lines before them are cut) say where the systems came from, their versions and on which system it ran: the last capture is from the published packages on Windows 11, with ui-protocol 0.28.0, tui-protocol 0.12.0, ui-wire 0.11.0 and ui-layout 0.7.0. This repository's CI does not run the harness demos; the demo is run by hand.
 
 **The demo itself uses no console.** Every screen in the output is a text capture of an in-memory terminal, so the demo runs the same on any OS and under a redirect. The runs on real consoles are captured apart: see [On a real console](#on-a-real-console).
 
@@ -12,7 +12,7 @@ Five films, made from the cells the backend draws:
 - [`recordings/invitation.mp4`](recordings/invitation.mp4) (28 s), section 7: an agent edits a text field beside the person who types in it.
 - [`recordings/reader.mp4`](recordings/reader.mp4) (23 s), section 8: a layout by constraints while the terminal goes from 68 columns to 22 and back.
 - [`recordings/two-terminals.mp4`](recordings/two-terminals.mp4) (27 s), section 9: two terminals side by side on one run.
-- [`recordings/approval.mp4`](recordings/approval.mp4) (20 s), section 10: an agent asks to delete folders, a person moves the choice and answers.
+- [`recordings/approval.mp4`](recordings/approval.mp4) (22 s), section 10: an agent asks to delete folders, a person moves the choice and answers.
 
 ## Run
 

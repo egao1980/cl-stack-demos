@@ -1,5 +1,5 @@
 Captured from the installed packages, on Windows 11 (10.0.26300).
-ui-backend-tui 0.8.0, ui-protocol 0.27.0 (ui-protocol/headless, ui-protocol/gallery), ui-wire 0.11.0, tui-protocol 0.11.0, tui-backend-terminal 0.3.0, terminal-backend-lisp 0.2.2, ui-layout 0.7.0
+ui-backend-tui 0.8.2, ui-protocol 0.28.0 (ui-protocol/headless, ui-protocol/gallery), tui-protocol 0.12.0, tui-backend-terminal 0.3.0, terminal-backend-lisp 0.2.2
 (SBCL 2.6.11; two log lines of the HTTP server in section 9 are cut)
 No console is used: every screen below is a text capture of an in-memory terminal.
 
@@ -906,5 +906,116 @@ rejects signals there, not at the first key press.
   (run-ui-tui-view stranger) signals WIRE-REFUSED, reason
     => :PAIRING
 
+== 10. An agent asks, a person answers: which button is chosen ==
+
+  Three folders
+    +-------------------------------+
+    |Housekeeping                   |
+    |Folders: build, photos, letters|
+    |Note:                          |
+    +-------------------------------+
+
+  The agent Bo asks to delete build. The safe answer is chosen
+    +--------------------------------------------------------+
+    |Housekeeping                                            |
+    |Folders: build, photos, letters                         |
+    |Note:                                                   |
+    |    ┌─Run this command?────────────────────────────────┐|
+    |    │ The agent "Bo" asked for the command "Delete     │|
+    |    │ folder".                                         │|
+    |    │ delete-folder :name "build"                      │|
+    |    │                                                  │|
+    |    │ > [ Do not run ]   [ Run ]                       │|
+    |    └──────────────────────────────────────────────────┘|
+    +--------------------------------------------------------+
+
+  The person presses Tab: the mark and the colours move to Run
+    +--------------------------------------------------------+
+    |Housekeeping                                            |
+    |Folders: build, photos, letters                         |
+    |Note:                                                   |
+    |    ┌─Run this command?────────────────────────────────┐|
+    |    │ The agent "Bo" asked for the command "Delete     │|
+    |    │ folder".                                         │|
+    |    │ delete-folder :name "build"                      │|
+    |    │                                                  │|
+    |    │   [ Do not run ] > [ Run ]                       │|
+    |    └──────────────────────────────────────────────────┘|
+    +--------------------------------------------------------+
+
+  Shift+Tab: back to Do not run
+    +--------------------------------------------------------+
+    |Housekeeping                                            |
+    |Folders: build, photos, letters                         |
+    |Note:                                                   |
+    |    ┌─Run this command?────────────────────────────────┐|
+    |    │ The agent "Bo" asked for the command "Delete     │|
+    |    │ folder".                                         │|
+    |    │ delete-folder :name "build"                      │|
+    |    │                                                  │|
+    |    │ > [ Do not run ]   [ Run ]                       │|
+    |    └──────────────────────────────────────────────────┘|
+    +--------------------------------------------------------+
+
+  Bo asks for photos too. That question waits, nothing moves here
+    +--------------------------------------------------------+
+    |Housekeeping                                            |
+    |Folders: build, photos, letters                         |
+    |Note:                                                   |
+    |    ┌─Run this command?────────────────────────────────┐|
+    |    │ The agent "Bo" asked for the command "Delete     │|
+    |    │ folder".                                         │|
+    |    │ delete-folder :name "build"                      │|
+    |    │                                                  │|
+    |    │ > [ Do not run ]   [ Run ]                       │|
+    |    └──────────────────────────────────────────────────┘|
+    +--------------------------------------------------------+
+
+  The person decides: build may go
+    +--------------------------------------------------------+
+    |Housekeeping                                            |
+    |Folders: build, photos, letters                         |
+    |Note:                                                   |
+    |    ┌─Run this command?────────────────────────────────┐|
+    |    │ The agent "Bo" asked for the command "Delete     │|
+    |    │ folder".                                         │|
+    |    │ delete-folder :name "build"                      │|
+    |    │                                                  │|
+    |    │   [ Do not run ] > [ Run ]                       │|
+    |    └──────────────────────────────────────────────────┘|
+    +--------------------------------------------------------+
+
+  Enter: build is gone. The next question starts at Do not run again
+    +--------------------------------------------------------+
+    |Housekeeping                                            |
+    |Folders: photos, letters                                |
+    |Note:                                                   |
+    |    ┌─Run this command?────────────────────────────────┐|
+    |    │ The agent "Bo" asked for the command "Delete     │|
+    |    │ folder".                                         │|
+    |    │ delete-folder :name "photos"                     │|
+    |    │                                                  │|
+    |    │ > [ Do not run ]   [ Run ]                       │|
+    |    └──────────────────────────────────────────────────┘|
+    +--------------------------------------------------------+
+
+  One Enter more keeps the photos
+    +------------------------+
+    |Housekeeping            |
+    |Folders: photos, letters|
+    |Note:                   |
+    +------------------------+
+
+  Two equal questions need two answers:
+  the second one, after a yes to the first
+    => "> [ Do not run ]   [ Run ]"
+
+== 11. An emoji of several code points is one character ==
+  typed: ok, a thumb with a skin tone, a family, a flag: 12 code points
+    Backspace => ok 👍🏽👨‍👩‍👧
+    Backspace => ok 👍🏽
+    Backspace => ok 
+  ArrowLeft goes over the whole thumb; then x => ok x👍🏽
+
 == Summary ==
-51 checks, 0 mismatches, sections stopped: NIL
+58 checks, 0 mismatches, sections stopped: NIL
