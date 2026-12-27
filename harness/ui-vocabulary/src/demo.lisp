@@ -593,6 +593,67 @@ received."))
 
 ;;; Entry point --------------------------------------------------------------
 
+;;; 7. Where a drop comes from, and a text dropped on a window (0.23.0) ------
+
+(defparameter +pinned-stays+
+  '(logic:rule (:refused ?e 45 :pinned) :- (:drop ?e ?source ?position) (:handler ?source :drop))
+  "This program's rule about drops: what takes drops itself is pinned and is not moved.")
+
+(defun drops-view (model)
+  (declare (ignore model))
+  (ui:window (list (ui:button "Note" :key "note" :drag '(:note 1))
+                   (ui:button "Folder" :key "folder" :drag '(:folder 1) :on-drop :into-folder)
+                   (ui:stack nil :key "desk" :on-drop :onto-desk))
+             :key "w" :title "Desk" :on-drop-text :pasted))
+
+(defun drops-program ()
+  (make-instance 'scripted :model '() :view #'drops-view
+                           :update (lambda (model message)
+                                     ;; the text is another program's: only its length is kept
+                                     (cons (if (eq (first message) :pasted)
+                                               (list :pasted (length (second message)))
+                                               message)
+                                           model))))
+
+(defun person-drops (run source payload)
+  "What a backend does when a person drops PAYLOAD on the desk. -> was it taken?"
+  (let ((ui:*ui-drop-source* (and source (ui:ui-handle run (list "w" source)))))
+    (and (headless:ui-fire run '("w" "desk") :drop payload :on nil) t)))
+
+(defun demo-drop-sources ()
+  (with-run (run (drops-program) :name "drops"
+                                 :event-rules (append (ui:ui-event-rules) (list +pinned-stays+)))
+    (let ((*package* (find-package '#:harness-demos-ui-vocabulary)))
+      (out "The program's rule: ~(~{~S~^ ~}~)" (rest +pinned-stays+)))
+    (check (show "the person drops the note, the backend names its handle"
+                 (person-drops run "note" '(:note 1)))
+           t "a drop the rule allows")
+    (check (show "the person drops the folder" (person-drops run "folder" '(:folder 1)))
+           nil "the rule judges the person's own drop")
+    (check (show "a backend that does not name the source" (person-drops run nil '(:folder 1)))
+           nil "a drop from nowhere does not pass the rule by")
+    (ui:ui-attach-view run :id "phone")
+    (ui:ui-deliver run "phone"
+                   (list (list :id 1 :handle (ui:ui-handle run '("w" "desk")) :event :drop
+                               :payload '((:folder 1) :on nil))))
+    (check (show "(getf (ui-explain run \"phone\" 1) :text)"
+                 (getf (ui:ui-explain run "phone" 1) :text))
+           "drop: the program has rules about drops, and the source of this one is not known"
+           "a view that names no source")
+    (out "A text from another program, dropped on the window (:on-drop-text):")
+    (headless:ui-fire run '("w") :drop-text "some text")
+    (out "One that is too long is refused whole, and the program is told:")
+    (let ((told nil))
+      (handler-bind ((ui:ui-backend-warning (lambda (w)
+                                              (setf told (princ-to-string w))
+                                              (muffle-warning w))))
+        (headless:ui-fire run '("w") :drop-text
+                          (make-string (1+ ui:+ui-dropped-text-limit+) :initial-element #\x))
+        (headless:ui-step run))
+      (check (and (show "the ui-backend-warning" told) t) t "the warning"))
+    (check (show "(ui-model run)" (ui:ui-model run))
+           '((:pasted 9) (:onto-desk (:note 1) :on nil)) "what reached the program")))
+
 (defun run-demos ()
   "Run every section. -> true when no section stopped and no check failed."
   (setf *checks* 0 *mismatches* 0 *failed-sections* '())
@@ -606,7 +667,8 @@ received."))
     (section "3. Node state across a re-parent and a restoration" (demo-node-state))
     (section "4. An agent on a tree and a listbox" (demo-agent))
     (section "5. A failure path: a refused drop" (demo-refused-drop))
-    (section "6. canvas-protocol 0.9.0 on its own" (demo-canvas)))
+    (section "6. canvas-protocol 0.9.0 on its own" (demo-canvas))
+    (section "7. Where a drop comes from, and a text dropped on a window" (demo-drop-sources)))
   (out "~%== Summary ==")
   (out "~D self-check~:P, ~D mismatch~:*~[es~;~:;es~]; ~D section~:P stopped~@[: ~{~A~^, ~}~]"
        *checks* *mismatches* (length *failed-sections*) (reverse *failed-sections*))

@@ -1,8 +1,8 @@
 # ui-protocol UN demo: the wider vocabulary
 
-`harness-demos-ui-vocabulary` runs **ui-protocol 0.8.0** (slice UN) from GHCR on its `ui-protocol/headless` backend, and **canvas-protocol 0.9.0** on its own. It shows the new nodes as an agent tree and as mount ops, one selection model for lists, state that a view owns across a re-parent and a restoration, an agent on a tree and a listbox, a refused drop, and the new canvas components as HTML. Everything runs in one process, with no network and no display. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "UN contract".
+`harness-demos-ui-vocabulary` runs **ui-protocol 0.23.0** (slice UN, and what came to drops since) from GHCR on its `ui-protocol/headless` backend, and **canvas-protocol** on its own. It shows the new nodes as an agent tree and as mount ops, one selection model for lists, state that a view owns across a re-parent and a restoration, an agent on a tree and a listbox, a refused drop, and the new canvas components as HTML. Everything runs in one process, with no network and no display. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "UN contract".
 
-Every value printed comes from the run. The self-checks compare it with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows, SBCL 2.6.11, the published 0.8.0 and 0.9.0), from the version line on.
+Every value printed comes from the run. The self-checks compare it with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows, SBCL 2.6.11, the published 0.23.0), from the version line on.
 
 ## Run
 
@@ -46,6 +46,10 @@ The programs are small: a model, an update and a view given as functions (`scrip
    - The status text is no source: `ui-act` signals `ui-not-actionable`, taken by a `handler-case`; its reason is `:not-draggable`, with `ui-error-action` and `ui-error-key-path`.
    - Archive dropped on itself is refused by the default rule with `:drop`: a condition for the agent, `(:status :refused :reason :drop)` for a view whose event names its source. `ui-explain` gives the facts, and `(ui-refusal-text :drop <facts> run)` the text `drop: w/folders/archive is not dropped on itself`.
    - The program received one message: the drop that was taken.
-6. **canvas-protocol 0.9.0 on its own.** No run and no backend: `to-html` serializes what `render` answers.
+6. **canvas-protocol on its own.** No run and no backend: `to-html` serializes what `render` answers.
    - A `radio-group` with a description and a `field-error` (`aria-invalid`, `aria-describedby`, the message with `role="alert"`), a `checkbox` with `:checked :mixed` (`aria-checked="mixed"`), a `tree` with an open item and a selected one, a `slider` and a `progress`.
    - A slider whose `:min` is above its `:max` signals `canvas-error`, taken by a `handler-case` and printed.
+7. **Where a drop comes from, and a text dropped on a window** (since 0.23.0). The program has a rule about drops: what takes drops itself is not moved.
+   - A backend names what a person dragged by binding `*ui-drop-source*` around its dispatch. The note is taken, the folder is refused by the rule.
+   - A drop that names no source is refused too, with the reason `:drop-source`, from the display and from a view.
+   - `:on-drop-text` of the window gets a text dropped from another program. One over `+ui-dropped-text-limit+` is refused whole, and the program gets a `ui-backend-warning`.

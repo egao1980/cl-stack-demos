@@ -1,4 +1,4 @@
-ui-protocol 0.8.0 (ui-protocol/headless), canvas-protocol 0.9.0, logic-protocol 0.8.1, log-protocol 0.1.4
+ui-protocol 0.23.0 (ui-protocol/headless), canvas-protocol 0.17.1, logic-protocol 0.10.0, log-protocol 0.4.0
 (SBCL 2.6.11)
 
 == 1. The new nodes on headless ==
@@ -284,5 +284,24 @@ A failure path: a slider whose :min is above its :max is a CANVAS-ERROR.
   (canvas-error (c) ...))
   handled: canvas-error: Canvas error: slider :min and :max must be numbers, :min not above :max: 200, 50
 
+== 7. Where a drop comes from, and a text dropped on a window ==
+The program's rule: (:refused ?e 45 :pinned) :- (:drop ?e ?source ?position) (:handler
+                                                                              ?source
+                                                                              :drop)
+the person drops the note, the backend names its handle
+  => T
+the person drops the folder
+  => NIL
+a backend that does not name the source
+  => NIL
+(getf (ui-explain run "phone" 1) :text)
+  => "drop: the program has rules about drops, and the source of this one is not known"
+A text from another program, dropped on the window (:on-drop-text):
+One that is too long is refused whole, and the program is told:
+the ui-backend-warning
+  => "ui-protocol: backend STACK-UI-HEADLESS:HEADLESS-BACKEND goes on after trouble in UI-PROTOCOL:UI-DISPATCH: what was dropped on a window is not a text of at most 1000000 characters"
+(ui-model run)
+  => ((:PASTED 9) (:ONTO-DESK (:NOTE 1) :ON NIL))
+
 == Summary ==
-45 self-checks, 0 mismatches; 0 sections stopped
+51 self-checks, 0 mismatches; 0 sections stopped

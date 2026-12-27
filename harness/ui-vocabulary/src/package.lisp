@@ -3,5 +3,6 @@
   (:local-nicknames (#:ui #:stack-ui)
                     (#:headless #:stack-ui-headless)
                     (#:canvas #:canvas-protocol)
-                    (#:log #:stack-log))
+                    (#:log #:stack-log)
+                    (#:logic #:stack-logic))
   (:export #:run-demos))
