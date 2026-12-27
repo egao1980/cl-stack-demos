@@ -1,4 +1,4 @@
-;;;; ui-spec 0.1.0 (slice UM): the checked model of the ui-protocol run, its
+;;;; ui-spec 0.2.0 (slice UM): the checked model of the ui-protocol run, its
 ;;;; views and their outbox. One DEFSPEC is emitted as Quint and checked, used
 ;;;; as a CLOS protocol, and its frozen traces are replayed on a headless
 ;;;; ui-protocol run. Brief: cl-stack docs/capabilities/ui.md, "UM contract".
@@ -277,6 +277,59 @@
 
 ;;; Entry point -----------------------------------------------------------------
 
+(defun replay-answer (driver trace)
+  "Replay TRACE on DRIVER. -> :OK, or the divergence."
+  (unwind-protect (handler-case (nth-value 1 (mbt:replay-trace driver trace))
+                    (spec:spec-conformance-divergence (c) c))
+    (umh:driver-stop driver)))
+
+(defun show-divergence (c)
+  "Print where the divergence C is and what each side says. Returns (action variable)."
+  (cond ((typep c 'spec:spec-conformance-divergence)
+         (out "  step ~D, after ~A, the variable ~A" (spec:divergence-step-index c)
+              (spec:divergence-action c) (spec:divergence-variable c))
+         (out "    the model: ~S" (spec:divergence-expected c))
+         (out "    the code:  ~S" (spec:divergence-actual c))
+         (list (spec:divergence-action c) (spec:divergence-variable c)))
+        (t (out "  no divergence") c)))
+
+(defun demo-views ()
+  (let ((trace (fixture "views-scenario-mirror-echo-0")))
+    (out "UI-VIEWS-MODEL: ~{~(~A~)~^, ~}" views:*invariants*)
+    (out "a value reported in a mirror, ~D steps: ~{~A~^ -> ~}"
+         (length (trace-actions trace)) (trace-actions trace))
+    (check (show "(replay-trace (make-views-driver) trace)"
+                 (replay-answer (umh:make-views-driver) trace))
+           :ok "the views trace conforms")
+    (out "~%Seeded fault: the run gets the default audience rules, which take that value for a commit.")
+    (check (show-divergence
+            (replay-answer (umh:make-views-driver :audience-rules (stack-ui:ui-audience-rules)) trace))
+           "commit" "the wrong rules are caught"
+           :test (lambda (got want) (and (consp got) (equal (second got) want))))))
+
+(defun demo-wire ()
+  (out "UI-WIRE-MODEL: ~{~(~A~)~^, ~}" wire-model:*invariants*)
+  (let ((again (fixture "wire-scenario-repeated-0")))
+    (out "an event that waited for the link goes out when the view is back, and again before the run
+read the first; both are answered, and the handler runs once:~%  ~{~A~^ -> ~}"
+         (trace-actions again))
+    (check (show "(replay-trace (make-message-driver) trace)"
+                 (replay-answer (ui-spec.wire:make-message-driver) again))
+           :ok "at most once over the wire"))
+  (out "~%Seeded fault: the program does not mark its secret field as one.")
+  (check (show-divergence (replay-answer (ui-spec.wire:make-message-driver :secret nil)
+                                         (fixture "wire-step-0")))
+         "leaked" "the leak is caught"
+         :test (lambda (got want) (and (consp got) (equal (second got) want))))
+  (out "~%A frame lost before the view read it, and the view is back with no commit (ui-wire#29):")
+  (let ((contract (replay-answer (ui-spec.wire:make-message-driver) (fixture "wire-unheard-0")))
+        (built (replay-answer (ui-spec.wire:make-message-driver) (fixture "wire-asbuilt-0"))))
+    (out "the contract's trace:")
+    (show-divergence contract)
+    (out "the trace of ui-wire 0.9.0 as it is built:")
+    (show-divergence built)
+    (check (count :ok (list contract built)) 1 "ui-wire follows exactly one of the two")))
+
 (defun system-version (name)
   (asdf:component-version (asdf:find-system name)))
 
@@ -286,8 +339,8 @@
   (process-backend-uiop:use-uiop-process-backend)
   (json-backend-jzon:use-jzon-backend)
   (quint:use-quint-backend)
-  (out "ui-spec ~A, ui-protocol ~A, spec-protocol ~A, spec-backend-quint ~A"
-       (system-version "ui-spec") (system-version "ui-protocol")
+  (out "ui-spec ~A, ui-protocol ~A, ui-wire ~A, spec-protocol ~A, spec-backend-quint ~A"
+       (system-version "ui-spec") (system-version "ui-protocol") (system-version "ui-wire")
        (system-version "spec-protocol") (system-version "spec-backend-quint"))
   (out "(~A ~A)" (lisp-implementation-type) (lisp-implementation-version))
   (section "1. One defspec, two projections: the Quint module" (demo-emit))
@@ -297,6 +350,8 @@
   (section "5. A trace ui-protocol does not follow: SPEC-CONFORMANCE-DIVERGENCE and ABORT-TRACE"
     (demo-divergence))
   (section "6. The driver notices a run that is not the model's" (demo-wrong-run))
+  (section "7. Several views on one run" (demo-views))
+  (section "8. The wire between a run and a view, message by message" (demo-wire))
   (out "~%~D self-checks, ~D mismatch~:*~[es~;~:;es~], ~D section~:P stopped~@[: ~{~A~^; ~}~]"
        *checks* *mismatches* (length *failed-sections*) (reverse *failed-sections*))
   (and (zerop *mismatches*) (null *failed-sections*)))
