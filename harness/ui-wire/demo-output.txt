@@ -1,4 +1,4 @@
-ui-wire 0.10.0 (wire 1.2), ui-protocol 0.25.0 (ui-protocol/headless), json-protocol 0.22.0
+ui-wire 0.11.0 (wire 1.2), ui-protocol 0.26.0 (ui-protocol/headless), json-protocol 0.22.0
 (SBCL 2.6.11)
 
 == 1. Hello, welcome, the tree ==
@@ -115,13 +115,13 @@ The view typed "Ada"; after the refusal it shows the run's value:
       button "clear" "Clear"
 
 == 5. Peers from data files and raw JSON lines ==
-25 scripts for a run end and 25 for a view end are data files of ui-wire/conformance.
+26 scripts for a run end and 25 for a view end are data files of ui-wire/conformance.
 (run-conformance-script pathname), against ui-wire's own ends:
   run/at-most-once.json: at-most-once: passed
   run/queued-stale.json: queued-stale: passed
   view/gap-resync.json: gap-resync: passed
 gallery sessions, scripts of the whole vocabulary, that pass
-  => 10
+  => 12
 
 A peer in another language: lines of JSON over (make-stream-channel in out).
   peer: {"type":"hello","versions":[1],"view":"kiosk"}
@@ -312,8 +312,8 @@ A view of 1.2 says which classes it knows.
   view: {"type":"hello","versions":[1],"class":"full","capabilities":{"catalog":["ui-protocol:window","ui-protocol:stack","ui-protocol:text","ui-protocol:image"]},"minor":2}
   run : {"type":"welcome","version":[1,2],"run":"shelf-1","view":1,"class":"full","commit":1,"assets":[["pot","https://assets.example/pot.png"]]}
   run : {"type":"frame","kind":"tree","commit":1,"ops":[["create",1,"ui-protocol:window",["title","Shelf","width",null,"height",null,"min-width",null,"min-height",null,"resizable",true,"on-close",null,"on-res ...
-          (1041 characters)
-          ... 0],["create",5,"ui-protocol:text",["string","black","enabled",true,"visible",true,"a11y",null,"drag",[{"$kw":"tea"},"black"]]],["insert",3,5,1],["insert",1,3,1],["insert",0,1,0]],"seen":0,"keys":[[1,"shelf"],[2,"pot"],[3,"teas"],[4,"green"],[5,"black"]],"rules":[],"classes":[["harness-demos-ui-wire:tile",["ui-protocol:stack"]]]}
+          (1140 characters)
+          ... black","enabled",true,"visible",true,"a11y",null,"drag",[{"$kw":"tea"},"black"]]],["insert",3,5,1],["insert",1,3,1],["insert",0,1,0]],"seen":0,"keys":[[1,"shelf"],[2,"pot"],[3,"teas"],[4,"green"],[5,"black"]],"rules":[{"handle":3,"event":"drop","offline":"queue"}],"classes":[["harness-demos-ui-wire:tile",["ui-protocol:stack"]]]}
   view: {"type":"ack","commit":1,"results":0}
 (wire-view-asset-url view "pot")
   => "https://assets.example/pot.png"
@@ -341,8 +341,8 @@ A view of 1.1 beside it is told nothing of this, and its drop has no source.
   view: {"type":"hello","versions":[1],"class":"full","minor":1}
   run : {"type":"welcome","version":[1,1],"run":"shelf-1","view":2,"class":"full","commit":2}
   run : {"type":"frame","kind":"tree","commit":2,"ops":[["create",1,"ui-protocol:window",["title","Shelf","width",null,"height",null,"min-width",null,"min-height",null,"resizable",true,"on-close",null,"on-res ...
-          (976 characters)
-          ... ,true,"a11y",null,"drag",[{"$kw":"tea"},"black"]]],["insert",3,5,0],["create",4,"ui-protocol:text",["string","green","enabled",true,"visible",true,"a11y",null,"drag",[{"$kw":"tea"},"green"]]],["insert",3,4,1],["insert",1,3,1],["insert",0,1,0]],"seen":0,"keys":[[1,"shelf"],[2,"pot"],[3,"teas"],[5,"black"],[4,"green"]],"rules":[]}
+          (1075 characters)
+          ... k"]]],["insert",3,5,0],["create",4,"ui-protocol:text",["string","green","enabled",true,"visible",true,"a11y",null,"drag",[{"$kw":"tea"},"green"]]],["insert",3,4,1],["insert",1,3,1],["insert",0,1,0]],"seen":0,"keys":[[1,"shelf"],[2,"pot"],[3,"teas"],[5,"black"],[4,"green"]],"rules":[{"handle":3,"event":"drop","offline":"queue"}]}
   view: {"type":"ack","commit":2,"results":0}
 (wire-view-assets older)
   => NIL
@@ -378,5 +378,32 @@ Ada has the last name
 the links of the two views
   => (:AWAY :CONNECTED)
 
+== 12. A view that comes back, and the declared assets (0.11.0) ==
+A peer says hello and is gone before it reads a word.
+  peer: {"type":"hello","versions":[1],"view":"kiosk"}
+  run : {"type":"welcome","version":[1,0],"run":"tea-1","view":"kiosk","class":"full","commit":1}
+  run : {"type":"frame","kind":"tree","commit":1,"ops":[["create",1,"ui-protocol:window",["title","Tea order","width",null,"height",null,"min-width",null,"min-height",null,"resizable",true,"on-close",null,"on ...
+          (1361 characters)
+          ... 11y",null]],["insert",1,6,4],["insert",0,1,0]],"seen":0,"keys":[[1,"order"],[2,"name"],[3,"add"],[4,"cups"],[5,"bell"],[6,"clear"]],"rules":[{"handle":2,"event":"change","offline":"queue"},{"handle":3,"event":"click","offline":"queue"},{"handle":5,"event":"click","offline":"drop"},{"handle":6,"event":"click","offline":"block"}]}
+
+The program adds a cup. The peer returns and names no commit: it gets the tree.
+  peer: {"type":"hello","versions":[1],"view":"kiosk","run":"tea-1"}
+  peer: {"type":"ack","commit":2,"results":0}
+  run : {"type":"welcome","version":[1,0],"run":"tea-1","view":"kiosk","class":"full","commit":2}
+  run : {"type":"frame","kind":"tree","commit":2,"ops":[["create",1,"ui-protocol:window",["title","Tea order","width",null,"height",null,"min-width",null,"min-height",null,"resizable",true,"on-close",null,"on ...
+          (1360 characters)
+          ... 11y",null]],["insert",1,6,4],["insert",0,1,0]],"seen":0,"keys":[[1,"order"],[2,"name"],[3,"add"],[4,"cups"],[5,"bell"],[6,"clear"]],"rules":[{"handle":2,"event":"change","offline":"queue"},{"handle":3,"event":"click","offline":"queue"},{"handle":5,"event":"click","offline":"drop"},{"handle":6,"event":"click","offline":"block"}]}
+
+It acknowledged commit 2 before it went, so this time it is counted from there.
+  peer: {"type":"hello","versions":[1],"view":"kiosk","run":"tea-1"}
+  run : {"type":"welcome","version":[1,0],"run":"tea-1","view":"kiosk","class":"full","commit":3}
+  run : {"type":"frame","kind":"ops","commit":3,"ops":[["set",4,"string","2 cups"]],"seen":0,"from":2}
+
+What an endpoint declares can be read back, as it is after the restarts.
+  WIRE-ASSET-ERROR: ui-wire: url: the URL of "tin" has to be http or https, with a host, and no user, query, fragment or step up
+  taken: continue, leave "tin" out
+(wire-endpoint-assets endpoint)
+  => (("pot" . "https://assets.example/pot.png"))
+
 == Summary ==
-93 self-checks, 0 mismatches; 0 sections stopped
+96 self-checks, 0 mismatches; 0 sections stopped

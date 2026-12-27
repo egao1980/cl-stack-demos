@@ -1,8 +1,8 @@
 # ui-wire demo: a run and a view over the wire
 
-`harness-demos-ui-wire` runs **ui-wire 0.10.0** (slice UW) from GHCR. A tea order runs on the `ui-protocol/headless` backend behind a wire endpoint. Its views know it only through a channel of JSON texts, and the demo prints those texts. Everything runs in one process, with no display and no network but a socket on 127.0.0.1 in the last section. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "UW contract".
+`harness-demos-ui-wire` runs **ui-wire 0.11.0** (slice UW) from GHCR. A tea order runs on the `ui-protocol/headless` backend behind a wire endpoint. Its views know it only through a channel of JSON texts, and the demo prints those texts. Everything runs in one process, with no display and no network but a socket on 127.0.0.1 in section 11. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "UW contract".
 
-Every value and JSON text printed comes from the run or the view. The self-checks compare them with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows x64, SBCL 2.6.11, the published ui-wire 0.10.0 with ui-protocol 0.25.0), from the version line on and without the log lines of the HTTP server.
+Every value and JSON text printed comes from the run or the view. The self-checks compare them with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows x64, SBCL 2.6.11, the published ui-wire 0.11.0 with ui-protocol 0.26.0), from the version line on and without the log lines of the HTTP server.
 
 ## Run
 
@@ -29,7 +29,7 @@ In the output `view:` and `run :` are the texts each end sent, `LOST:` a text th
 3. **A missed frame and a resync.** The frame of commit 2 is lost. The frame of commit 3 says `"from":2`, which does not fit a view at commit 1, so the view sends `resync` from 1 and ends on the run's commit with the run's tree.
 4. **An offline view replays its outbox.** While the link is down two events are queued, one is dropped and one is blocked, by the rules table the view was sent. The program names the order meanwhile. On return the click is applied, and the typed name is refused `stale` with the run's text and the current value, which the view then shows.
 5. **Peers from data files and raw JSON lines.**
-   - Three of the 50 published conformance scripts, played with `run-conformance-script`, and the ten gallery sessions, scripts with the whole vocabulary (0.8.0).
+   - Three of the 51 published conformance scripts, played with `run-conformance-script`, and the twelve gallery sessions, scripts with the whole vocabulary (0.8.0). Two are of ui-layout's gallery (0.11.0), so the demo loads `ui-layout/gallery`.
    - A peer that is only lines of JSON over `make-stream-channel`: hello, ping, two events, a type the wire does not have and a line that is no JSON. The last two are answered with `error` and the connection goes on. Its lines end without a `bye`, so the view is away; a second session with `commit` and `run` gets the ops it missed.
 6. **Failure paths: a refused view.** `wire-view-pump` signals `wire-refused`.
    - A view that speaks only major 9: reason `:version`. `use-value` gives it major 1. The run closed the channel with its refusal, so the view waits (`:away`) and says the new hello on the next channel, where it attaches.
@@ -50,3 +50,6 @@ In the output `view:` and `run :` are the texts each end sent, `LOST:` a text th
    - Failure path: a refused dial signals `wire-dial-error` with the status and the text of the server, here 403 for a foreign origin.
    - `:max-handshakes`: two sockets that say nothing are taken, the third gets a 503. `:hello-timeout`: after a second the two are closed.
    - `:max-outbox-size`: a view says hello and then reads nothing while the program sends it 60 times 300000 characters. The run does not wait for it, the other view follows to the end, and the one that does not read is away.
+12. **A view that comes back, and the declared assets** (0.11.0, [ui-wire#29](https://github.com/egao1980/ui-wire/issues/29), [ui-wire#26](https://github.com/egao1980/ui-wire/issues/26)).
+   - A peer goes before it read anything, and returns without a commit: it gets the tree. After it acknowledged commit 2, the same hello gets the ops since then.
+   - Failure path: a server path as an asset signals `wire-asset-error`; `continue` leaves it out, and `wire-endpoint-assets` returns the rest.

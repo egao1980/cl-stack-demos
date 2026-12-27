@@ -393,7 +393,7 @@ reads them through a stream channel. Prints both sides; returns the run's lines.
                           (conformance:conformance-gallery-sessions))))
     (check (show "gallery sessions, scripts of the whole vocabulary, that pass"
                  (count-if #'conformance:conformance-report-passed-p sessions))
-           10 "every session"))
+           12 "every session"))
   (out "~%A peer in another language: lines of JSON over (make-stream-channel in out).")
   (with-order (run endpoint)
     (let ((types (mapcar (lambda (line) (getf (wire:decode-message line) :type))
@@ -824,6 +824,39 @@ its container is marked secret, and nothing inside knows about it."))
               (wire:wire-view-close ada)
               (wire:channel-close deaf))))))))
 
+;;; 12. A view that comes back, and the declared assets --------------------
+
+(defun demo-return ()
+  (with-order (run endpoint)
+    (flet ((return-kind (&rest more)
+             (let ((texts (apply #'peer-session run endpoint
+                                 "{\"type\":\"hello\",\"versions\":[1],\"view\":\"kiosk\",\"run\":\"tea-1\"}"
+                                 more)))
+               (getf (wire:decode-message (second texts)) :kind)))
+           (add-a-cup ()
+             (ui:ui-send '(:add) run)
+             (headless:ui-step run)))
+      (out "A peer says hello and is gone before it reads a word.")
+      (peer-session run endpoint "{\"type\":\"hello\",\"versions\":[1],\"view\":\"kiosk\"}")
+      (add-a-cup)
+      (out "~%The program adds a cup. The peer returns and names no commit: it gets the tree.")
+      (check (return-kind "{\"type\":\"ack\",\"commit\":2,\"results\":0}")
+             :tree "a view that acknowledged nothing")
+      (add-a-cup)
+      (out "~%It acknowledged commit 2 before it went, so this time it is counted from there.")
+      (check (return-kind) :ops "a view that acknowledged commit 2")))
+  (out "~%What an endpoint declares can be read back, as it is after the restarts.")
+  (handler-bind ((wire:wire-asset-error
+                   (lambda (c)
+                     (out "  ~A: ~A" (type-of c) c)
+                     (out "  taken: continue, leave ~S out" (wire:wire-error-asset c))
+                     (invoke-restart (find-restart 'continue c)))))
+    (with-order (run endpoint
+                     :endpoint-options (:assets '(("pot" . "https://assets.example/pot.png")
+                                                  ("tin" . "/srv/shelf/tin.png"))))
+      (check (show "(wire-endpoint-assets endpoint)" (wire:wire-endpoint-assets endpoint))
+             '(("pot" . "https://assets.example/pot.png")) "the declared assets"))))
+
 (defun run-demos ()
   "Run every section. -> true when no section stopped and no check failed."
   (setf *checks* 0 *mismatches* 0 *failed-sections* '())
@@ -842,6 +875,7 @@ its container is marked secret, and nothing inside knows about it."))
   (section "9. The view end pairs (0.7.0)" (demo-pairing))
   (section "10. Classes, assets and the source of a drop: wire 1.2 (0.9.0)" (demo-minor-2))
   (section "11. What a peer may hold on to (0.10.0)" (demo-limits))
+  (section "12. A view that comes back, and the declared assets (0.11.0)" (demo-return))
   (out "~%== Summary ==")
   (out "~D self-check~:P, ~D mismatch~:*~[es~;~:;es~]; ~D section~:P stopped~@[: ~{~A~^, ~}~]"
        *checks* *mismatches* (length *failed-sections*) (reverse *failed-sections*))
