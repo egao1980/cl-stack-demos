@@ -221,14 +221,65 @@
            (and (equal "uk-UA" (loc:locale-tag l))
                 (eq :utf-8 (loc:locale-parameter :encoding l))))))
 
+;;; datetime-protocol reads the locale parameter :first-day-of-week. The library
+;;; with the CLDR data will register it (l10n-protocol#8); here the demo does.
+(defun register-week-data ()
+  (loc:define-locale-parameter :first-day-of-week))
+
+(defmethod loc:locale-default ((key (eql :first-day-of-week)) locale)
+  (cond ((equal (loc:locale-region locale) "US") (values :sunday t))
+        ((loc:locale-root-p locale) (values :monday t))
+        (t (values nil nil))))
+
+(defun range-text (phrase &rest arguments)
+  "PHRASE as start/end days, read on Wednesday 23 December 2026."
+  (let ((range (apply #'dt:parse-time-range phrase
+                      :now (dt:zoned-moment-to-instant (dt:parse-rfc3339 "2026-12-23T12:00:00Z")) :zone dt:+utc+ arguments)))
+    (format nil "~a/~a"
+            (subseq (dt:print-rfc3339 (dt:interval-start range)) 0 10)
+            (subseq (dt:print-rfc3339 (dt:interval-end range)) 0 10))))
+
+(defun rule-days (&rest arguments)
+  "Days in August 1997 of every other week's Tuesday and Sunday (RFC 5545, 3.8.5.3)."
+  (mapcar #'dt:date-day
+          (dt:occurrences (apply #'dt:weekly :on '(:tuesday :sunday) :every 2
+                                             :from (dt:make-date 1997 8 5) :count 4 arguments))))
+
+(defun section-week-start ()
+  (section "8. First day of the week in datetime-protocol 0.11.0")
+  (check "nothing registered: \"last week\" starts on Monday, also for en-US"
+         (equal "2026-12-14/2026-12-21" (range-text "last week" :locale "en-US")))
+  (register-week-data)
+  (dolist (tag '("en-US" "de-AT"))
+    (show (format nil "last week, ~a, read on Wednesday 2026-12-23" tag)
+          (range-text "last week" :locale tag)))
+  (check "en-US: Sunday to Sunday"
+         (equal "2026-12-13/2026-12-20" (range-text "last week" :locale "en-US")))
+  (check "de-AT: Monday to Monday"
+         (equal "2026-12-14/2026-12-21" (range-text "last week" :locale "de-AT")))
+  (check "without :locale the current locale answers"
+         (loc:with-locale "en-US" (equal "2026-12-13/2026-12-20" (range-text "last week"))))
+  (check "an explicit :week-start wins over the locale"
+         (equal "2026-12-14/2026-12-21"
+                (range-text "last week" :locale "en-US" :week-start :monday)))
+  (show "every other week on Tuesday and Sunday from 5 August 1997, week from Monday"
+        (rule-days))
+  (show "the same rule, :locale \"en-US\"" (rule-days :locale "en-US"))
+  (check "RFC 5545 example, WKST=MO: 5, 10, 19, 24 August" (equal '(5 10 19 24) (rule-days)))
+  (check "RFC 5545 example, WKST=SU: 5, 17, 19, 31 August"
+         (equal '(5 17 19 31) (rule-days :locale "en-US")))
+  (check "a rule ignores the current locale: it is stored data"
+         (loc:with-locale "en-US" (equal '(5 10 19 24) (rule-days)))))
+
 (defun run-demos ()
   (let ((*checks* 0) (*mismatches* 0))
-    (format t "locale-protocol ~a~%" (asdf:component-version (asdf:find-system "locale-protocol")))
+    (dolist (system '("locale-protocol" "datetime-protocol"))
+      (format t "~a ~a~%" system (asdf:component-version (asdf:find-system system))))
     (section-canonical)
     (section-parents)
     (section-os)
     (section-negotiate)
     (section-parameters)
-    (progn (section-failures) (section-encoding))
+    (progn (section-failures) (section-encoding) (section-week-start))
     (format t "~%~d checks, ~d mismatches~%" *checks* *mismatches*)
     (zerop *mismatches*)))
