@@ -328,7 +328,7 @@
     (schema-snapshot-equal folded v2 :dialect :sqlite3) => T
     fold of the inverted ops from v2 = v1 => T
     diff-schema v2 v2 :complete t => no ops => T
-    folding the same ops onto v2 signals SNAPSHOT-CONFLICT: sql-orm: op #<SQL-ORM:DROP-COLUMN-OP {80085542F3}> conflicts with snapshot: no column ITEMS.LEGACY
+    folding the same ops onto v2 signals SNAPSHOT-CONFLICT: sql-orm: op #<SQL-ORM:DROP-COLUMN-OP {8007E2F793}> conflicts with snapshot: no column ITEMS.LEGACY
 
 --- 3b. alter-column-op on SQLite: table rebuild, data preserved
     op: alter-column-op items: QTY INTEGER  =>  QTY INTEGER NOT NULL DEFAULT 0
@@ -854,7 +854,7 @@
 ========================================================================
 
 --- 6a. register-diff-engine and find-diff-engine
-    registered => #<HARNESS-DEMOS-DATA::ENV-DIFF-ENGINE {800C5F5223}>
+    registered => #<HARNESS-DEMOS-DATA::ENV-DIFF-ENGINE {8006B9D703}>
     find-diff-engine :env is the registered instance => T
     registering :env again keeps the first instance => T
 
@@ -944,7 +944,7 @@
     SQL> INSERT INTO "weather" ("date", "city", "temp_hi", "temp_lo") VALUES (CAST('1994-11-29' AS DATE), 'Hayward', 54, 37)
     SQL> CREATE TABLE weather_csv AS SELECT * FROM weather LIMIT 0
     (0 rows)
-    SQL> COPY "weather_csv" FROM './fixtures/duckdb/weather.csv'
+    SQL> COPY "weather_csv" FROM '/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-ui-typed-value/harness/data/fixtures/duckdb/weather.csv'
     SQL> SELECT * FROM "weather_csv"
     COPY weather FROM 'weather.csv' loads the same three rows => T
 
@@ -1057,8 +1057,8 @@ LINE 1: SELECT "city" FROM "weather" WHERE ("temp_lo" = max("temp_lo"))
     rows after DELETE => T
 
 --- Beyond the tutorial: Parquet, QUALIFY, the columnar API
-    SQL> COPY "weather_csv" TO '<tmp>/duckdb-demo-tmpCFVK1AC1.parquet' (FORMAT parquet, COMPRESSION zstd)
-    SQL> SELECT * EXCLUDE ("prcp") FROM read_parquet('<tmp>/duckdb-demo-tmpCFVK1AC1.parquet') QUALIFY (row_number() OVER (PARTITION BY city ORDER BY temp_hi DESC) = 1) ORDER BY "city"
+    SQL> COPY "weather_csv" TO '/var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/duckdb-demo-tmp9V47YWQF.parquet' (FORMAT parquet, COMPRESSION zstd)
+    SQL> SELECT * EXCLUDE ("prcp") FROM read_parquet('/var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/duckdb-demo-tmp9V47YWQF.parquet') QUALIFY (row_number() OVER (PARTITION BY city ORDER BY temp_hi DESC) = 1) ORDER BY "city"
     │ city          │ temp_lo │ temp_hi │ date       │
     ├───────────────┼─────────┼─────────┼────────────┤
     │ Hayward       │ 37      │ 54      │ 1994-11-29 │
@@ -1134,19 +1134,19 @@ LINE 1: SELECT "city" FROM "weather" WHERE ("temp_lo" = max("temp_lo"))
 
 --- Phase 6: zero copy, the Arrow C Data Interface (arrow-protocol/c-data)
     big: 10,000,000 rows of BIGINT i, DOUBLE d (every 10th NULL)
-    boxed decode (chunk-column-values):         0.333 s     307.0 MB consed  (20,000,000 cells)
-    query-arrow, 2.0.1.2 path (memcpy):         0.148 s     176.5 MB consed
-    with-query-arrow, C Data (zero-copy):       0.130 s      10.4 MB consed  (10,000,000 rows, 4,883 batches)
+    boxed decode (chunk-column-values):         0.303 s     307.0 MB consed  (20,000,000 cells)
+    query-arrow, 2.0.1.2 path (memcpy):         0.149 s     176.5 MB consed
+    with-query-arrow, C Data (zero-copy):       0.099 s      10.4 MB consed  (10,000,000 rows, 4,883 batches)
     every row imported => T
       1.04 bytes consed per row: per-batch headers only (the columns are 16 bytes per row)
     no per-value allocation (< 2 bytes consed per row) => T
     no DuckDB release while the table is in scope => T
     DuckDB's release ran once per batch, at scope exit => T
-    duckdb_data_chunk_to_arrow buffers[1] = #x78DCC1C000; imported column data = #x78DCC1C000 (:foreign)
+    duckdb_data_chunk_to_arrow buffers[1] = #x7B09024000; imported column data = #x7B09024000 (:foreign)
     the imported column is a :foreign view of DuckDB's buffer => T
     value read in place => T
     release not called inside with-imported-arrow => T
-    append-arrow-table :via :c-data of the zero-copy table: 10,000,000 rows, 0.368 s, 21.4 MB consed
+    append-arrow-table :via :c-data of the zero-copy table: 10,000,000 rows, 0.222 s, 21.4 MB consed
     exported without a Lisp-side copy (< 4 bytes consed per row; the data is 16) => T
     DuckDB released every exported slice => T
     SQL> SELECT count("d") AS "n", sum("i") AS "sum_i", sum("d") AS "sum_d" FROM "big"
@@ -1160,5 +1160,36 @@ LINE 1: SELECT "city" FROM "weather" WHERE ("temp_lo" = max("temp_lo"))
     count / sum(i) / sum(d) on big_copy = on big => T
     Lisp sum of the foreign DOUBLE column, batch by batch: 22500000000000.0 (1,000,000 nulls)
     Lisp's sum over DuckDB's buffers = DuckDB's sum(d) => T
+
+========================================================================
+== Demo 8: arrow-protocol 0.7.0, metadata of a file, a schema and a field
+========================================================================
+
+--- 8a. what the table says about itself
+    schema  title = Zürich, daily means
+    schema  source = (select day (avg temp) from readings group by day)
+    day     description = day of the reading, UTC
+    temp    description = mean air temperature
+    temp    unit = °C
+
+--- 8b. Parquet: read from the footer, no column decoded
+    footer  ARROW:schema = (760 characters, the library's)
+    footer  title = Zürich, daily means
+    footer  source = (select day (avg temp) from readings group by day)
+    footer  origin = station 7
+    schema and fields as written => T
+    one column read, its description kept => T
+
+--- 8c. DuckDB reads the same footer
+    duckdb  origin = station 7
+    duckdb  source = (select day (avg temp) from readings group by day)
+    duckdb  title = Zürich, daily means
+
+--- 8d. Arrow IPC file
+    schema and fields as written => T
+    origin, from the footer => T
+
+--- 8e. a key the library writes itself is refused
+    Arrow error: metadata key "ARROW:schema" is reserved => T
 
 == all demos finished
