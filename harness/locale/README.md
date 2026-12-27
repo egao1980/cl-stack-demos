@@ -1,6 +1,6 @@
 # Locale identity, negotiation and locale parameters
 
-`harness-demos-locale` runs **locale-protocol 0.2.0** from GHCR ([cl-stack#1083](https://github.com/egao1980/cl-stack/issues/1083), [locale-protocol#2](https://github.com/egao1980/locale-protocol/issues/2)). The setting: a web service picks a response locale from the request header or the process environment, and a small formatting layer takes explicit arguments (week start, currency, calendar) that default from that locale.
+`harness-demos-locale` runs **locale-protocol 0.3.0** from GHCR ([cl-stack#1083](https://github.com/egao1980/cl-stack/issues/1083), [locale-protocol#2](https://github.com/egao1980/locale-protocol/issues/2)). The setting: a web service picks a response locale from the request header or the process environment, and a small formatting layer takes explicit arguments (week start, currency, calendar) that default from that locale.
 
 Every result with a known answer is checked, and the last line counts the mismatches. Code: [`src/demo.lisp`](src/demo.lisp). [`demo-output.txt`](demo-output.txt) is one run.
 

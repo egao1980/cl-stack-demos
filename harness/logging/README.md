@@ -1,6 +1,6 @@
 # Logger names and redaction
 
-`log-protocol` 0.3.0 in a small library and the application that calls it.
+`log-protocol` 0.4.0 in a small library and the application that calls it.
 
 - The library's lines carry the library's name while the application runs in `COMMON-LISP-USER`, and a filter can silence it by that name. `log-record` names the logger when the level is computed.
 - `redact-secrets` masks an API key and a session token from `with-context`, in text and in structured output. An own redactor cleans the message.
