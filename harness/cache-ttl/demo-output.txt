@@ -21,7 +21,7 @@ cache-protocol 0.4.0 (SBCL 2.6.11, Darwin): the in-memory TTL cache
     read at once        -> "t-1"
     read 0.35 s later   -> NIL
   :ttl 1/200 (5 ms), 200 puts: gone before 5 ms had elapsed in 0 of them
-  :ttl 1/50 (20 ms), 20 puts polled without sleeping: lifetime 20.003 ms .. 20.439 ms
+  :ttl 1/50 (20 ms), 20 puts polled without sleeping: lifetime 20.000 ms .. 20.006 ms
 
 ==============================================================================
 == 2. An injected clock is exact
@@ -59,7 +59,7 @@ cache-protocol 0.4.0 (SBCL 2.6.11, Darwin): the in-memory TTL cache
 ==============================================================================
   8 threads x 20000 cache-incr          -> 160000 (0.1.0: 30609 .. 56113 of 160000)
   4 threads :delta 3 and 4 threads :delta -2, 10000 each -> 40000
-  8 threads racing cas N -> N+1, 5000 tries each: 31342 wins, value 31342
+  8 threads racing cas N -> N+1, 5000 tries each: 23498 wins, value 23498
     (equal: one winner per value; 0.1.0 had 33983 wins for value 31100)
   8 threads: cas "lock" nil -> "worker-i" (create if absent): 1 winner, held by "worker-0"
 

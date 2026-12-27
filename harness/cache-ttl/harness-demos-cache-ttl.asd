@@ -6,6 +6,7 @@
   :depends-on ((:version "cache-protocol" "0.4.0")
                (:version "cache-backend-redis" "0.5.1")
                (:version "sexp-protocol" "0.9.0")
+               (:version "binary-protocol" "0.3.0")
                "bordeaux-threads")
   :serial t
   :pathname "src"

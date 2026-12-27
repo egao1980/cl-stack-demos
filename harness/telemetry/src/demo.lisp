@@ -54,11 +54,20 @@
 (defun version-of (system)
   (asdf:component-version (asdf:find-system system)))
 
-(defun +inf () sb-ext:double-float-positive-infinity)
-(defun -inf () sb-ext:double-float-negative-infinity)
+(defun +inf () (binary-protocol:bits-float #x7ff0000000000000 64))
+(defun -inf () (binary-protocol:bits-float #xfff0000000000000 64))
 (defun nan ()
-  "A quiet double NaN (built from its bits: no float trap, no constant folding)."
-  (sb-kernel:make-double-float -524288 0))
+  "A quiet double NaN with the sign bit set."
+  (binary-protocol:bits-float #xfff8000000000000 64))
+
+(defun non-finite-name (value)
+  "\"NaN\", \"+infinity\" or \"-infinity\" for such a double, else NIL."
+  (when (typep value 'double-float)
+    (let ((bits (binary-protocol:float-bits value 64)))
+      (cond ((/= #x7ff (ldb (byte 11 52) bits)) nil)
+            ((plusp (ldb (byte 52 0) bits)) "NaN")
+            ((logbitp 63 bits) "-infinity")
+            (t "+infinity")))))
 
 ;;; The scenario: a fake request handler loop --------------------------------------
 ;;; One list of operations drives both sides: the demo records it with
@@ -360,9 +369,7 @@
           do (out "  ~28a ~22a ~22a~a~%"
                   (let ((*read-default-float-format* 'double-float))
                     (cond ((and (integerp value) (> value (expt 10 30))) "(expt 10 400)")
-                          ((and (floatp value) (sb-ext:float-nan-p value)) "NaN")
-                          ((and (floatp value) (sb-ext:float-infinity-p value))
-                           (if (plusp value) "+infinity" "-infinity"))
+                          ((non-finite-name value))
                           (t (prin1-to-string value))))
                   o (or p "-")
                   (cond ((null p) "")

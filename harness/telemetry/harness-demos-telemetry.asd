@@ -4,6 +4,7 @@
   :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ((:version "telemetry-protocol" "0.3.1")
+               (:version "binary-protocol" "0.3.0")
                (:version "http-server-protocol" "0.1.0")
                "http-server-backend-hunchentoot"
                (:version "http-protocol" "0.5.0")

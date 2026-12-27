@@ -1,4 +1,4 @@
-telemetry-protocol 0.3.1, http-server-protocol 0.1.0 on Hunchentoot, http-backend-async 0.2.38 (SBCL 2.6.11)
+telemetry-protocol 0.7.0, http-server-protocol 0.16.0 on Hunchentoot, http-backend-async 0.9.2 (SBCL 2.6.11)
 
 ==============================================================================
 == 1. A request handler loop on the aggregating backend, text 0.0.4
@@ -256,31 +256,31 @@ so auth.token above is kept. With the default policy bound, the key is dropped:
 Sample values print as prometheus_client's floatToGoString does. The Python
 column is floatToGoString(float(literal)) from prometheus_client itself.
 
-  Lisp value                   telemetry-protocol     prometheus_client     
-  0                            0.0                    0.0                   
-  -0.0                         -0.0                   -0.0                  
-  1                            1.0                    1.0                   
-  0.1                          0.1                    0.1                   
-  0.1f0                        0.1                    0.1                   
-  1/3                          0.3333333333333333     0.3333333333333333    
-  2.5e-5                       2.5e-05                2.5e-05               
-  1.0e-4                       0.0001                 0.0001                
-  123456                       123456.0               123456.0              
-  999999                       999999.0               999999.0              
-  1234567                      1.234567e+06           1.234567e+06          
-  12345678                     1.2345678e+07          1.2345678e+07         
-  1.0e7                        1e+07                  1e+07                 
+  Lisp value                   telemetry-protocol     prometheus_client
+  0                            0.0                    0.0
+  -0.0                         -0.0                   -0.0
+  1                            1.0                    1.0
+  0.1                          0.1                    0.1
+  0.1f0                        0.1                    0.1
+  1/3                          0.3333333333333333     0.3333333333333333
+  2.5e-5                       2.5e-05                2.5e-05
+  1.0e-4                       0.0001                 0.0001
+  123456                       123456.0               123456.0
+  999999                       999999.0               999999.0
+  1234567                      1.234567e+06           1.234567e+06
+  12345678                     1.2345678e+07          1.2345678e+07
+  1.0e7                        1e+07                  1e+07
   123456789012345678           1.2345678901234568e+17 1.2345678901234568e+17
-  1.0e16                       1e+16                  1e+16                 
-  1.0e17                       1e+17                  1e+17                 
-  1.0e22                       1e+22                  1e+22                 
-  -12345678                    -12345678.0            -12345678.0           
-  -1.0e22                      -1e+22                 -1e+22                
-  1152921504606846976          1.152921504606847e+18  1.152921504606847e+18 
-  (expt 10 400)                +Inf                   +Inf                  
-  +infinity                    +Inf                   +Inf                  
-  -infinity                    -Inf                   -Inf                  
-  NaN                          NaN                    NaN                   
+  1.0e16                       1e+16                  1e+16
+  1.0e17                       1e+17                  1e+17
+  1.0e22                       1e+22                  1e+22
+  -12345678                    -12345678.0            -12345678.0
+  -1.0e22                      -1e+22                 -1e+22
+  1152921504606846976          1.152921504606847e+18  1.152921504606847e+18
+  (expt 10 400)                +Inf                   +Inf
+  +infinity                    +Inf                   +Inf
+  -infinity                    -Inf                   -Inf
+  NaN                          NaN                    NaN
 
 (expt 10 400) is out of double range and prints +Inf; Python's row is float('inf').
 0.1f0 is a single-float; it keeps its own shortest digits, "0.1".
@@ -352,30 +352,30 @@ backend-collectors → build-info-collector, sbcl-gc-collector
 The user collector's family, OpenMetrics:
   | # HELP app_build_info Build of this demo.
   | # TYPE app_build_info gauge
-  | app_build_info{lisp="SBCL 2.6.11",version="0.3.1"} 1.0
+  | app_build_info{lisp="SBCL 2.6.11",version="0.7.0"} 1.0
   | # EOF
 
 The GC collector, before and after consing ~160 MB and (sb-ext:gc :full t):
-  family                           type      unit     before             after             
-  sbcl_dynamic_space_usage_bytes   gauge     bytes    1.2769552e+08      8.3081712e+07     
-  sbcl_dynamic_space_size_bytes    gauge     bytes    1.073741824e+09    1.073741824e+09   
-  sbcl_consed_bytes                counter   bytes    9.82068368e+08     1.142068208e+09   
-  sbcl_gc_run_time_seconds         counter   seconds  0.088864           0.194757          
-  sbcl_threads                     gauge     -        1.0                1.0               
+  family                           type      unit     before             after
+  sbcl_dynamic_space_usage_bytes   gauge     bytes    1.26493648e+08     8.8309184e+07
+  sbcl_dynamic_space_size_bytes    gauge     bytes    1.073741824e+09    1.073741824e+09
+  sbcl_consed_bytes                counter   bytes    1.766083344e+09    1.926072928e+09
+  sbcl_gc_run_time_seconds         counter   seconds  0.115439           0.247067
+  sbcl_threads                     gauge     -        1.0                1.0
 
 The same families as the backend renders them (text 0.0.4):
   | # HELP sbcl_dynamic_space_usage_bytes Dynamic space in use.
   | # TYPE sbcl_dynamic_space_usage_bytes gauge
-  | sbcl_dynamic_space_usage_bytes 8.3081712e+07
+  | sbcl_dynamic_space_usage_bytes 8.8309184e+07
   | # HELP sbcl_dynamic_space_size_bytes Dynamic space size.
   | # TYPE sbcl_dynamic_space_size_bytes gauge
   | sbcl_dynamic_space_size_bytes 1.073741824e+09
   | # HELP sbcl_consed_bytes_total Bytes allocated since start.
   | # TYPE sbcl_consed_bytes_total counter
-  | sbcl_consed_bytes_total 1.142068208e+09
+  | sbcl_consed_bytes_total 1.926072928e+09
   | # HELP sbcl_gc_run_time_seconds_total Time spent in GC.
   | # TYPE sbcl_gc_run_time_seconds_total counter
-  | sbcl_gc_run_time_seconds_total 0.194757
+  | sbcl_gc_run_time_seconds_total 0.247067
   | # HELP sbcl_threads Live Lisp threads.
   | # TYPE sbcl_threads gauge
   | sbcl_threads 1.0
@@ -398,22 +398,22 @@ GET /nope → 404
 The scraped text 0.0.4, from the collectors on (the instrument part is section 1's):
   | # HELP app_build_info Build of this demo.
   | # TYPE app_build_info gauge
-  | app_build_info{lisp="SBCL 2.6.11",version="0.3.1"} 1.0
+  | app_build_info{lisp="SBCL 2.6.11",version="0.7.0"} 1.0
   | # HELP sbcl_dynamic_space_usage_bytes Dynamic space in use.
   | # TYPE sbcl_dynamic_space_usage_bytes gauge
-  | sbcl_dynamic_space_usage_bytes 1.27734576e+08
+  | sbcl_dynamic_space_usage_bytes 1.13483664e+08
   | # HELP sbcl_dynamic_space_size_bytes Dynamic space size.
   | # TYPE sbcl_dynamic_space_size_bytes gauge
   | sbcl_dynamic_space_size_bytes 1.073741824e+09
   | # HELP sbcl_consed_bytes_total Bytes allocated since start.
   | # TYPE sbcl_consed_bytes_total counter
-  | sbcl_consed_bytes_total 1.344746928e+09
+  | sbcl_consed_bytes_total 2.109175792e+09
   | # HELP sbcl_gc_run_time_seconds_total Time spent in GC.
   | # TYPE sbcl_gc_run_time_seconds_total counter
-  | sbcl_gc_run_time_seconds_total 0.201857
+  | sbcl_gc_run_time_seconds_total 0.254873
   | # HELP sbcl_threads Live Lisp threads.
   | # TYPE sbcl_threads gauge
-  | sbcl_threads 3.0
+  | sbcl_threads 4.0
 
 ==============================================================================
 == 9. Four threads record while /load is scraped
@@ -422,46 +422,46 @@ The scraped text 0.0.4, from the collectors on (the instrument part is section 1
 while this thread scrapes /load over HTTP:
 
   scrape  jobs_total  histogram _count  buckets cumulative, +Inf = _count
-       1  4.0         4.0               yes
-       2  4.0         4.0               yes
-       3  4.0         4.0               yes
+       1  0.0         0.0               yes
+       2  0.0         0.0               yes
+       3  0.0         0.0               yes
        4  4.0         4.0               yes
-       5  204.0       204.0             yes
-       6  204.0       204.0             yes
-       7  204.0       204.0             yes
-       8  254.0       254.0             yes
-       9  404.0       404.0             yes
-      10  404.0       404.0             yes
-      11  404.0       404.0             yes
-      12  554.0       554.0             yes
-      13  604.0       604.0             yes
-      14  604.0       604.0             yes
-      15  750.0       749.0             yes
-      16  804.0       804.0             yes
-      17  804.0       804.0             yes
-      18  804.0       804.0             yes
-      19  910.0       908.0             yes
-      20  1004.0      1004.0            yes
-      21  1004.0      1004.0            yes
-      22  1054.0      1054.0            yes
-      23  1111.0      1109.0            yes
-      24  1204.0      1204.0            yes
-      25  1204.0      1204.0            yes
-      26  1254.0      1254.0            yes
-      27  1304.0      1304.0            yes
-      28  1404.0      1404.0            yes
-      29  1404.0      1404.0            yes
-      30  1504.0      1504.0            yes
-      31  1504.0      1504.0            yes
-      32  1604.0      1604.0            yes
-      33  1604.0      1604.0            yes
-      34  1704.0      1704.0            yes
-      35  1712.0      1711.0            yes
-      36  1804.0      1804.0            yes
-      37  2004.0      2004.0            yes
-      38  2004.0      2004.0            yes
-      39  2004.0      2004.0            yes
-      40  2055.0      2055.0            yes
+       5  4.0         4.0               yes
+       6  4.0         4.0               yes
+       7  4.0         4.0               yes
+       8  204.0       204.0             yes
+       9  204.0       204.0             yes
+      10  204.0       204.0             yes
+      11  204.0       204.0             yes
+      12  404.0       404.0             yes
+      13  404.0       404.0             yes
+      14  404.0       404.0             yes
+      15  404.0       404.0             yes
+      16  604.0       604.0             yes
+      17  604.0       604.0             yes
+      18  604.0       604.0             yes
+      19  604.0       604.0             yes
+      20  804.0       804.0             yes
+      21  804.0       804.0             yes
+      22  804.0       804.0             yes
+      23  804.0       804.0             yes
+      24  1004.0      1004.0            yes
+      25  1004.0      1004.0            yes
+      26  1004.0      1004.0            yes
+      27  1004.0      1004.0            yes
+      28  1151.0      1148.0            yes
+      29  1204.0      1204.0            yes
+      30  1204.0      1204.0            yes
+      31  1204.0      1204.0            yes
+      32  1204.0      1204.0            yes
+      33  1404.0      1404.0            yes
+      34  1404.0      1404.0            yes
+      35  1404.0      1404.0            yes
+      36  1404.0      1404.0            yes
+      37  1590.0      1588.0            yes
+      38  1604.0      1604.0            yes
+      39  1604.0      1604.0            yes
+      40  1604.0      1604.0            yes
   after join: jobs_total 10000.0, _count 10000.0, consistent yes
   jobs_total never went down across the 40 scrapes; every record is in the final one.
   jobs_total can run a few ahead of _count inside one scrape: a worker records the
