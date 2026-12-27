@@ -21,9 +21,14 @@
   (when points (setf (svref points 1) (sb-ext:get-bytes-consed)))
   (multiple-value-bind (source expected) (prefix-input file input)
     (when points (setf (svref points 2) (sb-ext:get-bytes-consed)))
-    (dotimes (k 8)
-      (assert (equalp expected (decompress-once app source)))
-      (when points (setf (svref points (+ 3 k)) (sb-ext:get-bytes-consed)))))
+    (let ((start (get-internal-run-time)) (times '()))
+      (dotimes (k 8)
+        (assert (equalp expected (decompress-once app source)))
+        (let ((now (get-internal-run-time)))
+          (push (/ (* 1000d0 (- now start)) internal-time-units-per-second) times)
+          (setf start now))
+        (when points (setf (svref points (+ 3 k)) (sb-ext:get-bytes-consed))))
+      (format t "BR-MS ~{~,1F~^ ~}~%" (reverse times))))
   (when points
     (format t "BR-BYTES ~D ~{~D~^ ~}~%"
             (- (svref points 1) (svref points 0))
