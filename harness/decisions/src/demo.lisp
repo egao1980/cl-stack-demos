@@ -272,6 +272,10 @@
         (let ((backend (dbh:make-gemini-decision-backend)))
           (apply #'ask-live backend *ticket* (questions))
           (ask-live backend photo circle triangle)))
+      (when (key-p "OPENAI_API_KEY")
+        (let ((backend (dbh:make-openai-decision-backend)))
+          (apply #'ask-live backend *ticket* (questions))
+          (ask-live backend photo circle triangle)))
       (when (key-p "TYPESAFE_API_KEY")
         (let ((backend (dbh:make-jev-decision-backend :default-model "jev-1.16.0")))
           (apply #'ask-live backend *ticket* (questions))
@@ -284,6 +288,9 @@
                                 "http://127.0.0.1:8019"))
                     (model (or (uiop:getenv "HARNESS_DECISION_MODEL")
                                "ggml-org/Julia-1-GGUF")))
+  (let ((dotenv (uiop:getenv "HARNESS_DOTENV")))
+    (when dotenv
+      (cl-stack-config:load-dotenv dotenv)))
   (setf http-protocol:*http-backend* (http-backend-async:make-async-backend)
         event-protocol:*event-backend* (event-backend-libuv:make-libuv-backend))
   (format t "~{~a ~a~^, ~}~%"
