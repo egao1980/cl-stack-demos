@@ -70,11 +70,12 @@ be saved any more."
                (if (= (state-step new) (1- +hours+)) (changed new 'playing nil) new))))))
 
 (defun suggest (state by deadline grid-battery)
-  (let ((suggestion (and (null (state-suggestion state))
-                         (weigh state by deadline grid-battery (state-next-id state)))))
-    (if suggestion
-        (changed state 'suggestion suggestion 'next-id (1+ (state-next-id state)))
-        state)))
+  (if (state-suggestion state)
+      state
+      (let ((suggestion (weigh state by deadline grid-battery (state-next-id state))))
+        (if suggestion
+            (changed state 'suggestion suggestion 'next-id (1+ (state-next-id state)) 'note nil)
+            (changed state 'note (format nil "The ~a found nothing cheaper for the rest of the day." by))))))
 
 (defun answer (state id yes)
   "Only the question that waits can be answered, and only once."

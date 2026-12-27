@@ -12,22 +12,31 @@
   :pathname "model"
   :components ((:file "package") (:file "day") (:file "plan") (:file "words") (:file "home")))
 
+(defsystem "harness-demos-ui-energy/picture"
+  :version "0.1.0"
+  :description "What flows in an hour, in words and as a canvas-protocol draw list. No UI"
+  :author "Nikolai Matiushev"
+  :license "MIT"
+  :depends-on ("harness-demos-ui-energy/model"
+               (:version "canvas-protocol" "0.20.0"))
+  :serial t
+  :pathname "picture"
+  :components ((:file "package") (:file "flows") (:file "picture")))
+
 (defsystem "harness-demos-ui-energy"
   :version "0.1.0"
   :description "Home energy: one model shown at once as a web page and in an Impeller window"
   :author "Nikolai Matiushev"
   :license "MIT"
-  :depends-on ("harness-demos-ui-energy/model"
+  :depends-on ("harness-demos-ui-energy/picture"
                (:version "ui-protocol" "0.28.0")
                (:version "policy-protocol" "0.9.0")
-               (:version "canvas-protocol" "0.20.0")
                (:version "canvas-backend-svg" "0.6.0")
-               (:version "html-protocol" "0.7.1")
                (:version "ui-backend-webview" "0.9.1")
-               (:version "ui-backend-impeller" "0.3.0"))
+               (:version "ui-backend-impeller" "0.4.0"))
   :serial t
   :pathname "src"
-  :components ((:file "package"))
+  :components ((:file "package") (:file "parts") (:file "assistant") (:file "app") (:file "views"))
   :in-order-to ((test-op (test-op "harness-demos-ui-energy/tests"))))
 
 (defsystem "harness-demos-ui-energy/film"
@@ -47,14 +56,14 @@
 
 (defsystem "harness-demos-ui-energy/model-tests"
   :version "0.1.0"
-  :description "Tests of the model: units, sums, signs, the plan and the home. No UI"
+  :description "Tests of what has no UI: the model, its plan and the picture of the flow"
   :author "Nikolai Matiushev"
   :license "MIT"
-  :depends-on ("harness-demos-ui-energy/model"
+  :depends-on ("harness-demos-ui-energy/picture"
                (:version "rove" "0.16.3"))
   :serial t
   :pathname "tests"
-  :components ((:file "package") (:file "model-test"))
+  :components ((:file "package") (:file "model-test") (:file "picture-test"))
   :perform (test-op (o c)
                     (unless (symbol-call :rove :run c)
                       (error "tests failed for ~A" (component-name c)))))
