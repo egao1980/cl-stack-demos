@@ -30,11 +30,11 @@
 
 ;;; Charts as SVG files (canvas-backend-svg 0.5.0); needs no server.
 (defsystem "harness-demos-canvas/files"
-  :description "Charts as SVG files that need no page: light, dark and both, a theme, hostile labels."
+  :description "Charts as SVG files that need no page: light, dark and both, a theme, horizontal bars, hostile labels."
   :author "Nikolai Matiushev"
   :license "MIT"
-  :depends-on ((:version "canvas-protocol" "0.17.2")
-               (:version "canvas-backend-svg" "0.5.0")
+  :depends-on ((:version "canvas-protocol" "0.19.0")
+               (:version "canvas-backend-svg" "0.6.0")
                (:version "xml-protocol" "0.9.0")
                "uiop")
   :pathname "src"
