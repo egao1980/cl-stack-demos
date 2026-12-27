@@ -1,13 +1,5 @@
-; cl-repo: dependencies from cl-repo.lock (52 packages)
-This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
-More information about SBCL is available at <http://www.sbcl.org/>.
-
-SBCL is free software, provided as is, with absolutely no warranty.
-It is mostly in the public domain; some portions are provided under
-BSD-style licenses.  See the CREDITS and COPYING files in the
-distribution for more information.
 Captured from the installed packages, on Windows 11 (10.0.26300).
-ui-backend-tui 0.1.0, ui-protocol 0.5.0 (ui-protocol/headless, ui-protocol/gallery), tui-protocol 0.4.0, tui-backend-terminal 0.1.0, terminal-backend-lisp 0.2.2
+ui-backend-tui 0.5.1, ui-protocol 0.22.0 (ui-protocol/headless, ui-protocol/gallery), tui-protocol 0.8.1, tui-backend-terminal 0.1.1, terminal-backend-lisp 0.2.2
 (SBCL 2.6.11)
 No console is used: every screen below is a text capture of an in-memory terminal.
 
@@ -62,14 +54,14 @@ No console is used: every screen below is a text capture of an in-memory termina
     |[ Reverse ]|
     +-----------+
   the screen after the script:
-    +------------------------------------------------------------------------+
-    |Todo                                                                    |
-    |New item:                                                               |
-    |[ Add ]                                                                 |
-    |[ Reverse ]                                                             |
-    |c                                                                      [|
-    |a                                                                      [|
-    +------------------------------------------------------------------------+
+    +------------+
+    |Todo        |
+    |New item:   |
+    |[ Add ]     |
+    |[ Reverse ] |
+    |c [ Remove ]|
+    |a [ Remove ]|
+    +------------+
   9 of 9 states equal the headless twin (native tree, commit number, agent tree)
 
 -- browser: 6 script steps --
@@ -179,7 +171,87 @@ No console is used: every screen below is a text capture of an in-memory termina
     +------------------+
   1 of 1 states equal the headless twin (native tree, commit number, agent tree)
 
-gallery in the terminal: 7 of 7 programs, 46 of 46 states equal the headless twin
+-- vocabulary: 8 script steps --
+  the screen after the first commit, (ui-tui-screen run), 72 x 20:
+    +------------------------------------------------------------------------+
+    |Vocabulary                                                              |
+    |Vocabulary                                                              |
+    |Docs [ Info ] Saved                                                     |
+    |┌──────────────────────────────┐────────────────────────────────────────|
+    |│Right-click Info for its menu.│                                        |
+    |└──────────────────────────────┘                                        |
+    |• Leaves                                                                |
+    |• Containers                                                            |
+    |Log                                                                     |
+    |Line 1                                                                 │|
+    |Line 2                                                                 │|
+    |Volume: ━━━●────── 3 │Owner: Ada                                        |
+    |[off] Dark           │Set by the account                                |
+    |Size                 │Code: x                                           |
+    |(•) Small            │! Too short                                       |
+    |( ) Large            │[ Save ] …                                        |
+    |docs=0 menu=none                                                        |
+    |                                                                        |
+    |                                                                        |
+    |https://example.org/docs                                                |
+    +------------------------------------------------------------------------+
+  the screen after the script:
+    +------------------------------------------------------------------------+
+    |Vocabulary                                                              |
+    |Vocabulary                                                              |
+    |Docs [ Info ] Saved                                                     |
+    |────────────────────────────────────────────────────────────────────────|
+    |Volume: ░░░░░░░░░░ 0%                                                   |
+    |▢ Logo                                                                  |
+    |• Leaves                                                                |
+    |• Containers                                                            |
+    |Log                                                                     |
+    |Line 1                                                                 │|
+    |Line 2                                                                 │|
+    |Volume: ●───────── 0                   │Owner: Ada                      |
+    |[on ] Dark                             │Set by the account              |
+    |Size                                   │Code: x                         |
+    |( ) Small                              │! Too short                     |
+    |(•) Large                              │[ Save ] …                      |
+    |docs=1 menu=info                                                        |
+    |                                                                        |
+    |                                                                        |
+    |https://example.org/docs                                                |
+    +------------------------------------------------------------------------+
+  9 of 9 states equal the headless twin (native tree, commit number, agent tree)
+
+-- selection: 7 script steps --
+  the screen after the first commit, (ui-tui-screen run), 72 x 20:
+    +---------------------+
+    |Selection            |
+    |Files:               |
+    |  a.txt              |
+    |✓ b.txt              |
+    |  c.txt              |
+    |Folders:             |
+    |  ▸ Inbox            |
+    |    Archive          |
+    |Fruit:              ▾|
+    |nothing filed        |
+    +---------------------+
+  the screen after the script:
+    +---------------------+
+    |Selection            |
+    |Files:               |
+    |✓ a.txt              |
+    |  b.txt              |
+    |✓ c.txt              |
+    |Folders:             |
+    |  ▾ Inbox            |
+    |✓     Mail 1         |
+    |      Mail 2         |
+    |    Archive          |
+    |Fruit: Apricot      ▾|
+    |filed a in archive   |
+    +---------------------+
+  8 of 8 states equal the headless twin (native tree, commit number, agent tree)
+
+gallery in the terminal: 9 of 9 programs, 63 of 63 states equal the headless twin
 
 == 2. Keys become node events; an agent drives the same run by key path ==
 A program of one window on a 40 x 8 terminal, no loop: the caller's thread steps it.
@@ -227,7 +299,7 @@ The agent's side, on the same run: the tree, an action by key path, text capture
   (ui-act '("main" "send") :click)
     => (:OPS 1 :CHANGED (("main" "status")) :CLOSED NIL)
   (backend-capabilities backend)
-    => (:MULTIPLE-WINDOWS T :TRAY T :CAPTURE :TEXT)
+    => (:MULTIPLE-WINDOWS T :TRAY T :CAPTURE :TEXT :TOOLTIP T :CONTEXT-MENU T :POPOVER T :DRAG-AND-DROP NIL)
   (ui-capture '("main" "status"))   ; a node: the rows of its rectangle
     => ("Sent: Ada, with news")
   (ui-tui-rect run '("main" "status"))   ; x y width height, in cells
@@ -245,7 +317,7 @@ The agent's side, on the same run: the tree, an action by key path, text capture
     +--------------------+
 
 A key is rebound with one more fact in the rule data (logic-protocol, Datalog):
-  128 default rules and facts; one added: (rule (:binding :button "F2" :click))
+  246 default rules and facts; one added: (rule (:binding :button "F2" :click))
   (ui-tui-focus other)
     => ("main" "send")
   press F2 on the focused button
@@ -309,5 +381,214 @@ rejects signals there, not at the first key press.
   after DROP-RULE the backend works: type "Z"
     => ((("main" "name") :CHANGE "Z"))
 
+== 6. The wider vocabulary, worked from the keyboard ==
+
+  The desk: a toolbar, a tree and a list in a split, a combobox, a switch
+    +------------------------------------+
+    |File desk                           |
+    |[ About ] Help                      |
+    |Folders:                │Inbox:     |
+    |✓   Inbox               │  plan.org |
+    |  ▸ Work                │  notes.txt|
+    |    Archive             │  photo.png|
+    |Move to:              ▾             |
+    |[off] Show sizes                    |
+    |3 files  0 chosen                   |
+    |                                    |
+    |                                    |
+    |                                    |
+    |                                    |
+    |How full the desk is                |
+    +------------------------------------+
+
+  Enter on About: a popover opens at the toolbar and takes the focus
+    events => ((("main" "tools" "about") :CLICK))
+    +------------------------------------+
+    |File desk                           |
+    |[ About ] Help                      |
+    |┌────────────────────┐  │Inbox:     |
+    |│Used: ████████░░ 76%│  │  plan.org |
+    |│Quota: ━━●─────── 60│  │  notes.txt|
+    |└────────────────────┘  │  photo.png|
+    |Move to:              ▾             |
+    |[off] Show sizes                    |
+    |3 files  0 chosen                   |
+    +------------------------------------+
+
+  ArrowRight twice: the slider moves the quota, the bar follows
+    events => ((("main" "pop" "quota") :CHANGE 70) (("main" "pop" "quota") :CHANGE 80))
+    +------------------------------------+
+    |File desk                           |
+    |[ About ] Help                      |
+    |┌────────────────────┐  │Inbox:     |
+    |│Used: ██████░░░░ 57%│  │  plan.org |
+    |│Quota: ━━━━━●──── 80│  │  notes.txt|
+    |└────────────────────┘  │  photo.png|
+    |Move to:              ▾             |
+    |[off] Show sizes                    |
+    |3 files  0 chosen                   |
+    +------------------------------------+
+
+  Escape closes the popover, the focus goes back
+    events => ((("main" "pop") :CLOSE))
+    +------------------------------------+
+    |File desk                           |
+    |[ About ] Help                      |
+    |Folders:                │Inbox:     |
+    |✓   Inbox               │  plan.org |
+    |  ▸ Work                │  notes.txt|
+    |    Archive             │  photo.png|
+    |Move to:              ▾             |
+    |[off] Show sizes                    |
+    |3 files  0 chosen                   |
+    |                                    |
+    |                                    |
+    |                                    |
+    |                                    |
+    |How full the desk is                |
+    +------------------------------------+
+
+  The list: Space chooses the first file
+    events => ((("main" "panes" "files") :SELECT ("plan")))
+    +------------------------------------+
+    |File desk                           |
+    |[ About ] Help                      |
+    |Folders:                │Inbox:     |
+    |✓   Inbox               │✓ plan.org |
+    |  ▸ Work                │  notes.txt|
+    |    Archive             │  photo.png|
+    |Move to:              ▾             |
+    |[off] Show sizes                    |
+    |3 files  1 chosen                   |
+    +------------------------------------+
+
+  Shift+ArrowDown takes the next one too
+    events => ((("main" "panes" "files") :SELECT ("plan" "notes")))
+    +------------------------------------+
+    |File desk                           |
+    |[ About ] Help                      |
+    |Folders:                │Inbox:     |
+    |✓   Inbox               │✓ plan.org |
+    |  ▸ Work                │✓ notes.txt|
+    |    Archive             │  photo.png|
+    |Move to:              ▾             |
+    |[off] Show sizes                    |
+    |3 files  2 chosen                   |
+    +------------------------------------+
+
+  Shift+F10: the context menu of the row
+    +---------------------------------------+
+    |File desk                              |
+    |[ About ] Help                         |
+    |Folders:                │Inbox:        |
+    |✓   Inbox               │✓ plan.org    |
+    |  ▸ Work                │✓ notes.txt   |
+    |    Archive             │┌────────────┐|
+    |Move to:              ▾  │  Archive   │|
+    |[off] Show sizes         │  Show sizes│|
+    |3 files  2 chosen        └────────────┘|
+    +---------------------------------------+
+
+  ArrowDown, Enter: show the sizes
+    events => ((("main" "row" "sizes") :CLICK))
+    +--------------------------------------------+
+    |File desk                                   |
+    |[ About ] Help                              |
+    |Folders:                │Inbox:             |
+    |✓   Inbox               │✓ plan.org  12 kB  |
+    |  ▸ Work                │✓ notes.txt  3 kB  |
+    |    Archive             │  photo.png  840 kB|
+    |Move to:              ▾                     |
+    |[on ] Show sizes                            |
+    |3 files  2 chosen                           |
+    +--------------------------------------------+
+
+  The combobox: typing "arc" searches the folders
+    events => ((("main" "move") :SEARCH "a") (("main" "move") :SEARCH "ar") (("main" "move") :SEARCH "arc"))
+    +--------------------------------------------+
+    |File desk                                   |
+    |[ About ] Help                              |
+    |Folders:                │Inbox:             |
+    |✓   Inbox               │✓ plan.org  12 kB  |
+    |  ▸ Work                │✓ notes.txt  3 kB  |
+    |    Archive             │  photo.png  840 kB|
+    |Move to: arc          ▾                     |
+    |┌─────────────────────┐                     |
+    |│  Archive            │                     |
+    |└─────────────────────┘                     |
+    +--------------------------------------------+
+
+  Enter moves the two files
+    events => ((("main" "move") :CHANGE "archive"))
+    +--------------------------------------------+
+    |File desk                                   |
+    |[ About ] Help                              |
+    |Folders:                │Inbox:             |
+    |✓   Inbox               │  photo.png  840 kB|
+    |  ▸ Work                │                   |
+    |    Archive             │                   |
+    |Move to:              ▾                     |
+    |[on ] Show sizes                            |
+    |1 file  0 chosen                            |
+    |                                            |
+    |                                            |
+    |                                            |
+    |                                            |
+    |How full the desk is                        |
+    +--------------------------------------------+
+
+  The tree: ArrowDown, ArrowRight opens Work
+    +--------------------------------------------+
+    |File desk                                   |
+    |[ About ] Help                              |
+    |Folders:                │Inbox:             |
+    |✓   Inbox               │  photo.png  840 kB|
+    |  ▾ Work                │                   |
+    |      Letters           │                   |
+    |    Archive             │                   |
+    |Move to:              ▾                     |
+    |[on ] Show sizes                            |
+    |1 file  0 chosen                            |
+    +--------------------------------------------+
+
+  End, Space: the archive with the two files
+    events => ((("main" "panes" "folders") :SELECT (("archive"))))
+    +------------------------------------------+
+    |File desk                                 |
+    |[ About ] Help                            |
+    |Folders:                │Archive:         |
+    |    Inbox               │  plan.org  12 kB|
+    |  ▾ Work                │  notes.txt  3 kB|
+    |      Letters           │                 |
+    |✓   Archive             │                 |
+    |Move to:              ▾                   |
+    |[on ] Show sizes                          |
+    |2 files  0 chosen                         |
+    +------------------------------------------+
+
+  A terminal has no gesture for drag and drop, and says so:
+  (getf (backend-capabilities backend) :drag-and-drop)
+    => NIL
+  An agent can still drop a file on a folder:
+  (ui-act '("main" "panes" "folders" "inbox") :drop :value '(("main" "panes" "files" "plan") :on))
+    => (:OPS 3 :CHANGED (("main" "status" "count")) :CLOSED (("main" "panes" "files" "plan")))
+    +------------------------------------------+
+    |File desk                                 |
+    |[ About ] Help                            |
+    |Folders:                │Archive:         |
+    |    Inbox               │  notes.txt  3 kB|
+    |  ▾ Work                │                 |
+    |      Letters           │                 |
+    |✓   Archive             │                 |
+    |Move to:              ▾                   |
+    |[on ] Show sizes                          |
+    |1 file  0 chosen                          |
+    +------------------------------------------+
+  A failure path: with no file chosen the combobox is disabled, for an agent too.
+  (ui-act '("main" "move") :change :value "work") signals
+    => (UI:UI-NOT-ACTIONABLE :DISABLED)
+  with the restart SKIP-ACTION the call returns, and the run goes on
+    => (NIL :RUNNING)
+
 == Summary ==
-20 checks, 0 mismatches, sections stopped: NIL
+27 checks, 0 mismatches, sections stopped: NIL

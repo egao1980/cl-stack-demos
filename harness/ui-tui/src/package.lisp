@@ -9,4 +9,4 @@
                     (#:logic #:logic-protocol)
                     (#:log #:stack-log)
                     (#:bt #:bordeaux-threads))
-  (:export #:run-demos #:main))
+  (:export #:run-demos #:main #:start-file-desk #:play-file-desk))

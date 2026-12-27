@@ -1,8 +1,8 @@
-;;;; ui-backend-tui 0.1.0: a ui-protocol program in a terminal, drawn in cells
+;;;; ui-backend-tui 0.5.1: a ui-protocol program in a terminal, drawn in cells
 ;;;; through tui-protocol. Brief: cl-stack docs/capabilities/ui.md, "Terminal
 ;;;; backend rules (U6)".
 ;;;;
-;;;; Nothing here needs a console: sections 1, 2 and 4 drive a run with no loop
+;;;; Nothing here needs a console: sections 1, 2, 4 and 6 drive a run with no loop
 ;;;; (UI-TUI-INPUT, UI-RUN-STEP, UI-TUI-SCREEN), section 3 runs a real tui-protocol
 ;;;; loop on the in-memory terminal of tui-backend-terminal.
 
@@ -194,7 +194,7 @@ equal the headless TWIN's."
   "-> true when every state of every program equalled the twin's."
   (with-quiet-log ()
     (let ((programs 0) (programs-ok 0) (commits 0) (commits-ok 0))
-      (dolist (name (gallery:gallery-names))
+      (dolist (name (append (gallery:gallery-names) '(:vocabulary :selection)))
         (multiple-value-bind (ok equal total) (show-program name)
           (incf programs)
           (when ok (incf programs-ok))
@@ -262,7 +262,8 @@ equal the headless TWIN's."
              '(:ops 1 :changed (("main" "status")) :closed nil) "ui-act report")
       (check (show "(backend-capabilities backend)"
                    (ui:backend-capabilities (ui:ui-run-backend run)))
-             '(:multiple-windows t :tray t :capture :text) "capabilities")
+             '(:multiple-windows t :tray t :capture :text :tooltip t :context-menu t
+               :popover t :drag-and-drop nil) "capabilities")
       (check (show "(ui-capture '(\"main\" \"status\"))   ; a node: the rows of its rectangle"
                    (ui:ui-capture '("main" "status") :run run))
              '("Sent: Ada, with news") "capture of a node")
@@ -462,6 +463,8 @@ stopped and no check failed."
       (demo-no-terminal-form))
     (section "5. A failure path: a key rule logic-protocol rejects (LOGIC-SYNTAX-ERROR)"
       (demo-rejected-rule))
+    (section "6. The wider vocabulary, worked from the keyboard"
+      (demo-vocabulary))
     (banner "Summary")
     (out "~d checks, ~d mismatches, sections stopped: ~s~%"
          *checks* *mismatches* (reverse *failed-sections*))
