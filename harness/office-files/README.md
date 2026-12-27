@@ -1,6 +1,6 @@
 # Office files demo: one document to XLSX and DOCX
 
-`harness-demos-office-files` is a tour of **doc-extract-render-ooxml 0.3.0** from GHCR: the openpyxl / python-docx job behind the [Python to Common Lisp](https://egao1980.github.io/python-to-cl/) office files page. One `extracted-document`, built in code (a title, two heading levels, bold and italic runs, a bulleted list with a nested numbered list, a table with typed cells), is rendered to both formats.
+`harness-demos-office-files` is a tour of **doc-extract-render-ooxml 0.5.0** from GHCR: the openpyxl / python-docx job behind the [Python to Common Lisp](https://egao1980.github.io/python-to-cl/) office files page. One `extracted-document`, built in code (a title, two heading levels, bold and italic runs, a bulleted list with a nested numbered list, a table with typed cells), is rendered to both formats.
 
 Every result with a known answer is checked (26 checks). [`output/`](output/) holds the two files; [`demo-output.txt`](demo-output.txt) is the last run, on macOS arm64 with SBCL 2.6.11.
 

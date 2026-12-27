@@ -328,7 +328,7 @@
     (schema-snapshot-equal folded v2 :dialect :sqlite3) => T
     fold of the inverted ops from v2 = v1 => T
     diff-schema v2 v2 :complete t => no ops => T
-    folding the same ops onto v2 signals SNAPSHOT-CONFLICT: sql-orm: op #<SQL-ORM:DROP-COLUMN-OP {8007E2F793}> conflicts with snapshot: no column ITEMS.LEGACY
+    folding the same ops onto v2 signals SNAPSHOT-CONFLICT: sql-orm: op #<SQL-ORM:DROP-COLUMN-OP {800A345AE3}> conflicts with snapshot: no column ITEMS.LEGACY
 
 --- 3b. alter-column-op on SQLite: table rebuild, data preserved
     op: alter-column-op items: QTY INTEGER  =>  QTY INTEGER NOT NULL DEFAULT 0
@@ -854,7 +854,7 @@
 ========================================================================
 
 --- 6a. register-diff-engine and find-diff-engine
-    registered => #<HARNESS-DEMOS-DATA::ENV-DIFF-ENGINE {8006B9D703}>
+    registered => #<HARNESS-DEMOS-DATA::ENV-DIFF-ENGINE {8006E7F373}>
     find-diff-engine :env is the registered instance => T
     registering :env again keeps the first instance => T
 
@@ -944,7 +944,7 @@
     SQL> INSERT INTO "weather" ("date", "city", "temp_hi", "temp_lo") VALUES (CAST('1994-11-29' AS DATE), 'Hayward', 54, 37)
     SQL> CREATE TABLE weather_csv AS SELECT * FROM weather LIMIT 0
     (0 rows)
-    SQL> COPY "weather_csv" FROM '/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-ui-typed-value/harness/data/fixtures/duckdb/weather.csv'
+    SQL> COPY "weather_csv" FROM '/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-queue-g/harness/data/fixtures/duckdb/weather.csv'
     SQL> SELECT * FROM "weather_csv"
     COPY weather FROM 'weather.csv' loads the same three rows => T
 
@@ -1134,19 +1134,19 @@ LINE 1: SELECT "city" FROM "weather" WHERE ("temp_lo" = max("temp_lo"))
 
 --- Phase 6: zero copy, the Arrow C Data Interface (arrow-protocol/c-data)
     big: 10,000,000 rows of BIGINT i, DOUBLE d (every 10th NULL)
-    boxed decode (chunk-column-values):         0.303 s     307.0 MB consed  (20,000,000 cells)
-    query-arrow, 2.0.1.2 path (memcpy):         0.149 s     176.5 MB consed
-    with-query-arrow, C Data (zero-copy):       0.099 s      10.4 MB consed  (10,000,000 rows, 4,883 batches)
+    boxed decode (chunk-column-values):         0.300 s     307.0 MB consed  (20,000,000 cells)
+    query-arrow, 2.0.1.2 path (memcpy):         0.169 s     176.5 MB consed
+    with-query-arrow, C Data (zero-copy):       0.135 s      10.4 MB consed  (10,000,000 rows, 4,883 batches)
     every row imported => T
       1.04 bytes consed per row: per-batch headers only (the columns are 16 bytes per row)
     no per-value allocation (< 2 bytes consed per row) => T
     no DuckDB release while the table is in scope => T
     DuckDB's release ran once per batch, at scope exit => T
-    duckdb_data_chunk_to_arrow buffers[1] = #x7B09024000; imported column data = #x7B09024000 (:foreign)
+    duckdb_data_chunk_to_arrow buffers[1] = #x777C2B4000; imported column data = #x777C2B4000 (:foreign)
     the imported column is a :foreign view of DuckDB's buffer => T
     value read in place => T
     release not called inside with-imported-arrow => T
-    append-arrow-table :via :c-data of the zero-copy table: 10,000,000 rows, 0.222 s, 21.4 MB consed
+    append-arrow-table :via :c-data of the zero-copy table: 10,000,000 rows, 0.246 s, 21.4 MB consed
     exported without a Lisp-side copy (< 4 bytes consed per row; the data is 16) => T
     DuckDB released every exported slice => T
     SQL> SELECT count("d") AS "n", sum("i") AS "sum_i", sum("d") AS "sum_d" FROM "big"
@@ -1191,5 +1191,20 @@ LINE 1: SELECT "city" FROM "weather" WHERE ("temp_lo" = max("temp_lo"))
 
 --- 8e. a key the library writes itself is refused
     Arrow error: metadata key "ARROW:schema" is reserved => T
+
+========================================================================
+== Demo 9: arrow-protocol 0.8.0, float16 columns in Parquet
+========================================================================
+
+--- 9a. written with the FLOAT16 logical type, read back from it
+    the column is float16, with no ARROW:schema in the file => T
+    cells  1.5  NULL  -2.0  65504.0  0.099975586
+
+--- 9b. DuckDB reads the same file
+    duckdb  1.5  FLOAT
+    duckdb  NULL  FLOAT
+    duckdb  -2.0  FLOAT
+    duckdb  65504.0  FLOAT
+    duckdb  0.099975586  FLOAT
 
 == all demos finished

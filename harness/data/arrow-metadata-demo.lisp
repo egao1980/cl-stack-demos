@@ -68,3 +68,27 @@
     (demo-step ("8e. a key the library writes itself is refused")
       (handler-case (arrow:encode table :format :parquet :key-value-metadata '(("ARROW:schema" . "mine")))
         (arrow:arrow-schema-error (e) (check (format nil "~A" e) t))))))
+
+(defun demo-parquet-float16 ()
+  (banner "Demo 9: arrow-protocol 0.8.0, float16 columns in Parquet")
+  (let* ((values '(1.5f0 :null -2.0f0 65504.0f0 0.1f0))
+         (table (arrow:make-table
+                 (arrow:make-arrow-schema '(("weight" :float16)))
+                 :columns (list (arrow:make-arrow-array :float16 values))))
+         (octets (arrow:encode table :format :parquet :store-schema nil))
+         (schema (arrow:parquet-schema octets)))
+    (demo-step ("9a. written with the FLOAT16 logical type, read back from it")
+      (check "the column is float16, with no ARROW:schema in the file"
+             (equal '(:float16) (mapcar #'arrow:arrow-field-type (arrow:arrow-schema-fields schema))))
+      (say "cells  ~{~A~^  ~}"
+           (coerce (arrow:arrow-array-values (arrow:table-column (arrow:decode octets :format :parquet) "weight"))
+                   'list)))
+    (demo-step ("9b. DuckDB reads the same file")
+      (uiop:with-temporary-file (:pathname path :stream out :type "parquet" :element-type '(unsigned-byte 8))
+        (write-sequence octets out)
+        :close-stream
+        (ddb:with-database (db)
+          (ddb:with-open-connection (c db)
+            (ddb:with-result (r (ddb:query c (format nil "SELECT weight, typeof(weight) FROM '~A'"
+                                                     (uiop:native-namestring path))))
+              (ddb:map-result-rows (lambda (row) (say "duckdb  ~A  ~A" (aref row 0) (aref row 1))) r))))))))
