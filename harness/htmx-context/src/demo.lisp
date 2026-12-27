@@ -211,6 +211,45 @@
                       (format t "~18A POST from ~10A → ~D ~A~%" label from (first response)
                               (first (third response)))))))
 
+;;; rpc-backend-htmx 0.12.0 and middleware-token-gate 0.2.0. A browser is started
+;;; with the URL as an argument, and the process list shows arguments to others.
+
+(defun visit (app path &key query cookie)
+  "GET PATH of APP -> the status, the cookie the answer sets (or NIL)."
+  (let ((headers (make-hash-table :test 'equal)))
+    (setf (gethash "host" headers) "localhost:8080")
+    (when cookie (setf (gethash "cookie" headers) cookie))
+    (let* ((response (funcall app (list :request-method :get :path-info path :query-string query
+                                        :request-uri (format nil "~A~@[?~A~]" path query) :url-scheme "http"
+                                        :server-name "localhost" :server-port 8080 :remote-addr "127.0.0.1"
+                                        :headers headers)))
+           (set-cookie (getf (second response) :set-cookie))
+           (set-cookie (if (consp set-cookie) (first set-cookie) set-cookie)))
+      (values (first response)
+              (when set-cookie (subseq set-cookie 0 (position #\; set-cookie)))))))
+
+(defun one-time-url-section (table)
+  (section "11. A one-time URL that somebody else read")
+  (flet ((gated (lifetime)
+           (let ((token (format nil "demo-~36,40,'0R" (random (expt 36 40)))))
+             (values (rh:htmx-app (rh:make-htmx-transport
+                                   :prefix "/app/" :token token :token-lifetime lifetime
+                                   :on-token-replay (lambda () (format t "  the app is told: end the session~%")))
+                                  table :context (make-workspace "zeta"))
+                     (let ((url (rh:htmx-token-url "/" token)))
+                       (subseq url (1+ (position #\? url)))))))
+         (show (who status) (format t "~42A → ~D~%" who status)))
+    (let ((path (format nil "/app/~A" (method-name 'status))))
+      (multiple-value-bind (app query) (gated 60)
+        (multiple-value-bind (status cookie) (visit app path :query query)
+          (show "the browser opens the URL" status)
+          (show "the browser, with its cookie" (visit app path :cookie cookie))
+          (show "another program, same URL, no cookie" (visit app path :query query))
+          (show "the browser, with its cookie" (visit app path :cookie cookie))))
+      (multiple-value-bind (app query) (gated 1/10)
+        (sleep 0.2)
+        (show "another app: the URL after its lifetime" (visit app path :query query))))))
+
 (defun run-demos ()
   (let* ((transport (rh:make-htmx-transport :prefix "/app/"))
          (table (handlers))
@@ -261,5 +300,6 @@
     (rebound-section table)
     (middleware-section)
     (get-section table)
+    (one-time-url-section table)
     (format t "~&~%done~%")
     t))
