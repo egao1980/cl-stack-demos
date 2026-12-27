@@ -1,8 +1,8 @@
 # ui-wire demo: a run and a view over the wire
 
-`harness-demos-ui-wire` runs **ui-wire 0.12.0** (slice UW) from GHCR. A tea order runs on the `ui-protocol/headless` backend behind a wire endpoint. Its views know it only through a channel of JSON texts, and the demo prints those texts. Everything runs in one process, with no display and no network but a socket on 127.0.0.1 in section 11. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "UW contract".
+`harness-demos-ui-wire` runs **ui-wire 0.13.0** (slice UW) from GHCR. A tea order runs on the `ui-protocol/headless` backend behind a wire endpoint. Its views know it only through a channel of JSON texts, and the demo prints those texts. Everything runs in one process, with no display and no network but a socket on 127.0.0.1 in section 11. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "UW contract".
 
-Every value and JSON text printed comes from the run or the view. The self-checks compare them with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows x64, SBCL 2.6.11, the published ui-wire 0.12.0 with ui-protocol 0.27.1), from the version line on and without the log lines of the HTTP server.
+Every value and JSON text printed comes from the run or the view. The self-checks compare them with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows x64, SBCL 2.6.11, the published ui-wire 0.13.0 with ui-protocol 0.27.1), from the version line on and without the log lines of the HTTP server.
 
 ## Run
 
@@ -53,4 +53,12 @@ In the output `view:` and `run :` are the texts each end sent, `LOST:` a text th
 12. **A view that comes back, and the declared assets** (0.11.0, [ui-wire#29](https://github.com/egao1980/ui-wire/issues/29), [ui-wire#26](https://github.com/egao1980/ui-wire/issues/26)).
    - A peer goes before it read anything, and returns without a commit: it gets the tree. After it acknowledged commit 2, the same hello gets the ops since then.
    - Failure path: a server path as an asset signals `wire-asset-error`; `continue` leaves it out, and `wire-endpoint-assets` returns the rest.
-13. **A resize that was lost, and whose note wins** (0.12.0, [ui-wire#30](https://github.com/egao1980/ui-wire/issues/30), [ui-wire#34](https://github.com/egao1980/ui-wire/issues/34)).    - A laptop reports a new width as the link breaks, and the run never reads it. On its return the view says its facts and notes again, and the run has the width.    - While the laptop is away its state is taken over from the phone, and the laptop notes something else. The run keeps its copy and says so with a second `restoration`; both ends then agree.    - Failure path: a view that reports more facts than `:max-facts` allows is answered `error malformed` with the limit. 
+13. **A resize that was lost, and whose note wins** (0.12.0, [ui-wire#30](https://github.com/egao1980/ui-wire/issues/30), [ui-wire#34](https://github.com/egao1980/ui-wire/issues/34)).
+   - A laptop reports a new width as the link breaks, and the run never reads it. On its return the view says its facts and notes again, and the run has the width.
+   - While the laptop is away its state is taken over from the phone, and the laptop notes something else. The run keeps its copy and says so with a second `restoration`; both ends then agree.
+   - Failure path: a view that reports more facts than `:max-facts` allows is answered `error malformed` with the limit.
+14. **Where nodes go in a view that solves nothing** (0.13.0, wire 1.3, [ui-wire#33](https://github.com/egao1980/ui-wire/issues/33)). The workbench of ui-layout's gallery, solved at the run for each view.
+   - Two views of different sizes report them as facts, and each is told its own rectangles with `layout`. No commit is made for it.
+   - 100 widths of a drag that the view does not read in time are two messages, the first and the last.
+   - A width is lost with the link. After the return the facts come first, then the places for the new width.
+   - A view of wire 1.2 is told nothing.
