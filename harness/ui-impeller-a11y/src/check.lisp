@@ -15,13 +15,15 @@ its type alone, since its text could quote what was typed."
   (let* ((backend (backend:make-impeller-backend :visible visible :width +desk-width+
                                                  :height +height+ :theme *theme*))
          (name "library")
-         (state :closed)
+         (asked nil)
          (over nil)
          (watcher (bt:make-thread
                    (lambda ()
                      (loop with end = (and seconds (+ (get-universal-time) seconds))
                            until (or over (and end (>= (get-universal-time) end)))
-                           do (setf state (getf (backend:impeller-accessibility-statistics backend) :state))
+                           do (when (eq (getf (backend:impeller-accessibility-statistics backend) :state) :active)
+                                ;; Kept: closing the window ends the state.
+                                (setf asked t))
                               (sleep 1/5))
                      (let ((run (ui:find-ui-run name)))
                        (when run (ui:ui-stop run))))
@@ -37,6 +39,6 @@ its type alone, since its text could quote what was typed."
             Frames drawn: ~d. A screen reader ~:[did not ask~;asked~]; it acted ~d time~:p.~@[ Error: ~a.~]"
            visible (nothing-native-p backend)
            (getf (backend:impeller-frame-statistics backend) :frames)
-           (eq state :active) (getf statistics :requests)
+           asked (getf statistics :requests)
            (let ((condition (getf statistics :error))) (and condition (type-of condition)))))
     (values)))
