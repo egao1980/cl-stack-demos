@@ -2,7 +2,7 @@
 
 `harness-demos-canvas` is the canvas demo (H4h). It uses **canvas-protocol 0.16.0** (with `canvas-protocol/engels`), **canvas-backend-svg 0.3.0**, **rpc-backend-htmx 0.3.0** (with `rpc-backend-htmx/canvas`), **engels 0.2.1**, **html-protocol 0.1.2**, **mime-protocol 0.3.1** and **secrets-protocol 0.1.3**, all from GHCR. A canvas is a plain CL function in the running image: keyword arguments arrive as request strings and it returns a canvas-protocol tree. No page exists on disk. The image renders every request from its current state.
 
-Everything is in [`src/demo.lisp`](src/demo.lisp). [`demo-output.txt`](demo-output.txt) is the output of the last run (canvas-protocol 0.17.1, rpc-backend-htmx 0.12.0), on macOS arm64 with SBCL 2.6.11: what `run-demos` prints, without the compiler's and the image's messages. Section 5 shows the key chords, above ASCII too (`"ctrl+É"`, `"meta+中"`), and the refused ones. Section 9 shows the default theme as data (canvas-protocol 0.11.0). Section 12 is a sign-in form with a password field. Section 10 shows the chart kinds and grids of 0.16.0: [`charts.html`](charts.html), [`charts.png`](charts.png) and an 8-second video, [`charts.mp4`](charts.mp4). The code is in [`src/charts.lisp`](src/charts.lisp). [`dashboard.html`](dashboard.html) is the frozen dashboard, and [`dashboard.png`](dashboard.png) is a headless Chrome screenshot of it. [`diagram.html`](diagram.html) is the frozen engine-SVG page from section 6, with its screenshot [`diagram.png`](diagram.png).
+Everything is in [`src/demo.lisp`](src/demo.lisp). [`demo-output.txt`](demo-output.txt) is the output of the last run (canvas-protocol 0.17.2, rpc-backend-htmx 0.12.0), on macOS arm64 with SBCL 2.6.11: what `run-demos` prints, without the compiler's and the image's messages. Section 5 shows the key chords, above ASCII too (`"ctrl+É"`, `"meta+中"`), and the refused ones. Section 9 shows the default theme as data (canvas-protocol 0.11.0). Section 12 is a sign-in form with a password field. Section 10 shows the chart kinds and grids of 0.16.0: [`charts.html`](charts.html), [`charts.png`](charts.png) and an 8-second video, [`charts.mp4`](charts.mp4). Since 0.17.2 a grid has only as many columns as fit, one on this page, so no chart is cut ([canvas-protocol#76](https://github.com/egao1980/canvas-protocol/issues/76)). The code is in [`src/charts.lisp`](src/charts.lisp). [`dashboard.html`](dashboard.html) is the frozen dashboard, and [`dashboard.png`](dashboard.png) is a headless Chrome screenshot of it. [`diagram.html`](diagram.html) is the frozen engine-SVG page from section 6, with its screenshot [`diagram.png`](diagram.png).
 
 ## Run
 
@@ -17,7 +17,7 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --hide-scrollbars \
   --window-size=1024,700 --screenshot="$PWD/diagram.png" "file://$PWD/diagram.html"
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --hide-scrollbars \
-  --window-size=1040,780 --screenshot="$PWD/charts.png" "file://$PWD/charts.html"
+  --window-size=1040,2600 --screenshot="$PWD/charts.png" "file://$PWD/charts.html"
 # the video: Chrome and ffmpeg, about a minute
 ./record-charts.sh
 ```

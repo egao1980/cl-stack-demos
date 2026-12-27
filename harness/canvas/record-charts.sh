@@ -11,9 +11,9 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
   --eval "(harness-demos-canvas:write-frames \"$frames/\")" > "$frames/load.log" 2>&1 \
   || { tail -30 "$frames/load.log"; exit 1; }
 for page in "$frames"/frame-*.html; do
-  "$chrome" --headless --hide-scrollbars --window-size=1040,480 \
+  "$chrome" --headless --hide-scrollbars --use-mock-keychain --window-size=1040,1740 \
     --screenshot="${page%.html}.png" "file://$page" 2> /dev/null
 done
 ffmpeg -loglevel error -y -framerate 10 -i "$frames/frame-%03d.png" \
-  -c:v libx264 -crf 26 -pix_fmt yuv420p -movflags +faststart charts.mp4
+  -vf scale=624:-2 -c:v libx264 -crf 26 -pix_fmt yuv420p -movflags +faststart charts.mp4
 ls -l charts.mp4

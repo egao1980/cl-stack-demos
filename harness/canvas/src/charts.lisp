@@ -85,7 +85,10 @@
     (list (line "Before" 10) (line "After" 1))))
 
 (defun charts-page ()
-  (canvas:el :main nil (canvas:heading "Charts of canvas-protocol 0.16.0" :level 1)
+  (canvas:el :main nil
+             (canvas:heading (format nil "Charts of canvas-protocol ~A"
+                                     (asdf:component-version (asdf:find-system "canvas-protocol")))
+                             :level 1)
              (charts-grid)
              (canvas:make-chart-grid (before-and-after) :columns 2 :share-y t
                                                         :title "The same y axis for both")))
