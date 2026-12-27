@@ -7,4 +7,6 @@
                     (#:opt #:optimize-protocol)
                     (#:acceptance #:optimize-protocol/acceptance)
                     (#:log #:stack-log))
-  (:export #:run-demos))
+  (:export #:run-demos
+           ;; for the film
+           #:mail #:open-mail #:shown-constraints #:show-panes #:agent-rules))
