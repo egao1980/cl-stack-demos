@@ -67,7 +67,7 @@ What should be heard follows from the kind, name, value and state the client rea
 3. On "Bob, 40" press Space. → The row is on. Tab goes to "Card number": an edit field, read-only, "LX-2041".
 4. Tab to "Note". Press ArrowRight a few times, Ctrl+ArrowRight, then ArrowDown. → Single characters, words, then the line "Likes maps and old atlases." The face in the first line is one step.
 5. Tab to "Staff password" and type an invented one. → The name and that it is a password. **Never the characters.**
-6. Tab to "Book" and type a title. Tab to "Weeks" and press ArrowRight. → An edit field with its text; a slider and its number, 2, then 3.
+6. Tab to "Book" and type a title; it goes in front of "Emma". Tab to "Weeks" and press ArrowRight. → An edit field with its text; a slider and its number, 2, then 3.
 7. Tab to "Remind by e-mail" and press Space. → A check box, off, then on.
 8. Tab to "Bring back to". Press Space, ArrowDown, Enter. → A combo box, "Main desk", collapsed; expanded, the options by name; at the end "Night shelf".
 9. Tab to "Lend" and press Enter. In the dialog Tab to "Lend it" and press Enter. → "Lend this book?" and its buttons, nothing from behind the dialog. Then hold Caps Lock and press ArrowRight or ArrowLeft until the line under the buttons. → "Lent to Bob: …". On the way "Take back" is a button that is disabled.
@@ -78,7 +78,6 @@ Until somebody has done this, that part of the slice is open.
 ## Known limits
 
 - The client is no screen reader. It shows what Windows gives to one, not what one makes of it.
-- A text area has no value for a client of UI Automation, only its text to walk through; a client cannot set it.
-- The table's header is a row without a name for a client; its cells have theirs.
+- What the client is not told, such as a name for the table's header row or a value for the note, which it therefore cannot set: [ui-backend-impeller#16](https://github.com/egao1980/ui-backend-impeller/issues/16).
 - The window is not in front on the private desktop, so the client sees no element with the focus, and the pictures show no caret.
 - The rest is in the [backend's README](https://github.com/egao1980/ui-backend-impeller#accessibility).

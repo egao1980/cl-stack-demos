@@ -1,4 +1,4 @@
-Systems from unpublished git checkouts of ui-backend-impeller.
+Systems from the installed packages.
 ui-backend-impeller 0.3.0, ui-protocol 0.19.1, cl-stack-accesskit 0.24.0.0, cl-stack-sdl3 3.4.22.3, cl-stack-impeller 1.4.0.2
 SBCL 2.6.11, Win32
 
@@ -7,7 +7,7 @@ On this desktop no client starts
 
 0. Nobody has asked: no tree is made
   statistics: (:state :waiting :trees 0 :updates 0 :requests 0 :refused 0 :dropped 0 :error nil)
-  60 turns that change one label: median 16.7 ms a turn, of it 0.06 ms update and 1.15 ms drawing
+  60 turns that change one label: median 16.6 ms a turn, of it 0.03 ms update and 15.47 ms drawing
 
 A client of UI Automation comes: AutoSetFocus is off, and its desktop is a private one
 
@@ -111,7 +111,7 @@ A client of UI Automation comes: AutoSetFocus is off, and its desktop is a priva
 
 8. After the client's visit
   statistics: (:state :active :trees 1 :updates 11 :requests 13 :refused 0 :dropped 0 :error nil)
-  60 turns that change one label: median 16.7 ms a turn, of it 0.06 ms update and 1.15 ms drawing
+  60 turns that change one label: median 16.6 ms a turn, of it 0.04 ms update and 15.23 ms drawing
   59 updates were sent for the 60 turns
 
 9. A tree that is none is refused before AccessKit sees it
