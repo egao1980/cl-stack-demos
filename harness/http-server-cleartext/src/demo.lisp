@@ -147,6 +147,78 @@
                          (and (search expected out) (search "HTTP/1.1 200" out))))
       (srv:stop server))))
 
+;;; 5. Flow control and the stream limit (http-server-backend-http2 0.16.0)
+
+(defun large-reply ()
+  "64 MiB from a streaming app to a client that reads 32 MiB a second."
+  (section 5 "A 64 MiB reply to a slow client: the app's writes wait")
+  (let* ((piece (make-array 65536 :element-type '(unsigned-byte 8) :initial-element 120))
+         (seconds nil)
+         (server (srv:serve
+                  (lambda (env)
+                    (declare (ignore env))
+                    (lambda (respond)
+                      (let ((writer (funcall respond '(200 (:content-type "text/plain"))))
+                            (start (get-internal-real-time)))
+                        (dotimes (i 1024) (funcall writer piece))
+                        (setf seconds (/ (- (get-internal-real-time) start)
+                                         internal-time-units-per-second))
+                        (funcall writer nil :close t))))
+                  :port 0 :log (make-broadcast-stream) :backend (h2:make-http2-server-backend))))
+    (unwind-protect
+         (let ((out (run "curl" "-sS" "--http2-prior-knowledge" "--max-time" "30"
+                         "--limit-rate" "32M" "-o" "/dev/null"
+                         "-w" "%{size_download} octets in %{time_total} s"
+                         (format nil "http://127.0.0.1:~D/" (srv:server-port server)))))
+           (format t "  curl: ~A~%  the app's writes took ~,1F s~%" out seconds)
+           (check "the whole reply arrives" (eql 0 (search "67108864 octets" out)))
+           (check "the app was held to the client's pace" (and seconds (> seconds 1))))
+      (srv:stop server))))
+
+(defun announced-limit (port)
+  "SETTINGS_MAX_CONCURRENT_STREAMS (3) in the server's first frame, or NIL."
+  (usocket:with-client-socket (socket stream "127.0.0.1" port :element-type '(unsigned-byte 8))
+    (write-sequence (map '(vector (unsigned-byte 8)) #'char-code
+                         (format nil "PRI * HTTP/2.0~C~C~:*~:*~C~C~:*~:*SM~C~C~:*~:*~C~C"
+                                 #\Return #\Newline))
+                    stream)
+    (write-sequence #(0 0 0 4 0 0 0 0 0) stream) ; our SETTINGS, empty
+    (finish-output stream)
+    (flet ((octets (n)
+             (loop with value = 0
+                   repeat n do (setf value (+ (* 256 value) (read-byte stream)))
+                   finally (return value))))
+      (let ((length (octets 3)))
+        (octets 6)                      ; type, flags, stream
+        (loop repeat (floor length 6)
+              for id = (octets 2)
+              for value = (octets 4)
+              when (= id 3) return value)))))
+
+(defun stream-limit ()
+  (section 6 "Open requests per connection: 100 by default, here 2")
+  (dolist (limit '(nil 2))
+    (let ((server (srv:serve #'app :port 0 :log (make-broadcast-stream)
+                                   :backend (if limit
+                                                (h2:make-http2-server-backend
+                                                 :max-concurrent-streams limit)
+                                                (h2:make-http2-server-backend)))))
+      (unwind-protect
+           (let* ((port (srv:server-port server))
+                  (announced (announced-limit port))
+                  (out (apply #'run "curl" "-sS" "--http2-prior-knowledge" "--max-time" "10"
+                              "--parallel" "--parallel-max" "6" "-w" "[%{http_code}]"
+                              (loop for i from 1 to 6
+                                    collect (format nil "http://127.0.0.1:~D/~D" port i))))
+                  (answered (loop for at = (search "[200]" out)
+                                    then (search "[200]" out :start2 (1+ at))
+                                  while at count t)))
+             (format t "  SETTINGS_MAX_CONCURRENT_STREAMS ~D; curl, six at once: ~D x 200~%"
+                     announced answered)
+             (check "announced, and all six are answered"
+                    (and (eql announced (or limit 100)) (= 6 answered))))
+        (srv:stop server)))))
+
 (defun run-demos ()
   (setf *checks* 0 *mismatches* 0)
   (dolist (system '("http-server-protocol" "http-server-http1" "http-server-backend-http2"
@@ -169,7 +241,9 @@
            (two-protocols port)
            (spans-and-log port log recorder)
            (read-timeout port log)
-           (resumed-session dir))
+           (resumed-session dir)
+           (large-reply)
+           (stream-limit))
       (setf tel:*telemetry-backend* old)
       (srv:stop server)
       (uiop:delete-directory-tree dir :validate t)))
