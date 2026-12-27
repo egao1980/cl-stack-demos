@@ -1,8 +1,8 @@
 # ui-wire demo: a run and a view over the wire
 
-`harness-demos-ui-wire` runs **ui-wire 0.7.0** (slice UW) from GHCR. A tea order runs on the `ui-protocol/headless` backend behind a wire endpoint. Its views know it only through a channel of JSON texts, and the demo prints those texts. Everything runs in one process, with no network and no display. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "UW contract".
+`harness-demos-ui-wire` runs **ui-wire 0.9.0** (slice UW) from GHCR. A tea order runs on the `ui-protocol/headless` backend behind a wire endpoint. Its views know it only through a channel of JSON texts, and the demo prints those texts. Everything runs in one process, with no network and no display. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "UW contract".
 
-Every value and JSON text printed comes from the run or the view. The self-checks compare them with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows x64, SBCL 2.6.11, the published ui-wire 0.7.0 with ui-protocol 0.20.0), from the version line on.
+Every value and JSON text printed comes from the run or the view. The self-checks compare them with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows x64, SBCL 2.6.11, the published ui-wire 0.9.0 with ui-protocol 0.20.0), from the version line on.
 
 ## Run
 
@@ -29,7 +29,7 @@ In the output `view:` and `run :` are the texts each end sent, `LOST:` a text th
 3. **A missed frame and a resync.** The frame of commit 2 is lost. The frame of commit 3 says `"from":2`, which does not fit a view at commit 1, so the view sends `resync` from 1 and ends on the run's commit with the run's tree.
 4. **An offline view replays its outbox.** While the link is down two events are queued, one is dropped and one is blocked, by the rules table the view was sent. The program names the order meanwhile. On return the click is applied, and the typed name is refused `stale` with the run's text and the current value, which the view then shows.
 5. **Peers from data files and raw JSON lines.**
-   - Three of the 50 published conformance scripts, played with `run-conformance-script`.
+   - Three of the 50 published conformance scripts, played with `run-conformance-script`, and the ten gallery sessions, scripts with the whole vocabulary (0.8.0).
    - A peer that is only lines of JSON over `make-stream-channel`: hello, ping, two events, a type the wire does not have and a line that is no JSON. The last two are answered with `error` and the connection goes on. Its lines end without a `bye`, so the view is away; a second session with `commit` and `run` gets the ops it missed.
 6. **Failure paths: a refused view.** `wire-view-pump` signals `wire-refused`.
    - A view that speaks only major 9: reason `:version`. `use-value` gives it major 1. The run closed the channel with its refusal, so the view waits (`:away`) and says the new hello on the next channel, where it attaches.
@@ -41,3 +41,8 @@ In the output `view:` and `run :` are the texts each end sent, `LOST:` a text th
    - The right code pairs. The link drops, and the view comes back with the credential of its welcome, not with the code.
    - The credential is revoked: the session ends with the detach reason `:revoked`, and a new view with the kept token is refused `:revoked`.
    - Codes and credentials are masked in what is printed (`<the code>`, `<the credential>`): the output is kept in this repository. The wire carries them as they are.
+10. **Classes, assets and the source of a drop** (0.9.0, wire 1.2, [ui-wire#4](https://github.com/egao1980/ui-wire/issues/4)). A shelf with a picture and a tile, a class of the program's own.
+   - Failure paths: an asset URL with a key in its query and a server path signal `wire-asset-error`, which does not repeat the URL; `continue` leaves the asset out. The view has no URL for it and no message to ask with.
+   - The view says which classes it knows, and the frame tells it that a tile is a stack.
+   - A drop says which node was dragged, so the run refuses the one of the tile on itself.
+   - A view of wire 1.1 beside it gets none of the three keys and sends none.

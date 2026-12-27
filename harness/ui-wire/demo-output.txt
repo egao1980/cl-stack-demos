@@ -1,4 +1,4 @@
-ui-wire 0.7.0 (wire 1.1), ui-protocol 0.20.0 (ui-protocol/headless), json-protocol 0.22.0
+ui-wire 0.9.0 (wire 1.2), ui-protocol 0.20.0 (ui-protocol/headless), json-protocol 0.22.0
 (SBCL 2.6.11)
 
 == 1. Hello, welcome, the tree ==
@@ -120,6 +120,8 @@ The view typed "Ada"; after the refusal it shows the run's value:
   run/at-most-once.json: at-most-once: passed
   run/queued-stale.json: queued-stale: passed
   view/gap-resync.json: gap-resync: passed
+gallery sessions, scripts of the whole vocabulary, that pass
+  => 10
 
 A peer in another language: lines of JSON over (make-stream-channel in out).
   peer: {"type":"hello","versions":[1],"view":"kiosk"}
@@ -299,5 +301,57 @@ A view with the kept token, and :minor 1, is told the same.
   reason :REVOKED, restarts: continue, use-value
   taken: continue
 
+== 10. Classes, assets and the source of a drop: wire 1.2 (0.9.0) ==
+The program declares its assets. One URL has a secret in it, one is a file.
+  WIRE-ASSET-ERROR: ui-wire: url: the URL of "cup" has to be http or https, with a host, and no user, query, fragment or step up
+  taken: continue, leave "cup" out
+  WIRE-ASSET-ERROR: ui-wire: url: the URL of "tin" has to be http or https, with a host, and no user, query, fragment or step up
+  taken: continue, leave "tin" out
+
+A view of 1.2 says which classes it knows.
+  view: {"type":"hello","versions":[1],"class":"full","capabilities":{"catalog":["ui-protocol:window","ui-protocol:stack","ui-protocol:text","ui-protocol:image"]},"minor":2}
+  run : {"type":"welcome","version":[1,2],"run":"shelf-1","view":1,"class":"full","commit":1,"assets":[["pot","https://assets.example/pot.png"]]}
+  run : {"type":"frame","kind":"tree","commit":1,"ops":[["create",1,"ui-protocol:window",["title","Shelf","width",null,"height",null,"min-width",null,"min-height",null,"resizable",true,"on-close",null,"on-res ...
+          (1041 characters)
+          ... 0],["create",5,"ui-protocol:text",["string","black","enabled",true,"visible",true,"a11y",null,"drag",[{"$kw":"tea"},"black"]]],["insert",3,5,1],["insert",1,3,1],["insert",0,1,0]],"seen":0,"keys":[[1,"shelf"],[2,"pot"],[3,"teas"],[4,"green"],[5,"black"]],"rules":[],"classes":[["harness-demos-ui-wire:tile",["ui-protocol:stack"]]]}
+  view: {"type":"ack","commit":1,"results":0}
+(wire-view-asset-url view "pot")
+  => "https://assets.example/pot.png"
+(wire-view-asset-url view "tin")   ; not told, and there is no way to ask
+  => NIL
+(wire-view-class-ancestors view 'tile)
+  => ("ui-protocol:stack")
+
+Green is dropped after black. The event says which node was dragged.
+  view: {"type":"events","events":[{"id":1,"commit":1,"handle":3,"event":"drop","payload":[[{"$kw":"tea"},"green"],{"$kw":"after"},"black"],"source":4}]}
+  run : {"type":"results","results":[{"id":1,"status":"applied"}]}
+  run : {"type":"frame","kind":"ops","commit":2,"ops":[["remove",3,5],["insert",3,5,0]],"seen":1,"from":1}
+  view: {"type":"ack","commit":2,"results":1}
+(ui-model run)
+  => ("black" "green")
+
+The tile is dropped on itself: the run judges by the source.
+  view: {"type":"events","events":[{"id":2,"commit":2,"handle":3,"event":"drop","payload":[[{"$kw":"teas"}],{"$kw":"on"},null],"source":3}]}
+  run : {"type":"results","results":[{"id":2,"status":"refused","reason":"drop","text":"drop: shelf/teas is not dropped on itself"}]}
+  view: {"type":"ack","commit":2,"results":2}
+(ui-model run)
+  => ("black" "green")
+
+A view of 1.1 beside it is told nothing of this, and its drop has no source.
+  view: {"type":"hello","versions":[1],"class":"full","minor":1}
+  run : {"type":"welcome","version":[1,1],"run":"shelf-1","view":2,"class":"full","commit":2}
+  run : {"type":"frame","kind":"tree","commit":2,"ops":[["create",1,"ui-protocol:window",["title","Shelf","width",null,"height",null,"min-width",null,"min-height",null,"resizable",true,"on-close",null,"on-res ...
+          (976 characters)
+          ... ,true,"a11y",null,"drag",[{"$kw":"tea"},"black"]]],["insert",3,5,0],["create",4,"ui-protocol:text",["string","green","enabled",true,"visible",true,"a11y",null,"drag",[{"$kw":"tea"},"green"]]],["insert",3,4,1],["insert",1,3,1],["insert",0,1,0]],"seen":0,"keys":[[1,"shelf"],[2,"pot"],[3,"teas"],[5,"black"],[4,"green"]],"rules":[]}
+  view: {"type":"ack","commit":2,"results":0}
+(wire-view-assets older)
+  => NIL
+  view: {"type":"events","events":[{"id":1,"commit":2,"handle":3,"event":"drop","payload":[[{"$kw":"tea"},"black"],{"$kw":"after"},"green"]}]}
+  run : {"type":"results","results":[{"id":1,"status":"applied"}]}
+  run : {"type":"frame","kind":"ops","commit":3,"ops":[["remove",3,4],["insert",3,4,0]],"seen":1,"from":2}
+  view: {"type":"ack","commit":3,"results":1}
+(ui-model run)
+  => ("green" "black")
+
 == Summary ==
-75 self-checks, 0 mismatches; 0 sections stopped
+86 self-checks, 0 mismatches; 0 sections stopped
