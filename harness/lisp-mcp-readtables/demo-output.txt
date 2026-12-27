@@ -142,3 +142,25 @@ Wrote probe.lisp; new file hash b587451b69393259 (+1 -1 lines)
 region kept byte for byte: T
 server still answering: T
 both calls took under 60 s: T
+
+======== 6. lisp-mcp#201: repl-compile and edit compile:true use the file's readtable
+(in-package #:bracket-demo)
+(named-readtables:in-readtable :brackets)
+
+(defun corners (w h)
+  [[0 0] [w 0] [w h] [0 h]])
+
+The image has no :brackets readtable yet: its own error comes back.
+DEBUGGER level 1 (thread 1): A readtable named :BRACKETS does not exist. [   [Condition of type EDITOR-HINTS.NAMED-READTABLES:READTABLE-DOES-NOT-EXIST]]
+With it, repl-compile of corners:
+corners.lisp path:2 ok (0 notes)
+(corners 4 3) => #(#(0 0) #(4 0) #(4 3) #(0 3))
+(result id 10)
+edit with compile: true:
+0 replace "(defun corners ___)" corners.lisp
+Wrote corners.lisp; new file hash 1d6a291f527318c2 (+1 -2 lines)
+compiled path:2 ok (0 notes)
+(corners 4 3) => #(#(0 0) #(4 3))
+(result id 12)
+The image's own readtable is as before: '[a names => "[A"
+(result id 14)
