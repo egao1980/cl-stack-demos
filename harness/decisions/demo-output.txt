@@ -1,0 +1,44 @@
+decision-protocol 0.3.0, decision-backend-http 0.2.1, eval-protocol 0.4.0
+
+== 1. Three typed questions in one request
+  ticket: The parcel arrived crushed and the customer is angry.
+  damaged: true 0.964  false 0.036  confidence 0.93
+  route: nothing 0.862  refund 0.138  confidence 0.72
+  mood: calm 0.000  annoyed 0.000  furious 1.000  score 2.00  confidence 1.00
+  model ggml-org/Julia-1-GGUF, 88 input tokens
+
+== 2. Checks that need no labels
+  P(damaged) + P(not damaged) misses 1 by 0.755 on average, 1.000 at worst (24 tickets)
+  bundled against one by one: 0.0 % of 72 winners flip, largest shift 0.008
+
+== 3. A calibration map, fitted on half of the tickets
+  slope 0.090 intercept -0.167 from 12 tickets
+  held-out Brier score (lower is better): raw 0.674, calibrated 0.472 (12 tickets)
+  Too few tickets for a verdict on the model; it shows the calls.
+
+== 4. An image, a yes/no question and a box, for hosted Jev (canned reply)
+  POST https://api.typesafe.ai/v1/systemone
+  {"assets":{"image-1-FVBAZC5N":{"data_base64":"iVBORw0KGgo=","format":"png","type":"image"}},"model":"jev-1.16.0","questions":{"mug":{"instructions":"the mug in `photo`","type":"box"},"there":{"instructions":"Is there a mug in `photo`?","type":"noul"}},"state":{"photo":"image-1-FVBAZC5N"}}
+  there: true 0.970  false 0.030  confidence 0.94
+  mug: box 282 120 538 394 in a 640x480 image, confidence 0.92
+
+== 5. OpenAI Decisions API: another format, one question refused (canned reply)
+  POST https://api.openai.com/v1/decisions
+  {"input":[{"content":[{"data":{"photo":"image 1"},"type":"input_json"},{"text":"image 1:","type":"input_text"},{"image_url":"data:image/png;base64,iVBORw0KGgo=","type":"input_image"}],"role":"user","type":"message"}],"model":"gpt-6-luna","questions":[{"instructions":"Is the item in the photo damaged?","name":"damaged","type":"predicate"},{"instructions":"Is this person a celebrity?","name":"who","type":"predicate"}]}
+  damaged: true 0.950  false 0.050  confidence 0.90
+  who: refused
+
+== 6. Failures and restarts
+  box question to a text model, refused before the call:
+    decision unsupported (BOX)
+  decision rate limited, retry after 1 s: HTTP 429: slow down
+    -> wait, then the RETRY restart
+    answered on call 2
+  an answer without its probability is an error, not 0:
+    decision schema error: not a probability: NIL
+    USE-VALUE gave 0 answers
+
+== 7. A chat model as a decision model
+  one token per question, read from the letters A and B
+  13 of 24 tickets right
+  fitted temperature 100.00: log loss 0.748 -> 0.693 on the same tickets
