@@ -1,4 +1,12 @@
-sat-protocol 0.6.1, sat-backend-cdcl 0.5.0, sat-backend-dpll 0.2.0, logic-backend-datalog 0.5.0, spec-protocol 0.1.2, spec-backend-quint 0.1.1 (SBCL 2.6.11)
+; cl-repo: dependencies from cl-repo.lock (46 packages)
+This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
+More information about SBCL is available at <http://www.sbcl.org/>.
+
+SBCL is free software, provided as is, with absolutely no warranty.
+It is mostly in the public domain; some portions are provided under
+BSD-style licenses.  See the CREDITS and COPYING files in the
+distribution for more information.
+sat-protocol 0.8.1, sat-backend-cdcl 0.5.1, sat-backend-dpll 0.2.0, logic-backend-datalog 0.8.1, spec-protocol 0.3.0, spec-backend-quint 0.2.2 (SBCL 2.6.11)
 
 ==============================================================================
 == 1. sat-backend-cdcl 0.4.0 :TRACE-HOOK: the search as an event stream
@@ -81,22 +89,22 @@ clause or a subset that still follows. (Mapping: sat-backend-cdcl/model,
 REPLAY-ON-MODEL.)
 
 2a. The runs of section 1 on the model
-  PHP(3,2)              17 events ->    20 model steps (   4 ANALYSE), invariants held, model status UNSAT, solver UNSAT (0.09 s)
+  PHP(3,2)              17 events ->    20 model steps (   4 ANALYSE), invariants held, model status UNSAT, solver UNSAT (0.10 s)
   seed 11               14 events ->    16 model steps (   2 ANALYSE), invariants held, model status SAT, solver SAT (0.00 s)
-  PHP(4,3) luby-1      169 events ->   225 model steps (  57 ANALYSE), invariants held, model status UNSAT, solver UNSAT (3.39 s)
+  PHP(4,3) luby-1      169 events ->   225 model steps (  57 ANALYSE), invariants held, model status UNSAT, solver UNSAT (3.57 s)
 
 2b. 15 random 3-SAT instances (4-7 variables, ratio 4.3) and PHP(4,3) in each of
     the nine named configurations, every run checked on the model
   configuration    runs ok  SAT   UNSAT  seconds
-  default          16/16       13      3 1.10
-  glucose          16/16       13      3 1.09
-  no-restarts      16/16       13      3 1.11
-  luby-1           16/16       13      3 3.39
-  basic-min        16/16       13      3 1.09
-  no-min           16/16       13      3 1.09
-  no-phase-saving  16/16       13      3 1.34
-  small-reduce     16/16       13      3 1.11
-  stress           16/16       13      3 1.36
+  default          16/16       13      3 1.12
+  glucose          16/16       13      3 1.14
+  no-restarts      16/16       13      3 1.12
+  luby-1           16/16       13      3 3.45
+  basic-min        16/16       13      3 1.11
+  no-min           16/16       13      3 1.12
+  no-phase-saving  16/16       13      3 1.36
+  small-reduce     16/16       13      3 1.13
+  stress           16/16       13      3 1.43
 
 2c. Corrupted event streams are refused
   ((1 2) (-1 3) (-2 -3)): 4 events; then a decision of 1 at level 9 is appended
@@ -154,11 +162,11 @@ cores compared by evaluation).
   session-12     31   6     3  OK       solve=9 readcore=8 pushlevel=3 poplevel=2 addclause=3 readmodel=5
 
 3b. All 12 traces on each backend, and on the DEFSPEC's own CLOS class
-  sat-backend-cdcl 0.5.0 (native sessions)   12/12 replay to the end  (0.002 s)
-  sat-backend-dpll 0.2.0 (protocol default)  12/12 replay to the end  (0.003 s)
-  reference-backend (stateless)              12/12 replay to the end  (0.002 s)
-  reference-session-backend (stateful)       12/12 replay to the end  (0.002 s)
-  sat-session-spec CLOS class (the model)    12/12 replay to the end  (0.009 s)
+  sat-backend-cdcl 0.5.0 (native sessions)   12/12 replay to the end  (0.003 s)
+  sat-backend-dpll 0.2.0 (protocol default)  12/12 replay to the end  (0.004 s)
+  reference-backend (stateless)              12/12 replay to the end  (0.003 s)
+  reference-session-backend (stateful)       12/12 replay to the end  (0.003 s)
+  sat-session-spec CLOS class (the model)    12/12 replay to the end  (0.011 s)
 
 3c. session-01 with its first SAT answer (state 2, after solve) changed to UNSAT
   on sat-backend-cdcl 0.5.0 (native sessions), the handler invokes CONTINUE each time:
@@ -305,6 +313,21 @@ checks every invariant on the way. Short runs only (no Apalache, no TLC).
     logic-backend-datalog :auto 3/3 clean, :reference 3/3 clean (re-derive steps: 15)
 
 ==============================================================================
+== 6. Writes to a map: PUT adds a key, SET-KEY needs it
+==============================================================================
+Two models that write one more key per step. The Quint text of each step:
+
+  put      action step = seen' = seen.put(seen.keys().size(), 1)
+  set-key  action step = seen' = seen.set(seen.keys().size(), 1)
+
+On the CLOS class, three steps:
+  put      keys (0 1 2 3)
+  set-key  SPEC-ERROR: spec error: key 1 not in map
+In Quint, four steps:
+  put      status :OK, the trace of 5 states replays on the class: :OK
+  set-key  status :ERROR: the key is not in the map
+
+==============================================================================
 == Summary
 ==============================================================================
-152 checks, 0 mismatches (18.7 s)
+159 checks, 0 mismatches (20.5 s)

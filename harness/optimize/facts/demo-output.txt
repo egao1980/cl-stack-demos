@@ -1,6 +1,6 @@
 ; cl-repo: dependencies from cl-repo.lock (6 packages)
 logic-protocol 0.10.0, logic-backend-datalog 0.8.1,
-optimize-protocol 0.10.0 (optimize-protocol/logic), optimize-backend-cassowary 0.1.1, optimize-backend-simplex 0.4.0 (SBCL 2.6.11)
+optimize-protocol 0.11.0 (optimize-protocol/logic), optimize-backend-cassowary 0.1.1, optimize-backend-simplex 0.4.0 (SBCL 2.6.11)
 
 === 1. A layout stated as rules: application facts in, the problem's vocabulary out ===
 
@@ -439,6 +439,19 @@ fact is put right; then (synchronize fs) catches up from the model:
   (logic-protocol:update program :retract '((:variable width editor :integer)))
   (synchronize fs)  nil: nothing to change
 
+Handled with the restart KEEP-REFLECTED: keep the variable the session has and
+leave the new fact out. CONTINUE would drop both, and the width with them:
+
+  (handler-bind ((logic-optimize-error #'keep-reflected))
+    (update-facts fs :assert '((:variable width editor :integer))))
+  values that moved: nil, status :OPTIMAL, changes nil
+  (fact-session-left-out fs)  ((:variable width editor :integer))
+
+Retracted, it is no longer left out either:
+
+  (update-facts fs :retract '((:variable width editor :integer)))
+  (fact-session-left-out fs)  nil
+
 Handled with the restart CONTINUE: go on without the offending facts. A row
 with a right-hand side that is not a number, and its term:
 
@@ -457,14 +470,16 @@ set is checked again from the first reason each time. The session went on
 with the good facts and does not reflect the two it left out: the program
 holds 21 vocabulary facts, the session 19.
 
-The row is put right in the program, and synchronize offers the term again:
+  (fact-session-left-out fs)
+    (:row max-width sidebar :<= wide)
+    (:term max-width sidebar width sidebar 1)
 
-  (logic-protocol:update program :retract '((:row max-width sidebar :<= wide))
-                                 :assert '((:row max-width sidebar :<= 210)))
-  (synchronize fs)  ((:add-row max-width sidebar))
-  (update-facts fs)
+The next delta puts the row right. It does not mention the term, which is
+tried again with every delta:
+
+  (update-facts fs :retract '((:row max-width sidebar :<= wide)) :assert '((:row max-width sidebar :<= 210)))
   changes:
-    (none)
+    (:add-row max-width sidebar)
   values that moved:
     width editor: 300 -> 310
     width sidebar: 220 -> 210
@@ -501,8 +516,8 @@ numbers as orders of magnitude.
 
   panels  facts  vocabulary  make         first        delta        narrow       any core     core          core rows  base facts
       10     42          61  0.1 ms       0.0 ms       0.1 ms       0.1 ms       0.2 ms       0.4 ms               10          28
-     100    402         601  1.2 ms       2.1 ms       0.8 ms       1.8 ms       2.7 ms       80.6 ms             100         298
-     500   2002        3001  6.5 ms       49.1 ms      5.7 ms       29.9 ms      20.8 ms      8337.4 ms           500        1498
+     100    402         601  1.2 ms       2.1 ms       0.8 ms       1.8 ms       2.7 ms       80.8 ms             100         298
+     500   2002        3001  6.5 ms       49.2 ms      13.2 ms      29.5 ms      20.9 ms      8442.3 ms           500        1498
 
 `vocabulary' is the derived :variable, :row and :term facts at the start. The
 core is the row `fill window' and the minimum of every panel still shown, N rows;
@@ -604,5 +619,5 @@ contradiction.
 
 === Summary ===
 
-106 results checked against their expected values: 0 mismatched.
+110 results checked against their expected values: 0 mismatched.
 Every section ran to the end.

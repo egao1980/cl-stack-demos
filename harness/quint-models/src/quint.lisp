@@ -102,6 +102,7 @@ checks every invariant on the way. Short runs only (no Apalache, no TLC).~%~%"
     (section-sessions)
     (section-dred)
     (section-quint)
+    (section-maps)
     (banner "Summary")
     (out "~d checks, ~d mismatch~:*~[es~;~:;es~]~@[, sections stopped: ~{~a~^; ~}~] (~,1f s)~%"
          *checks* *mismatches* (reverse *failed-sections*) (seconds-since start))

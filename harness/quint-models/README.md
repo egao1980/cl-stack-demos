@@ -8,7 +8,7 @@
 
 Since then the replay code went public: sat-backend-cdcl 0.5.0 (`sat-backend-cdcl/model`, [#9](https://github.com/egao1980/sat-backend-cdcl/issues/9)), logic-backend-datalog 0.5.0 (`logic-backend-datalog/replay`, [#16](https://github.com/egao1980/logic-backend-datalog/issues/16)), and sat-protocol 0.6.1 fixed the session driver ([#18](https://github.com/egao1980/sat-protocol/issues/18)). The demo uses those versions and no test system of either backend.
 
-Everything comes from GHCR, with sat-backend-dpll 0.2.0, spec-protocol 0.1.2 and spec-backend-quint 0.1.1. Every number in [`demo-output.txt`](demo-output.txt) comes from the last run. The run makes 152 self-checks and finds 0 mismatches. Sections 1 and 2 are in [`src/cdcl.lisp`](src/cdcl.lisp), section 3 in [`src/sessions.lisp`](src/sessions.lisp), section 4 in [`src/dred.lisp`](src/dred.lisp), and section 5 and `run-demos` in [`src/quint.lisp`](src/quint.lisp).
+Everything comes from GHCR, with sat-backend-dpll 0.2.0, spec-protocol 0.3.0 and spec-backend-quint 0.2.2. Every number in [`demo-output.txt`](demo-output.txt) comes from the last run. The run makes 159 self-checks and finds 0 mismatches. Sections 1 and 2 are in [`src/cdcl.lisp`](src/cdcl.lisp), section 3 in [`src/sessions.lisp`](src/sessions.lisp), section 4 in [`src/dred.lisp`](src/dred.lisp), section 5 and `run-demos` in [`src/quint.lisp`](src/quint.lisp), and section 6 in [`src/maps.lisp`](src/maps.lisp).
 
 ## Run
 
@@ -19,7 +19,7 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
   --eval '(harness-demos-quint-models:run-demos)' > demo-output.txt 2>&1
 ```
 
-You need SBCL and `cl-repo`. The run takes about 20 s, mostly loading. Section 5 also needs `quint` on `PATH` (0.33 here) and is skipped without it. It only runs `quint run`, about 2 s in total. It doesn't start Apalache or TLC, and no Java process.
+You need SBCL and `cl-repo`. The run takes about 20 s, mostly loading. Section 5 and the last part of section 6 also need `quint` on `PATH` (0.33 here) and are skipped without it. It only runs `quint run`, about 2 s in total. It doesn't start Apalache or TLC, and no Java process.
 
 ### How the demo reaches the traces
 
@@ -63,6 +63,7 @@ You need SBCL and `cl-repo`. The run takes about 20 s, mostly loading. Section 5
    - Session model: 3 traces of 30 steps, replayed on all four backends with no divergence. One of them adds the empty clause at depth 2, which diverged on `stack` before sat-protocol 0.6.1 (#18, below).
    - CDCL model: 3 traces of 40 steps, followed by its CLOS class. These random runs are mostly `restart`, because restart is always enabled: 60 of 120 steps.
    - DRed model: 3 traces of 12 steps, clean on `:auto` and `:reference`.
+6. **Writes to a map** (spec-protocol 0.3.0, [#9](https://github.com/egao1980/spec-protocol/issues/9)). Two small models write one more key per step. `put` adds the key, and is Quint's `put`; `set-key` needs the key, and is Quint's `set`. The first runs in Quint and its trace replays on the class. The second is a `spec-error` on the class and an error in Quint.
 
 ## Issues found
 
