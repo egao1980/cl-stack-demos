@@ -55,9 +55,10 @@
   (canvas:make-series name points :mark mark :markers nil :color color))
 
 (defun now-line (state top)
-  "The hour that is shown, as a line at the same place in every chart."
+  "The hour that is shown, as a line at the same place in every chart. A series has one colour for
+light and dark, so it is a grey that shows on both."
   (let ((step (energy:state-step state)))
-    (plain-series "Now" (list (cons step 0) (cons step top)) "#5F6672")))
+    (plain-series "Now" (list (cons step 0) (cons step top)) "#7D8491")))
 
 (defun hours-axis ()
   (canvas:make-axis :min 0 :max energy:+hours+ :ticks '(0 6 12 18 24) :format #'energy:clock))

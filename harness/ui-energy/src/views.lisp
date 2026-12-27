@@ -64,3 +64,12 @@
   (when (ui:ui-run-live-p (shown-run shown))
     (ui:ui-stop (shown-run shown)))
   (bt:join-thread (shown-thread shown)))
+
+(defun show-home ()
+  "One home in the system's browser and in a window, for a person. Returns when the window is closed."
+  (let* ((home (energy:make-home)) (page (open-page home :open t)))
+    (unwind-protect
+         (let ((window (open-window home)))
+           (unwind-protect (bt:join-thread (shown-thread window))
+             (close-view window)))
+      (close-view page))))

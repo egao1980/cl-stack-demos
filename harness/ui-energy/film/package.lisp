@@ -4,6 +4,7 @@
                     (#:app #:harness-demos-ui-energy)
                     (#:ui #:ui-protocol)
                     (#:core #:ui-backend-rendered)
+                    (#:impeller #:ui-backend-impeller)
                     (#:webview #:ui-backend-webview)
                     (#:browser #:browser-protocol)
                     (#:image #:image-protocol)
@@ -12,4 +13,4 @@
 hand in each: for the tests, the pictures and the film.")
   (:export #:stage #:stage-home #:stage-page #:stage-window #:stage-browser #:with-stage #:wait-until
            #:page-text #:page-press #:page-choose #:page-picture #:page-size
-           #:window-text #:window-press #:window-choose #:window-picture #:save-pictures #:make-film))
+           #:window-text #:window-press #:window-choose #:window-picture #:save-pictures #:make-film #:main #:measure))

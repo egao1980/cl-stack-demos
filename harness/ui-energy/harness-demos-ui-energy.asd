@@ -52,7 +52,7 @@
                "process-protocol")
   :serial t
   :pathname "film"
-  :components ((:file "package") (:file "stage")))
+  :components ((:file "package") (:file "stage") (:file "film") (:file "demo")))
 
 (defsystem "harness-demos-ui-energy/model-tests"
   :version "0.1.0"

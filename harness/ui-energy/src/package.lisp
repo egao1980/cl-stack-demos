@@ -10,4 +10,4 @@
                     (#:bt #:bordeaux-threads))
   (:documentation "One home, shown as a web page and in a window at the same time.")
   (:export #:app #:app-home #:*view-rules* #:assistant-access #:ask-the-assistant #:*assistant*
-           #:shown #:shown-run #:shown-backend #:open-page #:open-window #:close-view #:sizes #:theme))
+           #:shown #:shown-run #:shown-backend #:open-page #:open-window #:close-view #:sizes #:theme #:show-home))
