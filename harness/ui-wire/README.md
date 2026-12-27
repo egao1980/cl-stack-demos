@@ -1,8 +1,8 @@
 # ui-wire demo: a run and a view over the wire
 
-`harness-demos-ui-wire` runs **ui-wire 0.13.0** (slice UW) from GHCR. A tea order runs on the `ui-protocol/headless` backend behind a wire endpoint. Its views know it only through a channel of JSON texts, and the demo prints those texts. Everything runs in one process, with no display and no network but a socket on 127.0.0.1 in section 11. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "UW contract".
+`harness-demos-ui-wire` runs **ui-wire 0.14.0** (slice UW) from GHCR. A tea order runs on the `ui-protocol/headless` backend behind a wire endpoint. Its views know it only through a channel of JSON texts, and the demo prints those texts. Everything runs in one process, with no display and no network but a socket on 127.0.0.1 in section 11. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "UW contract".
 
-Every value and JSON text printed comes from the run or the view. The self-checks compare them with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows x64, SBCL 2.6.11, the published ui-wire 0.13.0 with ui-protocol 0.27.1), from the version line on and without the log lines of the HTTP server.
+Every value and JSON text printed comes from the run or the view. The self-checks compare them with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows x64, SBCL 2.6.11, the published ui-wire 0.14.0 with ui-protocol 0.28.0), from the version line on and without the log lines of the HTTP server.
 
 ## Run
 
@@ -62,3 +62,7 @@ In the output `view:` and `run :` are the texts each end sent, `LOST:` a text th
    - 100 widths of a drag that the view does not read in time are two messages, the first and the last.
    - A width is lost with the link. After the return the facts come first, then the places for the new width.
    - A view of wire 1.2 is told nothing.
+15. **A view that notes without end** (0.14.0, [ui-wire#36](https://github.com/egao1980/ui-wire/issues/36)). The endpoint is made with `:max-notes` 3.
+   - A greedy view notes state for 200 nodes that do not exist. The run holds three of its notes, and all of another view's.
+   - Its notes for nodes that are there take the places of those.
+   - Failure path: one more for a node that is there is answered `error malformed` with the limit. The view goes on, and its next click is applied.

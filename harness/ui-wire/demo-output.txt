@@ -1,4 +1,4 @@
-ui-wire 0.13.0 (wire 1.3), ui-protocol 0.27.1 (ui-protocol/headless), json-protocol 0.22.0
+ui-wire 0.14.0 (wire 1.3), ui-protocol 0.28.0 (ui-protocol/headless), json-protocol 0.22.0
 (SBCL 2.6.11)
 
 == 1. Hello, welcome, the tree ==
@@ -482,5 +482,26 @@ A view of 1.2 reports the same and is told nothing: it shows its panels as a sta
 layouts sent
   => 0
 
+== 15. A view that notes without end (0.14.0) ==
+The limit is 3 here. Bo's view notes state for 200 nodes that do not exist.
+what the run holds for it
+  => (("order" "ghost-197") ("order" "ghost-198") ("order" "ghost-199"))
+what the run holds for Ada's laptop
+  => (("order" "name") ("order"))
+
+A note for a node that is there takes the place of one that is not:
+what the run holds for it
+  => (("order" "name") ("order" "add") ("order" "cups"))
+
+Now every note is of a node that is there, and one more is refused:
+  view: {"type":"restoration","entries":[[["order","clear"],["caret",1]]]}
+  run : {"type":"error","reason":"malformed","of":"restoration","text":"a view may have 3 notes"}
+
+The view goes on:
+the result of its click
+  => :APPLIED
+the cups
+  => 1
+
 == Summary ==
-111 self-checks, 0 mismatches; 0 sections stopped
+118 self-checks, 0 mismatches; 0 sections stopped
