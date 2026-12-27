@@ -1,4 +1,4 @@
-ui-spec 0.1.1, ui-protocol 0.18.0, spec-protocol 0.3.0, spec-backend-quint 0.3.0
+ui-spec 0.2.0, ui-protocol 0.25.0, ui-wire 0.10.0, spec-protocol 0.3.0, spec-backend-quint 0.3.0
 (SBCL 2.6.11)
 
 == 1. One defspec, two projections: the Quint module ==
@@ -32,7 +32,7 @@ ui-spec:*invariants*
                            UI-SPEC:NO-REQUEST-OUTLIVES-VIEWS)
 
 == 2. Quint checks the model ==
-quint 0.33.0
+quint 0.35.1
 (typecheck 'ui-run-model)
   => :OK
 (run-tests 'ui-run-model), the UD examples as Quint runs
@@ -125,4 +125,44 @@ scenario-queued-applied-0 on a run made with :commit-history 0 (the model's inst
     the model says ##{| (1 #[ 1 ]) (2 #[ ]) |}
     this run       ##{| (1 #[ ]) (2 #[ ]) |}
 
-18 self-checks, 0 mismatches, 0 sections stopped
+== 7. Several views on one run ==
+UI-VIEWS-MODEL: connected-is-current, a-frame-per-commit, views-agree, no-echo-to-reporter, end-detaches-all, only-own-nodes, readers-change-nothing, mirror-per-class-in-use
+a value reported in a mirror, 6 steps: commitValue -> togglePanel -> attachView -> attachView -> commitMini -> report
+(replay-trace (make-views-driver) trace)
+  => :OK
+
+Seeded fault: the run gets the default audience rules, which take that value for a commit.
+  step 6, after report, the variable commit
+    the model: 5
+    the code:  4
+
+== 8. The wire between a run and a view, message by message ==
+UI-WIRE-MODEL: at-most-once, no-early-seen, quiet-is-settled, same-commit-same-tree, asks-once, no-secret-on-the-wire, counts-from-what-it-has
+an event that waited for the link goes out when the view is back, and again before the run
+read the first; both are answered, and the handler runs once:
+  restartRun -> commitTitle -> connect -> pumpRun -> pumpView -> commitTitle -> commitTitle -> pumpRun -> pumpView -> commitTitle -> pumpRun -> commitTitle -> pumpView -> cut -> connect -> pumpRun -> pumpView -> cut -> fire -> connect -> pumpRun -> pumpView -> resend -> pumpRun
+(replay-trace (make-message-driver) trace)
+  => :OK
+
+Seeded fault: the program does not mark its secret field as one.
+  step 10, after pumpRun, the variable leaked
+    the model: NIL
+    the code:  T
+
+A frame lost before the view read it, and the view is back with no commit (ui-wire#29):
+the contract's trace:
+  step 7, after pumpRun, the variable toView
+    the model: #[
+                 (:ANSWERS #[ ] :COMMIT 0 :EVENTS #[ ] :FROM 0 :NODE -1 :OF-RUN
+                  1 :SEEN 0 :TAG :WELCOME :TITLE 0)
+                 (:ANSWERS #[ ] :COMMIT 3 :EVENTS #[ ] :FROM 0 :NODE 1 :OF-RUN
+                  0 :SEEN 0 :TAG :TREE :TITLE 3) ]
+    the code:  #[
+                 (:ANSWERS #[ ] :COMMIT 0 :EVENTS #[ ] :FROM 0 :NODE -1 :OF-RUN
+                  1 :SEEN 0 :TAG :WELCOME :TITLE 0)
+                 (:ANSWERS #[ ] :COMMIT 3 :EVENTS #[ ] :FROM 2 :NODE -1 :OF-RUN
+                  0 :SEEN 0 :TAG :OPS :TITLE 3) ]
+the trace of ui-wire 0.9.0 as it is built:
+  no divergence
+
+23 self-checks, 0 mismatches, 0 sections stopped

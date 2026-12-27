@@ -1,8 +1,8 @@
-# ui-spec UM demo: the checked model of a UI run, replayed on the real code
+# ui-spec UM demo: the checked models of a UI run, its views and the wire, replayed on the real code
 
-`harness-demos-ui-model` runs **ui-spec 0.1.1** (slice UM) from GHCR against ui-protocol, 0.4.0 or later. ui-spec is one `defspec`: a model of the ui-protocol run, its views, their links and their outbox. The demo emits it as Quint, lets quint check it, uses it as a CLOS protocol, and replays its frozen traces on a headless ui-protocol run. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "UM contract".
+`harness-demos-ui-model` runs **ui-spec 0.2.0** (slice UM) from GHCR against ui-protocol 0.23.0 and ui-wire 0.9.0, or later. ui-spec is three `defspec`s: the ui-protocol run with its views, their links and their outbox; several views on one run; and the wire between a run and a view. The demo emits the first as Quint, lets quint check it, uses it as a CLOS protocol, and replays its frozen traces on a headless ui-protocol run. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "UM contract".
 
-Every value printed comes from the model, from quint or from the run. The self-checks compare it with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run (macOS arm64, SBCL 2.6.11, quint 0.33.0 and no JDK, the published 0.1.1 and ui-protocol 0.18.0), from the version line on.
+Every value printed comes from the model, from quint or from the run. The self-checks compare it with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows, SBCL 2.6.11, quint 0.35.1, the published 0.2.0; the versions of the rest are in its first line), from the version line on.
 
 ## Run
 
@@ -13,7 +13,7 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require :asdf)' \
   --eval '(uiop:quit (if (harness-demos-ui-model:run-demos) 0 1))' > demo-output.txt 2>&1
 ```
 
-It needs SBCL and `cl-repo`. The forms use keywords, not strings, so the same line works through `cl-repo.cmd` on Windows. Section 2 needs [quint](https://github.com/informalsystems/quint) (`npm install -g @informal/quint`, found through `QUINT_BIN` or `PATH`); without it the section says so and the rest runs. It has no network, model or display step. A run takes about three minutes, most of it the first compile and quint.
+It needs SBCL and `cl-repo`. The forms use keywords, not strings, so the same line works through `cl-repo.cmd` on Windows; without an `sbcl` on `PATH`, write `ros +Q run --` for `sbcl`. Section 2 needs [quint](https://github.com/informalsystems/quint) (`npm install -g @informal/quint`, found through `QUINT_BIN` or `PATH`); without it the section says so and the rest runs. It has no network, model or display step. A run takes about three minutes, most of it the first compile and quint.
 
 ## What each section shows
 
@@ -33,3 +33,8 @@ It needs SBCL and `cl-repo`. The forms use keywords, not strings, so the same li
    - `link-reattach-0`: the contract says a given-up id is never used again. ui-protocol 0.4.0 attaches it, so the replay signals `spec-conformance-divergence` at `reattachView` on `link`. The handler prints the step, both values and the restarts, and invokes `abort-trace`; `replay-trace` returns `:aborted`.
    - The counterexample of section 2, replayed on the same code, conforms: ui-protocol 0.4.0 really handles one event twice.
 6. **The driver notices a run that is not the model's.** The same trace on a run made with `:commit-history 0` diverges on `applied`: the model is not replayed loosely.
+7. **Several views on one run.** A trace of `ui-views-model` where a view of a mirror reports a value: `make-views-driver` conforms. **Seeded fault:** the same trace on a run with the default audience rules, which take that value for a commit, is caught at `commit`.
+8. **The wire, message by message.** Traces of `ui-wire-model` on a channel that can hold back and lose messages.
+   - An event sent twice under its id: answered twice, applied once.
+   - **Seeded fault:** a program that does not mark its secret field as one is caught at `leaked`, as soon as the value is in a message.
+   - **A divergence of ui-wire 0.9.0** ([ui-wire#29](https://github.com/egao1980/ui-wire/issues/29)): a view lost its first frame and is back with no commit. The contract gives it the tree, ui-wire ops from the lost frame. The demo replays the contract's trace and the as-built one, and checks that the code follows exactly one of them, so it stays right when ui-wire is fixed.

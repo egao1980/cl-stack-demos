@@ -5,5 +5,7 @@
                     (#:mbt #:spec-protocol.mbt)
                     (#:um #:ui-spec)
                     (#:umh #:ui-spec.headless)
+                    (#:views #:ui-spec.views)
+                    (#:wire-model #:ui-spec.wire-model)
                     (#:quint #:spec-backend-quint))
   (:export #:run-demos))
