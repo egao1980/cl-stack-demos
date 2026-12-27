@@ -83,6 +83,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`llm-timeouts/`](llm-timeouts/) | Request, stream-idle and connect timeouts on the OpenAI and Anthropic backends. | [README](llm-timeouts/README.md) |
 | [`llm-live-stream/`](llm-live-stream/) | An LLM answer streamed as it arrives instead of after the whole body. | [README](llm-live-stream/README.md) |
 | [`llama-grammar/`](llama-grammar/) | Grammar-constrained generation with llama.cpp that does not abort. | [README](llama-grammar/README.md) |
+| [`decisions/`](decisions/) | Typed questions to a small local decision model, its coherence and a fitted calibration map; image and box requests for Jev and OpenAI; a chat model used as a decision model. | [README](decisions/README.md) |
 | [`mcp-host/`](mcp-host/) | An MCP host answering sampling and elicitation requests from a server. | [README](mcp-host/README.md) |
 | [`mcp-client-info/`](mcp-client-info/) | A tool that knows its client's name and capabilities and asks it, in 2025-11-25 and 2026-07-28 sessions; log messages at the level asked for; one trace through client and server; a question nobody answers, with a restart. | [README](mcp-client-info/README.md) |
 | [`mcp-http-auth/`](mcp-http-auth/) | MCP over HTTP with one bearer token per machine: principals in tool handlers, 401 before the body, sessions bound to their principal. | [README](mcp-http-auth/README.md) |
