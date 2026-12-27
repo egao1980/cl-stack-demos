@@ -7,7 +7,7 @@
   (:use #:cl)
   (:local-nicknames (#:ui #:ui-protocol) (#:webview #:stack-ui-webview) (#:layout #:ui-layout)
                     (#:browser #:stack-browser) (#:bt #:bordeaux-threads))
-  (:export #:run-demo #:run-editing #:run-charts))
+  (:export #:run-demo #:run-editing #:run-charts #:run-drawings))
 
 (in-package #:harness-demos-ui-webview/page)
 

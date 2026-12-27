@@ -1,0 +1,27 @@
+ui-backend-webview 0.10.0, ui-protocol 0.29.0: a page in a headless browser, no window.
+
+A room at nine: a draw list of canvas-protocol, as SVG in the page
+    NIL
+The hour goes on, a quarter at each key: the light moves, and the clock
+    (:HOUR 14)
+The desk is turned, its shadow and its name with it
+    (:TURN 45)
+The slider has kept the focus: only the drawing was sent
+    (:TURN 20)
+An agent names the desk: the name is a text in the picture, not markup
+    (:NAME "<b onclick=alert(1)>")
+In less room the drawing is cut, not made smaller
+    (:WIDTH 420)
+The system turns dark: the page follows, the drawing has its own colours
+    (:WIDTH NIL)
+Towards the evening
+    (:HOUR 18)
+0 steps failed.
+
+The same program where no library draws:
+    ui-unsupported-node
+    restart use-placeholder: a text in the drawing's place
+
+A list with an operation that is none, (:rotate :a-little):
+    ui-backend-error, cause invalid-draw-list
+    restart continue: the picture before it stays
