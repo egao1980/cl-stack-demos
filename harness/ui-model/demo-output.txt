@@ -1,4 +1,4 @@
-ui-spec 0.2.0, ui-protocol 0.25.0, ui-wire 0.10.0, spec-protocol 0.3.0, spec-backend-quint 0.3.0
+ui-spec 0.3.0, ui-protocol 0.27.0, ui-wire 0.11.0, spec-protocol 0.3.0, spec-backend-quint 0.3.0
 (SBCL 2.6.11)
 
 == 1. One defspec, two projections: the Quint module ==
@@ -149,20 +149,61 @@ Seeded fault: the program does not mark its secret field as one.
     the model: NIL
     the code:  T
 
-A frame lost before the view read it, and the view is back with no commit (ui-wire#29):
-the contract's trace:
-  step 7, after pumpRun, the variable toView
+A frame lost before the view read it, and the view is back with no commit (ui-wire#29).
+The contract's trace, where it gets the tree:
+  no divergence
+The rule of ui-wire before 0.11.0, ops from the lost frame, is a fault of the model now:
+  step 15, after pumpRun, the variable toView
     the model: #[
                  (:ANSWERS #[ ] :COMMIT 0 :EVENTS #[ ] :FROM 0 :NODE -1 :OF-RUN
-                  1 :SEEN 0 :TAG :WELCOME :TITLE 0)
-                 (:ANSWERS #[ ] :COMMIT 3 :EVENTS #[ ] :FROM 0 :NODE 1 :OF-RUN
-                  0 :SEEN 0 :TAG :TREE :TITLE 3) ]
+                  2 :SEEN 0 :TAG :WELCOME :TITLE 0)
+                 (:ANSWERS #[ ] :COMMIT 6 :EVENTS #[ ] :FROM 6 :NODE -1 :OF-RUN
+                  0 :SEEN 0 :TAG :OPS :TITLE 0) ]
     the code:  #[
                  (:ANSWERS #[ ] :COMMIT 0 :EVENTS #[ ] :FROM 0 :NODE -1 :OF-RUN
-                  1 :SEEN 0 :TAG :WELCOME :TITLE 0)
-                 (:ANSWERS #[ ] :COMMIT 3 :EVENTS #[ ] :FROM 2 :NODE -1 :OF-RUN
-                  0 :SEEN 0 :TAG :OPS :TITLE 3) ]
-the trace of ui-wire 0.9.0 as it is built:
-  no divergence
+                  2 :SEEN 0 :TAG :WELCOME :TITLE 0)
+                 (:ANSWERS #[ ] :COMMIT 6 :EVENTS #[ ] :FROM 0 :NODE 2 :OF-RUN
+                  0 :SEEN 0 :TAG :TREE :TITLE 4) ]
 
-23 self-checks, 0 mismatches, 0 sections stopped
+== 9. Drops: who may drop what where ==
+Two cards and a bin. View 1 is shown everything and may drop on the desk only; view 2 is
+shown the desk. A drop names its source, and is judged when it lands. 17 scenarios, each with
+what its last action was answered, replayed on ui-protocol and through ui-wire:
+  queued-applied     applied refused-itself                   ok
+  source-remounted   refused-gone refused-gone                ok
+  source-removed     refused-gone                             ok
+  bin-remounted      refused-gone refused-gone refused-gone   ok
+  bin-out-of-sight   refused-gone refused-gone                ok
+  access-lost        refused-denied refused-denied refused-denied ok
+  locked-while-away  refused-locked                           ok
+  too-old            refused-stale refused-stale              ok
+2026-12-27T18:44:33.934287Z INFO UI-PROTOCOL - ui-act run=yard-program-1 key-path="(main desk (RUN-KEY 3/3))" action=DROP caller=agent payload="(card 1 ON NIL)"
+  foreign            refused-gone                             not-on-the-wire
+2026-12-27T18:44:33.953322Z INFO UI-PROTOCOL - ui-act run=yard-program-1 key-path="(main desk (RUN-KEY 3/3))" action=DROP caller=agent payload="(card 1 ON NIL)"
+  without-source     ignored                                  ok
+  other-source       refused-no-source                        ok
+  unjudged           applied                                  ok
+  switched-off       applied                                  ok
+  itself             refused-itself                           ok
+  agent-refused      refused-not-draggable                    ok
+  display-refused    ignored                                  ok
+  from-outside       applied                                  ok
+foreign: the view names a card it was never sent. A view behind a wire cannot say it.
+
+A card is dragged while the view is away, and another node takes its place:
+  leave -> moveBin -> switchCard -> remount -> remount -> moveBin -> leave -> dropOnBin -> dropOnBin -> dropOnBin -> dropOnBin -> comeBack -> leave -> comeBack
+
+Seeded fault in the run: the program has lost its rule about drops.
+  step 9, after comeBack, the variable lastResults
+    the model: #[ :REFUSED-LOCKED ]
+    the code:  #[ :APPLIED ]
+
+The failure path: a model where a drop follows its source to the node in its place.
+  step 14, after comeBack, the variable lastResults
+    the model: #[ :APPLIED ]
+    the code:  #[ :REFUSED-GONE ]
+  spec-conformance-divergence: invoking the restart abort-trace
+replay-trace returned
+  => :ABORTED
+
+60 self-checks, 0 mismatches, 0 sections stopped

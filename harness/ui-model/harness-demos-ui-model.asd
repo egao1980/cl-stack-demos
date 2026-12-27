@@ -1,9 +1,9 @@
 (defsystem "harness-demos-ui-model"
-  :version "0.2.0"
-  :description "Demo of ui-spec 0.1.1 (slice UM): the checked model of the ui-protocol run, views and outbox is emitted as Quint and checked, used as a CLOS protocol whose invariants signal, and its frozen traces are replayed on a headless ui-protocol run; a trace ui-protocol does not follow is caught as SPEC-CONFORMANCE-DIVERGENCE and left with ABORT-TRACE"
+  :version "0.3.0"
+  :description "Demo of ui-spec 0.3.0 (slice UM): the checked models of the ui-protocol run, its views, the wire and drops are emitted as Quint and checked, used as a CLOS protocol whose invariants signal, and their frozen traces are replayed on a headless ui-protocol run and over ui-wire; a trace the code does not follow is caught as SPEC-CONFORMANCE-DIVERGENCE and left with ABORT-TRACE"
   :author "Nikolai Matiushev"
   :license "MIT"
-  :depends-on ((:version "ui-spec" "0.2.0")
+  :depends-on ((:version "ui-spec" "0.3.0")
                (:version "ui-protocol" "0.23.0")
                "ui-protocol/headless"
                "ui-spec/headless"
