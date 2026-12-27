@@ -1,4 +1,4 @@
-ui-layout 0.4.0, ui-protocol 0.23.0, optimize-protocol 0.13.0, optimize-backend-cassowary 0.2.0, optimize-backend-qp 0.1.0, optimize-backend-osqp 0.1.1
+ui-layout 0.5.0, ui-protocol 0.25.0, optimize-protocol 0.13.0, optimize-backend-cassowary 0.2.0, optimize-backend-qp 0.1.0, optimize-backend-osqp 0.1.1
 (SBCL 2.6.11)
 
 == 1. A layout is data, and so is its problem ==
@@ -378,5 +378,100 @@ counts what it is asked. The window's edge is dragged:
 Narrower than the longest text: the text wraps, and that is solved.
     240                      97       74   yes
 
+== 10. Panes arranged by rules ==
+The program's view has one constrained node with one list of constraints: rules
+that say which of six named sets apply. The window narrows:
+  width   arrangement   folders           list              letter
+   1100   columns       0 0 180 600       188 0 280 600     476 0 624 600  
+    900   columns       0 0 180 600       188 0 280 600     476 0 424 600  
+    899   rail          0 0 56 600        64 0 200 600      272 0 627 600  
+    560   rail          0 0 48 600        56 0 200 600      264 0 296 600  
+    559   bar           0 552 559 48      0 0 559 544       0 0 0 0        
+    400   bar           0 552 400 48      0 0 400 544       0 0 0 0        
+A letter is opened. The program knows of no arrangement, it states a fact:
+  width   arrangement   folders           list              letter
+    400   bar           0 552 400 48      0 0 0 0           0 0 400 544    
+
+An edge that trembles on the breakpoint 560. The class medium is entered 24 later
+than it is left, so the panes change once:
+  width   arrangement   folders           list              letter
+    558   bar           0 552 558 48      0 0 0 0           0 0 558 544    
+    561   bar           0 552 561 48      0 0 0 0           0 0 561 544    
+    559   bar           0 552 559 48      0 0 0 0           0 0 559 544    
+    562   bar           0 552 562 48      0 0 0 0           0 0 562 544    
+    583   bar           0 552 583 48      0 0 0 0           0 0 583 544    
+    584   rail          0 0 56 600        64 0 200 600      272 0 312 600  
+    561   rail          0 0 49 600        57 0 200 600      265 0 296 600  
+    559   bar           0 552 559 48      0 0 0 0           0 0 559 544    
+
+Why a constraint is there, and why one is not:
+(layout-why-text layout '|GONE.list-2|)
+    gone.list-2 applies
+      rule: (rule (:apply gone ?pane) :- (:width narrow) (:content ?pane) (not (:shown ?pane)))
+      fact: (:content "list")
+      fact: (:width narrow)
+      absent: (:shown "list")
+(layout-why-text layout '(:apply columns))
+    (:apply columns) does not apply
+      rule: (rule (:apply columns) :- (:width wide))
+      fails at: (:width wide)
+
+The person pins the folders at 220, and the window is 640 wide:
+    infeasible layout: 8 constraints cannot hold together
+      :container-width: (= (width :self) 640)
+      rail-0: (= (left "folders") 0)
+        rule: (rule (:apply rail) :- (:width medium))
+        fact: (:width medium)
+      rail-1: (= (left "list") (+ (right "folders") 8))
+        rule: (rule (:apply rail) :- (:width medium))
+        fact: (:width medium)
+      rail-2: (= (left "letter") (+ (right "list") 8))
+        rule: (rule (:apply rail) :- (:width medium))
+        fact: (:width medium)
+      rail-3: (= (right "letter") (width :self))
+        rule: (rule (:apply rail) :- (:width medium))
+        fact: (:width medium)
+      list-least: (>= (width "list") 200)
+        rule: (rule (:apply rail) :- (:width medium))
+        fact: (:width medium)
+      letter-least: (>= (width "letter") 296)
+        rule: (rule (:apply rail) :- (:width medium))
+        fact: (:width medium)
+      pinned.folders.220-0: (= (width "folders") 220)
+        rule: (rule (:apply pinned ?pane ?width) :- (:pin ?pane ?width))
+        fact: (:pin "folders" 220)
+A display goes on with the rectangles it has. At 924 there is room:
+  width   arrangement   folders           list              letter
+    924   columns       0 0 220 600       228 0 280 600     516 0 408 600  
+
+An agent reads the rules as data, adds a rule and a set, and sends them back:
+  width   arrangement   folders           list              letter
+   1100   columns       0 0 180 600       188 0 280 600     476 0 624 600  
+its rules:
+    (rule (:apply columns) :- (:width wide))
+    (rule (:apply rail) :- (:width medium))
+    (rule (:apply bar) :- (:width narrow))
+    (rule (:reading) :- (:open ?mail))
+    (rule (:shown "letter") :- (:reading))
+    (rule (:shown "list") :- (not (:reading)))
+    (rule (:apply alone ?pane) :- (:width narrow) (:content ?pane) (:shown ?pane))
+    (rule (:apply gone ?pane) :- (:width narrow) (:content ?pane) (not (:shown ?pane)))
+    (rule (:apply pinned ?pane ?width) :- (:pin ?pane ?width))
+the agent's:
+    (rule (:apply broad-list) :- (:width wide) (not (:reading)))
+(agent-change-constraints '("mail" "panes") rules :run run)
+  => t
+  width   arrangement   folders           list              letter
+   1100   columns       0 0 180 600       188 0 440 600     636 0 464 600  
+    700   rail          0 0 56 600        64 0 200 600      272 0 428 600  
+With a letter open the agent's rule does not apply:
+  width   arrangement   folders           list              letter
+   1100   columns       0 0 180 600       188 0 280 600     476 0 624 600  
+What is refused, and nothing is changed:
+a rule that says what the width is, which it reads
+  => :rule
+a program that takes no change of its layout
+  => :program
+
 == Summary ==
-76 self-checks, 0 mismatches; 0 sections stopped
+105 self-checks, 0 mismatches; 0 sections stopped

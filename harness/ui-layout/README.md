@@ -1,8 +1,8 @@
 # ui-layout demo: layout constraints for ui-protocol
 
-`harness-demos-ui-layout` runs **ui-layout 0.4.0** (slice UY, [cl-stack#1134](https://github.com/egao1980/cl-stack/issues/1134)) from GHCR. A layout is written as constraints, handed to optimize-protocol as data, and solved: exactly on optimize-backend-cassowary and optimize-backend-qp, in doubles on optimize-backend-osqp. Sections 7 and 8 use it in headless ui-protocol runs, section 9 lays out a tree of boxes with no run. Everything runs in one process, with no network and no display. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "UY contract".
+`harness-demos-ui-layout` runs **ui-layout 0.5.0** (slice UY, [cl-stack#1134](https://github.com/egao1980/cl-stack/issues/1134)) from GHCR. A layout is written as constraints, handed to optimize-protocol as data, and solved: exactly on optimize-backend-cassowary and optimize-backend-qp, in doubles on optimize-backend-osqp. Sections 7, 8 and 10 use it in headless ui-protocol runs, section 9 lays out a tree of boxes with no run. Everything runs in one process, with no network and no display. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "UY contract" and "Layout rules contract".
 
-Every value printed comes from the run. The self-checks compare it with what the constraints give when worked out by hand, and the summary line counts the mismatches. The code is in [`src/demo.lisp`](src/demo.lisp). [`demo-output.txt`](demo-output.txt) is the output of the last run, from the version line on: Windows, SBCL 2.6.11, ui-layout 0.4.0 on ui-protocol 0.23.0, optimize-protocol 0.13.0, and the backends cassowary 0.2.0, qp 0.1.0 and osqp 0.1.1.
+Every value printed comes from the run. The self-checks compare it with what the constraints give when worked out by hand, and the summary line counts the mismatches. The code is in [`src/demo.lisp`](src/demo.lisp). [`demo-output.txt`](demo-output.txt) is the output of the last run, from the version line on: Windows, SBCL 2.6.11, ui-layout 0.5.0 on ui-protocol 0.25.0, optimize-protocol 0.13.0, and the backends cassowary 0.2.0, qp 0.1.0 and osqp 0.1.1.
 
 ## Run
 
@@ -44,5 +44,15 @@ Symbols are printed by name, in lower case and without a package. A rectangle is
    - An agent plays `:workbench` and `:dialog` through `ui-act`; the steps `:view-fact` are what the display reports.
    - The checks hold: props, children, rectangles, and for `:dialog`, which ends too narrow, the ids of the constraints that cannot hold together.
 9. **The window's edge under the pointer.** `make-layout-tree` lays out a log of 24 lines on a backend that counts what it is asked. Four new widths move 73 rectangles each and ask the solver nothing, because the tree knows how its answers move with the width. At 240 the texts wrap, and that is solved. Every width is compared with a tree made afresh.
+10. **Panes arranged by rules** ([`src/rules.lisp`](src/rules.lisp)). A mail program with folders, a list and a letter. Its view has one `constrained` node with one element made by `layout-rules`: three classes of width, nine rules and six named sets of constraints.
+   - The window narrows from 1100 to 400: three columns, then folders as icons, then one pane over a bar. When a letter is opened the program states a fact, and the letter takes the place of the list.
+   - An edge that trembles on the breakpoint 560 changes the panes once, because the class is entered 24 later than it is left.
+   - `layout-why-text` says which rule and facts a constraint rests on, and where a rule that does not apply fails.
+   - The person pins the folders at 220 in a window of 640. That cannot hold, and the report names the rule and the fact of the pin beside those of the arrangement.
+   - An agent reads the rules as data with `ui-node-props`, adds a rule and a set, and sends them with `agent-change-constraints`. A rule that sets the width it reads is refused, and so is any change in a program without a method for `layout-change-message`.
+
+## The video
+
+[`rules.mp4`](rules.mp4) shows the program of section 10 for 32 seconds: the panes are the rectangles of the run, and below the window stand the rules that apply. `./record-rules.sh` makes it: [`src/film.lisp`](src/film.lisp) draws each step as SVG, a headless Chrome or Edge takes the picture, ffmpeg joins them. No window opens. `SBCL` names the program when `sbcl` is not on `PATH`.
 
 No step was worked around.
