@@ -1,4 +1,4 @@
-canvas-protocol 0.17.0, rpc-backend-htmx 0.10.0, theme :ENGELS, chart backend CANVAS-BACKEND-SVG:SVG-BACKEND, htmx 2.0.11 + sse 2.2.4
+canvas-protocol 0.17.1, rpc-backend-htmx 0.12.0, theme :ENGELS, chart backend CANVAS-BACKEND-SVG:SVG-BACKEND, htmx 2.0.11 + sse 2.2.4
 token: 43 chars (printed as <token>)
 
 ========================================================================
@@ -10,9 +10,9 @@ TEST-TABLE (:SORT "-tests") → 200
 THRESHOLD-FORM (:MIN "400") → 200
   <form hx-post="/canvas/HARNESS-DEMOS-CANVAS::TEST-CHART" hx-target="#chart" hx-swap="outerHTML"><label>Minimum assertions<input type="number" name="min" value="400" min="0"></label><button type="submit">Filter</button></form>
 TEST-CHART (:MIN "400") → 200
-  <div id="chart"><figure data-chart="bar"><svg id="chart-assertions-400" viewBox="0 0 640 360" role="img" aria-labelledby="chart-assertions-400-title chart-assertions-400-desc" fill="currentColor" font-family="sans-serif" font-size="12"><title id="chart-assertions-400-title">Assertions (≥ 400)</title><desc id="chart-assertions-400-desc">Bar chart of 1 series: assertions (3 bars).</desc><g><line x1="56" y1="320" x2="624" y2="320" stroke="currentColor"></line><line x1="151" y1="320" x2="151" y2="32 … [2054 chars]
+  <div id="chart"><figure data-chart="bar" data-chart-width="wide"><svg id="chart-assertions-400" viewBox="0 0 640 360" role="img" aria-labelledby="chart-assertions-400-title chart-assertions-400-desc" fill="currentColor" font-family="sans-serif" font-size="12"><title id="chart-assertions-400-title">Assertions (≥ 400)</title><desc id="chart-assertions-400-desc">Bar chart of 1 series: assertions (3 bars).</desc><g><line x1="56" y1="320" x2="624" y2="320" stroke="currentColor"></line><line x1="151"  … [2078 chars]
 TEST-CHART (:MIN "lots") → 200
-  <div id="chart"><small id="min-error" role="alert">min must be an integer</small><figure data-chart="bar"><svg id="chart-assertions-0" viewBox="0 0 640 360" role="img" aria-labelledby="chart-assertions-0-title chart-assertions-0-desc" fill="currentColor" font-family="sans-serif" font-size="12"><title id="chart-assertions-0-title">Assertions (≥ 0)</title><desc id="chart-assertions-0-desc">Bar chart of 1 series: assertions (5 bars).</desc><g><line x1="56" y1="320" x2="624" y2="320" stroke="current … [2609 chars]
+  <div id="chart"><small id="min-error" role="alert">min must be an integer</small><figure data-chart="bar" data-chart-width="wide"><svg id="chart-assertions-0" viewBox="0 0 640 360" role="img" aria-labelledby="chart-assertions-0-title chart-assertions-0-desc" fill="currentColor" font-family="sans-serif" font-size="12"><title id="chart-assertions-0-title">Assertions (≥ 0)</title><desc id="chart-assertions-0-desc">Bar chart of 1 series: assertions (5 bars).</desc><g><line x1="56" y1="217" x2="624"  … [2751 chars]
 TICKER (:N "3") → 200
   event: row
 data: <p>tick 1: policy-protocol ok</p>
@@ -43,11 +43,11 @@ one-time URL    http://127.0.0.1:18467/canvas/HARNESS-DEMOS-CANVAS::DASHBOARD?ca
 same URL again, another client → 403 (the URL token is spent)
 GET dashboard (no HX-Request: full page) → 200 text/html; charset=utf-8
 Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="htmx-config" content="{&quot;allowEval&quot;:false,&quot;allowScriptTags&quot;:false,&quot;historyCacheSize&quot;:0,&quot;includeIndicatorStyles&quot;:false,&quot;refreshOnHistoryMiss&quot;:true,&quot;selfRequestsOnly&quot;:true}"><title>canvas demo</title><link rel="stylesheet" href="/canvas-assets/canvas.css"><script src="/canvas-assets/htmx.min.js"></script><script src="/canvas-assets/htmx-ext-sse.min.js"></script></head><body><main><div data-layout="stack"><h1>Canvas demo: this session's test runs</h1><div data-layout="grid" data-columns="2"><article><header><h3>Test counts</h3></header><div id="tests"><table><caption>Assertions per system (click a header to sort)</caption><thead><tr><th scope="col"><button type="button" hx-get="/canvas/HARNESS-DE … [7591 chars]
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="htmx-config" content="{&quot;allowEval&quot;:false,&quot;allowScriptTags&quot;:false,&quot;historyCacheSize&quot;:0,&quot;includeIndicatorStyles&quot;:false,&quot;refreshOnHistoryMiss&quot;:true,&quot;selfRequestsOnly&quot;:true}"><title>canvas demo</title><link rel="stylesheet" href="/canvas-assets/canvas.css"><script src="/canvas-assets/htmx.min.js"></script><script src="/canvas-assets/htmx-ext-sse.min.js"></script></head><body><main><div data-layout="stack"><h1>Canvas demo: this session's test runs</h1><div data-layout="grid" data-columns="2"><article><header><h3>Test counts</h3></header><div id="tests"><table><caption>Assertions per system (click a header to sort)</caption><thead><tr><th scope="col"><button type="button" hx-get="/canvas/HARNESS-DE … [7757 chars]
 the live region in that page: <div id="ticks" hx-ext="sse" sse-connect="/canvas/HARNESS-DEMOS-CANVAS::TICKER?n=3" sse-swap="row" hx-swap="beforeend" aria-live="polite"><p>Ticks stream in here over SSE (the frozen file has none).</p></div>
 csp-violations of the served dashboard tree: NIL
 form submit: POST min=450 to TEST-CHART (HX-Request) → 200
-  <div id="chart"><figure data-chart="bar"><svg id="chart-assertions-450" viewBox="0 0 640 360" role="img" aria-labelledby="chart-assertions-450-title chart-assertions-450-desc" fill="currentColor" font-family="sans-serif" font-size="12"><title id="chart-assertions-450-title">Assertions (≥ 450)</title><desc id="chart-assertions-450-desc">Bar chart of 1 series: assertions (2 bars).</desc><g><line x1= … [1810 chars]
+  <div id="chart"><figure data-chart="bar" data-chart-width="wide"><svg id="chart-assertions-450" viewBox="0 0 640 360" role="img" aria-labelledby="chart-assertions-450-title chart-assertions-450-desc" fill="currentColor" font-family="sans-serif" font-size="12"><title id="chart-assertions-450-title">Assertions (≥ 450)</title><desc id="chart-assertions-450-desc">Bar chart of 1 series: assertions (2 b … [1834 chars]
 SSE ticker → 200
 event: row
 data: <p>tick 1: policy-protocol ok</p>
@@ -63,7 +63,7 @@ asset htmx.min.js → 200 (served from 'self', htmx 2.0.11)
 ========================================================================
 == 3. freeze: the dashboard as one self-contained static file
 ========================================================================
-wrote dashboard.html: 24288 chars, deterministic: T
+wrote dashboard.html: 24614 chars, deterministic: T
   http:      0 occurrences
   https:     0 occurrences
   //         0 occurrences
@@ -93,8 +93,8 @@ wrote dashboard.html: 24288 chars, deterministic: T
                                                                               :tests)))
                                                     :color "#D55E00")))))
 WARNING: redefining HARNESS-DEMOS-CANVAS::TEST-CHART in DEFUN
-before: <div id="chart"><figure data-chart="bar"><svg id="chart-asse
-after:  <div id="chart"><figure data-chart="scatter"><svg id="chart-
+before: <div id="chart"><figure data-chart="bar" data-chart-width="w
+after:  <div id="chart"><figure data-chart="scatter" data-chart-widt
 bar before: T, scatter after: T, color="#D55E00" after: T
 
 server stopped
@@ -252,7 +252,7 @@ gone:
   <!--                           0
 csp-violations of the cleaned tree: NIL; neutralize leaves it unchanged: T; svg-fragment of its own output gives the same text: T
 csp-violations of the final page (page + the stripped diagram): NIL
-freeze 'diagram → wrote diagram.html: 19879 chars, deterministic: T
+freeze 'diagram → wrote diagram.html: 20039 chars, deterministic: T
   <script        0
    onclick=      0
   <foreignObject 0
@@ -272,16 +272,16 @@ the form (a file input inside → enctype="multipart/form-data", which htmx send
 
 the request htmx-client sends (:post :multipart; text fields first, then one raw part per file, no base64):
   POST /canvas/HARNESS-DEMOS-CANVAS::UPLOAD-IMAGES
-  Content-Type: multipart/form-data; boundary=----cl-stack-c418a5522245460912e7f20ab8632fc4
+  Content-Type: multipart/form-data; boundary=----cl-stack-e7fdfa3471c4e1134ac76eb9f271e749
   Content-Length: 2496
-    ------cl-stack-c418a5522245460912e7f20ab8632fc4\r\n
+    ------cl-stack-e7fdfa3471c4e1134ac76eb9f271e749\r\n
     Content-Disposition: form-data; name="images"; filename="../../chart.png"\r\n
     Content-Type: image/png\r\n
     \r\n
     \x89PNG\r\n
     \x1A\n
     \x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1F\x15\xC4\x89\x00\x00\x00\rIDATx\xDAcd`\xF8_\x0F\x00\x02\x87\x01\x80\xEBG\xBA\x92\x00\x00\x00\x00IEND\xAEB`\x82\r\n
-    ------cl-stack-c418a5522245460912e7f20ab8632fc4\r\n
+    ------cl-stack-e7fdfa3471c4e1134ac76eb9f271e749\r\n
     Content-Disposition: form-data; name="images"; filename="pipeline.svg"\r\n
     Content-Type: image/svg+xml\r\n
     \r\n
@@ -346,7 +346,7 @@ request keys: each canvas takes the keys of its lambda list (htmx-handler-keys)
   GRID-KEY       (:KEY)
   UPLOAD-IMAGES  (:IMAGES)
 GET DASHBOARD (HX-Request), a canvas with no parameters: (defun dashboard () …) → 200
-  <main><div data-layout="stack"><h1>Canvas demo: this session's test runs</h1><div data-layout="grid" … [6735 chars]
+  <main><div data-layout="stack"><h1>Canvas demo: this session's test runs</h1><div data-layout="grid" … [6783 chars]
 GET TEST-TABLE (HX-Request) → 200
 its first header button, clicked: GET /canvas/HARNESS-DEMOS-CANVAS::TEST-TABLE?sort=system → 200
 GET TEST-TABLE?srot=tests (a typo: no keyword has that name) → 400
@@ -355,13 +355,13 @@ GET DASHBOARD?sort=tests (:SORT exists, but DASHBOARD takes nothing) → 400
   <p role="alert">htmx error 400: Unknown param sort</p>
 
 the param cap and the KEYWORD package (max-params 1000, the default):
-KEYWORD package: 6233 symbols
+KEYWORD package: 6270 symbols
 GET DASHBOARD with 1000 random names → 400
-  <p role="alert">htmx error 400: Unknown param bfemdqesdd</p>
+  <p role="alert">htmx error 400: Unknown param k4vpzvlznv</p>
 GET DASHBOARD with 1001 random names → 413
   <p role="alert">htmx error 413: Too many request params</p>
 10 GETs of 1000 random names each (10000 distinct names, none of them a keyword) → 400 400 400 400 400 400 400 400 400 400
-KEYWORD package after those 12 requests (12001 names): 6233 symbols, unchanged: T
+KEYWORD package after those 12 requests (12001 names): 6270 symbols, unchanged: T
 
 Content-Security-Policy (the canvas transport sends +default-csp+ unless told otherwise):
 GET DASHBOARD, no HX-Request (a full page) → 200
@@ -409,7 +409,7 @@ generated token rules: 2424 chars, 2 lines
 the committed canvas.css holds exactly that text: T; the theme's sheet is the committed file, byte for byte: T
 
 derived theme :BRAND: accent #b3261e / #f2b8b5, radius 2px; the default still has #3d63dd
-bound to *canvas-theme*: canvas.css is 19130 octets (the default 19130), sha256 5c12f9834120… (the default 58378fd7ce1c…)
+bound to *canvas-theme*: canvas.css is 19308 octets (the default 19308), sha256 0c46f5aba6e9… (the default b8ab73e9195b…)
 the checksum follows the sheet that is served, so a server's ETag changes with the theme: T
 a frozen page in that theme carries --accent:#b3261e: T, and not the default's: T
 
@@ -435,7 +435,7 @@ box-summary of 1 2 3 4 20:
   (:LOW 1 :Q1 2 :MEDIAN 3 :Q3 4 :HIGH 4 :OUTLIERS (20))
 chart-color-scale from 0 to 30: #440154 #21918C #FDE725
 y axes with :share-y t: (0 150) and (0 150)
-wrote charts.html: 37391 chars, 6 charts
+wrote charts.html: 37551 chars, 6 charts
 chart-grid-draw-list: 179 operations, 960 by 636
 
 refused:
