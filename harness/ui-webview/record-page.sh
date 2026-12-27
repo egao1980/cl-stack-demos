@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Makes page.mp4, or with the argument "editing" or "charts" that one's video:
+# Makes page.mp4, or with the argument "editing", "charts" or "drawings" that one's video:
 # harness-demos-ui-webview/page writes a picture at each step, taken by a headless
 # Chrome or Edge; ffmpeg joins them. No window opens.
 # Needs cl-repo, Chrome or Edge and ffmpeg. About a minute. SBCL names the
@@ -11,7 +11,8 @@ case "$demo" in
   page) size=960:720 ;;
   editing) size=960:600 ;; # its page gets narrower: the rest is grey
   charts) size=1200:720 ;;
-  *) echo "usage: $0 [page|editing|charts]" >&2; exit 2 ;;
+  drawings) size=760:640 ;;
+  *) echo "usage: $0 [page|editing|charts|drawings]" >&2; exit 2 ;;
 esac
 frames="$(mktemp -d ./frames.XXXXXX)"
 trap 'rm -rf "$frames"' EXIT

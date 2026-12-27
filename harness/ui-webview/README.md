@@ -94,3 +94,25 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require :asdf)' \
   --eval '(harness-demos-ui-webview/page:run-charts)' > charts-output.txt 2>&1
 bash record-page.sh charts    # makes charts.mp4
 ```
+
+## A drawing that follows a slider (0.10.0)
+
+The fourth program shows a `drawing-view`: a room, and where the sun falls at an hour of the day. The program makes a canvas-protocol draw list from the hour and the angle of the desk, and canvas-backend-svg puts it into the page as SVG. [`drawings.mp4`](drawings.mp4) is the run as a video, [`drawings-output.txt`](drawings-output.txt) has the steps. Until 0.10.0 the page had an empty box where a drawing belongs.
+
+![The room at two in the afternoon, with the desk turned](drawings.png)
+
+- **What is drawn:** gradients, a clip, shadows and blur, turned and moved groups, dashes, texts, paths.
+- **A slider moves the light.** Each key press makes a new draw list. The slider keeps the focus, because only the drawing is sent.
+- **A name an agent sends** is a text in the picture, also when it looks like markup.
+- **In less room** the drawing is cut, not made smaller.
+- **Dark:** the page follows the system. A draw list has its own colours, so a program that wants others in the dark draws another list.
+- **What cannot be drawn is said.** Where no library draws, `ui-unsupported-node` has the restart `use-placeholder`. A list with an operation that is none is a `ui-backend-error`, and `continue` keeps the picture before it.
+
+The pointer and the keys do not reach a drawing in the page yet ([ui-backend-webview#47](https://github.com/egao1980/ui-backend-webview/issues/47)), so the program is used through its sliders.
+
+```bash
+cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require :asdf)' \
+  --eval '(asdf:load-system :harness-demos-ui-webview/page)' \
+  --eval '(harness-demos-ui-webview/page:run-drawings)' > drawings-output.txt 2>&1
+bash record-page.sh drawings    # makes drawings.mp4
+```
