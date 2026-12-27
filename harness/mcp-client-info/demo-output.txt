@@ -1,0 +1,54 @@
+========================================================================
+== 1. A tool knows its client, and asks it when it can
+========================================================================
+  client: asked "old-editor, delete all notes?", answers accept
+  old-editor (2025-11-25) -> "old-editor said accept: notes deleted"
+  ok  old-editor speaks 2025-11-25 and got its answer
+  client: asked "new-editor, delete all notes?", answers decline
+  new-editor (2026-07-28) -> "new-editor said decline: notes kept"
+  ok  new-editor speaks 2026-07-28 and got its answer
+  old-script (2025-11-25) -> "old-script cannot be asked: notes kept"
+  ok  old-script speaks 2025-11-25 and got its answer
+  new-script (2026-07-28) -> "new-script cannot be asked: notes kept"
+  ok  new-script speaks 2026-07-28 and got its answer
+
+========================================================================
+== 2. Log messages: a 2026-07-28 client gets what it asks for
+========================================================================
+  :log-level NIL -> NIL
+  ok  0 of the tool's 2 messages
+  :log-level "warning" -> ("two notes have no title")
+  ok  1 of the tool's 2 messages
+  :log-level "debug" -> ("opening the store" "two notes have no title")
+  ok  2 of the tool's 2 messages
+
+========================================================================
+== 3. Spans on both sides, and one trace with :trace-context t
+========================================================================
+  :trace-context NIL: client "tools/call sync", server "tools/call sync", same trace no
+  ok  off by default: two traces
+  :trace-context T: client "tools/call sync", server "tools/call sync", same trace yes
+  ok  the server's span is a child of the client's
+2026-12-27T13:47:57.647178Z WARN MCP-PROTOCOL - tool failed tool=broken id=mcp-1 condition=SIMPLE-ERROR
+  broken: ("error.type" "tool_error" "mcp.method.name" "tools/call"
+           "jsonrpc.request.id" "mcp-1" "mcp.protocol.version" "2026-07-28"
+           "gen_ai.tool.name" "broken")
+  ok  a tool that fails marks its span, without the text of the error
+
+========================================================================
+== 4. A question nobody answers: an error, or a restart
+========================================================================
+  no handler: MCP-ERROR, code -32603: input required, and nobody answered
+  ok  the error names the question
+  restarts: PROVIDE-INPUT, DECLINE-INPUT, RETRY, USE-VALUE, CONTINUE, ABORT, EXIT
+  PROVIDE-INPUT -> "accept"
+  ok  the tool went on with the answer
+
+========================================================================
+== Versions
+========================================================================
+  mcp-protocol 0.13.1
+  mcp-backend-stdio 0.7.0
+  telemetry-protocol 0.9.0
+
+12 checks, 0 failed
