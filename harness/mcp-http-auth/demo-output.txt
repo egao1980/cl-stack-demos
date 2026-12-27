@@ -1,15 +1,5 @@
-; cl-repo: dependencies from cl-repo.lock (95 packages)
-This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
-More information about SBCL is available at <http://www.sbcl.org/>.
-
-SBCL is free software, provided as is, with absolutely no warranty.
-It is mostly in the public domain; some portions are provided under
-BSD-style licenses.  See the CREDITS and COPYING files in the
-distribution for more information.
-;;; Computing Hangul syllable names
-
 ========================================================================
-== mcp-backend-streamable-http 0.7.0: MCP over HTTP with bearer tokens
+== mcp-backend-streamable-http 0.11.1: MCP over HTTP with bearer tokens
 ========================================================================
   no *http-server-backend* bound: served on async-server
   ok   mcp-serve picked http-server-backend-async
@@ -27,10 +17,13 @@ distribution for more information.
 ========================================================================
 == 2. Refused callers: 401 before the body is read
 ========================================================================
+2026-12-27T12:21:46.027711Z INFO MCP-BACKEND-STREAMABLE-HTTP - request refused peer-addr=127.0.0.1 peer-port=62495 method=POST target=/ trace-id=d56b2fe93ccda04416ecebdb4ac7585c span-id=fe8a1f659d28aaa5 status=401 reason="no principal" remote-addr=127.0.0.1
   no Authorization header -> 401, WWW-Authenticate: Bearer
   ok   no Authorization header is 401 with a Bearer challenge
+2026-12-27T12:21:46.037216Z INFO MCP-BACKEND-STREAMABLE-HTTP - request refused peer-addr=127.0.0.1 peer-port=62495 method=POST target=/ trace-id=32be1a86c802b8e9a1375294b443026e span-id=85f91b3afb4448ef status=401 reason="no principal" remote-addr=127.0.0.1
   a wrong token -> 401, WWW-Authenticate: Bearer
   ok   a wrong token is 401 with a Bearer challenge
+2026-12-27T12:21:46.039337Z INFO MCP-BACKEND-STREAMABLE-HTTP - request refused peer-addr=127.0.0.1 peer-port=62495 method=POST target=/ trace-id=55e9800d520d982415769f866e8b48b3 span-id=cc2e4544c564ebc9 status=401 reason="no principal" remote-addr=127.0.0.1
   a wrong token and a body that is not JSON -> 401, WWW-Authenticate: Bearer
   ok   a wrong token and a body that is not JSON is 401 with a Bearer challenge
 
@@ -38,6 +31,8 @@ distribution for more information.
 == 3. A session belongs to the machine that opened it
 ========================================================================
   mac's session: a 32-character Mcp-Session-Id
+2026-12-27T12:21:46.039864Z WARN MCP-BACKEND-STREAMABLE-HTTP - session refused: the caller's principal does not match the one that opened it. This may be another caller. If callers lose their own sessions, :AUTHENTICATE may build a fresh object per request, which the default EQUAL does not match: pass :PRINCIPAL-TEST. Logged once per app. peer-addr=127.0.0.1 peer-port=62495 method=POST target=/ trace-id=ea6908c8b46ab7c5f65569f1ee37fab4 span-id=8cb18aa79294ad3b
+2026-12-27T12:21:46.039864Z INFO MCP-BACKEND-STREAMABLE-HTTP - request refused peer-addr=127.0.0.1 peer-port=62495 method=POST target=/ trace-id=ea6908c8b46ab7c5f65569f1ee37fab4 span-id=8cb18aa79294ad3b status=404 reason="unknown or expired session" remote-addr=127.0.0.1
   win sends mac's Mcp-Session-Id -> 404
   ok   another principal cannot use the session (404, as for an unknown id)
   mac sends its own Mcp-Session-Id -> 200
@@ -47,6 +42,7 @@ distribution for more information.
 ========================================================================
 == 4. A client without a token: the condition, and a restart that supplies one
 ========================================================================
+2026-12-27T12:21:46.046904Z INFO MCP-BACKEND-STREAMABLE-HTTP - request refused peer-addr=127.0.0.1 peer-port=62497 method=POST target=/ trace-id=f5aba6676e7e50156cfb75176e5cb622 span-id=a8cb41218ae55dcf status=401 reason="no principal" remote-addr=127.0.0.1
   signalled MCP-PROTOCOL:MCP-ERROR: HTTP 401 Authorization: Bearer <token> required [-32603]
   restarts: retry, use-value, use-token, continue, abort, exit
   handler: invoke USE-TOKEN with the mac token
