@@ -1,4 +1,4 @@
-ui-layout 0.1.0, ui-protocol 0.9.0, optimize-protocol 0.6.0, optimize-backend-cassowary 0.1.0, optimize-backend-qp 0.1.0, optimize-backend-osqp 0.1.0
+ui-layout 0.4.0, ui-protocol 0.23.0, optimize-protocol 0.13.0, optimize-backend-cassowary 0.2.0, optimize-backend-qp 0.1.0, optimize-backend-osqp 0.1.1
 (SBCL 2.6.11)
 
 == 1. A layout is data, and so is its problem ==
@@ -345,5 +345,38 @@ Too narrow, and the run says why:
       7: (>= (width "editor") 400)
       (:lower nav.width): (>= (width "nav") 0)
 
+== 8. The gallery by its shared names ==
+A host that plays ui-protocol/gallery by GALLERY-NAMES, GALLERY-PROGRAM,
+GALLERY-SCRIPT, GALLERY-CHECKS and GALLERY-AGENT-SCRIPT plays these too:
+(gallery-names)
+  => (:workbench :dialog)
+:workbench: 3 facts of the display, and an agent that does
+    (("main" "tools" "nav-size") :change 300)
+    (("main" "tools" "toggle-side") :click)
+  log :info "ui-act" (:run "ui-layout-gallery" :key-path ("main" "tools" "nav-size") :action :change :caller "agent" :payload (300))
+  log :info "ui-act" (:run "ui-layout-gallery" :key-path ("main" "tools" "toggle-side") :action :click :caller "agent")
+    holds: (:children ("main" "work") ("nav" "editor"))
+    holds: (:prop ("main" "tools" "nav-size") :value 300)
+    holds: (:rectangles ((("main" "work" "nav") 0 0 292 600) (("main" "work" "editor") 300 0 400 600)))
+    holds: (:quit-p nil)
+:dialog: 12 facts of the display, and an agent that does
+    (("main" "form" "field") :change "Ada")
+  log :info "ui-act" (:run "ui-layout-gallery" :key-path ("main" "form" "field") :action :change :caller "agent" :payload ("Ada"))
+    holds: (:prop ("main" "form" "field") :value "Ada")
+    holds: (:infeasible ("main" "form") (:container-width 0 2 3 label.min-width field.min-width))
+    holds: (:quit-p nil)
+
+== 9. The window's edge under the pointer ==
+A log of 24 lines: an icon, a text that takes what is left, a time. The backend
+counts what it is asked. The window's edge is dragged:
+  width   rectangles that moved   solves   as in a tree made afresh
+    800                      97       98   yes
+    790                      73        0   yes
+    777                      73        0   yes
+   1000                      73        0   yes
+    420                      73        0   yes
+Narrower than the longest text: the text wraps, and that is solved.
+    240                      97       74   yes
+
 == Summary ==
-56 self-checks, 0 mismatches; 0 sections stopped
+76 self-checks, 0 mismatches; 0 sections stopped

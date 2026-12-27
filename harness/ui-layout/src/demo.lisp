@@ -1,5 +1,5 @@
-;;;; ui-layout 0.1.0 (slice UY): layout constraints for ui-protocol, solved
-;;;; through optimize-protocol.
+;;;; ui-layout 0.4.0: layout constraints for ui-protocol, solved through
+;;;; optimize-protocol.
 ;;;;
 ;;;; Every value printed comes from the run. CHECK compares it with what was
 ;;;; worked out by hand from the constraints and prints only a mismatch; the
@@ -556,6 +556,116 @@ are violated by the square of what they miss."
 
 ;;; Entry point ------------------------------------------------------------
 
+;;; 8. The gallery by its shared names ----------------------------------------
+
+(defun play-step (run step)
+  "One step of GALLERY-AGENT-SCRIPT: what an agent does, or what a display reports."
+  (ecase (first step)
+    (:act (destructuring-bind (key-path action &optional (value nil value-p)) (rest step)
+            (if value-p
+                (ui:ui-act key-path action :value value :run run)
+                (ui:ui-act key-path action :run run))))
+    (:view-fact (ui:ui-set-view-fact run :display (second step) (third step)))))
+
+(defun snapshot-at (snapshots key-path)
+  "The snapshot (CLASS KEY PROPS CHILDREN) at KEY-PATH below SNAPSHOTS."
+  (let ((snapshot (find (first key-path) snapshots :key #'second :test #'equal)))
+    (if (rest key-path)
+        (snapshot-at (fourth snapshot) (rest key-path))
+        snapshot)))
+
+(defun check-actual (run check)
+  "What RUN has where CHECK of the gallery states its last element."
+  (destructuring-bind (kind . arguments) check
+    (flet ((snapshot ()
+             (snapshot-at (headless:ui-snapshot run) (first arguments))))
+      (ecase kind
+        (:prop (cdr (assoc (second arguments) (third (snapshot)))))
+        (:children (mapcar #'second (fourth (snapshot))))
+        (:quit-p (and (headless:ui-quit-p run) t))
+        (:rectangles (layout-headless:headless-rectangles run))
+        (:infeasible (let ((report (check-layout (layout-headless:headless-layout
+                                                  run (first arguments)))))
+                       (and report (layout-report-ids report))))))))
+
+(defun demo-gallery ()
+  (out "A host that plays ui-protocol/gallery by GALLERY-NAMES, GALLERY-PROGRAM,~%GALLERY-SCRIPT, GALLERY-CHECKS and GALLERY-AGENT-SCRIPT plays these too:")
+  (check (show "(gallery-names)" (gallery:gallery-names)) '(:workbench :dialog) "names")
+  (dolist (name (gallery:gallery-names))
+    (let ((run (headless:make-headless-ui (gallery:gallery-program name)
+                                          :agent-access :act :name "ui-layout-gallery"))
+          (script (gallery:gallery-agent-script name)))
+      (unwind-protect
+           (progn
+             (out "~(~S~): ~D facts of the display, and an agent that does~{~%    ~A~}"
+                  name (count :view-fact script :key #'first)
+                  (loop for step in script
+                        when (eq :act (first step)) collect (text (rest step))))
+             (dolist (step script)
+               (play-step run step)
+               (headless:ui-step run))
+             (dolist (check (gallery:gallery-checks name))
+               (let ((stated (first (last check)))
+                     (actual (check-actual run check)))
+                 (check actual stated (text check))
+                 (out "    ~:[DIFFERS~;holds~]: ~A" (equal actual stated) (text check)))))
+        (ui:ui-stop run)))))
+
+;;; 9. The window's edge under the pointer ------------------------------------
+
+(defclass counting-backend (optimize-backend-cassowary:cassowary-backend)
+  ((solves :initform 0 :accessor solves))
+  (:documentation "The default backend, counting what it is asked."))
+
+(defmethod opt:backend-solve-range :before ((backend counting-backend) problem id
+                                            &key budget)
+  (declare (ignore problem id budget))
+  (incf (solves backend)))
+
+(defun measure (words width)
+  "A character is 10 wide, a line 20 high."
+  (let* ((count (length words))
+         (columns (if width (max 1 (floor width 10)) (max 1 count))))
+    (values (* 10 (min count columns)) (* 20 (max 1 (ceiling count columns))))))
+
+(defun log-box (count)
+  "COUNT lines below each other: an icon, a text that takes what is left, a time."
+  (box "log"
+       :constraints (stack-constraints (loop for line below count collect line)
+                                       :gap 4 :padding 8)
+       :children (loop for line below count
+                       collect (box line
+                                    :constraints (stack-constraints '(0 1 2) :gap 8 :fill 1
+                                                                             :direction :horizontal)
+                                    :children
+                                    (list (box 0 :content '(:natural-width 16 :natural-height 16))
+                                          (box 1 :measured (format nil "line ~D of the log" line))
+                                          (box 2 :content '(:natural-width 60
+                                                            :natural-height 16)))))))
+
+(defun demo-width ()
+  (let* ((log (log-box 24))
+         (backend (make-instance 'counting-backend))
+         (tree (make-layout-tree log :width 800 :height 1200 :measure #'measure
+                                     :backend backend)))
+    (out "A log of 24 lines: an icon, a text that takes what is left, a time. The backend~%counts what it is asked. The window's edge is dragged:")
+    (out "  width   rectangles that moved   solves   as in a tree made afresh")
+    (flet ((at (width)
+             (layout-tree-resize tree width 1200)
+             (setf (solves backend) 0)
+             (let* ((moved (length (update-layout-tree tree)))
+                    (fresh (make-layout-tree log :width width :height 1200 :measure #'measure)))
+               (update-layout-tree fresh)
+               (let ((same (equal (layout-tree-rectangles tree) (layout-tree-rectangles fresh))))
+                 (check same t (format nil "the rectangles at ~D" width))
+                 (out "  ~5D   ~21D   ~6D   ~:[NO~;yes~]" width moved (solves backend) same)
+                 (solves backend)))))
+      (check (plusp (at 800)) t "the first layout is solved")
+      (dolist (width '(790 777 1000 420))
+        (check (at width) 0 (format nil "nothing to solve at ~D" width)))
+      (out "Narrower than the longest text: the text wraps, and that is solved.")
+      (check (plusp (at 240)) t "a width at which texts wrap is solved"))))
+
 (defun run-demos ()
   "Run every section. -> true when no section stopped and no check failed."
   (setf *checks* 0 *mismatches* 0 *failed-sections* '())
@@ -572,6 +682,8 @@ are violated by the square of what they miss."
   (section "5. A session: resize, drag, constraints by name" (demo-session))
   (section "6. Squared wishes: exact, and good enough" (demo-squared))
   (section "7. In a headless ui-protocol run" (with-demo-log () (demo-run)))
+  (section "8. The gallery by its shared names" (with-demo-log () (demo-gallery)))
+  (section "9. The window's edge under the pointer" (demo-width))
   (out "~%== Summary ==")
   (out "~D self-check~:P, ~D mismatch~:*~[es~;~:;es~]; ~D section~:P stopped~@[: ~{~A~^, ~}~]"
        *checks* *mismatches* (length *failed-sections*) (reverse *failed-sections*))
