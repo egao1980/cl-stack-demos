@@ -1,4 +1,4 @@
-repl-protocol 0.13.0, repl-backend-swank 0.3.1, repl-backend-python 0.4.0, repl-backend-cdp 0.2.2, repl-backend-shell 0.4.0, repl-backend-powershell 0.3.0 (SBCL 2.6.11)
+repl-protocol 0.17.0, repl-backend-swank 0.4.0, repl-backend-python 0.4.3, repl-backend-cdp 0.2.5, repl-backend-shell 0.4.2, repl-backend-powershell 0.3.2 (SBCL 2.6.11)
 
 ==============================================================================
 == 1. One API, many runtimes
@@ -6,40 +6,43 @@ repl-protocol 0.13.0, repl-backend-swank 0.3.1, repl-backend-python 0.4.0, repl-
   ; Each session is a process of its own. The calls are the same generic functions.
 
 > (defparameter lisp (repl-spawn (repl-backend-swank:make-swank-backend)))
-  → swank-connection, 1.9 s
+2026-12-27T10:34:03.464038Z INFO COMMON-LISP-USER - image started command="ros +Q run --" pid=51875 log=/var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/repl-7CYUY2MB.log
+2026-12-27T10:34:05.954548Z INFO COMMON-LISP-USER - image serves pid=51875 port=59238 ms=2522
+2026-12-27T10:34:05.968772Z INFO COMMON-LISP-USER - repl connected repl=127.0.0.1:59238
+  → swank-connection, 2.5 s
 > (repl-eval lisp "(+ 1 2)")
   → 3
 > (repl-connection-info lisp)
-  → common-lisp, SBCL 2.6.11, pid 93966, context COMMON-LISP-USER
+  → common-lisp, SBCL 2.6.11, pid 51875, context COMMON-LISP-USER
 
 > (defparameter python (repl-spawn (repl-backend-python:make-python-backend)))
-  → python-connection, 0.5 s
+  → python-connection, 0.1 s
 > (repl-eval python "1 + 2")
   → 3
 > (repl-connection-info python)
-  → python, CPython 3.13.7, pid 93993, context __main__
+  → python, CPython 3.15.3, pid 52152, context __main__
 
 > (defparameter node (repl-spawn (repl-backend-cdp:make-cdp-backend)))
-  → cdp-connection, 0.3 s
+  → cdp-connection, 0.4 s
 > (repl-eval node "1 + 2")
   → 3
 > (repl-connection-info node)
-  → javascript, Node.js v26.15.0, pid 93998, context /opt/homebrew/bin/node[93998]
+  → javascript, Node.js v26.15.0, pid 52160, context /opt/homebrew/bin/node[52160]
 
 > (defparameter page (repl-connect (repl-backend-cdp:make-cdp-backend) :url (headless-browser-url)))
-  → cdp-connection, 1.2 s
+  → cdp-connection, 1.1 s
 > (repl-eval page "1 + 2")
   → 3
 > (repl-connection-info page)
-  → javascript, Chrome 158.0.8127.109
+  → javascript, Chrome 160.0.8195.44, pid 52174, context about:blank
 
 > (defparameter bash (repl-spawn (repl-backend-shell:make-shell-backend)))
-  → shell-connection, 0.1 s
+  → shell-connection, 0.0 s
 > (repl-eval bash "echo $((1 + 2))")
   → 0
     | 3
 > (repl-connection-info bash)
-  → shell, bash 5.3.20(1)-release, pid 94034, context ~/Projects/cl-workspace/lane-cl-stack-demos-repl-40/harness/repl
+  → shell, bash 5.3.20(1)-release, pid 52257, context ~/Projects/cl-workspace/lane-demos-repl-focus/harness/repl
 
 > (defparameter bash3 (repl-spawn (repl-backend-shell:make-shell-backend :program "/bin/bash")))
   → shell-connection, 0.0 s
@@ -47,7 +50,7 @@ repl-protocol 0.13.0, repl-backend-swank 0.3.1, repl-backend-python 0.4.0, repl-
   → 0
     | 3
 > (repl-connection-info bash3)
-  → shell, bash 3.2.57(1)-release, pid 94042, context ~/Projects/cl-workspace/lane-cl-stack-demos-repl-40/harness/repl
+  → shell, bash 3.2.57(1)-release, pid 52267, context ~/Projects/cl-workspace/lane-demos-repl-focus/harness/repl
 
 > (defparameter zsh (repl-spawn (repl-backend-shell:make-shell-backend :program "zsh")))
   → shell-connection, 0.0 s
@@ -55,7 +58,7 @@ repl-protocol 0.13.0, repl-backend-swank 0.3.1, repl-backend-python 0.4.0, repl-
   → 0
     | 3
 > (repl-connection-info zsh)
-  → shell, zsh 5.9, pid 94052, context ~/Projects/cl-workspace/lane-cl-stack-demos-repl-40/harness/repl
+  → shell, zsh 5.9, pid 52277, context ~/Projects/cl-workspace/lane-demos-repl-focus/harness/repl
 
 > (defparameter sh (repl-spawn (repl-backend-shell:make-shell-backend :program (posix-shell))))
   → shell-connection, 0.0 s
@@ -63,14 +66,14 @@ repl-protocol 0.13.0, repl-backend-swank 0.3.1, repl-backend-python 0.4.0, repl-
   → 0
     | 3
 > (repl-connection-info sh)
-  → shell, dash, pid 94060, context ~/Projects/cl-workspace/lane-cl-stack-demos-repl-40/harness/repl
+  → shell, dash unknown, pid 52285, context ~/Projects/cl-workspace/lane-demos-repl-focus/harness/repl
 
 > (defparameter pwsh (repl-spawn (powershell-backend)))
-  → powershell-connection, 0.9 s
+  → powershell-connection, 1.7 s
 > (repl-eval pwsh "1 + 2")
   → 3
 > (repl-connection-info pwsh)
-  → powershell, Core 7.7.0, pid 94065, context ~/Projects/cl-workspace/lane-cl-stack-demos-repl-40/harness/repl
+  → powershell, Core 7.7.0, pid 52292, context ~/Projects/cl-workspace/lane-demos-repl-focus/harness/repl
 
   ; A shell's value is the exit status; what the command printed is the output.
 
@@ -87,7 +90,7 @@ repl-protocol 0.13.0, repl-backend-swank 0.3.1, repl-backend-python 0.4.0, repl-
     2  (SB-INT:SIMPLE-EVAL-IN-LEXENV (+ 1 (SHARE 1 0)) #<NULL-LEXENV>)
   ; Lisp has restarts of its own. The other runtimes get ABORT plus RETRY or CONTINUE.
 > (repl-invoke-restart lisp 0)
-  → aborted: #<DIVISION-BY-ZERO {8009B3E033}>
+  → aborted: #<DIVISION-BY-ZERO {8005550593}>
   ; A compiler note and a definition carry a source location:
 > (repl-compile-string lisp "(defun half (x) (/ x 2 unknown-variable))" :filename (work-file "share.lisp"))
   → ok, 1 note
@@ -154,27 +157,28 @@ repl-protocol 0.13.0, repl-backend-swank 0.3.1, repl-backend-python 0.4.0, repl-
     :threads                  yes    yes    yes   yes   yes    yes   yes   ·   yes
     :kill-thread              yes     ·      ·     ·    yes    yes   yes   ·   yes
     :channels                  ·      ·      ·     ·     ·      ·     ·    ·    ·
-  of 41                        38     31     30    27    23    23    21   11    32
+    :image-events             yes     ·      ·     ·     ·      ·     ·    ·    ·
+  of 42                        39     31     30    27    23    23    21   11    32
 
   Lisp   = SBCL 2.6.11
-  Python = CPython 3.13.7  (darwin, posix, arm64, python3.13)
+  Python = CPython 3.15.3  (darwin, posix, arm64, python3.15)
   Node   = Node.js v26.15.0  (NODE, LIVE-EDIT)
-  page   = Chrome 158.0.8127.109
+  page   = Chrome 160.0.8195.44
   bash   = bash 5.3.20(1)-release  (associative-arrays, xtrace-fd)
   bash3  = bash 3.2.57(1)-release
   zsh    = zsh 5.9  (associative-arrays)
-  sh     = dash
+  sh     = dash unknown
   pwsh   = Core 7.7.0  (Core, Unix, macOS 27.2.1)
 
 -- An operation without its capability refuses
-  ; sh lacks 30 of the 41 capabilities. These 29 operations signal repl-not-supported:
+  ; sh lacks 31 of the 42 capabilities. These 30 operations signal repl-not-supported:
     repl-interrupt repl-invoke-restart repl-backtrace repl-frame-locals
     repl-frame-source repl-eval-in-frame repl-step repl-restart-frame
     repl-return-from-frame repl-inspect repl-inspect-result repl-inspect-part
     repl-inspector-pop repl-inspector-next repl-inspector-action repl-inspect-frame-var
     repl-inspect-condition repl-documentation repl-arglist repl-completions
     repl-apropos repl-find-definitions repl-xref repl-macroexpand repl-trace
-    repl-untrace repl-list-threads repl-kill-thread repl-open-channel
+    repl-untrace repl-list-threads repl-kill-thread repl-open-channel repl-image-events
 > (repl-backtrace sh)
   → signals repl-not-supported: This backend does not support repl-backtrace
 > (repl-inspect sh "HOME")
@@ -295,7 +299,7 @@ repl-protocol 0.13.0, repl-backend-swank 0.3.1, repl-backend-python 0.4.0, repl-
     | orders.parse_record: function
     |   parse_record(line)
     |   Parse 'name,quantity,price'; the quantity may be a word.
-    |   value: <function parse_record at 0x107e90f40>
+    |   value: <function parse_record at 0x1062516f0>
     |   defined at <repl-compile-7>:3
 
 -- The inspector on a dict
@@ -594,7 +598,7 @@ repl-protocol 0.13.0, repl-backend-swank 0.3.1, repl-backend-python 0.4.0, repl-
   → 43
 > (repl-list-threads node)
   → 2 items
-    0  /opt/homebrew/bin/node[93998]  main context
+    0  /opt/homebrew/bin/node[52160]  main context
     1  sandbox  context
 
 ==============================================================================
@@ -604,7 +608,7 @@ repl-protocol 0.13.0, repl-backend-swank 0.3.1, repl-backend-python 0.4.0, repl-
 -- Attach to headless Chrome
   ; Started by the demo: --headless=new --remote-debugging-port=0, a fresh profile, a mock keychain.
 > (repl-connection-info page)
-  → javascript, Chrome 158.0.8127.109
+  → javascript, Chrome 160.0.8195.44, pid 52174, context about:blank
 > (repl-eval page "document.title")
   → ''
 > (repl-eval page "document.title = 'driven from Lisp'; document.title")
@@ -891,7 +895,7 @@ repl-protocol 0.13.0, repl-backend-swank 0.3.1, repl-backend-python 0.4.0, repl-
 
 -- bash 3.2 (macOS /bin/bash): no associative arrays
 > (repl-connection-info bash3)
-  → shell, bash 3.2.57(1)-release, pid 94042, context ~/Projects/cl-workspace/lane-cl-stack-demos-repl-40/harness/repl
+  → shell, bash 3.2.57(1)-release, pid 52267, context ~/Projects/cl-workspace/lane-demos-repl-focus/harness/repl
 > (repl-eval bash3 "n=41; inc() { n=$((n + 1)); }; cd /usr")
   → 0
 > (repl-eval bash3 "inc; echo $n $PWD")
@@ -947,7 +951,7 @@ repl-protocol 0.13.0, repl-backend-swank 0.3.1, repl-backend-python 0.4.0, repl-
 
 -- zsh
 > (repl-connection-info zsh)
-  → shell, zsh 5.9, pid 94052, context ~/Projects/cl-workspace/lane-cl-stack-demos-repl-40/harness/repl
+  → shell, zsh 5.9, pid 52277, context ~/Projects/cl-workspace/lane-demos-repl-focus/harness/repl
 > (repl-eval zsh "n=41; inc() { n=$((n + 1)); }; cd /usr")
   → 0
 > (repl-eval zsh "inc; echo $n $PWD")
@@ -972,7 +976,7 @@ repl-protocol 0.13.0, repl-backend-swank 0.3.1, repl-backend-python 0.4.0, repl-
     error: unmatched "  (line 1)
 > (repl-describe zsh "greet")
   → text, 4 lines
-    | greet is a shell function from <tmp>/repl-shell-S1XI9PI18K/9.code
+    | greet is a shell function from <tmp>/repl-shell-5XMK6JJSQI/9.code
     | greet () {
     | 	echo "good evening, $1"
     | }
@@ -999,7 +1003,7 @@ repl-protocol 0.13.0, repl-backend-swank 0.3.1, repl-backend-python 0.4.0, repl-
 
 -- A plain POSIX sh: eval, load, compile, describe, set -x
 > (repl-connection-info sh)
-  → shell, dash, pid 94060, context ~/Projects/cl-workspace/lane-cl-stack-demos-repl-40/harness/repl
+  → shell, dash unknown, pid 52285, context ~/Projects/cl-workspace/lane-demos-repl-focus/harness/repl
 > (repl-eval sh "n=41; inc() { n=$((n + 1)); }; cd /usr")
   → 0
 > (repl-eval sh "inc; echo $n $PWD")
@@ -1047,7 +1051,7 @@ repl-protocol 0.13.0, repl-backend-swank 0.3.1, repl-backend-python 0.4.0, repl-
 
 -- Objects as values
 > (repl-connection-info pwsh)
-  → powershell, Core 7.7.0, pid 94065, context ~/Projects/cl-workspace/lane-cl-stack-demos-repl-40/harness/repl
+  → powershell, Core 7.7.0, pid 52292, context ~/Projects/cl-workspace/lane-demos-repl-focus/harness/repl
 > (repl-eval pwsh "$stack = 'swank', 'python', 'cdp', 'shell', 'powershell'; $stack.Count")
   → 5
 > (repl-eval pwsh "$stack | Where-Object Length -gt 5 | ForEach-Object ToUpper")
@@ -1056,7 +1060,7 @@ repl-protocol 0.13.0, repl-backend-swank 0.3.1, repl-backend-python 0.4.0, repl-
              "[pscustomobject]@{ Name = 'repl-protocol'; Backends = $stack.Count; Released = [datetime]'2026-12-01' }")
   → [pscustomobject]@{Name = 'repl-protocol'; Backends = 5; Released = 2026-12-01 00:00:00}
 > (repl-eval pwsh "Get-Process -Id $PID | Select-Object ProcessName, Id")
-  → [pscustomobject]@{ProcessName = 'pwsh'; Id = 94065}
+  → [pscustomobject]@{ProcessName = 'pwsh'; Id = 52292}
 > (repl-eval pwsh "Write-Output 'to the pipeline'; Write-Host 'to the host'; Write-Warning 'careful'")
   → 'to the pipeline'
     | to the host
@@ -1169,10 +1173,13 @@ repl-protocol 0.13.0, repl-backend-swank 0.3.1, repl-backend-python 0.4.0, repl-
 
 -- ECL: one image at a time
 > (repl-spawn (repl-backend-swank:make-swank-backend) :command '("ros" "-L" "ecl" "+Q" "run" "--"))
-  → #<REPL-BACKEND-SWANK:SWANK-CONNECTION {8008AC9D53}>
+2026-12-27T10:34:13.727993Z INFO COMMON-LISP-USER - image started command="ros -L ecl +Q run --" pid=52657 log=/var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/repl-B3OPA3JS.log
+2026-12-27T10:34:24.818141Z INFO COMMON-LISP-USER - image serves pid=52657 port=59418 ms=11112
+2026-12-27T10:34:24.819627Z INFO COMMON-LISP-USER - repl connected repl=127.0.0.1:59418
+  → #<REPL-BACKEND-SWANK:SWANK-CONNECTION {800CD31173}>
 > (repl-capability-gaps conn)
   → 4 items
-    (:STEP . "Swank and Slynk step only in SBCL; elsewhere STEP is the image's own terminal stepper, which waits on a terminal nobody answers (#53)")
+    (:STEP . "Swank and Slynk step only in SBCL and Miser; elsewhere STEP is the image's own terminal stepper, which waits on a terminal nobody answers (# …
     (:EVAL-IN-FRAME . "ECL's Swank / Slynk backend evaluates with SI:EVAL-WITH-ENV in the frame's environment, which dies with a segmentation violation (E …
     (:RESTART-FRAME . "ECL's Swank / Slynk backend has no RESTART-FRAME")
     (:RETURN-FROM-FRAME . "ECL's Swank / Slynk backend has no RETURN-FROM-FRAME")
@@ -1190,79 +1197,121 @@ repl-protocol 0.13.0, repl-backend-swank 0.3.1, repl-backend-python 0.4.0, repl-
                        (restart-info-index
                         (find-if (lambda (r) (search "ABORT" (string (restart-info-name r))))
                                  (debugger-state-restarts state))))
-  → aborted: #<a SIMPLE-ERROR 0x108f403c0>
+  → aborted: #<a SIMPLE-ERROR 0x10bb1e680>
 > (repl-restart-frame conn 0)
   → signals repl-not-supported: This backend does not support repl-restart-frame
+2026-12-27T10:34:24.834541Z INFO COMMON-LISP-USER - repl closed repl=127.0.0.1:59418 reason="closed by client"
 
 -- CCL: one image at a time
 > (repl-spawn (repl-backend-swank:make-swank-backend) :command '("ros" "-L" "ccl-bin" "+Q" "run" "--"))
-  → #<REPL-BACKEND-SWANK:SWANK-CONNECTION {8009077A93}>
+2026-12-27T10:34:24.951404Z INFO COMMON-LISP-USER - image started command="ros -L ccl-bin +Q run --" pid=57211 log=/var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/repl-PYPY45L6.log
+2026-12-27T10:34:27.095236Z INFO COMMON-LISP-USER - image serves pid=57211 port=59443 ms=2164
+2026-12-27T10:34:27.096315Z INFO COMMON-LISP-USER - repl connected repl=127.0.0.1:59443
+  → #<REPL-BACKEND-SWANK:SWANK-CONNECTION {80061E91C3}>
 > (repl-capability-gaps conn)
-  → 3 items
-    (:STEP . "Swank and Slynk step only in SBCL; elsewhere STEP is the image's own terminal stepper, which waits on a terminal nobody answers (#53)")
-    (:RESTART-FRAME . "CCL's APPLY-IN-FRAME, which RESTART-FRAME needs, is not implemented on ARM64 and has bitrotted on x86-64")
-    (:RETURN-FROM-FRAME . "CCL's APPLY-IN-FRAME, which RETURN-FROM-FRAME needs, is not implemented on ARM64 and has bitrotted on x86-64")
+2026-12-27T10:34:27.101036Z WARN COMMON-LISP-USER - question about the image's Lisp failed repl=127.0.0.1:59443 error="The request failed in the image: Unknown character name - \"QUOTATION_MARK\" ."
+  → 1 item
+    (:STEP . "Swank and Slynk step only in SBCL and Miser; elsewhere STEP is the image's own terminal stepper, which waits on a terminal nobody answers (# …
   ; CCL evaluates in a frame; its gaps are elsewhere.
-> (repl-restart-frame conn 0)
-  → signals repl-not-supported: This backend does not support repl-restart-frame
+2026-12-27T10:34:27.101105Z INFO COMMON-LISP-USER - repl closed repl=127.0.0.1:59443 reason="closed by client"
 
 -- ABCL: one image at a time
 > (repl-spawn (repl-backend-swank:make-swank-backend) :command '("ros" "-L" "abcl-bin" "+Q" "run" "--"))
-  → #<REPL-BACKEND-SWANK:SWANK-CONNECTION {800907AB43}>
+2026-12-27T10:34:27.202743Z INFO COMMON-LISP-USER - image started command="ros -L abcl-bin +Q run --" pid=57392 log=/var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/repl-C69QDEU9.log
+2026-12-27T10:34:45.892451Z INFO COMMON-LISP-USER - image serves pid=57392 port=59588 ms=18711
+2026-12-27T10:34:45.894472Z INFO COMMON-LISP-USER - repl connected repl=127.0.0.1:59588
+  → #<REPL-BACKEND-SWANK:SWANK-CONNECTION {80061EE8E3}>
 > (repl-capability-gaps conn)
-  → 4 items
-    (:STEP . "Swank and Slynk step only in SBCL; elsewhere STEP is the image's own terminal stepper, which waits on a terminal nobody answers (#53)")
-    (:EVAL-IN-FRAME . "ABCL's Swank / Slynk backend has no EVAL-IN-FRAME; REPL-EVAL with the debugger's :THREAD sees its dynamic bindings")
-    (:RESTART-FRAME . "ABCL's Swank / Slynk backend has no RESTART-FRAME")
-    (:RETURN-FROM-FRAME . "ABCL's Swank / Slynk backend has no RETURN-FROM-FRAME")
-> (repl-eval conn
-             "(let ((cl-user::*order* 42)) (declare (special cl-user::*order*)) (error \"stopped in ~a\" cl-user::*order*))")
-  → stopped in the debugger, level 1: stopped in 42
-    restarts: 0 *ABORT, 1 ABORT
-  ; No frame eval in this image: the call refuses (on ECL it used to crash the image).
-> (repl-eval-in-frame conn 0 "cl-user::*order*")
-  → signals repl-not-supported: This backend does not support repl-eval-in-frame
-  ; The fallback: evaluate in the stopped thread, which sees its bindings.
-> (repl-eval conn "cl-user::*order*" :thread (debugger-state-thread state))
-  → 42
-> (repl-invoke-restart conn
-                       (restart-info-index
-                        (find-if (lambda (r) (search "ABORT" (string (restart-info-name r))))
-                                 (debugger-state-restarts state))))
-  → aborted: #<SIMPLE-ERROR {1EBA4B7F}>
-> (repl-restart-frame conn 0)
-  → signals repl-not-supported: This backend does not support repl-restart-frame
+2026-12-27T10:34:45.925405Z WARN COMMON-LISP-USER - question about the image's Lisp failed repl=127.0.0.1:59588 error="The request failed in the image: Unrecognized character name: \"QUOTATION_MARK\""
+  → 1 item
+    (:STEP . "Swank and Slynk step only in SBCL and Miser; elsewhere STEP is the image's own terminal stepper, which waits on a terminal nobody answers (# …
+  ; ABCL evaluates in a frame; its gaps are elsewhere.
+2026-12-27T10:34:45.925585Z INFO COMMON-LISP-USER - repl closed repl=127.0.0.1:59588 reason="closed by client"
 
 ==============================================================================
-== 9. Summary
+== 9. Several requests in one image
+==============================================================================
+2026-12-27T10:34:45.971951Z INFO COMMON-LISP-USER - image started command="ros +Q run --" pid=59789 log=/var/folders/z7/7gcqc88j6hxd63ltgkgxvb300000gn/T/repl-VN96BC3Q.log
+2026-12-27T10:34:47.861975Z INFO COMMON-LISP-USER - image serves pid=59789 port=59657 ms=1914
+2026-12-27T10:34:47.863135Z INFO COMMON-LISP-USER - repl connected repl=127.0.0.1:59657
+
+-- The image tells the client something
+  ; The name of a function in the image. Code there calls it from any thread.
+> (repl-image-events conn)
+  → "REPL-PROTOCOL.IMAGE:NOTIFY"
+> (repl-eval conn
+             "(progn (sb-thread:make-thread (lambda () (dotimes (i 3) (sleep 0.1) (repl-protocol.image:notify \"step\" (list i :of 3))))) :started)")
+  → :STARTED
+  ; The evaluation is over. The listener collects what the image's own thread sends:
+> (reverse events)
+  → 3 items
+    ("step" (0 :OF 3))
+    ("step" (1 :OF 3))
+    ("step" (2 :OF 3))
+  ; Data that could not be read on this side is an error in the image.
+> (repl-eval conn "(repl-protocol.image:notify \"bad\" (find-package :cl))")
+  → stopped in the debugger, level 1: NOTIFY sends strings, integers, keywords, T, NIL and lists of them, not a PACKAGE
+    restarts: 0 *ABORT, 1 ABORT
+
+-- An interrupt names its request
+  ; Two evaluations run. The older one is stopped, by the thread that waits for it:
+> (repl-interrupt conn :request older)
+  → t
+> (bt2:join-thread older)
+  → stopped in the debugger, level 1: Interrupt from Emacs
+    restarts: 0 CONTINUE, 1 *ABORT, 2 ABORT
+> (bt2:join-thread newer)
+  → :UNDISTURBED
+
+-- An earlier result is still there
+> (repl-eval conn "(list :first 1)")
+  → (:FIRST 1)
+> (repl-eval conn "\"something else\"")
+  → "something else"
+> (repl-inspect-result conn result)
+  → inspector: #<CONS {8006750217}>
+    A proper list of length 2:
+    0: :FIRST [1]
+    1: 1 [2]
+2026-12-27T10:34:49.708937Z INFO COMMON-LISP-USER - repl closed repl=127.0.0.1:59657 reason="closed by client"
+
+-- Nothing is left behind
+  ; The image is gone, and its log file with it.
+> (probe-file log)
+  → nil
+
+==============================================================================
+== 10. Summary
 ==============================================================================
   Backends:
-    repl-protocol              0.13.0
-    repl-backend-swank         0.3.1
-    repl-backend-python        0.4.0
-    repl-backend-cdp           0.2.2
-    repl-backend-shell         0.4.0
-    repl-backend-powershell    0.3.0
+    repl-protocol              0.17.0
+    repl-backend-swank         0.4.0
+    repl-backend-python        0.4.3
+    repl-backend-cdp           0.2.5
+    repl-backend-shell         0.4.2
+    repl-backend-powershell    0.3.2
 
   Sessions:
-    Lisp   SBCL 2.6.11, 38 capabilities, opened in 1.9 s
-    Python CPython 3.13.7, 31 capabilities, opened in 0.5 s
-    Node   Node.js v26.15.0, 30 capabilities, opened in 0.3 s
-    page   Chrome 158.0.8127.109, 27 capabilities, opened in 1.2 s
-    bash   bash 5.3.20(1)-release, 23 capabilities, opened in 0.1 s
+    Lisp   SBCL 2.6.11, 39 capabilities, opened in 2.5 s
+    Python CPython 3.15.3, 31 capabilities, opened in 0.1 s
+    Node   Node.js v26.15.0, 30 capabilities, opened in 0.4 s
+    page   Chrome 160.0.8195.44, 27 capabilities, opened in 1.1 s
+    bash   bash 5.3.20(1)-release, 23 capabilities, opened in 0.0 s
     bash3  bash 3.2.57(1)-release, 23 capabilities, opened in 0.0 s
     zsh    zsh 5.9, 21 capabilities, opened in 0.0 s
-    sh     dash, 11 capabilities, opened in 0.0 s
-    pwsh   Core 7.7.0, 32 capabilities, opened in 0.9 s
+    sh     dash unknown, 11 capabilities, opened in 0.0 s
+    pwsh   Core 7.7.0, 32 capabilities, opened in 1.7 s
 
   Sections:
-    1. One API, many runtimes                         ran       5.0 s
+    1. One API, many runtimes                         ran       6.2 s
     2. The capability matrix, measured                ran       0.0 s
     3. Python: fix and retry                          ran       0.3 s
     4. Node.js: pause, live edit, restart the frame   ran       0.7 s
     5. A browser page                                 ran       0.0 s
     6. Shell: a persistent session                    ran       2.4 s
     7. PowerShell                                     ran       0.6 s
-    8. Other Lisps: capability gaps                   ran      18.5 s
+    8. Other Lisps: capability gaps                   ran      32.3 s
+    9. Several requests in one image                  ran       3.8 s
 
-repl-demo finished: 8 sections ran, 0 skipped, 0 failed; 79 checks, 0 mismatches; 27.6 s
+repl-demo finished: 9 sections ran, 0 skipped, 0 failed; 82 checks, 0 mismatches; 46.3 s
+2026-12-27T10:34:49.754137Z INFO COMMON-LISP-USER - repl closed repl=127.0.0.1:59238 reason="closed by client"
