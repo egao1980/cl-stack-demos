@@ -12,4 +12,4 @@
                     (#:browser #:stack-browser)
                     (#:json #:json-protocol)
                     (#:hp #:http-protocol))
-  (:export #:run-demos #:serve-gallery #:film-web-shell #:film-pairing #:film-shelf))
+  (:export #:run-demos #:serve-gallery #:film-web-shell #:film-pairing #:film-shelf #:film-keys))

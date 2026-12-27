@@ -1,19 +1,19 @@
 # ui-flutter demo: a run behind a WebSocket, and the Lisp side of the Flutter shell
 
-`harness-demos-ui-flutter` runs **ui-wire 0.9.0** from GHCR: the UI wire over a WebSocket (`ui-wire/ws`), with its credentials and pairing codes, which is what the Flutter shells of [ui-flutter](https://github.com/egao1980/ui-flutter) dial, and **ui-flutter 0.9.0**, the Lisp side of those shells. It has three parts:
+`harness-demos-ui-flutter` runs **ui-wire 0.11.0** from GHCR: the UI wire over a WebSocket (`ui-wire/ws`), with its credentials and pairing codes, which is what the Flutter shells of [ui-flutter](https://github.com/egao1980/ui-flutter) dial, and **ui-flutter 0.11.0**, the Lisp side of those shells. It has three parts:
 
-- `run-demos` checks itself, with no display. Sections 1 to 5 put ui-wire's own view in the shell's place: one process, real sockets on 127.0.0.1. Sections 6 to 9 are ui-flutter's, 10 and 11 the pairing, 12 is wire 1.2; 7 needs a Dart toolchain, 9, 11 and 12 a web build of the shell and a browser, and what is missing is left out.
+- `run-demos` checks itself, with no display. Sections 1 to 5 put ui-wire's own view in the shell's place: one process, real sockets on 127.0.0.1. Sections 6 to 9 are ui-flutter's, 10 and 11 the pairing, 12 is wire 1.2, 13 the keyboard's drags; 7 needs a Dart toolchain, 9 and 11 to 13 a web build of the shell and a browser, and what is missing is left out.
 - `serve-gallery` runs a gallery program behind a listener for a real shell ([below](#with-the-flutter-shell-by-hand)), and serves its page too when asked ([below](#the-web-shell-by-hand)).
-- `film-web-shell` and `film-pairing` show the page in a browser window for the [recordings](#recordings); `film-shelf` makes its film with no window.
+- `film-web-shell` and `film-pairing` show the page in a browser window for the [recordings](#recordings); `film-shelf` and `film-keys` make theirs with no window.
 
 Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "`ui-wire/ws` contract", "UFL Lisp side contract", "UFL web shell contract", "ui-wire pairing and credentials contract" and "UFL pairing contract". The wire itself (at most once, resync, the outbox) is shown in [`../ui-wire/`](../ui-wire/).
 
-Every value printed comes from the run, the view, the server, the page or a started process. The self-checks compare them with what the brief says, and the summary line counts the mismatches. Ports are free ones and printed as `PORT`; of a token or a code only the shape is printed, `XXXX-XXXX`. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows, SBCL 2.6.11, the published ui-wire 0.9.0 and ui-flutter 0.9.0 with ui-protocol 0.23.0), from the version line on, without the lines of the log. It was captured with everything there: 135 self-checks. [`demo-output-opener.txt`](demo-output-opener.txt) is the opener part of section 9 on macOS, with ui-flutter 0.7.0. What is missing is said in one line, `... not run ...`:
+Every value printed comes from the run, the view, the server, the page or a started process. The self-checks compare them with what the brief says, and the summary line counts the mismatches. Ports are free ones and printed as `PORT`; of a token or a code only the shape is printed, `XXXX-XXXX`. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows, SBCL 2.6.11, the published ui-wire 0.11.0 and ui-flutter 0.11.0 with ui-protocol 0.25.0), from the version line on, without the lines of the log. It was captured with everything there: 137 self-checks. [`demo-output-opener.txt`](demo-output-opener.txt) is the opener part of section 9 on macOS, with ui-flutter 0.7.0. What is missing is said in one line, `... not run ...`:
 
 | Missing | Left out |
 |---------|----------|
-| Chrome, Chromium and Edge | the page in a browser, in sections 9, 11 and 12 |
-| the web build | all of section 9 but the opener, and sections 11 and 12 |
+| Chrome, Chromium and Edge | the page in a browser, in sections 9 and 11 to 13 |
+| the web build | all of section 9 but the opener, and sections 11 to 13 |
 | a Dart toolchain | section 7 |
 
 ## Run
@@ -28,7 +28,7 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require :asdf)' \
 
 It needs SBCL and `cl-repo`. In PowerShell with `cl-repo.cmd`, write the quotes of the path as `\"`. The exit status is 1 when a self-check fails or a section stops on an error.
 
-Sections 9, 11 and 12 serve a web build of the shell, which the published ui-flutter does not hold. Make one in a checkout ([below](#the-web-shell-by-hand)) and give its directory as `:web-build`, or set `ui-flutter:*web-build*`; `(run-demos)` with neither leaves the page out. The browser is the one `stack-browser:find-browser-executable` finds, and its name is in the output.
+Sections 9 and 11 to 13 serve a web build of the shell, which the published ui-flutter does not hold. Make one in a checkout ([below](#the-web-shell-by-hand)) and give its directory as `:web-build`, or set `ui-flutter:*web-build*`; `(run-demos)` with neither leaves the page out. The browser is the one `stack-browser:find-browser-executable` finds, and its name is in the output.
 
 Section 7 looks for `dart` under `FLUTTER_ROOT`, then on `PATH`. For the whole output set `FLUTTER_ROOT` to a Flutter SDK, and `PUB_CACHE` if the package cache is not in its usual place, for example in PowerShell:
 
@@ -72,11 +72,15 @@ The program is the gallery's counter (`(gallery-program :counter)`) on the `ui-p
    - `pairing-url`: the page opened with a code in the fragment shows it on the connect screen, and the code has left the address. Two seconds later the store still knows no new credential: nothing is sent before Connect is pressed. Then the page attaches.
    - A link with something else in the place of the code: the page says that it cannot be read.
 12. **Pictures, a class of the program's own, and drags.** The page in a headless browser, on a tea shelf ([`src/shelf.lisp`](src/shelf.lisp)). [Filmed](#pictures-and-drags).
-   - Two pictures are declared with `:assets`. Another port serves them, which `serve-shell` is told with `:asset-origins`. One is there; for the other the page shows its `:alt` in a box.
+   - Two pictures are declared with `:assets`. Another port serves them, and `serve-shell` takes its origin from the endpoint into the page's policy (ui-flutter 0.11.0). One is there; for the other the page shows its `:alt` in a box.
    - The teas are in a `tile`, a class of the program. The run tells the page that a tile is a stack.
    - A tea is dragged below another, and one into the basket. The run's model has both.
    - The basket itself is dragged onto the teas. The page says which node it drags, and a rule of the program refuses.
    - An origin with a path is `asset-origin-error`; `continue` leaves it out.
+13. **The same drags without a pointer** (ui-flutter 0.10.0). The tea shelf again, with the keyboard alone ([`src/keys.lisp`](src/keys.lisp)); the program is the same. [Filmed](#drags-with-the-keyboard).
+   - `Ctrl+X` picks a tea up, the arrows and End go from place to place, Tab to the next target, Enter puts it down. The output has each key and what the page says after it.
+   - The rule that refused the basket refuses it here, and the page says why. Escape lets go, and nothing is sent.
+   - The run's model ends as it does with the mouse.
 
 ## With the Flutter shell by hand
 
@@ -148,6 +152,8 @@ It prints the page's URL, `http://127.0.0.1:7000/`, to open in a browser. The de
 | [`recordings/web-shell.mp4`](recordings/web-shell.mp4) | the web shell in a Chrome window | [`record-web.ps1`](record-web.ps1) |
 | [`recordings/pairing.mp4`](recordings/pairing.mp4) | the page pairs, and is told that its credential was revoked | [`record-web.ps1`](record-web.ps1) `-Film pairing` |
 | [`recordings/pictures-and-drag.mp4`](recordings/pictures-and-drag.mp4) | a picture, a placeholder, and nodes dragged in the page | [`record-shelf.ps1`](record-shelf.ps1), with no window |
+| [`recordings/keyboard-drag.mp4`](recordings/keyboard-drag.mp4) | the same drags with the keyboard | [`record-shelf.ps1`](record-shelf.ps1) `-Film keys`, with no window |
+| [`recordings/macos-drag.mp4`](recordings/macos-drag.mp4), [`linux-drag.mp4`](recordings/linux-drag.mp4) | a picture, a drag with the mouse and one with the keys in the desktop shells | [`record-ci.ps1`](record-ci.ps1) `-Film drag`, from a CI run |
 
 ### The desktop shell
 [`recordings/desktop-shell.mp4`](recordings/desktop-shell.mp4) is the Windows shell on two runs, about half a minute:
@@ -233,4 +239,27 @@ The browser is headless: `film-shelf` takes a picture of the page after every mo
 
 ```powershell
 pwsh record-shelf.ps1 -WebBuild PATH-TO/ui-flutter/app/build/web
+```
+
+### Drags with the keyboard
+
+[`recordings/keyboard-drag.mp4`](recordings/keyboard-drag.mp4) is section 13. The key that was pressed is shown in the corner; the demo puts it there, the shell does not. The bar at the bottom is the shell's: what is held, where it would land, and what came of it.
+
+1. Green goes below White, with the arrow and End.
+2. Black goes into the basket: Tab is the way from the teas to the basket.
+3. The basket is put onto the teas. The rule refuses it, and the bar has the reason.
+4. The basket is picked up, and Escape lets go.
+5. White goes into the basket. Enter picks it up, since a tea has no action of its own.
+
+```powershell
+pwsh record-shelf.ps1 -WebBuild PATH-TO/ui-flutter/app/build/web -Film keys
+```
+
+### Drags in the desktop shells
+
+[`recordings/macos-drag.mp4`](recordings/macos-drag.mp4) and [`recordings/linux-drag.mp4`](recordings/linux-drag.mp4) are ui-flutter's `app/integration_test/pictures_and_drag_test.dart` in a real window, from its workflow `desktop.yml` ([run 52146462975](https://github.com/egao1980/ui-flutter/actions/runs/52146462975), 2026-12-27): a picture the run declares, `b.txt` dragged to the archive with a mouse, then `a.txt` picked up with the keys, let go, picked up again and put there. The gestures and keys are made inside Flutter: the orange cross is its mark for the test's mouse, and the desktop's own pointer stays where it is.
+
+```powershell
+gh workflow run desktop.yml -R egao1980/ui-flutter -f film=drag
+pwsh record-ci.ps1 -Run RUN-NUMBER -Film drag
 ```
