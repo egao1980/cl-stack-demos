@@ -72,7 +72,8 @@
                       (write-picture directory (format nil "page-~(~a~)" scheme) (page-picture stage))))))
 
 (defun measure ()
-  "How long the home, its plan, the window and the window's first picture take in this process."
+  "How long the home, its plan, the window and its first picture take in this process, and then the
+page beside it in a headless browser. The process stays for two seconds, so that its memory can be read."
   (let ((start (get-internal-real-time)) (home nil) (window nil))
     (flet ((passed (what)
              (say "~a: ~,2f s" what (/ (- (get-internal-real-time) start) internal-time-units-per-second))))
@@ -82,4 +83,9 @@
       (passed "window open")
       (unwind-protect (ui:ui-capture '("main") :run (app:shown-run window))
         (passed "first picture of the window")
-        (app:close-view window)))))
+        (app:close-view window)))
+    (with-stage (stage)
+      (page-picture stage)
+      (window-picture stage)
+      (say "page and window are open together")
+      (sleep 2))))
