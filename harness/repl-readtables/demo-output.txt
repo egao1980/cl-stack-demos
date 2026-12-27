@@ -1,0 +1,33 @@
+repl-protocol 0.15.0
+
+== Slynk
+(repl-compile-string conn "(defun quote-lines () [*net* (* 2 *net*)])" :package "PRICES")
+  -> #<COMPILE-RESULT ok 2 notes>
+  (quote-lines) -> The variable ] is unbound.
+  ok        with the standard readtable the function is broken
+(repl-compile-string conn "(defun quote-lines () [*net* (* 2 *net*)])" :package "PRICES" :READTABLE "(bracket-readtable)")
+  -> #<COMPILE-RESULT ok 1 note>
+  (quote-lines) -> ((100 200))
+  ok        with the file's readtable it returns the list
+  ok        the image reads as before
+(repl-compile-string conn "(defun quote-lines () [*net* (* 2 *net*)])" :package "PRICES" :READTABLE "*net*")
+  -> #<DEBUGGER-STATE level 1 thread 2: The :READTABLE form gave 100, not a readtable.>
+  ok        a form that gives no readtable stops in the image
+  ok        after ABORT the good definition is still there
+
+== Swank
+(repl-compile-string conn "(defun quote-lines () [*net* (* 2 *net*)])" :package "PRICES")
+  -> #<COMPILE-RESULT ok 2 notes>
+  (quote-lines) -> The variable ] is unbound.
+  ok        with the standard readtable the function is broken
+(repl-compile-string conn "(defun quote-lines () [*net* (* 2 *net*)])" :package "PRICES" :READTABLE "(bracket-readtable)")
+  -> #<COMPILE-RESULT ok 1 note>
+  (quote-lines) -> ((100 200))
+  ok        with the file's readtable it returns the list
+  ok        the image reads as before
+(repl-compile-string conn "(defun quote-lines () [*net* (* 2 *net*)])" :package "PRICES" :READTABLE "*net*")
+  -> #<DEBUGGER-STATE level 1 thread 10339: The :READTABLE form gave 100, not a readtable.>
+  ok        a form that gives no readtable stops in the image
+  ok        after ABORT the good definition is still there
+
+0 mismatches
