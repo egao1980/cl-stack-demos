@@ -1,6 +1,6 @@
 (in-package #:harness-demos-mcp-stdio-concurrent)
 
-;;; mcp-backend-stdio 0.4.0 (egao1980/mcp-backend-stdio#10): MCP-SERVE over
+;;; mcp-backend-stdio 0.6.0 (egao1980/mcp-backend-stdio#10): MCP-SERVE over
 ;;; stdio handles each request on a thread of its own. Server and client talk
 ;;; over rpc-backend-stdio's in-memory pipes; the server runs in a thread of
 ;;; its own, the client is mcp-backend-stdio's own client. Times are
