@@ -38,28 +38,31 @@ squares around their circles and each label beside its line."
   (destructuring-bind (x y width height) (rest place)
     (values (+ x (/ width 2)) (+ y (/ height 2)))))
 
-(defun centered-text (string x y width size weight)
-  (canvas:draw-text string x y (canvas:make-text-style :size size :weight weight :align :center :max-lines 1
-                                                       :color (ink "#111111")
-                                                       :families '("Segoe UI" "Roboto" "sans-serif"))
+(defun centered-text (string x middle width size weight)
+  "One line of STRING in black, its middle at the height MIDDLE. Its box is 4/3 of its size high, as
+the letters of these fonts are."
+  (canvas:draw-text string x (- middle (* size 2/3))
+                    (canvas:make-text-style :size size :weight weight :align :center :max-lines 1
+                                            :line-height 4/3 :color (ink "#000000")
+                                            :families '("Segoe UI" "Roboto" "sans-serif"))
                     :width width))
 
 (defun disc (place part flow)
   "The circle of PART with its name, how full it is as a ring and as a number, or its own power."
   (destructuring-bind (x y width height) (rest place)
-    (let* ((size (/ width 5)) (level (flow-level flow)) (middle (+ y (/ height 2)))
+    (let* ((size (* width 9/50)) (level (flow-level flow)) (middle (+ y (/ height 2)))
            (second (cond ((eq part :house) (kilowatts (flow-power flow)))
                          (level (percent level)))))
       (append
        (list (canvas:draw-oval x y width height (canvas:make-fill-paint (ink (color part)))))
        (when level
-         (list (canvas:draw-path (list (canvas:path-move (+ x (/ width 2)) (+ y 4))
-                                       (canvas:path-arc (+ x 4) (+ y 4) (- width 8) (- height 8)
+         (list (canvas:draw-path (list (canvas:path-move (+ x (/ width 2)) (+ y 3))
+                                       (canvas:path-arc (+ x 3) (+ y 3) (- width 6) (- height 6)
                                                         -90 (max 1 (* 359 level))))
-                                 (canvas:make-stroke-paint (ink "#111111") :width 3 :cap :round))))
-       (list (centered-text (flow-name flow) x (- middle (* size (if second 11/8 3/4))) width size 600))
+                                 (canvas:make-stroke-paint (ink "#000000") :width 2 :cap :round))))
+       (list (centered-text (flow-name flow) x (if second (- middle (* size 5/8)) middle) width size 600))
        (when second
-         (list (centered-text second x (- middle (/ size 8)) width size 400)))))))
+         (list (centered-text second x (+ middle (* size 5/8)) width size 600)))))))
 
 (defun edge-points (house place)
   "The ends of the line between two circles: at the house, at the other one."
@@ -95,8 +98,8 @@ squares around their circles and each label beside its line."
                         (arrow to-x to-y dx dy size color))
                     (canvas:draw-rounded-rect left top label-width label-height (/ label-height 2)
                                               (canvas:make-fill-paint color))
-                    (centered-text (kilowatts (flow-power flow)) left (+ top (* label-height 1/8))
-                                   label-width (/ label-height 2) 600))))))))
+                    (centered-text (kilowatts (flow-power flow)) left (+ top (/ label-height 2))
+                                   label-width (* label-height 27/50) 600))))))))
 
 (defun flow-picture (flows width height)
   "FLOWS as a draw list of WIDTH by HEIGHT. Its colours can be seen on a light and on a dark ground."

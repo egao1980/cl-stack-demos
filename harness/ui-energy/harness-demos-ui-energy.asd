@@ -41,7 +41,7 @@
 
 (defsystem "harness-demos-ui-energy/film"
   :version "0.1.0"
-  :description "The script that drives both views, and the pictures and the film it makes"
+  :description "A person's hand in both views, and the pictures and the film made with it"
   :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ("harness-demos-ui-energy"
@@ -49,10 +49,10 @@
                "browser-protocol/launch"
                "image-protocol"
                (:version "image-backend-lisp" "0.1.0")
-               "cl-stack-accesskit/desktop")
+               "process-protocol")
   :serial t
   :pathname "film"
-  :components ((:file "package")))
+  :components ((:file "package") (:file "stage")))
 
 (defsystem "harness-demos-ui-energy/model-tests"
   :version "0.1.0"
@@ -70,16 +70,15 @@
 
 (defsystem "harness-demos-ui-energy/tests"
   :version "0.1.0"
-  :description "Tests of the model, of the two views and of both together"
+  :description "All tests: those without a UI, and those of both views together"
   :author "Nikolai Matiushev"
   :license "MIT"
-  :depends-on ("harness-demos-ui-energy"
-               "harness-demos-ui-energy/film"
-               "ui-protocol/headless"
+  :depends-on ("harness-demos-ui-energy/film"
                (:version "rove" "0.16.3"))
   :serial t
   :pathname "tests"
-  :components ((:file "package") (:file "model-test"))
+  :components ((:file "views-package") (:file "views-test"))
+  :in-order-to ((test-op (test-op "harness-demos-ui-energy/model-tests")))
   :perform (test-op (o c)
-             (unless (symbol-call :rove :run c)
-               (error "tests failed for ~A" (component-name c)))))
+                    (unless (symbol-call :rove :run c)
+                      (error "tests failed for ~A" (component-name c)))))

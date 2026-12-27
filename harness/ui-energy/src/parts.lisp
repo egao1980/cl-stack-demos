@@ -63,11 +63,13 @@
   (canvas:make-axis :min 0 :max energy:+hours+ :ticks '(0 6 12 18 24) :format #'energy:clock))
 
 (defun chart-card (state key title top series width height description)
-  "A card with a chart from 0 to TOP over the hours of the day."
+  "A card with a chart from 0 to TOP over the hours of the day. The card has the title, so that it
+stands at the same place in every view; the chart has it as its name."
   (ui:card (list (ui:chart :line :key "chart" :series (append series (list (now-line state top)))
-                           :title title :description description :width width :height height
-                           :x-axis (hours-axis) :y-axis (canvas:make-axis :min 0 :max top)))
-           :key key))
+                           :description description :width width :height height
+                           :x-axis (hours-axis) :y-axis (canvas:make-axis :min 0 :max top)
+                           :a11y (list :label title)))
+           :title title :key key))
 
 (defun power-chart (state width height)
   (chart-card state "power" "Sun and use, kW" 8
@@ -109,8 +111,8 @@
 (defun suggestion-card (state)
   (let* ((suggestion (energy:state-suggestion state)) (id (energy:suggestion-id suggestion)))
     (ui:card (list (ui:text (energy:suggestion-words suggestion state) :key "words")
-                   (ui:stack (list (ui:button "Use it" :on-click (list :answer id t) :key "approve")
-                                   (ui:button "No, keep my plan" :on-click (list :answer id nil) :key "refuse"))
+                   (ui:stack (list (ui:button "No, keep my plan" :on-click (list :answer id nil) :key "refuse")
+                                   (ui:button "Use it" :on-click (list :answer id t) :key "approve"))
                              :direction :horizontal :key "answers"))
              :title "A suggestion" :key "suggestion")))
 
