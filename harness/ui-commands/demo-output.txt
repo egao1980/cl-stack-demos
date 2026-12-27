@@ -6,7 +6,7 @@ SBCL is free software, provided as is, with absolutely no warranty.
 It is mostly in the public domain; some portions are provided under
 BSD-style licenses.  See the CREDITS and COPYING files in the
 distribution for more information.
-ui-protocol 0.27.0, command-protocol 0.1.2, ui-backend-tui 0.8.0 (SBCL 2.6.11). No console is used.
+ui-protocol 0.28.0, command-protocol 0.1.2, ui-backend-tui 0.8.2 (SBCL 2.6.11). No console is used.
 
 == 1. A palette from the keyboard, and an agent that runs one command and asks for another ==
 
@@ -170,7 +170,7 @@ ui-protocol 0.27.0, command-protocol 0.1.2, ui-backend-tui 0.8.0 (SBCL 2.6.11). 
     |[ Ad│ The agent "Bo" asked for the command "Purge notes".  │|
     |    │ purge-notes                                          │|
     |    │                                                      │|
-    |    │ [ Do not run ]  [ Run ]                              │|
+    |    │ > [ Do not run ]   [ Run ]                           │|
     |    └──────────────────────────────────────────────────────┘|
     +------------------------------------------------------------+
 
@@ -184,7 +184,7 @@ ui-protocol 0.27.0, command-protocol 0.1.2, ui-backend-tui 0.8.0 (SBCL 2.6.11). 
     |[ Ad│ The agent "Bo" asked for the command "Purge notes".  │|
     |    │ purge-notes                                          │|
     |    │                                                      │|
-    |    │ [ Do not run ]  [ Run ]                              │|
+    |    │ > [ Do not run ]   [ Run ]                           │|
     |    └──────────────────────────────────────────────────────┘|
     +------------------------------------------------------------+
 
@@ -286,7 +286,7 @@ ui-protocol 0.27.0, command-protocol 0.1.2, ui-backend-tui 0.8.0 (SBCL 2.6.11). 
     |[ Ad│ The agent "Bo" asked for the command "Purge notes".  │|
     |    │ purge-notes                                          │|
     |    │                                                      │|
-    |    │ [ Do not run ]  [ Run ]                              │|
+    |    │ > [ Do not run ]   [ Run ]                           │|
     |    └──────────────────────────────────────────────────────┘|
     +------------------------------------------------------------+
 
@@ -354,4 +354,222 @@ ui-protocol 0.27.0, command-protocol 0.1.2, ui-backend-tui 0.8.0 (SBCL 2.6.11). 
   ui-run-command run="notes-1" caller="bo" command="add-note" outcome=:ran
   ui-run-command run="notes-1" caller="bo" command="add-note" outcome=:ran
 
-16 checks, 0 mismatches, sections stopped: NIL
+== 7. A person is filling in a form and the agent tries to close it ==
+
+  The person opens the form of add-note
+    +------------------------------------------------------------+
+    |Notes                                                       |
+    |0 notes, open                                               |
+    |[ Add note ] [ Purge notes ] [ Lock notes ]                 |
+    |                                                            |
+    |    ┌─Add note─────────────────────────────────────────────┐|
+    |    │Title:                                                │|
+    |    │What to remember                                      │|
+    |    │[ ] Urgent                                            │|
+    |    │[ Run ]                                               │|
+    |    │[ Cancel ]                                            │|
+    |    └──────────────────────────────────────────────────────┘|
+    +------------------------------------------------------------+
+
+  and types. Nothing is sent yet
+    +------------------------------------------------------------+
+    |Notes                                                       |
+    |0 notes, open                                               |
+    |[ Add note ] [ Purge notes ] [ Lock notes ]                 |
+    |                                                            |
+    |    ┌─Add note─────────────────────────────────────────────┐|
+    |    │Title: Call Zo                                        │|
+    |    │What to remember                                      │|
+    |    │[ ] Urgent                                            │|
+    |    │[ Run ]                                               │|
+    |    │[ Cancel ]                                            │|
+    |    └──────────────────────────────────────────────────────┘|
+    +------------------------------------------------------------+
+
+  The agent Bo closes the form: refused, the text stays
+    the agent is told: (:FILLING-IN "filling-in: a person is filling in main/command-form")
+    +------------------------------------------------------------+
+    |Notes                                                       |
+    |0 notes, open                                               |
+    |[ Add note ] [ Purge notes ] [ Lock notes ]                 |
+    |                                                            |
+    |    ┌─Add note─────────────────────────────────────────────┐|
+    |    │Title: Call Zo                                        │|
+    |    │What to remember                                      │|
+    |    │[ ] Urgent                                            │|
+    |    │[ Run ]                                               │|
+    |    │[ Cancel ]                                            │|
+    |    └──────────────────────────────────────────────────────┘|
+    +------------------------------------------------------------+
+
+  The agent Bo sends the form: refused as well
+    the agent is told: (:FILLING-IN "filling-in: a person is filling in main/command-form/form")
+    +------------------------------------------------------------+
+    |Notes                                                       |
+    |0 notes, open                                               |
+    |[ Add note ] [ Purge notes ] [ Lock notes ]                 |
+    |                                                            |
+    |    ┌─Add note─────────────────────────────────────────────┐|
+    |    │Title: Call Zo                                        │|
+    |    │What to remember                                      │|
+    |    │[ ] Urgent                                            │|
+    |    │[ Run ]                                               │|
+    |    │[ Cancel ]                                            │|
+    |    └──────────────────────────────────────────────────────┘|
+    +------------------------------------------------------------+
+
+  The agent Bo asks first, and the person says no
+    the agent is told: (:FILLING-IN "filling-in: a person is filling in main/command-form")
+    +------------------------------------------------------------+
+    |Notes                                                       |
+    |0 notes, open                                               |
+    |[ Add note ] [ Purge notes ] [ Lock notes ]                 |
+    |                                                            |
+    |    ┌─Add note─────────────────────────────────────────────┐|
+    |    │Title: Call Zo                                        │|
+    |    │What to remember                                      │|
+    |    │[ ] Urgent                                            │|
+    |    │[ Run ]                                               │|
+    |    │[ Cancel ]                                            │|
+    |    └──────────────────────────────────────────────────────┘|
+    +------------------------------------------------------------+
+
+  The person types on where they were
+    +------------------------------------------------------------+
+    |Notes                                                       |
+    |0 notes, open                                               |
+    |[ Add note ] [ Purge notes ] [ Lock notes ]                 |
+    |                                                            |
+    |    ┌─Add note─────────────────────────────────────────────┐|
+    |    │Title: Call Zoe                                       │|
+    |    │What to remember                                      │|
+    |    │[ ] Urgent                                            │|
+    |    │[ Run ]                                               │|
+    |    │[ Cancel ]                                            │|
+    |    └──────────────────────────────────────────────────────┘|
+    +------------------------------------------------------------+
+
+  and sends it
+    +-------------------------------------------+
+    |Notes                                      |
+    |1 note, open   last change: you            |
+    |- Call Zoe                                 |
+    |[ Add note ] [ Purge notes ] [ Lock notes ]|
+    |                                           |
+    |                                           |
+    |                                           |
+    |                                           |
+    |                                           |
+    |                                           |
+    |                                           |
+    |                                           |
+    |                                           |
+    |                                           |
+    |Add a note                                 |
+    +-------------------------------------------+
+
+  A form nobody has typed in
+    +------------------------------------------------------------+
+    |Notes                                                       |
+    |1 note, open   last change: you                             |
+    |- Call Zoe                                                  |
+    |[ Add note ] [ Purge notes ] [ Lock notes ]                 |
+    |    ┌─Add note─────────────────────────────────────────────┐|
+    |    │Title:                                                │|
+    |    │What to remember                                      │|
+    |    │[ ] Urgent                                            │|
+    |    │[ Run ]                                               │|
+    |    │[ Cancel ]                                            │|
+    |    └──────────────────────────────────────────────────────┘|
+    +------------------------------------------------------------+
+
+  The agent Bo may close that one
+    the agent is told: :DONE
+    +-------------------------------------------+
+    |Notes                                      |
+    |1 note, open   last change: you            |
+    |- Call Zoe                                 |
+    |[ Add note ] [ Purge notes ] [ Lock notes ]|
+    |                                           |
+    |                                           |
+    |                                           |
+    |                                           |
+    |                                           |
+    |                                           |
+    |                                           |
+    |                                           |
+    |                                           |
+    |                                           |
+    |Add a note                                 |
+    +-------------------------------------------+
+
+  The person types again
+    +------------------------------------------------------------+
+    |Notes                                                       |
+    |1 note, open   last change: you                             |
+    |- Call Zoe                                                  |
+    |[ Add note ] [ Purge notes ] [ Lock notes ]                 |
+    |    ┌─Add note─────────────────────────────────────────────┐|
+    |    │Title: Never mind                                     │|
+    |    │What to remember                                      │|
+    |    │[ ] Urgent                                            │|
+    |    │[ Run ]                                               │|
+    |    │[ Cancel ]                                            │|
+    |    └──────────────────────────────────────────────────────┘|
+    +------------------------------------------------------------+
+
+  The agent Bo asks, and this time the person says yes
+    the agent is told: :DONE
+    +-------------------------------------------+
+    |Notes                                      |
+    |1 note, open   last change: you            |
+    |- Call Zoe                                 |
+    |[ Add note ] [ Purge notes ] [ Lock notes ]|
+    |                                           |
+    |                                           |
+    |                                           |
+    |                                           |
+    |                                           |
+    |                                           |
+    |                                           |
+    |                                           |
+    |                                           |
+    |                                           |
+    |Add a note                                 |
+    +-------------------------------------------+
+
+  Once more
+    +------------------------------------------------------------+
+    |Notes                                                       |
+    |1 note, open   last change: you                             |
+    |- Call Zoe                                                  |
+    |[ Add note ] [ Purge notes ] [ Lock notes ]                 |
+    |    ┌─Add note─────────────────────────────────────────────┐|
+    |    │Title: My own                                         │|
+    |    │What to remember                                      │|
+    |    │[ ] Urgent                                            │|
+    |    │[ Run ]                                               │|
+    |    │[ Cancel ]                                            │|
+    |    └──────────────────────────────────────────────────────┘|
+    +------------------------------------------------------------+
+
+  The person can always close their own form
+    +-------------------------------------------+
+    |Notes                                      |
+    |1 note, open   last change: you            |
+    |- Call Zoe                                 |
+    |[ Add note ] [ Purge notes ] [ Lock notes ]|
+    |                                           |
+    |                                           |
+    |                                           |
+    |                                           |
+    |                                           |
+    |                                           |
+    |                                           |
+    |                                           |
+    |                                           |
+    |                                           |
+    |Add a note                                 |
+    +-------------------------------------------+
+
+19 checks, 0 mismatches, sections stopped: NIL

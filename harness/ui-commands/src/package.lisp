@@ -8,4 +8,4 @@
                     (#:tui #:tui-protocol)
                     (#:log #:stack-log)
                     (#:bt #:bordeaux-threads))
-  (:export #:start-notes #:play-script #:run-demos #:main))
+  (:export #:start-notes #:play-script #:play-filling #:run-demos #:main))

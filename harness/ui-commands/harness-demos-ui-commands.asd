@@ -3,7 +3,7 @@
   :description "Demo of ui-protocol/commands 0.27.0 in the terminal backend: a palette worked from the keyboard, forms for missing and secret arguments, commands that follow a rule, and an agent that runs a command and has to ask for one"
   :author "Nikolai Matiushev"
   :license "MIT"
-  :depends-on ((:version "ui-protocol" "0.27.0")
+  :depends-on ((:version "ui-protocol" "0.28.0")
                "ui-protocol/commands"
                (:version "command-protocol" "0.1.2")
                (:version "policy-protocol" "0.6.1")
@@ -16,6 +16,7 @@
   :components ((:file "package")
                (:file "notes")
                (:file "script")
+               (:file "filling")
                (:file "demo")))
 
 ;;; The recorder: the script filmed from the backend's cells. Kept apart so that the demo
