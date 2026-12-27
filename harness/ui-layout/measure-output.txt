@@ -1,0 +1,12 @@
+0 ms added to a round trip:
+  a new width to its rectangles          200 runs   median    0.38   95%    0.47   longest    6.19 ms
+  and the height that follows it         200 runs   median    0.69   95%    0.85   longest    6.20 ms
+  the last width of a drag                20 runs   median    0.70   95%    1.03   longest    1.03 ms
+30 ms added to a round trip:
+  a new width to its rectangles          200 runs   median   30.83   95%   31.24   longest   35.84 ms
+  and the height that follows it         200 runs   median   31.21   95%   31.62   longest   35.37 ms
+  the last width of a drag                20 runs   median   49.92   95%   60.41   longest   60.41 ms
+100 ms added to a round trip:
+  a new width to its rectangles          200 runs   median  100.94   95%  101.18   longest  104.81 ms
+  and the height that follows it         200 runs   median  101.32   95%  101.84   longest  105.67 ms
+  the last width of a drag                20 runs   median  155.45   95%  202.36   longest  202.36 ms
