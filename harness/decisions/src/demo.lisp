@@ -236,6 +236,50 @@
                   (loss (loop for (mass . outcome) in items
                               collect (cons (ev:temper-mass mass temperature) outcome))))))))
 
+(defun shapes ()
+  "data/shapes.png: a red circle at 380 130 520 270 and a blue rectangle at
+60 300 200 420 (left top right bottom) in 640x480."
+  (with-open-file (in (asdf:system-relative-pathname "harness-demos-decisions"
+                                                     "data/shapes.png")
+                      :element-type '(unsigned-byte 8))
+    (let ((octets (make-array (file-length in) :element-type '(unsigned-byte 8))))
+      (read-sequence octets in)
+      (dec:make-decision-image :octets octets :format :png))))
+
+(defun ask-live (backend state &rest questions)
+  (let ((result (dec:decide backend (list :state state :questions questions))))
+    (mapc #'show-answer (dec:decision-result-answers result))
+    (format t "  model ~a, ~d input tokens~%"
+            (dec:decision-result-model result)
+            (dec:decision-usage-input-tokens (dec:decision-result-usage result)))))
+
+(defun section-hosted-live ()
+  (banner "8. Hosted services, live")
+  (flet ((questions ()
+           '((:type :noul :id :damaged :instructions "Is the item damaged?")
+             (:type :score :id :mood :instructions "How upset is the customer?"
+              :criteria ("calm" "annoyed" "furious"))))
+         (key-p (name)
+           (let ((value (uiop:getenv name)))
+             (or (and value (plusp (length value)))
+                 (progn (format t "  ~a is not set: skipped~%" name) nil)))))
+    (let ((photo (list (cons "photo" (shapes))))
+          (circle '(:type :noul :id :red-circle
+                    :instructions "Is there a red circle in `photo`?"))
+          (triangle '(:type :noul :id :green-triangle
+                      :instructions "Is there a green triangle in `photo`?")))
+      (when (key-p "GEMINI_API_KEY")
+        (let ((backend (dbh:make-gemini-decision-backend)))
+          (apply #'ask-live backend *ticket* (questions))
+          (ask-live backend photo circle triangle)))
+      (when (key-p "TYPESAFE_API_KEY")
+        (let ((backend (dbh:make-jev-decision-backend :default-model "jev-1.16.0")))
+          (apply #'ask-live backend *ticket* (questions))
+          (ask-live backend photo circle triangle
+                    '(:type :box :id :circle-box
+                      :instructions "the red circle in `photo`"))
+          (format t "  the circle was drawn at 380 130 520 270~%"))))))
+
 (defun run-demos (&key (url (or (uiop:getenv "HARNESS_DECISION_URL")
                                 "http://127.0.0.1:8019"))
                     (model (or (uiop:getenv "HARNESS_DECISION_MODEL")
@@ -254,5 +298,6 @@
     (section-hosted)
     (progn
       (section-failures backend)
-      (section-llm (uiop:getenv "HARNESS_CHAT_URL"))))
+      (section-llm (uiop:getenv "HARNESS_CHAT_URL"))
+      (section-hosted-live)))
   (values))
