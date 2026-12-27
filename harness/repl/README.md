@@ -1,12 +1,12 @@
 # REPL demo: one API over Lisp, Python, JavaScript, shells and PowerShell
 
-`harness-demos-repl` shows **repl-protocol 0.4.1** with its new backends. Until this week the protocol had Lisp backends only (Swank, Slynk). Now the same generic functions drive:
+`harness-demos-repl` shows **repl-protocol 0.17.0** and its backends. The same generic functions drive:
 
-- a Lisp image: repl-backend-swank 0.3.0
-- Python: repl-backend-python 0.1.1
-- Node.js and a browser page: repl-backend-cdp 0.1.0 (Chrome DevTools Protocol)
-- bash 5, bash 3.2, zsh and a plain sh: repl-backend-shell 0.2.0
-- PowerShell 7: repl-backend-powershell 0.1.0
+- a Lisp image: repl-backend-swank 0.4.0
+- Python: repl-backend-python 0.4.3
+- Node.js and a browser page: repl-backend-cdp 0.2.5 (Chrome DevTools Protocol)
+- bash 5, bash 3.2, zsh and a plain sh: repl-backend-shell 0.4.2
+- PowerShell 7: repl-backend-powershell 0.3.2
 
 Every step prints the Lisp call and then the real result, so the output reads as a transcript. No model. No network beyond loopback.
 
@@ -24,7 +24,7 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
 ```
 
 - Every package comes from GHCR through `cl-repo`.
-- Takes about 10 seconds once the packages are compiled.
+- Takes about 50 seconds once the packages are compiled.
 - `(run-demos :only '(3 4))` runs chosen sections. A section opens the sessions it needs.
 - `(run-demos :pace 1.2)` waits between steps, for a screen recording.
 - The exit status is 1 when a scene stopped on an error or a check did not match. The summary lists each one.
@@ -37,7 +37,7 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
 1. **One API, many runtimes.** `repl-spawn` (or `repl-connect` for the browser page) of each backend, then `repl-eval` of 1 + 2 and `repl-connection-info`: language, implementation, version, pid, context. A short scene in the Lisp image follows: an error is a `debugger-state` with Lisp's own restarts.
 2. **The capability matrix, measured.** Rows are `(repl-protocol:known-capabilities)` in the groups of the repl-protocol README. Each cell is `repl-capability-p` of a live connection. Nothing in the table is typed by hand. Under it:
    - what each column is (implementation, version, features)
-   - the 29 operations that refuse on dash, and four of them called: each signals `repl-not-supported`
+   - the 30 operations that refuse on dash, and four of them called: each signals `repl-not-supported`
 3. **Python: fix and retry.**
    - `repl-load-system` of `orders.py`, then a batch whose third record is bad. The eval returns a `debugger-state`. The frames stay alive.
    - `repl-backtrace`, `repl-frame-locals` of two frames, `repl-frame-source`, `repl-eval-in-frame` reading the bad record, `repl-inspect-condition`.
@@ -67,7 +67,12 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
    - The same short tour on bash 3.2 (no associative arrays), zsh and dash. dash has 11 capabilities: find-definitions, macroexpand and inspect refuse there, and `repl-trace :all` still works.
 7. **PowerShell.** Objects printed as values, the pipeline and host streams, an error stop with the call stack, frame locals, eval in frame, the inspector on the `ErrorRecord`, look-up (comment-based help, syntax, completions, apropos), the inspector on an array, trace of one function and `:all`.
 8. **Other Lisps: capability gaps** (repl-protocol 0.13.0). `repl-capability-gaps` of the SBCL session (none), then one Swank image at a time of ECL, CCL and ABCL (`ros -L <impl>`; a Lisp Roswell lacks is skipped): each prints its gaps with the reason. On ECL and ABCL an error stop, `repl-eval-in-frame` refused with `repl-not-supported` (on ECL it used to crash the image), the fallback `repl-eval … :thread` that sees the stopped thread's binding, `ABORT`, and `repl-restart-frame` refused. CCL evaluates in a frame; its `repl-restart-frame` refuses.
-9. **Summary.** Backend versions, each session with its capability count and start time, each section with its status and time, skipped scenes with the reason, failed scenes and mismatches.
+9. **Several requests in one image** (repl-protocol 0.17.0, Swank).
+   - `repl-image-events` gives the name of a function in the image. A thread there calls it after the evaluation is over, and the client's listener gets three `:image` events. Data that could not be read here is an error in the image.
+   - Two evaluations run at once. `repl-interrupt … :request` stops the older one, the newer one finishes.
+   - `repl-inspect-result` of an earlier result, after another evaluation.
+   - `repl-disconnect :kill t` ends the image, and its log file is gone too.
+10. **Summary.** Backend versions, each session with its capability count and start time, each section with its status and time, skipped scenes with the reason, failed scenes and mismatches.
 
 ## The matrix of this run
 
@@ -99,6 +104,7 @@ Debug
   :step                     yes    yes    yes   yes    ·      ·     ·    ·   yes
 Resume
   :restarts                 yes     ·      ·     ·     ·      ·     ·    ·    ·
+  :restart-arguments        yes     ·      ·     ·     ·      ·     ·    ·    ·
   :restart-frame            yes     ·     yes   yes    ·      ·     ·    ·    ·
   :return-from-frame        yes     ·      ·     ·     ·      ·     ·    ·    ·
 Inspect
@@ -123,10 +129,11 @@ Runtime
   :threads                  yes    yes    yes   yes   yes    yes   yes   ·   yes
   :kill-thread              yes     ·      ·     ·    yes    yes   yes   ·   yes
   :channels                  ·      ·      ·     ·     ·      ·     ·    ·    ·
-of 40                        37     31     30    27    23    23    21   11    32
+  :image-events             yes     ·      ·     ·     ·      ·     ·    ·    ·
+of 42                        39     31     30    27    23    23    21   11    32
 ```
 
-Lisp = SBCL 2.6.11, Python = CPython 3.13.7, Node = Node.js v26.12.1 (live edit on), page = Chrome 158, bash = 5.3.20, bash3 = 3.2.57, zsh = 5.9, sh = dash, pwsh = PowerShell 7.7.0.
+Lisp = SBCL 2.6.11, Python = CPython 3.15.3, Node = Node.js v26.15.0 (live edit on), page = Chrome 160, bash = 5.3.20, bash3 = 3.2.57, zsh = 5.9, sh = dash, pwsh = PowerShell 7.7.0.
 
 ## Recording
 
