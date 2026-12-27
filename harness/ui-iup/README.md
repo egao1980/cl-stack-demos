@@ -46,7 +46,7 @@ The `unlabelled` program has no script, so its run is stopped right after its wi
 
 `harness-demos-ui-iup/sizes` ([`src/sizes.lisp`](src/sizes.lisp)) shows what **ui-backend-iup 0.4.0** changed ([#9](https://github.com/egao1980/ui-backend-iup/issues/9), [#10](https://github.com/egao1980/ui-backend-iup/issues/10)). [`sizes-output.txt`](sizes-output.txt) is the last run (Windows 11, the published packages, with `:film t`), [`sizes.mp4`](sizes.mp4) the film of it.
 
-- **The form.** A field with a label and one without line up. The notes show the `rows` the program asks for, first 3, then 6. The code block shows its 4 lines, then 8; with 2000 lines it stops at 20 and scrolls inside itself.
+- **The form.** A field with a label and one without line up. The notes show the `rows` the program asks for, first 3, then 6. The code block, monospace since 0.4.1, shows its 4 lines, then 8; with 2000 lines it stops at 20 and scrolls inside itself.
 - **The page.** The program adds steps until the window reaches the work area. It stays on the screen, and the rest of the page is scrolled to. `backend-focus` on a field that is out of view brings it back.
 - The work area is 900 x 640 here: the demo's backend class specialises `iup-work-areas`.
 

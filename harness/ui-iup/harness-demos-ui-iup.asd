@@ -22,7 +22,7 @@
   :description "Demo of ui-backend-iup 0.4.0: a textarea and a code block with their lines, fields that line up, a window that stops growing at the work area and scrolls; on a private desktop on Windows, with a film of it"
   :author "Nikolai Matiushev"
   :license "MIT"
-  :depends-on ((:version "ui-backend-iup" "0.4.0")
+  :depends-on ((:version "ui-backend-iup" "0.4.2")
                (:version "cl-stack-iup" "4.0.0.3")
                (:version "ui-protocol" "0.14.0")
                (:version "cl-stack-accesskit/desktop" "0.24.0.0")
