@@ -1,6 +1,6 @@
 (in-package #:harness-demos-browser)
 
-;;;; browser-protocol 0.4.0 against a real headless Chrome: the Playwright /
+;;;; browser-protocol 0.5.0 against a real headless Chrome: the Playwright /
 ;;;; Selenium jobs from the python-to-cl page (launch, goto that waits for the
 ;;;; page, evaluate, screenshot, PDF), and the three fixes behind it:
 ;;;; browser-protocol#1 (stack JSON and base64), #2 (launch, replies by id,
@@ -468,6 +468,135 @@ content box, a page break.")
                (check "(eval-js nil \"document.title\")" (b:eval-js nil "document.title") "with-browser"))
              (check "closed on the way out" (stack-process:alive-p process) nil))))
 
+(defparameter *form-page*
+  "<title>form</title>
+<label>Name <input id=name></label> <button id=save disabled>Save</button> <p id=status></p>
+<div style='position:relative'><button id=hidden>Buy</button>
+  <div style='position:absolute;inset:0;background:white'>cookie banner</div></div>
+<script>
+  const save = document.getElementById('save'), name = document.getElementById('name');
+  name.addEventListener('input', () => save.disabled = false);
+  save.addEventListener('click', async e => {
+    console.info('saving, trusted click: ' + e.isTrusted);
+    try { await fetch('http://127.0.0.1:1/save?token=secret'); }
+    catch (e) { document.getElementById('status').textContent = 'offline, kept ' + name.value; }
+    setTimeout(() => undefinedFunction(), 0);
+  });
+</script>"
+  "A form that saves over the network; nothing listens there.")
+
+(defun demo-page-tests (browser)
+  (section "13. A page test: type, click, wait, read the page's log (0.5.0, #33, #39)"
+    (para "INSTALLED-BROWSERS names what LAUNCH-BROWSER :BROWSER can start. TYPE-TEXT types real"
+          "text, CLICK-ELEMENT is a real mouse click, WAIT-FOR takes a JavaScript expression or a"
+          "function, and a page log keeps console lines, uncaught errors and requests.")
+    (show "installed browsers" (mapcar #'car (b:installed-browsers)))
+    (b:with-page-log (log browser)
+      (b:navigate browser (html-url *form-page*))
+      (b:type-text browser "Ada" :selector "#name")
+      (check "typing enabled the button" (b:eval-js browser "save.disabled") nil)
+      (b:click-element browser "button" :text "Save")
+      (check "wait-for a JavaScript expression"
+             (b:wait-for browser "document.getElementById('status').textContent" :timeout 10)
+             "offline, kept Ada")
+      (let ((errors (b:wait-for browser (lambda () (b:page-log-errors log)) :timeout 10)))
+        (check "wait-for a function: the uncaught error"
+               (and (search "undefinedFunction is not defined"
+                            (b:page-error-text (first errors)))
+                    t)
+               t))
+      (check "console.info"
+             (and (find "saving, trusted click: true" (b:page-log-console log)
+                        :key #'b:console-message-text :test #'equal)
+                  t)
+             t)
+      (let ((request (find-if (lambda (r) (search "127.0.0.1:1/save" (b:network-request-url r)))
+                              (b:page-log-requests log))))
+        (check "the request that failed"
+               (list (b:network-request-method request) (b:network-request-status request)
+                     (b:network-request-error request))
+               '("GET" nil "net::ERR_UNSAFE_PORT"))))
+    (handler-case (progn (b:click-element browser "#hidden")
+                    (check "click under the cookie banner" :clicked :refused))
+      (b:browser-error (c)
+        (check "click under the cookie banner" :refused :refused)
+        (show "the error" c)))
+    (handler-case (progn (b:wait-for browser "false" :timeout 0.5)
+                    (check "wait-for what never comes" :true :timeout))
+      (b:browser-timeout () (check "wait-for what never comes" :timeout :timeout)))))
+
+(defun scripted-llm (calls)
+  "A model that makes CALLS, a list of (name arguments), one per step."
+  (let ((step 0))
+    (llm-protocol:make-mock-llm-backend
+     :handler (lambda (backend turns &key &allow-other-keys)
+                (declare (ignore backend))
+                (dolist (part (loop for turn in turns append (llm-protocol:llm-turn-parts turn)))
+                  (when (and (llm-protocol:llm-tool-result-part-p part)
+                             (equal (llm-protocol:llm-tool-result-part-id part)
+                                    (format nil "call-~d" (1- step))))
+                    (show (format nil "  the model reads (~:[ok~;error~])"
+                                  (llm-protocol:llm-tool-result-part-error-p part))
+                          (llm-protocol:llm-tool-result-part-content part))))
+                (destructuring-bind (name arguments) (nth step calls)
+                  (show (format nil "step ~d: ~a" (1+ step) name) arguments)
+                  (prog1 (llm-protocol:make-llm-response
+                          :parts (list (llm-protocol:make-llm-tool-call-part
+                                        :id (format nil "call-~d" step)
+                                        :name name :arguments arguments))
+                          :finish-reason :tool-use)
+                    (incf step)))))))
+
+(defun demo-computer-use (browser)
+  (section "14. COMPUTER-USE-LOOP: the model sees what its calls did (0.5.0, #40)"
+    (para "A scripted model stands in for a real one. A bad call comes back as an error result,"
+          "and the model corrects itself.")
+    (b:navigate browser (html-url *form-page*))
+    (let ((steps (b:computer-use-loop
+                  browser
+                  (scripted-llm '(("type" "{\"text\": \"Gra")
+                                  ("type" "{\"text\":\"Grace\",\"selector\":\"#nme\"}")
+                                  ("type" "{\"text\":\"Grace\",\"selector\":\"#name\"}")
+                                  ("done" "{}")))
+                  :goal "Type Grace into the name field")))
+      (check "steps" (length steps) 4)
+      (check "which failed"
+             (loop for step in steps
+                   collect (and (getf (first (b:computer-use-step-actions step)) :error) t))
+             '(t t nil nil))
+      (check "the field" (b:eval-js browser "document.getElementById('name').value") "Grace"))))
+
+(defun demo-lost-browser ()
+  (section "15. A browser that goes away says so (0.5.0, #36, #38, #45)"
+    (para "The browser process is killed under the client. BROWSER-DISCONNECTED has the exit"
+          "code and the end of the browser's own log; log-protocol gets one line.")
+    (let* ((lines (make-string-output-stream))
+           (before log-protocol:*log-backend*)
+           (browser nil))
+      (setf log-protocol:*log-backend*
+            (log-protocol:make-stream-log-backend :stream lines))
+      (unwind-protect
+           (progn
+             (setf browser (b:launch-browser))
+             (stack-process:kill (b:chrome-browser-process browser) :force t)
+             (handler-case (progn (b:eval-js browser "1")
+                             (check "eval-js" :answered :disconnected))
+               (b:browser-disconnected (c)
+                 (check "process status" (b:browser-disconnected-process-status c) :exited)
+                 (show "exit code" (b:browser-disconnected-exit-code c))
+                 (check "the browser's log is there"
+                        (and (search "DevTools listening" (b:browser-error-log-tail c)) t) t))))
+        (when browser (b:close-browser browser))
+        (setf log-protocol:*log-backend* before))
+      (let ((log (get-output-stream-string lines)))
+        (check "log lines"
+               (loop for text in '("browser started" "browser connection lost" "browser stopped")
+                     collect (and (search text log) t))
+               '(t t t))))
+    (handler-case (progn (b:launch-browser :browser :no-such-browser)
+                    (check "a browser that is not installed" :started :error))
+      (b:browser-error (c) (show "launch-browser :browser :no-such-browser" c)))))
+
 (defun run-demos ()
   "Run every section. → T when every check matched and no section failed."
   (setf *checks* 0 *mismatches* 0 *failed-sections* '())
@@ -491,9 +620,12 @@ content box, a page break.")
             (demo-js-values browser)
             (demo-threads browser)
             (demo-connect browser)
+            (demo-page-tests browser)
+            (demo-computer-use browser)
             (demo-close browser))
         (b:close-browser browser)))
-    (demo-with-browser)))
+    (demo-with-browser)
+    (demo-lost-browser)))
   (format t "~&~%~d checks, ~d mismatched~@[; failed sections: ~{~a~^, ~}~]~%"
           *checks* *mismatches* (reverse *failed-sections*))
   (and (zerop *mismatches*) (null *failed-sections*)))

@@ -14,6 +14,7 @@ base64 are gone.
   ok       symbols gone: %PARSE-JSON %BASE64-DECODE: 0
   malformed JSON →                       BROWSER-ERROR
   ok       its cause is a json-protocol condition: T
+2026-12-27T06:30:17.598964Z INFO BROWSER-PROTOCOL - browser started program="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" pid=45799 port=59025
 
 ========================================================================
 == 2. Launch: chromium.launch() + new_page() (#2)
@@ -25,10 +26,10 @@ page with a flattened session: one socket, page commands carry the sessionId.
 
   find-browser-executable                /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
   process alive-p                        T
-  profile                                <tmp>/browser-protocol-1U8X2SY-KUQWAM/profile/
-  browser websocket                      ws://127.0.0.1:49164
-  session id (flatten)                   809C49E2… (32 chars)
-  user agent                             Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+  profile                                <tmp>/browser-protocol-4007341817-1-JTYMOL/profile/
+  browser websocket                      ws://127.0.0.1:59025
+  session id (flatten)                   E1776BA1… (32 chars)
+  user agent                             Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.0.0 Safari/537.36
   ok       connected: T
 
 ========================================================================
@@ -39,7 +40,7 @@ Target.targetCreated event per target before the reply. 0.1.0 took the first eve
 as the reply and every later EVAL-JS read the next event (NIL, NIL, NIL). 0.2.0
 reads until the reply with its id and keeps the events in a bounded buffer.
 
-  Target.targetCreated events buffered   3: page, browser_ui, service_worker
+  Target.targetCreated events buffered   4: browser_ui, page, service_worker, service_worker
   ok       at least the page: T
   ok       eval-js 1+1, 2+2, 3+3: (2 4 6)
 
@@ -112,7 +113,7 @@ box of the first element it matches. The page is 1,600 CSS px tall with a
   :full-page t                           12,123 bytes, 741×1600 px
   ok       :full-page height is the page's 1600 px: 1600
   ok       :full-page width is the page's clientWidth: 741
-  clientWidth after the :full-page shot  756: the scrollbar is gone until the next navigate (browser-protocol#23)
+  clientWidth after the :full-page shot  741
   saved output/full-page.png             12,123 bytes
   :selector "#card"                      4,904 bytes, 320×160 px
   ok       :selector size is the card's: (320 160)
@@ -138,7 +139,7 @@ from extract-metadata, size from render-page at 72 dpi (one pixel a point).
   ok       extract-text finds the band's text: T
   ok       and page two's: T
   ok       PDF header: "%PDF-"
-  extract-document page-info width       unset (doc-extract-backend-pdf#22)
+  extract-document page-info width       595.92
   saved output/page.pdf                  19,085 bytes
   ok       :page-size :a4 :landscape t: 842 × 595 pt: (842 596)
   ok       :paper-width 4 :paper-height 6 (inches): 288 × 432 pt: (288 432)
@@ -214,8 +215,43 @@ and leaves the browser running.
   ok       launched client still works: 2
 
 ========================================================================
+== 13. A page test: type, click, wait, read the page's log (0.5.0, #33, #39)
+========================================================================
+INSTALLED-BROWSERS names what LAUNCH-BROWSER :BROWSER can start. TYPE-TEXT types real
+text, CLICK-ELEMENT is a real mouse click, WAIT-FOR takes a JavaScript expression or a
+function, and a page log keeps console lines, uncaught errors and requests.
+
+  installed browsers                     (CHROME)
+  ok       typing enabled the button: NIL
+  ok       wait-for a JavaScript expression: "offline, kept Ada"
+  ok       wait-for a function: the uncaught error: T
+  ok       console.info: T
+  ok       the request that failed: ("GET" NIL "net::ERR_UNSAFE_PORT")
+  ok       click under the cookie banner: :REFUSED
+  the error                              browser error (Runtime.evaluate): JavaScript exception: the element is covered by <div style="position:absolute;inset:0;background:white"></div>
+  ok       wait-for what never comes: :TIMEOUT
+
+========================================================================
+== 14. COMPUTER-USE-LOOP: the model sees what its calls did (0.5.0, #40)
+========================================================================
+A scripted model stands in for a real one. A bad call comes back as an error result,
+and the model corrects itself.
+
+  step 1: type                           {"text": "Gra
+    the model reads (error)              browser error: the arguments are not valid JSON
+  step 2: type                           {"text":"Grace","selector":"#nme"}
+    the model reads (error)              browser error (Runtime.evaluate): JavaScript exception: no element
+  step 3: type                           {"text":"Grace","selector":"#name"}
+    the model reads (ok)                 ok
+  step 4: done                           {}
+  ok       steps: 4
+  ok       which failed: (T T NIL NIL)
+  ok       the field: "Grace"
+
+========================================================================
 == 11. CLOSE-BROWSER
 ========================================================================
+2026-12-27T06:30:24.078171Z INFO BROWSER-PROTOCOL - browser stopped pid=45799 exit-code=0
   ok       process alive-p: NIL
   ok       temporary profile exists: NIL
 
@@ -225,7 +261,21 @@ and leaves the browser running.
 WITH-BROWSER binds the backend and *BROWSER-BACKEND*; the NIL-backend methods now
 use *BROWSER-BACKEND* (0.1.0 ignored it).
 
+2026-12-27T06:30:24.468022Z INFO BROWSER-PROTOCOL - browser started program="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" pid=49241 port=59090
   ok       (eval-js nil "document.title"): "with-browser"
+2026-12-27T06:30:24.573665Z INFO BROWSER-PROTOCOL - browser stopped pid=49241 exit-code=0
   ok       closed on the way out: NIL
 
-64 checks, 0 mismatched
+========================================================================
+== 15. A browser that goes away says so (0.5.0, #36, #38, #45)
+========================================================================
+The browser process is killed under the client. BROWSER-DISCONNECTED has the exit
+code and the end of the browser's own log; log-protocol gets one line.
+
+  ok       process status: :EXITED
+  exit code                              137
+  ok       the browser's log is there: T
+  ok       log lines: (T T T)
+  launch-browser :browser :no-such-browser browser error: no no-such-browser found (installed: chrome): pass :executable or set CHROME_PATH
+
+77 checks, 0 mismatched
