@@ -8,5 +8,7 @@
                     (#:tt #:tui-backend-terminal)
                     (#:logic #:logic-protocol)
                     (#:log #:stack-log)
-                    (#:bt #:bordeaux-threads))
-  (:export #:run-demos #:main #:start-file-desk #:play-file-desk))
+                    (#:bt #:bordeaux-threads)
+                    (#:layout #:ui-layout))
+  (:export #:run-demos #:main #:start-file-desk #:play-file-desk
+           #:start-invitation #:play-invitation #:start-reader #:widen))
