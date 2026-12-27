@@ -1,8 +1,8 @@
 # ui-wire demo: a run and a view over the wire
 
-`harness-demos-ui-wire` runs **ui-wire 0.14.0** (slice UW) from GHCR. A tea order runs on the `ui-protocol/headless` backend behind a wire endpoint. Its views know it only through a channel of JSON texts, and the demo prints those texts. Everything runs in one process, with no display and no network but a socket on 127.0.0.1 in section 11. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "UW contract".
+`harness-demos-ui-wire` runs **ui-wire 0.15.0** (slice UW) from GHCR. A tea order runs on the `ui-protocol/headless` backend behind a wire endpoint. Its views know it only through a channel of JSON texts, and the demo prints those texts. Everything runs in one process, with no display and no network but a socket on 127.0.0.1 in section 11. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "UW contract".
 
-Every value and JSON text printed comes from the run or the view. The self-checks compare them with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows x64, SBCL 2.6.11, the published ui-wire 0.14.0 with ui-protocol 0.28.0), from the version line on and without the log lines of the HTTP server.
+Every value and JSON text printed comes from the run or the view. The self-checks compare them with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows x64, SBCL 2.6.11, the published ui-wire 0.15.0 with ui-protocol 0.29.0), from the version line on and without the log lines of the HTTP server.
 
 ## Run
 
@@ -66,3 +66,7 @@ In the output `view:` and `run :` are the texts each end sent, `LOST:` a text th
    - A greedy view notes state for 200 nodes that do not exist. The run holds three of its notes, and all of another view's.
    - Its notes for nodes that are there take the places of those.
    - Failure path: one more for a node that is there is answered `error malformed` with the limit. The view goes on, and its next click is applied.
+16. **Peers that come and go, and the host of an asset** (0.15.0, [ui-wire#39](https://github.com/egao1980/ui-wire/issues/39), [ui-wire#41](https://github.com/egao1980/ui-wire/issues/41)). The endpoint is made with `:max-gone-views` 3.
+   - Ada comes once and Bo 20 times, a new view each time. The run holds what Bo's last two views left, and Ada's.
+   - Ada opens another page, and the program hands her the record.
+   - Failure paths: a limit of 0 is a `type-error`; an asset whose host has a `;` signals `wire-asset-error`, and `continue` leaves it out.
