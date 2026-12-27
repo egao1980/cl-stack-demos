@@ -1,12 +1,12 @@
 # REPL demo: one API over Lisp, Python, JavaScript, shells and PowerShell
 
-`harness-demos-repl` shows **repl-protocol 0.17.1** and its backends. The same generic functions drive:
+`harness-demos-repl` shows **repl-protocol 0.18.1** and its backends. The same generic functions drive:
 
-- a Lisp image: repl-backend-swank 0.4.0
-- Python: repl-backend-python 0.4.3
-- Node.js and a browser page: repl-backend-cdp 0.2.5 (Chrome DevTools Protocol)
+- a Lisp image: repl-backend-swank 0.5.0
+- Python: repl-backend-python 0.5.0
+- Node.js and a browser page: repl-backend-cdp 0.4.0 (Chrome DevTools Protocol)
 - bash 5, bash 3.2, zsh and a plain sh: repl-backend-shell 0.4.2
-- PowerShell 7: repl-backend-powershell 0.3.2
+- PowerShell 7: repl-backend-powershell 0.4.0
 
 Every step prints the Lisp call and then the real result, so the output reads as a transcript. No model. No network beyond loopback.
 
@@ -37,7 +37,7 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
 1. **One API, many runtimes.** `repl-spawn` (or `repl-connect` for the browser page) of each backend, then `repl-eval` of 1 + 2 and `repl-connection-info`: language, implementation, version, pid, context. A short scene in the Lisp image follows: an error is a `debugger-state` with Lisp's own restarts.
 2. **The capability matrix, measured.** Rows are `(repl-protocol:known-capabilities)` in the groups of the repl-protocol README. Each cell is `repl-capability-p` of a live connection. Nothing in the table is typed by hand. Under it:
    - what each column is (implementation, version, features)
-   - the 30 operations that refuse on dash, and four of them called: each signals `repl-not-supported`
+   - the 31 operations that refuse on dash, and four of them called: each signals `repl-not-supported`
 3. **Python: fix and retry.**
    - `repl-load-system` of `orders.py`, then a batch whose third record is bad. The eval returns a `debugger-state`. The frames stay alive.
    - `repl-backtrace`, `repl-frame-locals` of two frames, `repl-frame-source`, `repl-eval-in-frame` reading the bad record, `repl-inspect-condition`.
@@ -72,7 +72,10 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
    - Two evaluations run at once. `repl-interrupt … :request` stops the older one, the newer one finishes.
    - `repl-inspect-result` of an earlier result, after another evaluation.
    - `repl-disconnect :kill t` ends the image, and its log file is gone too.
-10. **Summary.** Backend versions, each session with its capability count and start time, each section with its status and time, skipped scenes with the reason, failed scenes and mismatches.
+10. **Save an image and start it again** (repl-protocol 0.18.0, Swank).
+   - `repl-save-image` writes the image to a file, ends it and answers the command that starts it again. `repl-spawn :command` runs that command: the hash table and the function are there.
+   - An image stopped in the debugger is refused with `repl-save-error` and runs on. `debugger-state-output` gives what the evaluation had printed before it stopped.
+11. **Summary.** Backend versions, each session with its capability count and start time, each section with its status and time, skipped scenes with the reason, failed scenes and mismatches.
 
 ## The matrix of this run
 
@@ -130,7 +133,8 @@ Runtime
   :kill-thread              yes     ·      ·     ·    yes    yes   yes   ·   yes
   :channels                  ·      ·      ·     ·     ·      ·     ·    ·    ·
   :image-events             yes     ·      ·     ·     ·      ·     ·    ·    ·
-of 42                        39     31     30    27    23    23    21   11    32
+  :save-image               yes     ·      ·     ·     ·      ·     ·    ·    ·
+of 43                        40     31     30    27    23    23    21   11    32
 ```
 
 Lisp = SBCL 2.6.11, Python = CPython 3.15.3, Node = Node.js v26.15.0 (live edit on), page = Chrome 160, bash = 5.3.20, bash3 = 3.2.57, zsh = 5.9, sh = dash, pwsh = PowerShell 7.7.0.
@@ -163,13 +167,13 @@ Lisp = SBCL 2.6.11, Python = CPython 3.15.3, Node = Node.js v26.15.0 (live edit 
 
 ## Findings
 
-The committed run ends with exit status 0: 67 checks, 0 mismatches.
+The committed run ends with exit status 0: 100 checks, 0 mismatches.
 
 - **Fixed: repl-backend-python 0.1.0 replaced `repl-protocol:parse-location`** ([repl-backend-python#2](https://github.com/egao1980/repl-backend-python/pull/2), 0.1.1). Its package uses `repl-protocol`, and it had its own `(defun parse-location …)`. With both backends in one image, Swank locations came back without file and position, and two checks in section 1 failed. The PowerShell backend had the same clash before its first release. Both now carry a test for it.
 - **Fixed: PowerShell `repl-apropos` was too wide.** It also returned program files and unrelated commands. 0.1.0 matches names of functions, cmdlets, aliases and variables.
-- **Fixed: Python `repl-trace :all` reported a call that raises as a return** ([repl-backend-python#3](https://github.com/egao1980/repl-backend-python/issues/3), 0.4.3). The committed run is older.
-- **Fixed: dash had no version** in `connection-info` ([repl-backend-shell#2](https://github.com/egao1980/repl-backend-shell/issues/2)). It is "unknown" since 0.4.1. The committed run is older.
-- **Open: a browser page has no pid and an empty context name** ([repl-backend-cdp#2](https://github.com/egao1980/repl-backend-cdp/issues/2)).
+- **Fixed: Python `repl-trace :all` reported a call that raises as a return** ([repl-backend-python#3](https://github.com/egao1980/repl-backend-python/issues/3), 0.4.3).
+- **Fixed: dash had no version** in `connection-info` ([repl-backend-shell#2](https://github.com/egao1980/repl-backend-shell/issues/2)). It is "unknown" since 0.4.1.
+- **Fixed: a browser page had no pid and an empty context name** ([repl-backend-cdp#2](https://github.com/egao1980/repl-backend-cdp/issues/2)). The committed run shows both.
 - zsh claims no `:documentation` and no `:arglist` (21 capabilities against 23 for bash).
 - bash 5 and bash 3.2 claim the same 23 capabilities. They differ in features only: `associative-arrays` and `xtrace-fd`.
 - A library prints `;;; Computing Hangul syllable names` to standard output at load time without a newline. The demo starts its first line with `fresh-line`.

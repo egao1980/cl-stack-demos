@@ -181,9 +181,11 @@
     (indent (eval-result-output value) :prefix "    | " :max max)))
 
 (defmethod render ((value debugger-state) max)
-  (declare (ignore max))
   (result-line "stopped in the debugger, level ~d: ~a" (debugger-state-level value)
                (first-line (debugger-state-condition value)))
+  (when (plusp (length (debugger-state-output value)))
+    (out "    output before it:~%")
+    (indent (debugger-state-output value) :prefix "      " :max max))
   (out "    restarts: ~{~a~^, ~}~%"
        (mapcar (lambda (r) (format nil "~d ~a" (restart-info-index r) (restart-info-name r)))
                (debugger-state-restarts value))))
