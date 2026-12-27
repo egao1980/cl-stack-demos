@@ -1,6 +1,6 @@
 # REPL demo: one API over Lisp, Python, JavaScript, shells and PowerShell
 
-`harness-demos-repl` shows **repl-protocol 0.17.0** and its backends. The same generic functions drive:
+`harness-demos-repl` shows **repl-protocol 0.17.1** and its backends. The same generic functions drive:
 
 - a Lisp image: repl-backend-swank 0.4.0
 - Python: repl-backend-python 0.4.3

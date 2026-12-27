@@ -3,7 +3,7 @@
   :description "Demo of the non-Lisp repl-protocol 0.4.1 backends: one CLOS API over a Lisp image (Swank), Python, Node.js, a browser page, bash, zsh, sh and PowerShell; a capability matrix read from the live connections; fix-and-retry in Python, pause / live edit / restart-frame in Node.js, a headless Chrome page, a persistent shell session"
   :author "Nikolai Matiushev"
   :license "MIT"
-  :depends-on ((:version "repl-protocol" "0.17.0")
+  :depends-on ((:version "repl-protocol" "0.17.1")
                (:version "repl-backend-swank" "0.4.0")
                (:version "repl-backend-python" "0.1.1")
                (:version "repl-backend-shell" "0.2.0")
