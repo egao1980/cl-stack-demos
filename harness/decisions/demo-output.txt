@@ -1,4 +1,4 @@
-decision-protocol 0.3.0, decision-backend-http 0.2.1, eval-protocol 0.4.0
+decision-protocol 0.3.0, decision-backend-http 0.3.0, eval-protocol 0.4.0
 
 == 1. Three typed questions in one request
   ticket: The parcel arrived crushed and the customer is angry.
@@ -18,7 +18,7 @@ decision-protocol 0.3.0, decision-backend-http 0.2.1, eval-protocol 0.4.0
 
 == 4. An image, a yes/no question and a box, for hosted Jev (canned reply)
   POST https://api.typesafe.ai/v1/systemone
-  {"assets":{"image-1-FVBAZC5N":{"data_base64":"iVBORw0KGgo=","format":"png","type":"image"}},"model":"jev-1.16.0","questions":{"mug":{"instructions":"the mug in `photo`","type":"box"},"there":{"instructions":"Is there a mug in `photo`?","type":"noul"}},"state":{"photo":"image-1-FVBAZC5N"}}
+  {"assets":{"image-1-9BN22RMA":{"data_base64":"iVBORw0KGgo=","format":"png","type":"image"}},"model":"jev-1.16.0","questions":{"mug":{"instructions":"the mug in `photo`","type":"box"},"there":{"instructions":"Is there a mug in `photo`?","type":"noul"}},"state":{"photo":"image-1-9BN22RMA"}}
   there: true 0.970  false 0.030  confidence 0.94
   mug: box 282 120 538 394 in a 640x480 image, confidence 0.92
 
@@ -42,3 +42,19 @@ decision-protocol 0.3.0, decision-backend-http 0.2.1, eval-protocol 0.4.0
   one token per question, read from the letters A and B
   13 of 24 tickets right
   fitted temperature 100.00: log loss 0.748 -> 0.693 on the same tickets
+
+== 8. Hosted services, live
+  damaged: true 0.766  false 0.234  confidence 0.53
+  mood: calm 0.013  annoyed 0.476  furious 0.511  score 1.50  confidence 0.25
+  model gemini-decision-2, 144 input tokens
+  red-circle: true 0.997  false 0.003  confidence 0.99
+  green-triangle: true 0.005  false 0.995  confidence 0.99
+  model gemini-decision-2, 1196 input tokens
+  damaged: true 0.970  false 0.030  confidence 0.94
+  mood: calm 0.000  annoyed 0.470  furious 0.530  score 1.53  confidence 0.30
+  model jev-1.16.0, 322 input tokens
+  red-circle: true 0.980  false 0.020  confidence 0.96
+  green-triangle: true 0.010  false 0.990  confidence 0.98
+  circle-box: box 390 125 518 269 in a 640x480 image, confidence 0.42
+  model jev-1.16.0, 1152 input tokens
+  the circle was drawn at 380 130 520 270
