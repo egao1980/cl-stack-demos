@@ -1,0 +1,36 @@
+ui-backend-iup 0.7.0, ui-protocol 0.26.0, cl-stack-iup 4.0.0.5, SBCL 2.6.11
+
+560 x 330, as the program asks
+  the text begins 8 pixels after the list, at its top: (8 0)
+  the buttons are of one width, in one row: (T 0)
+  and end where the text does: (0 T)
+  list 170 wide, text 350 wide, a button 171
+
+860 x 480
+  the text begins 8 pixels after the list, at its top: (8 0)
+  the buttons are of one width, in one row: (T 0)
+  and end where the text does: (0 T)
+  list 170 wide, text 650 wide, a button 321
+  the list kept its width, the text took the rest: (T 300)
+
+A wider list
+  the text begins 8 pixels after the list, at its top: (8 0)
+  the buttons are of one width, in one row: (T 0)
+  and end where the text does: (0 T)
+  list 280 wide, text 240 wide, a button 116
+  the program asked for a list of 280: 280
+
+A text of at least 560 pixels
+  the text begins 8 pixels after the list, at its top: (8 0)
+  the buttons are of one width, in one row: (T 0)
+  and end where the text does: (0 T)
+  list 280 wide, text 560 wide, a button 276
+  the window grew for it: T
+2026-12-27T17:49:38.395418Z WARN UI-BACKEND-IUP - infeasible layout: 2 constraints cannot hold together\n  5: (= (width "nav") -5)\n  (:lower nav.width): (>= (width "nav") 0) container=w/page
+
+A layout that cannot hold
+  a list of -5 pixels cannot be: the last layout stays: 280
+  the next one that can be is shown: 170
+
+0 mismatches
+layout.mp4: 15.1 seconds

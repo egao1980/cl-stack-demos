@@ -40,3 +40,36 @@
                "cffi")
   :pathname "src"
   :components ((:file "drawing")))
+
+(defsystem "harness-demos-ui-iup/stage"
+  :version "0.1.0"
+  :description "What the filmed demos of ui-backend-iup share: a run on a small screen, checks, a private desktop and the film"
+  :author "Nikolai Matiushev"
+  :license "MIT"
+  :depends-on ((:version "ui-backend-iup" "0.7.0")
+               (:version "cl-stack-iup" "4.0.0.5")
+               (:version "ui-protocol" "0.23.0")
+               (:version "cl-stack-accesskit/desktop" "0.24.0.0")
+               "cffi")
+  :pathname "src"
+  :components ((:file "stage")))
+
+(defsystem "harness-demos-ui-iup/layout"
+  :version "0.1.0"
+  :description "Demo of ui-backend-iup 0.6.0: ui-layout's constrained container in native widgets, resized and changed, with a film of it"
+  :author "Nikolai Matiushev"
+  :license "MIT"
+  :depends-on ("harness-demos-ui-iup/stage"
+               (:version "ui-backend-iup/layout" "0.7.0")
+               "ui-layout")
+  :pathname "src"
+  :components ((:file "layout")))
+
+(defsystem "harness-demos-ui-iup/vocabulary"
+  :version "0.1.0"
+  :description "Demo of ui-backend-iup 0.7.0: tree, list box, combo box, slider, switch, radio buttons, split and popover as native IUP controls, driven through UI-ACT, with a film of it"
+  :author "Nikolai Matiushev"
+  :license "MIT"
+  :depends-on ("harness-demos-ui-iup/stage")
+  :pathname "src"
+  :components ((:file "vocabulary")))

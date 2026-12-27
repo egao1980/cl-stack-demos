@@ -74,3 +74,27 @@ On Windows it runs on a private desktop, as the sizes demo does. On macOS and Li
 cd harness\ui-iup
 cl-repo.cmd run -- ros +Q run -- --non-interactive --eval "(asdf:load-system :harness-demos-ui-iup/drawing)" --eval "(harness-demos-ui-iup.drawing:main :film t)" > drawing-output.txt 2>&1
 ```
+
+## Layout: children where the constraints say
+
+`harness-demos-ui-iup/layout` ([`src/layout.lisp`](src/layout.lisp)) shows the `constrained` container of ui-layout in native widgets, new in **ui-backend-iup 0.6.0** ([#6](https://github.com/egao1980/ui-backend-iup/issues/6)). [`layout-output.txt`](layout-output.txt) is the last run (Windows 11, the published packages), [`layout.mp4`](layout.mp4) the film of it.
+
+- A list of a fixed width, a text that takes the rest and two buttons of one width under it. The window is resized and the children follow; the rectangles are read back from IUP and compared with the equations.
+- The program asks for a wider list, then for a wider text: the window grows for it.
+- A list of -5 pixels cannot be. The last layout stays, the backend logs the two constraints that contradict each other, and the next layout that can hold is shown.
+
+## Vocabulary: a tree, a list, a slider and the rest
+
+`harness-demos-ui-iup/vocabulary` ([`src/vocabulary.lisp`](src/vocabulary.lisp)) shows the wider vocabulary of ui-protocol in native IUP controls, new in **ui-backend-iup 0.7.0** ([#5](https://github.com/egao1980/ui-backend-iup/issues/5)). [`vocabulary-output.txt`](vocabulary-output.txt) is the last run, [`vocabulary.mp4`](vocabulary.mp4) the film of it.
+
+An agent uses a small mail program through `ui-act`: it opens a folder, chooses two letters, drops one on the archive, moves a slider, a switch and a radio button, filters a combo box and picks a line, and opens and closes a popover. After each step the state is read back from the IUP control.
+
+IUP paints the bar between the two panes with Direct2D, which a picture made with `PrintWindow` does not hold: in the film the bar is white or shows what was there before.
+
+Both run like the sizes demo, on a private desktop on Windows; `:film t` makes the video too:
+
+```powershell
+cd harness\ui-iup
+cl-repo.cmd run -- ros +Q run -- --non-interactive --eval "(asdf:load-system :harness-demos-ui-iup/layout)" --eval "(harness-demos-ui-iup.layout:main :film t)" > layout-output.txt 2>&1
+cl-repo.cmd run -- ros +Q run -- --non-interactive --eval "(asdf:load-system :harness-demos-ui-iup/vocabulary)" --eval "(harness-demos-ui-iup.vocabulary:main :film t)" > vocabulary-output.txt 2>&1
+```
