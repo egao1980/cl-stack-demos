@@ -1,0 +1,76 @@
+;;;; The home energy showcase. The model has no UI; the views have no arithmetic.
+
+(defsystem "harness-demos-ui-energy/model"
+  :version "0.1.0"
+  :description "A made-up home for one day: roof, battery, car, house, grid and hourly prices, and the plan for the car. No UI, no clock of its own"
+  :author "Nikolai Matiushev"
+  :license "MIT"
+  :depends-on ((:version "optimize-protocol" "0.13.0")
+               (:version "optimize-backend-simplex" "0.4.0")
+               "bordeaux-threads")
+  :serial t
+  :pathname "model"
+  :components ((:file "package") (:file "day") (:file "plan") (:file "words") (:file "home")))
+
+(defsystem "harness-demos-ui-energy"
+  :version "0.1.0"
+  :description "Home energy: one model shown at once as a web page and in an Impeller window"
+  :author "Nikolai Matiushev"
+  :license "MIT"
+  :depends-on ("harness-demos-ui-energy/model"
+               (:version "ui-protocol" "0.28.0")
+               (:version "policy-protocol" "0.9.0")
+               (:version "canvas-protocol" "0.20.0")
+               (:version "canvas-backend-svg" "0.6.0")
+               (:version "html-protocol" "0.7.1")
+               (:version "ui-backend-webview" "0.9.1")
+               (:version "ui-backend-impeller" "0.3.0"))
+  :serial t
+  :pathname "src"
+  :components ((:file "package"))
+  :in-order-to ((test-op (test-op "harness-demos-ui-energy/tests"))))
+
+(defsystem "harness-demos-ui-energy/film"
+  :version "0.1.0"
+  :description "The script that drives both views, and the pictures and the film it makes"
+  :author "Nikolai Matiushev"
+  :license "MIT"
+  :depends-on ("harness-demos-ui-energy"
+               (:version "browser-protocol" "0.5.0")
+               "browser-protocol/launch"
+               "image-protocol"
+               (:version "image-backend-lisp" "0.1.0")
+               "cl-stack-accesskit/desktop")
+  :serial t
+  :pathname "film"
+  :components ((:file "package")))
+
+(defsystem "harness-demos-ui-energy/model-tests"
+  :version "0.1.0"
+  :description "Tests of the model: units, sums, signs, the plan and the home. No UI"
+  :author "Nikolai Matiushev"
+  :license "MIT"
+  :depends-on ("harness-demos-ui-energy/model"
+               (:version "rove" "0.16.3"))
+  :serial t
+  :pathname "tests"
+  :components ((:file "package") (:file "model-test"))
+  :perform (test-op (o c)
+                    (unless (symbol-call :rove :run c)
+                      (error "tests failed for ~A" (component-name c)))))
+
+(defsystem "harness-demos-ui-energy/tests"
+  :version "0.1.0"
+  :description "Tests of the model, of the two views and of both together"
+  :author "Nikolai Matiushev"
+  :license "MIT"
+  :depends-on ("harness-demos-ui-energy"
+               "harness-demos-ui-energy/film"
+               "ui-protocol/headless"
+               (:version "rove" "0.16.3"))
+  :serial t
+  :pathname "tests"
+  :components ((:file "package") (:file "model-test"))
+  :perform (test-op (o c)
+             (unless (symbol-call :rove :run c)
+               (error "tests failed for ~A" (component-name c)))))
