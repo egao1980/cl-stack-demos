@@ -1,4 +1,4 @@
-ui-wire 0.11.0 (wire 1.2), ui-protocol 0.26.0 (ui-protocol/headless), json-protocol 0.22.0
+ui-wire 0.12.0 (wire 1.2), ui-protocol 0.27.1 (ui-protocol/headless), json-protocol 0.22.0
 (SBCL 2.6.11)
 
 == 1. Hello, welcome, the tree ==
@@ -115,7 +115,7 @@ The view typed "Ada"; after the refusal it shows the run's value:
       button "clear" "Clear"
 
 == 5. Peers from data files and raw JSON lines ==
-26 scripts for a run end and 25 for a view end are data files of ui-wire/conformance.
+26 scripts for a run end and 26 for a view end are data files of ui-wire/conformance.
 (run-conformance-script pathname), against ui-wire's own ends:
   run/at-most-once.json: at-most-once: passed
   run/queued-stale.json: queued-stale: passed
@@ -405,5 +405,43 @@ What an endpoint declares can be read back, as it is after the restarts.
 (wire-endpoint-assets endpoint)
   => (("pot" . "https://assets.example/pot.png"))
 
+== 13. A resize that was lost, and whose note wins (0.12.0) ==
+Ada makes the window of her laptop smaller, and just then the link breaks.
+  LOST: {"type":"facts","facts":[[{"$kw":"width"},640]]}
+the width the run has
+  => 800
+
+On its return the view says again what it reported, after the frame:
+  view: {"type":"hello","versions":[1],"view":1,"class":"full","principal":"Ada","commit":1,"run":"tea-1"}
+  view: {"type":"facts","facts":[[{"$kw":"width"},640]]}
+  view: {"type":"restoration","entries":[[["order","name"],["caret",1]]]}
+  view: {"type":"ack","commit":1,"results":0}
+the width the run has
+  => 640
+
+The laptop is away. Ada goes on with her phone, and hands its state to the laptop.
+The laptop noted another place while it was away. The run's copy wins, and the
+run says so with a second record:
+  view: {"type":"hello","versions":[1],"view":1,"class":"full","principal":"Ada","commit":1,"run":"tea-1"}
+  run : {"type":"welcome","version":[1,0],"run":"tea-1","view":1,"class":"full","commit":1}
+  run : {"type":"frame","kind":"ops","commit":1,"ops":[],"seen":0,"from":1}
+  view: {"type":"facts","facts":[[{"$kw":"width"},640]]}
+  view: {"type":"restoration","entries":[[["order","name"],["caret",2]]]}
+  run : {"type":"restoration","entries":[[["order","name"],["caret",40]]]}
+  view: {"type":"ack","commit":1,"results":0}
+  run : {"type":"restoration","entries":[[["order","name"],["caret",40]]]}
+(list RUN VIEW)   ; where the caret is
+  => (40 40)
+
+A view that reports too much is told so, and holds nobody up. The limit is 3 here.
+  view: {"type":"facts","facts":[["theme",1]]}
+  view: {"type":"facts","facts":[["zoom",1]]}
+  view: {"type":"facts","facts":[["font",1]]}
+  view: {"type":"facts","facts":[["width",1]]}
+  run : {"type":"error","reason":"malformed","of":"facts","text":"a view may have 3 facts"}
+  run : {"type":"error","reason":"malformed","of":"facts","text":"a view may have 3 facts"}
+(length (ui-view-facts run))
+  => 3
+
 == Summary ==
-96 self-checks, 0 mismatches; 0 sections stopped
+103 self-checks, 0 mismatches; 0 sections stopped
