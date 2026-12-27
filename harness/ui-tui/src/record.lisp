@@ -11,13 +11,15 @@
 
 (in-package #:harness-demos-ui-tui.record)
 
-;;;; The file desk as a film: the cells the backend draws (UI-TUI-DRAW) after each step
-;;;; of the script, painted by a headless browser and joined by ffmpeg. No terminal
-;;;; window is opened. Needs Chrome or Chromium, and ffmpeg.
+;;;; Three programs of the demo as films: the cells the backend draws (UI-TUI-DRAW)
+;;;; after each step of a script, painted by a headless browser and joined by ffmpeg. No
+;;;; terminal window is opened. Needs Chrome or Chromium, and ffmpeg.
 
 (defparameter *step-seconds* 2)
 (defparameter *width* 800)
 (defparameter *height* 460)
+
+(defparameter *row* 23 "The height of a row in pixels.")
 (defparameter *ink* "#ededf0")
 (defparameter *paper* "#111114")
 
@@ -40,61 +42,95 @@
       (dotimes (y (tui:canvas-rows canvas))
         (dotimes (x (tui:canvas-cols canvas))
           (let ((cell (tui:canvas-cell canvas x y)))
-            (unless (eql 0 (tp:cell-width cell))
+            (unless (eq :spacer (tp:cell-width cell))
               (let ((text (tp:cell-text cell)))
-                (format out "<span style=\"~a\">~a</span>" (cell-css (tp:cell-style cell))
+                (format out "<span~@[ class=wide~*~] style=\"~a\">~a</span>"
+                        (eq :wide (tp:cell-width cell)) (cell-css (tp:cell-style cell))
                         (html-protocol:escape-text (if (plusp (length text)) text " ")))))))
         (terpri out)))))
 
 (defun page (label screen)
-  (format nil "<!doctype html><meta charset=\"utf-8\"><style>html,body{margin:0;height:100%;background:~a}p{margin:0;padding:12px 20px;color:#111114;background:#e0b060;font:18px/1.4 Helvetica,Arial,sans-serif}pre{margin:0;padding:18px 20px;font:20px/26px Menlo,Consolas,monospace}span{display:inline-block;width:11px;height:26px;vertical-align:top}</style><p>~a</p><pre>~a</pre>"
-          *paper* (html-protocol:escape-text label) screen))
+  (format nil "<!doctype html><meta charset=\"utf-8\"><style>html,body{margin:0;height:100%;background:~a}p{margin:0;padding:12px 20px;color:#111114;background:#e0b060;font:18px/1.4 Helvetica,Arial,sans-serif}pre{display:inline-block;margin:12px 14px;padding:4px 6px;border:1px solid #3a3a44;font:20px/~dpx Menlo,Consolas,monospace}span{display:inline-block;width:11px;height:~:*~dpx;vertical-align:top}.wide{width:22px}</style><p>~a</p><pre>~a</pre>"
+          *paper* *row* (html-protocol:escape-text label) screen))
 
-(defun screens ()
-  "(label . html) after each step."
+(defun desk-screens ()
+  "((label html . seconds) ...): the file desk after each step."
   (let ((run (demo:start-file-desk))
         (screens '()))
     (unwind-protect
          (demo:play-file-desk run (lambda (label events)
                                     (declare (ignore events))
-                                    (push (cons label (screen-html run)) screens)))
+                                    (push (list* label (screen-html run) *step-seconds*) screens)))
       (ui:ui-stop run))
     (nreverse screens)))
+
+(defun invitation-screens ()
+  "An agent edits a text field beside the person."
+  (let ((run (demo:start-invitation))
+        (screens '()))
+    (unwind-protect
+         (demo:play-invitation run (lambda (label)
+                                     (push (list* label (screen-html run) *step-seconds*) screens)))
+      (ui:ui-stop run))
+    (nreverse screens)))
+
+(defun reader-screens ()
+  "The width goes from 68 columns to 22 and back."
+  (let ((run (demo:start-reader :cols 68 :rows 16)))
+    (flet ((screen (cols)
+             (demo:widen run cols)
+             ;; where the form changes, and at both ends, the picture stands longer
+             (list* (format nil "~d columns" cols) (screen-html run)
+                    (if (member cols '(68 55 33 22)) 3/2 1/4))))
+      (unwind-protect
+           (append (loop for cols from 68 downto 22 collect (screen cols))
+                   (loop for cols from 23 to 68 by 3 collect (screen cols)))
+        (ui:ui-stop run)))))
 
 (defun file-url (path)
   (format nil "file:///~a" (string-left-trim "/" (substitute #\/ #\\ (uiop:native-namestring path)))))
 
-(defun write-frame (chrome html index screen)
+(defun write-frame (chrome html index label screen)
   (with-open-file (out html :direction :output :if-exists :supersede :external-format :utf-8)
-    (write-string (page (first screen) (rest screen)) out))
+    (write-string (page label screen) out))
   (browser:navigate chrome (file-url html))
-  (let ((frame (recording-file (format nil "frame-~2,'0d.png" index))))
+  (let ((frame (recording-file (format nil "frame-~3,'0d.png" index))))
     (with-open-file (out frame :direction :output :if-exists :supersede
                                :element-type '(unsigned-byte 8))
       (write-sequence (browser:screenshot chrome) out))
     frame))
 
+(defun film (chrome name screens)
+  "SCREENS, ((label html . seconds) ...), as recordings/NAME."
+  (let* ((html (ensure-directories-exist (recording-file "screen.html")))
+         (list (recording-file "frames.txt"))
+         (frames (loop for (label screen) in screens
+                       for index from 0
+                       collect (write-frame chrome html index label screen))))
+    (with-open-file (out list :direction :output :if-exists :supersede)
+      (loop for frame in frames
+            for (nil nil . seconds) in screens
+            do (format out "file '~a'~%duration ~,3f~%" (file-namestring frame) seconds))
+      ;; ffmpeg's list wants the last picture twice
+      (format out "file '~a'~%" (file-namestring (first (last frames)))))
+    (film:run-ffmpeg
+     (list "-y" "-loglevel" "error" "-f" "concat" "-i" (uiop:native-namestring list)
+           "-vf" (format nil "crop=~d:~d:0:0,fps=30,format=yuv420p" *width* *height*)
+           "-c:v" "libx264" "-movflags" "+faststart"
+           (uiop:native-namestring (recording-file name))))
+    (mapc #'delete-file (list* html list frames))
+    (format t "recordings/~a~%" name)))
+
 (defun record ()
-  "Play the script and film it into recordings/file-desk.mp4."
-  (let ((frames '())
-        (html (ensure-directories-exist (recording-file "screen.html")))
-        (chrome (browser:launch-browser
+  "Play the three scripts and film them into recordings/."
+  (let ((chrome (browser:launch-browser
                  :args (list
                         ;; the page may be up to 90 pixels lower than the window
                         (format nil "--window-size=~d,~d" (+ *width* 40) (+ *height* 100))
-                             "--hide-scrollbars"))))
+                        "--hide-scrollbars"))))
     (unwind-protect
-         (loop for screen in (screens)
-               for index from 0
-               do (push (write-frame chrome html index screen) frames))
-      (browser:close-browser chrome))
-    (film:run-ffmpeg
-     (list "-y" "-loglevel" "error" "-framerate" (format nil "1/~d" *step-seconds*)
-           "-start_number" "0"
-           "-i" (format nil "~aframe-%02d.png" (uiop:native-namestring (recording-file "")))
-           "-vf" (format nil "crop=~d:~d:0:0,tpad=stop_mode=clone:stop=1,fps=30,format=yuv420p"
-                         *width* *height*)
-           "-c:v" "libx264" "-movflags" "+faststart"
-           (uiop:native-namestring (recording-file "file-desk.mp4"))))
-    (mapc #'delete-file (cons html frames))
-    (format t "recordings/file-desk.mp4~%")))
+         (progn
+           (film chrome "file-desk.mp4" (desk-screens))
+           (film chrome "invitation.mp4" (invitation-screens))
+           (film chrome "reader.mp4" (reader-screens)))
+      (browser:close-browser chrome))))

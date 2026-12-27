@@ -1,10 +1,10 @@
-;;;; ui-backend-tui 0.5.1: a ui-protocol program in a terminal, drawn in cells
+;;;; ui-backend-tui 0.7.0: a ui-protocol program in a terminal, drawn in cells
 ;;;; through tui-protocol. Brief: cl-stack docs/capabilities/ui.md, "Terminal
 ;;;; backend rules (U6)".
 ;;;;
-;;;; Nothing here needs a console: sections 1, 2, 4 and 6 drive a run with no loop
-;;;; (UI-TUI-INPUT, UI-RUN-STEP, UI-TUI-SCREEN), section 3 runs a real tui-protocol
-;;;; loop on the in-memory terminal of tui-backend-terminal.
+;;;; Nothing here needs a console: section 3 runs a real tui-protocol loop on the
+;;;; in-memory terminal of tui-backend-terminal, the others drive a run with no loop
+;;;; (UI-TUI-INPUT, UI-RUN-STEP, UI-TUI-SCREEN).
 
 (in-package #:harness-demos-ui-tui)
 
@@ -157,6 +157,15 @@ equal the headless TWIN's."
        (eql (ui:ui-run-commit run) (ui:ui-run-commit twin))
        (equal (tree-text run) (tree-text twin))))
 
+(defun twin-backend ()
+  "A headless backend that can and cannot do what a terminal can and cannot: it says
+where the caret of a text field is, and draws no chart and no drawing."
+  (make-instance 'headless:headless-backend
+                 :refuse '(ui:chart ui:drawing-view)
+                 :capabilities (list* :text-selection t
+                                      (ui:backend-capabilities
+                                       (make-instance 'headless:headless-backend)))))
+
 (defun show-program (name)
   "The gallery program NAME on the terminal backend and on a headless twin.
 -> (values all-equal equal-commits commits)."
@@ -168,8 +177,7 @@ equal the headless TWIN's."
                  (headless:make-headless-ui
                   (gallery:gallery-program name)
                   :agent-access :act
-                  :backend (make-instance 'headless:headless-backend
-                                          :refuse '(ui:chart ui:drawing-view)))))
+                  :backend (twin-backend))))
          (script (gallery:gallery-agent-script name))
          (commits 1)
          (equal-commits (if (same-state-p run twin) 1 0)))
@@ -263,7 +271,7 @@ equal the headless TWIN's."
       (check (show "(backend-capabilities backend)"
                    (ui:backend-capabilities (ui:ui-run-backend run)))
              '(:multiple-windows t :tray t :capture :text :tooltip t :context-menu t
-               :popover t :drag-and-drop nil) "capabilities")
+               :popover t :drag-and-drop nil :text-selection t) "capabilities")
       (check (show "(ui-capture '(\"main\" \"status\"))   ; a node: the rows of its rectangle"
                    (ui:ui-capture '("main" "status") :run run))
              '("Sent: Ada, with news") "capture of a node")
@@ -443,7 +451,7 @@ stopped and no check failed."
   (setf *checks* 0 *mismatches* 0 *failed-sections* '())
   (let ((*package* (find-package '#:harness-demos-ui-tui))
         (*print-pretty* nil)
-        (checkouts (remove-if-not #'checkout-p '("ui-backend-tui" "ui-protocol" "tui-protocol")))
+        (checkouts (remove-if-not #'checkout-p '("ui-backend-tui" "ui-protocol" "tui-protocol" "ui-layout")))
         (gallery-ok nil))
     (out "Captured from ~:[the installed packages~;unpublished git checkouts of ~:*~{~a~^ and ~}~], on ~a.~%"
          checkouts (os-name))
@@ -465,6 +473,10 @@ stopped and no check failed."
       (demo-rejected-rule))
     (section "6. The wider vocabulary, worked from the keyboard"
       (demo-vocabulary))
+    (section "7. An agent edits a text field beside the person who types in it"
+      (demo-pair))
+    (section "8. A layout that changes with the width of the terminal"
+      (demo-widths))
     (banner "Summary")
     (out "~d checks, ~d mismatches, sections stopped: ~s~%"
          *checks* *mismatches* (reverse *failed-sections*))

@@ -1,5 +1,5 @@
 Captured from the installed packages, on Windows 11 (10.0.26300).
-ui-backend-tui 0.5.1, ui-protocol 0.22.0 (ui-protocol/headless, ui-protocol/gallery), tui-protocol 0.8.1, tui-backend-terminal 0.1.1, terminal-backend-lisp 0.2.2
+ui-backend-tui 0.7.0, ui-protocol 0.25.0 (ui-protocol/headless, ui-protocol/gallery), tui-protocol 0.9.0, tui-backend-terminal 0.1.1, terminal-backend-lisp 0.2.2
 (SBCL 2.6.11)
 No console is used: every screen below is a text capture of an in-memory terminal.
 
@@ -292,14 +292,14 @@ The user's side: key messages in, node events out (no raw keys reach the program
 
 The agent's side, on the same run: the tree, an action by key path, text captures.
     window "Sign up" [main]
-      textbox "Name" [main name] = "Ada"
+      textbox "Name" [main name] = "Ada" (caret 3)
       checkbox "Send me news" [main news] (checked)
       button "Send" [main send]
       text "Not sent yet" [main status]
   (ui-act '("main" "send") :click)
     => (:OPS 1 :CHANGED (("main" "status")) :CLOSED NIL)
   (backend-capabilities backend)
-    => (:MULTIPLE-WINDOWS T :TRAY T :CAPTURE :TEXT :TOOLTIP T :CONTEXT-MENU T :POPOVER T :DRAG-AND-DROP NIL)
+    => (:MULTIPLE-WINDOWS T :TRAY T :CAPTURE :TEXT :TOOLTIP T :CONTEXT-MENU T :POPOVER T :DRAG-AND-DROP NIL :TEXT-SELECTION T)
   (ui-capture '("main" "status"))   ; a node: the rows of its rectangle
     => ("Sent: Ada, with news")
   (ui-tui-rect run '("main" "status"))   ; x y width height, in cells
@@ -317,7 +317,7 @@ The agent's side, on the same run: the tree, an action by key path, text capture
     +--------------------+
 
 A key is rebound with one more fact in the rule data (logic-protocol, Datalog):
-  246 default rules and facts; one added: (rule (:binding :button "F2" :click))
+  256 default rules and facts; one added: (rule (:binding :button "F2" :click))
   (ui-tui-focus other)
     => ("main" "send")
   press F2 on the focused button
@@ -590,5 +590,225 @@ rejects signals there, not at the first key press.
   with the restart SKIP-ACTION the call returns, and the run goes on
     => (NIL :RUNNING)
 
+== 7. An agent edits a text field beside the person who types in it ==
+
+  An empty note
+    the agent reads: (:VALUE "" :CARET 0 :SELECTION NIL)
+    +----------+
+    |Invitation|
+    |Note:     |
+    |Door code:|
+    +----------+
+
+  The person types: Meet 
+    the agent reads: (:VALUE "Meet " :CARET 5 :SELECTION NIL)
+    +----------+
+    |Invitation|
+    |Note: Meet|
+    |Door code:|
+    +----------+
+
+  The person types: Meet Zoe 🎉 
+    the agent reads: (:VALUE "Meet Zoe 🎉 " :CARET 11 :SELECTION NIL)
+    +----------------+
+    |Invitation      |
+    |Note: Meet Zoe 🎉|
+    |Door code:      |
+    +----------------+
+
+  The person types: Meet Zoe 🎉 on 
+    the agent reads: (:VALUE "Meet Zoe 🎉 on " :CARET 14 :SELECTION NIL)
+    +-------------------+
+    |Invitation         |
+    |Note: Meet Zoe 🎉 on|
+    |Door code:         |
+    +-------------------+
+
+  The person types: Meet Zoe 🎉 on Monday
+    the agent reads: (:VALUE "Meet Zoe 🎉 on Monday" :CARET 20 :SELECTION NIL)
+    +--------------------------+
+    |Invitation                |
+    |Note: Meet Zoe 🎉 on Monday|
+    |Door code:                |
+    +--------------------------+
+
+  The agent selects the word Monday
+    the agent reads: (:VALUE "Meet Zoe 🎉 on Monday" :CARET 20 :SELECTION (14 20))
+    +--------------------------+
+    |Invitation                |
+    |Note: Meet Zoe 🎉 on Monday|
+    |Door code:                |
+    +--------------------------+
+
+  The agent inserts: Friday evening
+    the agent reads: (:VALUE "Meet Zoe 🎉 on Friday evening" :CARET 28 :SELECTION NIL)
+    +----------------------------------+
+    |Invitation                        |
+    |Note: Meet Zoe 🎉 on Friday evening|
+    |Door code:                        |
+    +----------------------------------+
+
+  The person presses Ctrl+z once: the whole insert is undone
+    the agent reads: (:VALUE "Meet Zoe 🎉 on Monday" :CARET 20 :SELECTION (14 20))
+    +--------------------------+
+    |Invitation                |
+    |Note: Meet Zoe 🎉 on Monday|
+    |Door code:                |
+    +--------------------------+
+
+  Ctrl+y: they agree, it is Friday evening
+    the agent reads: (:VALUE "Meet Zoe 🎉 on Friday evening" :CARET 28 :SELECTION NIL)
+    +----------------------------------+
+    |Invitation                        |
+    |Note: Meet Zoe 🎉 on Friday evening|
+    |Door code:                        |
+    +----------------------------------+
+
+  The person goes to the end; the agent reads the caret: 28
+    the agent reads: (:VALUE "Meet Zoe 🎉 on Friday evening" :CARET 28 :SELECTION NIL)
+    +----------------------------------+
+    |Invitation                        |
+    |Note: Meet Zoe 🎉 on Friday evening|
+    |Door code:                        |
+    +----------------------------------+
+
+  Before the agent acts, the person types one more character: !
+    the agent reads: (:VALUE "Meet Zoe 🎉 on Friday evening!" :CARET 29 :SELECTION NIL)
+    +-----------------------------------+
+    |Invitation                         |
+    |Note: Meet Zoe 🎉 on Friday evening!|
+    |Door code:                         |
+    +-----------------------------------+
+
+  The agent inserts at the caret as it is now: the ! stays
+    the agent reads: (:VALUE "Meet Zoe 🎉 on Friday evening! Bring cake." :CARET 41 :SELECTION NIL)
+    +-----------------------------------------------+
+    |Invitation                                     |
+    |Note: Meet Zoe 🎉 on Friday evening! Bring cake.|
+    |Door code:                                     |
+    +-----------------------------------------------+
+
+  The person types a door code. The agent is told no text, caret or length
+    the agent reads: (:VALUE "Meet Zoe 🎉 on Friday evening! Bring cake." :CARET 41 :SELECTION NIL)
+    +-----------------------------------------------+
+    |Invitation                                     |
+    |Note: Meet Zoe 🎉 on Friday evening! Bring cake.|
+    |Door code: ••••                                |
+    +-----------------------------------------------+
+  the door code in the agent's tree
+    => (:VALUE :REDACTED :CARET :NONE :ACTIONS (:CHANGE :FOCUS :INSERT-TEXT))
+  A failure path: a selection in the secret field would tell its length.
+  (ui-act '("main" "code") :select-text :value '(0 2)) signals
+    => UI:UI-NOT-ACTIONABLE
+
+== 8. A layout that changes with the width of the terminal ==
+
+  68 columns: wide, (("parts" 0 1 12 2) ("text" 14 1 34 5) ("notes" 50 1 18 5))
+    +--------------------------------------------------------------------+
+    |Reader, wide                                                        |
+    |[ Edges ]     Each edge goes to the nearest       Note: the terminal|
+    |[ Facts ]     cell, a half up. Neighbours that    says how wide the |
+    |              share an edge share it on the       page is; the      |
+    |              screen too: they never overlap and  program picks the |
+    |              never leave a gap.                  layout.           |
+    +--------------------------------------------------------------------+
+
+  56 columns: wide, (("parts" 0 1 12 2) ("text" 14 1 22 7) ("notes" 38 1 18 5))
+    +--------------------------------------------------------+
+    |Reader, wide                                            |
+    |[ Edges ]     Each edge goes to the   Note: the terminal|
+    |[ Facts ]     nearest cell, a half    says how wide the |
+    |              up. Neighbours that     page is; the      |
+    |              share an edge share it  program picks the |
+    |              on the screen too:      layout.           |
+    |              they never overlap and                    |
+    |              never leave a gap.                        |
+    +--------------------------------------------------------+
+
+  55 columns: medium, (("parts" 0 1 12 2) ("text" 14 1 41 4) ("notes" 14 6 41 2))
+    +-------------------------------------------------------+
+    |Reader, medium                                         |
+    |[ Edges ]     Each edge goes to the nearest cell, a    |
+    |[ Facts ]     half up. Neighbours that share an edge   |
+    |              share it on the screen too: they never   |
+    |              overlap and never leave a gap.           |
+    |                                                       |
+    |              Note: the terminal says how wide the page|
+    |              is; the program picks the layout.        |
+    +-------------------------------------------------------+
+
+  34 columns: medium, (("parts" 0 1 12 2) ("text" 14 1 20 8) ("notes" 14 10 20 4))
+    +----------------------------------+
+    |Reader, medium                    |
+    |[ Edges ]     Each edge goes to   |
+    |[ Facts ]     the nearest cell, a |
+    |              half up. Neighbours |
+    |              that share an edge  |
+    |              share it on the     |
+    |              screen too: they    |
+    |              never overlap and   |
+    |              never leave a gap.  |
+    |                                  |
+    |              Note: the terminal  |
+    |              says how wide the   |
+    |              page is; the program|
+    |              picks the layout.   |
+    +----------------------------------+
+
+  33 columns: narrow, (("parts" 0 1 33 1) ("text" 0 3 33 5) ("notes" 0 9 33 3))
+    +--------------------------------+
+    |Reader, narrow                  |
+    |[ Edges ][ Facts ]              |
+    |                                |
+    |Each edge goes to the nearest   |
+    |cell, a half up. Neighbours that|
+    |share an edge share it on the   |
+    |screen too: they never overlap  |
+    |and never leave a gap.          |
+    |                                |
+    |Note: the terminal says how wide|
+    |the page is; the program picks  |
+    |the layout.                     |
+    +--------------------------------+
+
+  22 columns: narrow, (("parts" 0 1 22 1) ("text" 0 3 22 7) ("notes" 0 11 22 4))
+    +----------------------+
+    |Reader, narrow        |
+    |[ Edges ][ Facts ]    |
+    |                      |
+    |Each edge goes to the |
+    |nearest cell, a half  |
+    |up. Neighbours that   |
+    |share an edge share it|
+    |on the screen too:    |
+    |they never overlap and|
+    |never leave a gap.    |
+    |                      |
+    |Note: the terminal    |
+    |says how wide the page|
+    |is; the program picks |
+    |the layout.           |
+    +----------------------+
+
+  A failure path: the text wants 18 cells. In 16 columns no layout holds; the last
+  rectangles stay, and the report says which constraints are in each other's way.
+    WARN infeasible layout: 4 constraints cannot hold together
+  :container-width: (= (width :self) 128)
+  readable: (>= (width "text") 144)
+  4: (= (left "text") (left :self))
+  7: (= (right "text") (right :self))
+
+  The facts an agent or a test can solve the same layout from:
+    "layout:main/page/notes:min-width" 64
+    "layout:main/page/notes:natural-height" 32
+    "layout:main/page/notes:natural-width" 600
+    "layout:main/page/parts:min-width" 72
+    "layout:main/page/parts:natural-height" 16
+    "layout:main/page/text:min-width" 80
+    "layout:main/page/text:natural-height" 64
+    "layout:main/page/text:natural-width" 1168
+    "layout:main/page:height" 256
+    "layout:main/page:width" 320
+
 == Summary ==
-27 checks, 0 mismatches, sections stopped: NIL
+38 checks, 0 mismatches, sections stopped: NIL
