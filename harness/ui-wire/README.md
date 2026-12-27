@@ -1,8 +1,8 @@
 # ui-wire demo: a run and a view over the wire
 
-`harness-demos-ui-wire` runs **ui-wire 0.6.0** (slice UW) from GHCR. A tea order runs on the `ui-protocol/headless` backend behind a wire endpoint. Its views know it only through a channel of JSON texts, and the demo prints those texts. Everything runs in one process, with no network and no display. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "UW contract".
+`harness-demos-ui-wire` runs **ui-wire 0.7.0** (slice UW) from GHCR. A tea order runs on the `ui-protocol/headless` backend behind a wire endpoint. Its views know it only through a channel of JSON texts, and the demo prints those texts. Everything runs in one process, with no network and no display. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "UW contract".
 
-Every value and JSON text printed comes from the run or the view. The self-checks compare them with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run (macOS arm64, SBCL 2.6.11, the published ui-wire 0.6.0 with ui-protocol 0.14.0), from the version line on.
+Every value and JSON text printed comes from the run or the view. The self-checks compare them with what the brief says, and the summary line counts the mismatches. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows x64, SBCL 2.6.11, the published ui-wire 0.7.0 with ui-protocol 0.20.0), from the version line on.
 
 ## Run
 
@@ -14,7 +14,7 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require :asdf)' \
   --eval '(uiop:quit (if (harness-demos-ui-wire:run-demos) 0 1))' > demo-output.txt 2>&1
 ```
 
-It needs SBCL and `cl-repo`. The forms use keywords, not strings, so the same line works through `cl-repo.cmd` on Windows. The exit status is 1 when a self-check fails or a section stops on an error.
+It needs SBCL and `cl-repo`. The forms use keywords, not strings, so the same line works through `cl-repo.cmd` on Windows (with `ros +Q run --` in the place of `sbcl` when only Roswell has one). The exit status is 1 when a self-check fails or a section stops on an error.
 
 ## What each section shows
 
@@ -29,10 +29,15 @@ In the output `view:` and `run :` are the texts each end sent, `LOST:` a text th
 3. **A missed frame and a resync.** The frame of commit 2 is lost. The frame of commit 3 says `"from":2`, which does not fit a view at commit 1, so the view sends `resync` from 1 and ends on the run's commit with the run's tree.
 4. **An offline view replays its outbox.** While the link is down two events are queued, one is dropped and one is blocked, by the rules table the view was sent. The program names the order meanwhile. On return the click is applied, and the typed name is refused `stale` with the run's text and the current value, which the view then shows.
 5. **Peers from data files and raw JSON lines.**
-   - Three of the 40 published conformance scripts, played with `run-conformance-script`.
+   - Three of the 50 published conformance scripts, played with `run-conformance-script`.
    - A peer that is only lines of JSON over `make-stream-channel`: hello, ping, two events, a type the wire does not have and a line that is no JSON. The last two are answered with `error` and the connection goes on. Its lines end without a `bye`, so the view is away; a second session with `commit` and `run` gets the ops it missed.
 6. **Failure paths: a refused view.** `wire-view-pump` signals `wire-refused`.
    - A view that speaks only major 9: reason `:version`. `use-value` gives it major 1. The run closed the channel with its refusal, so the view waits (`:away`) and says the new hello on the next channel, where it attaches.
    - A run made with `:view-access :none`, and a view that asks for the id `:display`: reason `:denied`. `continue` leaves the view detached.
 7. **A password goes to the program and to no view** (0.5.0, [ui-protocol#65](https://github.com/egao1980/ui-protocol/issues/65)). Ada types into a field marked `:a11y (:secret t)`; the program has the value. Bo joins and sees an empty field, also after the program sets another password. Clearing the field reaches both. The demo searches every text the run sent.
 8. **A secret container covers everything in it** (0.6.0, [ui-protocol#77](https://github.com/egao1980/ui-protocol/issues/77)). A card with a recovery code sits in a panel, and the program marks the panel. The frame clears the code and the card's title in Ada's view, and Bo, who joins later, never gets them. When the mark goes, both are told again.
+9. **The view end pairs** (0.7.0, [ui-wire#14](https://github.com/egao1980/ui-wire/issues/14)). A run with a credential store issues a code, and a view made with `:pairing` says it.
+   - Failure paths: a code that is no string signals `wire-credential-error`, and `use-value` gives another; a code the run never issued, and a spent one, are refused with the reason `:pairing`.
+   - The right code pairs. The link drops, and the view comes back with the credential of its welcome, not with the code.
+   - The credential is revoked: the session ends with the detach reason `:revoked`, and a new view with the kept token is refused `:revoked`.
+   - Codes and credentials are masked in what is printed (`<the code>`, `<the credential>`): the output is kept in this repository. The wire carries them as they are.

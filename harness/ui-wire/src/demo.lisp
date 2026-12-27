@@ -103,14 +103,27 @@ subclass of WIRE-CHANNEL with four methods; this one stands before another."))
         (format nil "~A ...~%          (~D characters)~%          ... ~A"
                 (subseq text 0 200) length (subseq text (- length 330))))))
 
+(defun masked (text)
+  "TEXT, a message, without the code and the credential it carries. Both are real for as
+long as the demo runs, and what it prints is kept."
+  (let ((message (ignore-errors (wire:decode-message text))))
+    (loop for (key label) in '((:pairing "<the code>") (:credential "<the credential>")
+                               (:token "<the credential>"))
+          for secret = (getf message key)
+          for start = (and (stringp secret) (plusp (length secret)) (search secret text))
+          when start
+            do (setf text (concatenate 'string (subseq text 0 start) label
+                                       (subseq text (+ start (length secret))))))
+    text))
+
 (defun show-wire (tap &key who)
-  "Print the texts that passed TAP since the last call, of WHO when given. Returns them
-all, (WHO TEXT)."
+  "Print the texts that passed TAP since the last call, of WHO when given, each MASKED.
+Returns them all as they were, (WHO TEXT)."
   (let ((texts (reverse (tap-texts tap))))
     (setf (tap-texts tap) '())
     (loop for (from text) in texts
           when (or (null who) (string= who from))
-            do (out "  ~A: ~A" from (shortened text)))
+            do (out "  ~A: ~A" from (shortened (masked text))))
     texts))
 
 (defun messages (texts who &optional type)
@@ -584,6 +597,67 @@ its container is marked secret, and nothing inside knows about it."))
                (check (same-tree-p run bo) t "the view has the run's tree")))
         (ui:ui-stop run)))))
 
+;;; 9. The view end pairs -----------------------------------------------------
+
+(defun demo-pairing ()
+  (let ((store (wire:make-credential-store)))
+    (with-order (run endpoint :endpoint-options (:credentials store))
+      (flet ((attach (view)
+               (multiple-value-bind (connection tap) (join run endpoint view)
+                 (show-wire tap)
+                 (values connection tap)))
+             (refused (view)
+               (multiple-value-bind (connection tap) (open-channel endpoint view)
+                 (run-turn run connection)
+                 (show-wire tap)
+                 (pump-refused view 'continue))))
+        (out "(make-wire-view :pairing 4711): what is no string is refused before it is said.")
+        (handler-bind ((wire:wire-credential-error
+                         (lambda (c)
+                           (out "  ~A: ~A" (type-of c) c)
+                           (check (wire:wire-error-reason c) :not-a-string "the reason")
+                           (out "  taken: use-value, with a code the run never issued")
+                           (invoke-restart (find-restart 'use-value c) "2222-2222"))))
+          (let ((guess (wire:make-wire-view :pairing 4711))
+                (code (wire:issue-pairing-code store "phone")))
+            (out "The run issues a code. A view says another one.")
+            (check (refused guess) :pairing "a wrong code")
+            (check (show "(wire-view-token guess)" (wire:wire-view-token guess)) nil "no token")
+            (out "~%The person types the right one, in lower case and without the hyphen.")
+            (let ((phone (wire:make-wire-view
+                          :id "kiosk" :pairing (string-downcase (remove #\- code)))))
+              (multiple-value-bind (connection tap) (attach phone)
+                (check (show "(wire-view-link phone)" (wire:wire-view-link phone)) :connected "paired")
+                (check (show "(wire-view-credential-life phone)   ; seconds"
+                             (wire:wire-view-credential-life phone))
+                       2592000 "thirty days")
+                (let ((token (wire:wire-view-token phone))
+                      (printed (with-output-to-string (stream)
+                                 (prin1 phone stream)
+                                 (describe phone stream))))
+                  (check (show "its token is in what it prints and describes"
+                               (and (search token printed) t))
+                         nil "no token in a printed form")
+                  (out "~%The link drops. The view comes back with its credential, not with the code.")
+                  (wire:channel-close tap)
+                  (settle run connection phone)
+                  (setf connection (attach phone))
+                  (check (wire:wire-view-link phone) :connected "back")
+                  (check (same-tree-p run phone) t "the run's tree")
+                  (out "~%Someone who saw the code says it again.")
+                  (check (refused (wire:make-wire-view :pairing code)) :pairing "a spent code")
+                  (out "~%The phone is lost: its credential is revoked, and the session ends.")
+                  (wire:revoke-credential store (first (wire:list-credentials store)))
+                  (settle run connection phone)
+                  (check (show "(wire-view-link phone)" (wire:wire-view-link phone))
+                         :detached "ended")
+                  (check (show "(wire-view-detach-reason phone)"
+                               (wire:wire-view-detach-reason phone))
+                         :revoked "and why")
+                  (out "A view with the kept token, and :minor 1, is told the same.")
+                  (check (refused (wire:make-wire-view :token token :minor 1))
+                         :revoked "a dead credential"))))))))))
+
 (defun run-demos ()
   "Run every section. -> true when no section stopped and no check failed."
   (setf *checks* 0 *mismatches* 0 *failed-sections* '())
@@ -599,6 +673,7 @@ its container is marked secret, and nothing inside knows about it."))
   (section "6. Failure paths: a refused view" (demo-refused))
   (section "7. A password goes to the program and to no view (0.5.0)" (demo-secret))
   (section "8. A secret container covers everything in it (0.6.0)" (demo-secret-container))
+  (section "9. The view end pairs (0.7.0)" (demo-pairing))
   (out "~%== Summary ==")
   (out "~D self-check~:P, ~D mismatch~:*~[es~;~:;es~]; ~D section~:P stopped~@[: ~{~A~^, ~}~]"
        *checks* *mismatches* (length *failed-sections*) (reverse *failed-sections*))
