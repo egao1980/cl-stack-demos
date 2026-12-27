@@ -46,8 +46,8 @@
   :description "What the filmed demos of ui-backend-iup share: a run on a small screen, checks, a private desktop and the film"
   :author "Nikolai Matiushev"
   :license "MIT"
-  :depends-on ((:version "ui-backend-iup" "0.7.0")
-               (:version "cl-stack-iup" "4.0.0.5")
+  :depends-on ((:version "ui-backend-iup" "0.7.3")
+               (:version "cl-stack-iup" "4.0.0.8")
                (:version "ui-protocol" "0.23.0")
                (:version "cl-stack-accesskit/desktop" "0.24.0.0")
                "cffi")

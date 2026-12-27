@@ -1,0 +1,11 @@
+(defpackage #:harness-demos-ui-commands
+  (:use #:cl)
+  (:local-nicknames (#:ui #:stack-ui)
+                    (#:cmd #:stack-ui-commands)
+                    (#:command #:stack-command)
+                    (#:policy #:stack-policy)
+                    (#:uit #:ui-backend-tui)
+                    (#:tui #:tui-protocol)
+                    (#:log #:stack-log)
+                    (#:bt #:bordeaux-threads))
+  (:export #:start-notes #:play-script #:play-filling #:run-demos #:main))

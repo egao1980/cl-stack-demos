@@ -1,0 +1,25 @@
+ui-backend-webview 0.9.0, ui-protocol 0.27.1: a page in a headless browser, no window.
+
+Two charts: four cities, sold in shops and on the web
+    NIL
+Each bar with its value, a stack with its total
+    (:OPTIONS (:VALUE-LABELS T))
+A line at each tick, to compare bars that are far apart
+    (:OPTIONS (:VALUE-LINES T))
+Horizontal bars leave room for the names
+    (:OPTIONS (:ORIENTATION :HORIZONTAL :VALUE-LABELS T))
+The program gets new numbers: the bars follow
+    (:SOLD "Reykjavik" 57 14)
+A city an agent sends: its name is a text in the page, not markup
+    (:SOLD "<b onclick=alert(1)>Oslo" 26 20)
+The system turns dark: so do the charts
+    (:SOLD "<b onclick=alert(1)>Oslo" 26 20)
+One chart of each kind
+    (:KINDS T)
+And light again
+    (:KINDS T)
+0 steps failed.
+
+The same program with a chart backend that draws no horizontal bars:
+    ui-unsupported-node, features (:HORIZONTAL-BARS)
+    restart use-placeholder: the run goes on, with a text in the chart's place

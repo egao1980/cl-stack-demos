@@ -394,8 +394,8 @@ what arrives to the run; the run belongs to this thread."
 
 (defun demo-gallery-sessions ()
   (check (show "(gallery-session-names)" (sessions:gallery-session-names))
-         '(:counter :form :todo :browser :windows :clock :unlabelled :catalog :vocabulary
-           :selection)
+         '(:counter :form :todo :browser :windows :clock :unlabelled :catalog :vocabulary :selection
+           :workbench :dialog)
          "the sessions")
   (out "~%The counter, run with its script; what the run and a view say is written down:")
   (out "(gallery-session-text (record-gallery-session :counter))")
@@ -421,10 +421,11 @@ what arrives to the run; the run belongs to this thread."
 ;;; 7. The Lisp player against the Dart end --------------------------------------
 
 (defun view-script (name)
-  "The script NAME for a view end, of wire 1.0, 1.1 or 1.2, as ui-wire publishes it, decoded."
+  "The script NAME for a view end, of any minor of wire 1, as ui-wire publishes it, decoded."
   (json:decode (uiop:read-file-string
                 (find name (append (conf:conformance-scripts :end :view)
-                                   (conf:conformance-scripts :end :view :minor 2))
+                                   (conf:conformance-scripts :end :view :minor 2)
+                                   (conf:conformance-scripts :end :view :minor 3))
                       :key #'pathname-name :test #'string=)
                 :external-format :utf-8)))
 
@@ -442,7 +443,7 @@ what arrives to the run; the run belongs to this thread."
 (defun demo-dart-end-with (dart)
   (out "One process, dart run ui_wire:conformance_harness, plays ui-wire's view scripts:")
   (ufl:with-harness-process (process :dart dart)
-    (dolist (name '("hello" "fire-ack" "gap-resync" "classes" "assets" "drop-source"))
+    (dolist (name '("hello" "fire-ack" "gap-resync" "classes" "assets" "drop-source" "layout"))
       (let* ((script (view-script name))
              (report (play-in-dart process script)))
         (out "  ~12A ~2D steps  ~:[failed ~S~;passed~]" (conf:conformance-report-script report)
@@ -950,6 +951,10 @@ directory of the web build section 9 serves; the published ui-flutter holds none
   (section "11. The page pairs" (let ((ufl:*web-build* web-build)) (demo-pairing)))
   (section "12. Pictures, a class of the program's own, and drags"
     (let ((ufl:*web-build* web-build)) (demo-shelf)))
+  (section "13. The same drags without a pointer"
+    (let ((ufl:*web-build* web-build)) (demo-keys)))
+  (section "14. The run lays out a constrained container"
+    (let ((ufl:*web-build* web-build)) (demo-layout)))
   (out "~%== Summary ==")
   (out "~D self-check~:P, ~D mismatch~:*~[es~;~:;es~]; ~D section~:P stopped~@[: ~{~A~^, ~}~]"
        *checks* *mismatches* (length *failed-sections*) (reverse *failed-sections*))

@@ -1,8 +1,8 @@
 # ui-layout demo: layout constraints for ui-protocol
 
-`harness-demos-ui-layout` runs **ui-layout 0.5.0** (slice UY, [cl-stack#1134](https://github.com/egao1980/cl-stack/issues/1134)) from GHCR. A layout is written as constraints, handed to optimize-protocol as data, and solved: exactly on optimize-backend-cassowary and optimize-backend-qp, in doubles on optimize-backend-osqp. Sections 7, 8 and 10 use it in headless ui-protocol runs, section 9 lays out a tree of boxes with no run. Everything runs in one process, with no network and no display. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "UY contract" and "Layout rules contract".
+`harness-demos-ui-layout` runs **ui-layout 0.7.0** (slice UY, [cl-stack#1134](https://github.com/egao1980/cl-stack/issues/1134)) from GHCR. A layout is written as constraints, handed to optimize-protocol as data, and solved: exactly on optimize-backend-cassowary and optimize-backend-qp, in doubles on optimize-backend-osqp. Sections 7, 8 and 10 use it in headless ui-protocol runs, section 9 lays out a tree of boxes with no run, section 11 puts ui-wire between the run and its views. Everything runs in one process, with no network and no display. Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "UY contract", "Layout rules contract" and "Layout for a view behind a wire".
 
-Every value printed comes from the run. The self-checks compare it with what the constraints give when worked out by hand, and the summary line counts the mismatches. The code is in [`src/demo.lisp`](src/demo.lisp). [`demo-output.txt`](demo-output.txt) is the output of the last run, from the version line on: Windows, SBCL 2.6.11, ui-layout 0.5.0 on ui-protocol 0.25.0, optimize-protocol 0.13.0, and the backends cassowary 0.2.0, qp 0.1.0 and osqp 0.1.1.
+Every value printed comes from the run. The self-checks compare it with what the constraints give when worked out by hand, and the summary line counts the mismatches. The code is in [`src/demo.lisp`](src/demo.lisp). [`demo-output.txt`](demo-output.txt) is the output of the last run, from the version line on: Windows, SBCL 2.6.11, ui-layout 0.7.0 on ui-protocol 0.26.0, ui-wire 0.11.0, optimize-protocol 0.13.0, and the backends cassowary 0.2.0, qp 0.1.0 and osqp 0.1.1.
 
 ## Run
 
@@ -51,8 +51,17 @@ Symbols are printed by name, in lower case and without a package. A rectangle is
    - The person pins the folders at 220 in a window of 640. That cannot hold, and the report names the rule and the fact of the pin beside those of the arrangement.
    - An agent reads the rules as data with `ui-node-props`, adds a rule and a set, and sends them with `agent-change-constraints`. A rule that sets the width it reads is refused, and so is any change in a program without a method for `layout-change-message`.
 
-## The video
+11. **Two views behind a wire** ([`src/views.lisp`](src/views.lisp)). One run shows a walk: its stops, a map and a text that wraps. A desktop of 900 and a phone of 360 follow it over ui-wire. They have no solver: they report sizes as the wire's facts, and `make-view-layouts` answers each with its own rectangles, by the same constraints and rules.
+   - The phone narrows to 240. The first round trip gives the widths, the second the height the text needs at its new width. Neither is a commit of the run.
+   - The desktop crosses the breakpoint 560, and only its panes go below each other.
+   - A third view reports nothing. It is told nothing and shows a stack.
+   - The phone lies about its sizes. It keeps its last rectangles, the report says why, and the desktop hears nothing.
+   - ui-wire has no message for rectangles yet ([ui-wire#33](https://github.com/egao1980/ui-wire/issues/33)). They go over a second channel in its place.
+
+## The videos
 
 [`rules.mp4`](rules.mp4) shows the program of section 10 for 32 seconds: the panes are the rectangles of the run, and below the window stand the rules that apply. `./record-rules.sh` makes it: [`src/film.lisp`](src/film.lisp) draws each step as SVG, a headless Chrome or Edge takes the picture, ffmpeg joins them. No window opens. `SBCL` names the program when `sbcl` is not on `PATH`.
 
-No step was worked around.
+[`views.mp4`](views.mp4) shows the two views of section 11. The link is slow on purpose, so that the time between a resize and its answers can be seen: the panes stay where they were, clipped to the window. At the end it is quick. `./record-views.sh` makes it from [`src/film-views.lisp`](src/film-views.lisp), in the same way.
+
+No step was worked around, but for the second channel of section 11.

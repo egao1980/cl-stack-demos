@@ -1,6 +1,6 @@
 Captured from the installed packages, on Windows 11 (10.0.26300).
-ui-backend-tui 0.7.0, ui-protocol 0.25.0 (ui-protocol/headless, ui-protocol/gallery), tui-protocol 0.9.0, tui-backend-terminal 0.1.1, terminal-backend-lisp 0.2.2
-(SBCL 2.6.11)
+ui-backend-tui 0.8.2, ui-protocol 0.28.0 (ui-protocol/headless, ui-protocol/gallery), tui-protocol 0.12.0, tui-backend-terminal 0.3.0, terminal-backend-lisp 0.2.2
+(SBCL 2.6.11; two log lines of the HTTP server in section 9 are cut)
 No console is used: every screen below is a text capture of an in-memory terminal.
 
 == 1. The ui-protocol gallery in a terminal, with text captures ==
@@ -810,5 +810,212 @@ rejects signals there, not at the first key press.
     "layout:main/page:height" 256
     "layout:main/page:width" 320
 
+== 9. Two terminals on one run ==
+
+  One run, two terminals. Bo's came over a WebSocket, with a pairing code
+    ADA                                        | BO
+    A trip                                     | A trip, on a terminal
+    Place:                                     | Place:
+    Who:                                       | Who:
+    Safe code:                                 | Safe code:
+    [ Save ]                                   | [ Save ]
+    Nowhere yet, with nobody. Saved: 0         | Nowhere yet, with nobody. Saved: 0
+
+  Ada types a place
+    ADA                                        | BO
+    A trip                                     | A trip, on a terminal
+    Place: Lis                                 | Place: Lis
+    Who:                                       | Who:
+    Safe code:                                 | Safe code:
+    [ Save ]                                   | [ Save ]
+    Lis, with nobody. Saved: 0                 | Lis, with nobody. Saved: 0
+
+  Bo sees each letter
+    ADA                                        | BO
+    A trip                                     | A trip, on a terminal
+    Place: Lisbon                              | Place: Lisbon
+    Who:                                       | Who:
+    Safe code:                                 | Safe code:
+    [ Save ]                                   | [ Save ]
+    Lisbon, with nobody. Saved: 0              | Lisbon, with nobody. Saved: 0
+
+  Bo is in another field: each terminal has its own focus
+    ADA                                        | BO
+    A trip                                     | A trip, on a terminal
+    Place: Lisbon                              | Place: Lisbon
+    Who: Zoe                                   | Who: Zoe
+    Safe code:                                 | Safe code:
+    [ Save ]                                   | [ Save ]
+    Lisbon, with Zoe. Saved: 0                 | Lisbon, with Zoe. Saved: 0
+
+  An emoji takes two cells in both
+    ADA                                        | BO
+    A trip                                     | A trip, on a terminal
+    Place: Lisbon                              | Place: Lisbon
+    Who: Zoe 🍣                                | Who: Zoe 🍣
+    Safe code:                                 | Safe code:
+    [ Save ]                                   | [ Save ]
+    Lisbon, with Zoe 🍣. Saved: 0              | Lisbon, with Zoe 🍣. Saved: 0
+
+  Ada writes in the same field, before Bo's caret. His caret stays at his place
+    ADA                                        | BO
+    A trip                                     | A trip, on a terminal
+    Place: Lisbon                              | Place: Lisbon
+    Who: Max, Zoe 🍣                           | Who: Max, Zoe 🍣
+    Safe code:                                 | Safe code:
+    [ Save ]                                   | [ Save ]
+    Lisbon, with Max, Zoe 🍣. Saved: 0         | Lisbon, with Max, Zoe 🍣. Saved: 0
+
+  Bo goes on typing where he was
+    ADA                                        | BO
+    A trip                                     | A trip, on a terminal
+    Place: Lisbon                              | Place: Lisbon
+    Who: Max, Zoe 🍣 and Ann                   | Who: Max, Zoe 🍣 and Ann
+    Safe code:                                 | Safe code:
+    [ Save ]                                   | [ Save ]
+    Lisbon, with Max, Zoe 🍣 and Ann. Saved: 0 | Lisbon, with Max, Zoe 🍣 and Ann. Saved: 0
+
+  Ada types a secret. Bo's terminal is not told, not even its length
+    ADA                                        | BO
+    A trip                                     | A trip, on a terminal
+    Place: Lisbon                              | Place: Lisbon
+    Who: Max, Zoe 🍣 and Ann                   | Who: Max, Zoe 🍣 and Ann
+    Safe code: ••••                            | Safe code:
+    [ Save ]                                   | [ Save ]
+    Lisbon, with Max, Zoe 🍣 and Ann. Saved: 0 | Lisbon, with Max, Zoe 🍣 and Ann. Saved: 0
+
+  Bo presses Save
+    ADA                                        | BO
+    A trip                                     | A trip, on a terminal
+    Place: Lisbon                              | Place: Lisbon
+    Who: Max, Zoe 🍣 and Ann                   | Who: Max, Zoe 🍣 and Ann
+    Safe code: ••••                            | Safe code:
+    [ Save ]                                   | [ Save ]
+    Lisbon, with Max, Zoe 🍣 and Ann. Saved: 1 | Lisbon, with Max, Zoe 🍣 and Ann. Saved: 1
+
+  Bo leaves with Ctrl+q. The run goes on, and Ada saves again
+    ADA                                        | BO
+    A trip                                     |
+    Place: Lisbon                              |
+    Who: Max, Zoe 🍣 and Ann                   |
+    Safe code: ••••                            |
+    [ Save ]                                   |
+    Lisbon, with Max, Zoe 🍣 and Ann. Saved: 2 |
+
+  A failure path: a view with a wrong pairing code.
+  (run-ui-tui-view stranger) signals WIRE-REFUSED, reason
+    => :PAIRING
+
+== 10. An agent asks, a person answers: which button is chosen ==
+
+  Three folders
+    +-------------------------------+
+    |Housekeeping                   |
+    |Folders: build, photos, letters|
+    |Note:                          |
+    +-------------------------------+
+
+  The agent Bo asks to delete build. The safe answer is chosen
+    +--------------------------------------------------------+
+    |Housekeeping                                            |
+    |Folders: build, photos, letters                         |
+    |Note:                                                   |
+    |    ┌─Run this command?────────────────────────────────┐|
+    |    │ The agent "Bo" asked for the command "Delete     │|
+    |    │ folder".                                         │|
+    |    │ delete-folder :name "build"                      │|
+    |    │                                                  │|
+    |    │ > [ Do not run ]   [ Run ]                       │|
+    |    └──────────────────────────────────────────────────┘|
+    +--------------------------------------------------------+
+
+  The person presses Tab: the mark and the colours move to Run
+    +--------------------------------------------------------+
+    |Housekeeping                                            |
+    |Folders: build, photos, letters                         |
+    |Note:                                                   |
+    |    ┌─Run this command?────────────────────────────────┐|
+    |    │ The agent "Bo" asked for the command "Delete     │|
+    |    │ folder".                                         │|
+    |    │ delete-folder :name "build"                      │|
+    |    │                                                  │|
+    |    │   [ Do not run ] > [ Run ]                       │|
+    |    └──────────────────────────────────────────────────┘|
+    +--------------------------------------------------------+
+
+  Shift+Tab: back to Do not run
+    +--------------------------------------------------------+
+    |Housekeeping                                            |
+    |Folders: build, photos, letters                         |
+    |Note:                                                   |
+    |    ┌─Run this command?────────────────────────────────┐|
+    |    │ The agent "Bo" asked for the command "Delete     │|
+    |    │ folder".                                         │|
+    |    │ delete-folder :name "build"                      │|
+    |    │                                                  │|
+    |    │ > [ Do not run ]   [ Run ]                       │|
+    |    └──────────────────────────────────────────────────┘|
+    +--------------------------------------------------------+
+
+  Bo asks for photos too. That question waits, nothing moves here
+    +--------------------------------------------------------+
+    |Housekeeping                                            |
+    |Folders: build, photos, letters                         |
+    |Note:                                                   |
+    |    ┌─Run this command?────────────────────────────────┐|
+    |    │ The agent "Bo" asked for the command "Delete     │|
+    |    │ folder".                                         │|
+    |    │ delete-folder :name "build"                      │|
+    |    │                                                  │|
+    |    │ > [ Do not run ]   [ Run ]                       │|
+    |    └──────────────────────────────────────────────────┘|
+    +--------------------------------------------------------+
+
+  The person decides: build may go
+    +--------------------------------------------------------+
+    |Housekeeping                                            |
+    |Folders: build, photos, letters                         |
+    |Note:                                                   |
+    |    ┌─Run this command?────────────────────────────────┐|
+    |    │ The agent "Bo" asked for the command "Delete     │|
+    |    │ folder".                                         │|
+    |    │ delete-folder :name "build"                      │|
+    |    │                                                  │|
+    |    │   [ Do not run ] > [ Run ]                       │|
+    |    └──────────────────────────────────────────────────┘|
+    +--------------------------------------------------------+
+
+  Enter: build is gone. The next question starts at Do not run again
+    +--------------------------------------------------------+
+    |Housekeeping                                            |
+    |Folders: photos, letters                                |
+    |Note:                                                   |
+    |    ┌─Run this command?────────────────────────────────┐|
+    |    │ The agent "Bo" asked for the command "Delete     │|
+    |    │ folder".                                         │|
+    |    │ delete-folder :name "photos"                     │|
+    |    │                                                  │|
+    |    │ > [ Do not run ]   [ Run ]                       │|
+    |    └──────────────────────────────────────────────────┘|
+    +--------------------------------------------------------+
+
+  One Enter more keeps the photos
+    +------------------------+
+    |Housekeeping            |
+    |Folders: photos, letters|
+    |Note:                   |
+    +------------------------+
+
+  Two equal questions need two answers:
+  the second one, after a yes to the first
+    => "> [ Do not run ]   [ Run ]"
+
+== 11. An emoji of several code points is one character ==
+  typed: ok, a thumb with a skin tone, a family, a flag: 12 code points
+    Backspace => ok 👍🏽👨‍👩‍👧
+    Backspace => ok 👍🏽
+    Backspace => ok 
+  ArrowLeft goes over the whole thumb; then x => ok x👍🏽
+
 == Summary ==
-38 checks, 0 mismatches, sections stopped: NIL
+58 checks, 0 mismatches, sections stopped: NIL

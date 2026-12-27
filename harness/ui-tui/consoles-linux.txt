@@ -1,0 +1,134 @@
+The system ui-backend-tui/consoles on Ubuntu in WSL2 (x86-64), SBCL 2.5.2.
+ui-backend-tui 0.8.0 and tui-protocol 0.11.0 from their checkouts, the other packages of its lock file. No window opens.
+
+Testing System ui-backend-tui/consoles
+
+;; testing 'ui-backend-tui/consoles'
+a-program-on-a-console
+  ✓ Expect BEFORE to be true.
+  wide characters, emoji, marks and colours
+    ✓ Expect (NULL (SCREEN-DIFFERENCES CONSOLE)) to be true. (144ms)
+    ✓ Expect (SHOWS-P CONSOLE "(注意) (bad)") to be true.
+  typing
+    ✓ Expect (NULL (SCREEN-DIFFERENCES CONSOLE)) to be true.
+    ✓ Expect (SHOWS-P CONSOLE "Hello, Zoé 注押x!") to be true.
+  the caret
+    ✓ Expect (NULL (SCREEN-DIFFERENCES CONSOLE)) to be true.
+    ✓ Expect (SHOWS-P CONSOLE "Hello, Zoé 注x!") to be true.
+  a paste of two lines
+    ✓ Expect (NULL (SCREEN-DIFFERENCES CONSOLE)) to be true.
+    ✓ Expect (SHOWS-P CONSOLE "Hello, Zoé 注a 寿司bx!") to be true.
+  a control key
+    ✓ Expect (NULL (SCREEN-DIFFERENCES CONSOLE)) to be true.
+    ✓ Expect (SHOWS-P CONSOLE "Chord: Ctrl+s") to be true.
+  a function key
+    ✓ Expect (NULL (SCREEN-DIFFERENCES CONSOLE)) to be true.
+    ✓ Expect (SHOWS-P CONSOLE "Chord: F5") to be true.
+  Alt and a letter
+    ✓ Expect (NULL (SCREEN-DIFFERENCES CONSOLE)) to be true.
+    ✓ Expect (SHOWS-P CONSOLE "Chord: Alt+x") to be true.
+  Ctrl and an arrow
+    ✓ Expect (NULL (SCREEN-DIFFERENCES CONSOLE)) to be true.
+    ✓ Expect (SHOWS-P CONSOLE "Chord: Ctrl+ArrowRight") to be true.
+  Alt and a letter of another script
+    ✓ Expect (NULL (SCREEN-DIFFERENCES CONSOLE)) to be true.
+    ✓ Expect (SHOWS-P CONSOLE "Chord: Alt+ж") to be true.
+  Ctrl and a letter with an accent
+    ✓ Expect (NULL (SCREEN-DIFFERENCES CONSOLE)) to be true.
+    ✓ Expect (SHOWS-P CONSOLE "Chord: Ctrl+é") to be true.
+  a click
+    ✓ Expect (NULL (SCREEN-DIFFERENCES CONSOLE)) to be true.
+    ✓ Expect (SHOWS-P CONSOLE "Presses: 1") to be true.
+  the focus leaves and comes back
+    ✓ Expect (NULL (SCREEN-DIFFERENCES CONSOLE)) to be true.
+    ✓ Expect (SHOWS-P CONSOLE "Presses: 1") to be true.
+  a smaller terminal
+    ✓ Expect (NULL (SCREEN-DIFFERENCES CONSOLE)) to be true.
+    ✓ Expect (SHOWS-P CONSOLE "Presses: 1") to be true.
+  a larger one
+    ✓ Expect (NULL (SCREEN-DIFFERENCES CONSOLE)) to be true.
+    ✓ Expect (SHOWS-P CONSOLE "Presses: 1") to be true.
+  a normal end gives the terminal back
+    ✓ Expect (EQUAL (GETF AFTER :HOW) :RETURNED) to be true.
+    ✓ Expect (EQUAL (GETF AFTER :STATE) (GETF BEFORE :STATE)) to be true.
+    ✓ Expect (EQL (EXIT-CODE CONSOLE) 0) to be true.
+    ✓ Expect (EQUAL (TERMINAL-STATE CONSOLE) *GIVEN-BACK*) to be true.
+emoji-in-a-field
+  ✓ Expect (REPORT-OF CONSOLE :BEFORE :TIMEOUT *START-TIMEOUT*) to be true. (1944ms)
+  typing
+    ✓ Expect (NULL (SCREEN-DIFFERENCES CONSOLE)) to be true. (191ms)
+    ✓ Expect (SHOWS-P CONSOLE "Hello, a🍣注🎉b!") to be true.
+  a letter between two of them
+    ✓ Expect (NULL (SCREEN-DIFFERENCES CONSOLE)) to be true.
+    ✓ Expect (SHOWS-P CONSOLE "Hello, a🍣x注🎉b!") to be true.
+  backspace over one
+    ✓ Expect (NULL (SCREEN-DIFFERENCES CONSOLE)) to be true.
+    ✓ Expect (SHOWS-P CONSOLE "Hello, a注🎉b!") to be true.
+  delete over one
+    ✓ Expect (NULL (SCREEN-DIFFERENCES CONSOLE)) to be true.
+    ✓ Expect (SHOWS-P CONSOLE "Hello, a注b!") to be true.
+  a paste
+    ✓ Expect (NULL (SCREEN-DIFFERENCES CONSOLE)) to be true.
+    ✓ Expect (SHOWS-P CONSOLE "Hello, a注🍣 🎉b!") to be true.
+  a selection
+    ✓ Expect (NULL (SCREEN-DIFFERENCES CONSOLE)) to be true.
+    ✓ Expect (SHOWS-P CONSOLE "Hello, a注🍣 🎉b!") to be true.
+  typing over the selection
+    ✓ Expect (NULL (SCREEN-DIFFERENCES CONSOLE)) to be true.
+    ✓ Expect (SHOWS-P CONSOLE "Hello, a注🚀b!") to be true.
+  one of several characters
+    ✓ Expect (NULL (SCREEN-DIFFERENCES CONSOLE)) to be true.
+    ✓ Expect (SHOWS-P CONSOLE "Hello, a注🚀👍🏽b!") to be true.
+  ✓ Expect (EQL (EXIT-CODE CONSOLE) 0) to be true.
+an-error-gives-the-terminal-back
+  an error that the program handles outside the run
+    ✓ Expect (NULL (SCREEN-DIFFERENCES CONSOLE)) to be true. (290ms)
+    ✓ Expect (SEARCH "the desk broke" (PRINC-TO-STRING (GETF AFTER :HOW))) to be true.
+    ✓ Expect (EQUAL (GETF AFTER :STATE) (GETF BEFORE :STATE)) to be true.
+    ✓ Expect (EQUAL (TERMINAL-STATE CONSOLE) *GIVEN-BACK*) to be true.
+  an error that ends the process
+    ✓ Expect (REPORT-OF CONSOLE :BEFORE :VICTIM T :TIMEOUT *START-TIMEOUT*) to be true. (2129ms)
+    ✓ Expect (NULL (SCREEN-DIFFERENCES CONSOLE)) to be true. (225ms)
+    ✓ Expect (EQUAL (GETF (REPORT-OF CONSOLE :AFTER) :STATE) (GETF BEFORE :STATE)) to be true. (46ms)
+    ✓ Expect (EQUAL (TERMINAL-STATE CONSOLE) *GIVEN-BACK*) to be true.
+    ✓ the report is on the main screen
+a-killed-program-leaves-the-terminal-as-it-was-in-use
+  ✓ Expect (REPORT-OF CONSOLE :BEFORE :VICTIM T :TIMEOUT *START-TIMEOUT*) to be true. (3716ms)
+  ✓ Expect (NULL (SCREEN-DIFFERENCES CONSOLE)) to be true. (171ms)
+  ✓ the process that started it goes on (39ms)
+  ✓ Expect (EQ (GETF (TERMINAL-STATE CONSOLE) :SCREEN) :ALTERNATE) to be true.
+the-gallery-on-a-console
+  counter
+    ✓ at the start (127ms)
+    ✓ after some keys
+    ✓ in another size
+  form
+    ✓ at the start
+    ✓ after some keys
+    ✓ in another size
+  todo
+    ✓ at the start
+    ✓ after some keys
+    ✓ in another size
+  browser
+    ✓ at the start
+    ✓ after some keys
+    ✓ in another size
+  clock
+    ✓ at the start
+    ✓ after some keys
+    ✓ in another size
+  ✓ Expect (EQ (GETF AFTER :HOW) :RETURNED) to be true.
+  ✓ Expect (EQUAL (GETF AFTER :STATE) (GETF BEFORE :STATE)) to be true.
+  ✓ Expect (EQL (EXIT-CODE CONSOLE) 0) to be true.
+  ✓ Expect (EQUAL (TERMINAL-STATE CONSOLE) *GIVEN-BACK*) to be true.
+  ✓ Expect (REPORT-OF CONSOLE :BEFORE :TIMEOUT *START-TIMEOUT*) to be true. (1880ms)
+  windows
+    ✓ at the start (148ms)
+    ✓ after some keys
+    ✓ in another size
+
+✓ 5 tests completed
+
+Summary:
+  All 5 tests passed.

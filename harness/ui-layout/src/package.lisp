@@ -6,7 +6,13 @@
                     (#:gallery #:ui-layout/gallery)
                     (#:opt #:optimize-protocol)
                     (#:acceptance #:optimize-protocol/acceptance)
-                    (#:log #:stack-log))
+                    (#:log #:stack-log)
+                    (#:wire #:ui-wire)
+                    (#:json #:json-protocol))
   (:export #:run-demos
-           ;; for the film
-           #:mail #:open-mail #:shown-constraints #:show-panes #:agent-rules))
+           ;; for the films
+           #:mail #:open-mail #:shown-constraints #:show-panes #:agent-rules
+           #:walk #:*walk-stops* #:*walk-text*
+           #:remote-view #:connect-view #:view-name #:view-width #:view-height
+           #:pane-rectangle #:resize-view #:report-all #:report-wrapped
+           #:send-answer #:run-turn #:view-turn))

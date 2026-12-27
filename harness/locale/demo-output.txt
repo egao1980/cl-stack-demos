@@ -1,4 +1,5 @@
 locale-protocol 0.3.0
+datetime-protocol 0.11.0
 
 == 1. BCP 47 tags in canonical form (reference: Java Locale)
   ok        "EN-us" -> "en-US"
@@ -105,4 +106,22 @@ locale-protocol 0.3.0
     -> #<LOCALE uk-UA :LINE-END :LF>
   ok        continue: the tag stays, the encoding falls back to UTF-8
 
-49 checks, 0 mismatches
+== 8. First day of the week in datetime-protocol 0.11.0
+  ok        nothing registered: "last week" starts on Monday, also for en-US
+  last week, en-US, read on Wednesday 2026-12-23
+    -> "2026-12-13/2026-12-20"
+  last week, de-AT, read on Wednesday 2026-12-23
+    -> "2026-12-14/2026-12-21"
+  ok        en-US: Sunday to Sunday
+  ok        de-AT: Monday to Monday
+  ok        without :locale the current locale answers
+  ok        an explicit :week-start wins over the locale
+  every other week on Tuesday and Sunday from 5 August 1997, week from Monday
+    -> (5 10 19 24)
+  the same rule, :locale "en-US"
+    -> (5 17 19 31)
+  ok        RFC 5545 example, WKST=MO: 5, 10, 19, 24 August
+  ok        RFC 5545 example, WKST=SU: 5, 17, 19, 31 August
+  ok        a rule ignores the current locale: it is stored data
+
+57 checks, 0 mismatches

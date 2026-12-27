@@ -1,4 +1,5 @@
-ui-backend-iup 0.7.0, ui-protocol 0.26.0, cl-stack-iup 4.0.0.5, SBCL 2.6.11
+; cl-repo: dependencies from cl-repo.lock (55 packages)
+ui-backend-iup 0.7.3, ui-protocol 0.27.1, cl-stack-iup 4.0.0.8, SBCL 2.6.11
 
 560 x 330, as the program asks
   the text begins 8 pixels after the list, at its top: (8 0)
@@ -26,7 +27,7 @@ A text of at least 560 pixels
   and end where the text does: (0 T)
   list 280 wide, text 560 wide, a button 276
   the window grew for it: T
-2026-12-27T17:49:38.395418Z WARN UI-BACKEND-IUP - infeasible layout: 2 constraints cannot hold together\n  5: (= (width "nav") -5)\n  (:lower nav.width): (>= (width "nav") 0) container=w/page
+2026-12-27T19:29:33.878053Z WARN UI-BACKEND-IUP - infeasible layout: 2 constraints cannot hold together\n  5: (= (width "nav") -5)\n  (:lower nav.width): (>= (width "nav") 0) container=w/page
 
 A layout that cannot hold
   a list of -5 pixels cannot be: the last layout stays: 280

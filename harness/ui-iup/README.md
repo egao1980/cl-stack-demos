@@ -89,8 +89,6 @@ cl-repo.cmd run -- ros +Q run -- --non-interactive --eval "(asdf:load-system :ha
 
 An agent uses a small mail program through `ui-act`: it opens a folder, chooses two letters, drops one on the archive, moves a slider, a switch and a radio button, filters a combo box and picks a line, and opens and closes a popover. After each step the state is read back from the IUP control.
 
-IUP paints the bar between the two panes with Direct2D, which a picture made with `PrintWindow` does not hold: in the film the bar is white or shows what was there before.
-
 Both run like the sizes demo, on a private desktop on Windows; `:film t` makes the video too:
 
 ```powershell
