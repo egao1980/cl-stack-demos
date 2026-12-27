@@ -467,7 +467,7 @@ a plural, markup and & in the translations.")
             (ours '((("hand-built" :attribute)
                      . "<p title=\"&lt;em onmouseover=&quot;x&quot;>hi&lt;/em>\">x</p>")
                     (("quote" :attribute)
-                     . "<p title=\"Sag &quot;&amp;#34;&amp;gt;&amp;lt;script&amp;gt;alert(&amp;#39;x&amp;#39;)&amp;lt;/script&amp;gt;&quot;\">x</p>")))
+                     . "<p title=\"Sag &quot;&#34;&gt;&lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt;&quot;\">x</p>")))
             (same 0) (total 0))
         (out "a), b) each value in text and in an attribute; markup compiled / interpreted, nodes + serialize~%")
         (out "  user = ~s, x = ~s~%  m = (safe-markup ~s), s = (safe-html ~s)~%"
@@ -492,7 +492,7 @@ a plural, markup and & in the translations.")
                                  (line compiled expected-jinja "= Jinja 3.1.6")))
                           (line interpreted compiled "interpreted = compiled")
                           (line nodes compiled "nodes + serialize = markup")))
-        (out "~%  ~d of ~d renders = Jinja 3.1.6; ~d fail-safe divergences (text-only values in an attribute)~%"
+        (out "~%  ~d of ~d renders = Jinja 3.1.6; ~d fail-safe divergences (a raw \" in an attribute)~%"
              same total (length ours))
         (out "~%  safe-in-context-p :text / :attribute:~%")
         (loop for (label v) in (list (list "a string" "plain")
