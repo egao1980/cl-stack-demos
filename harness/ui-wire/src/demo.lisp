@@ -1038,6 +1038,55 @@ its container is marked secret, and nothing inside knows about it."))
                :applied "the click counts")
         (check (show "the cups" (model-of run :cups)) 1 "one cup")))))
 
+;;; 16. Peers that come and go -----------------------------------------------
+
+(defun visit (run endpoint name caret)
+  "A new view of NAME attaches, notes where its caret is and says bye. Returns its id."
+  (let* ((view (wire:make-wire-view :principal name)) (connection (join run endpoint view)))
+    (wire:wire-view-note view '("order" "name") (list :caret caret))
+    (settle run connection view)
+    (prog1 (wire:wire-view-id view)
+      (wire:wire-view-close view)
+      (settle run connection view))))
+
+(defun carets (run ids)
+  "(ID CARET) of those of the views IDS whose record the run has."
+  (loop for id in ids
+        for note = (assoc '("order" "name") (ui:ui-restoration run id) :test #'equal)
+        when note collect (list id (getf (rest note) :caret))))
+
+(defun demo-gone-views ()
+  (with-order (run endpoint :endpoint-options (:max-gone-views 3))
+    (out "The limit is 3 here. Ada comes once, then Bo comes and goes 20 times.")
+    (let ((ada (visit run endpoint "Ada" 7))
+          (bo (loop for i from 1 to 20 collect (visit run endpoint "Bo" i))))
+      (check (show "what the run holds of Bo's 20 views, (view caret)" (carets run bo))
+             (list (list (nth 18 bo) 19) (list (nth 19 bo) 20)) "the last two")
+      (check (show "what it holds of Ada's" (carets run (list ada)))
+             (list (list ada 7)) "Bo pushed out his own")
+      (out "~%Ada opens another page, and the program hands her what she left:")
+      (let* ((page (ada)) (connection (join run endpoint page)))
+        (ui:ui-hand-off run ada (wire:wire-view-id page))
+        (settle run connection page)
+        (check (show "the caret in her new view" (caret-of run page)) 7 "handed over")))
+    (out "~%Failure path: a limit that is none.")
+    (check (show "(make-wire-endpoint run :max-gone-views 0)"
+                 (handler-case (wire:make-wire-endpoint run :max-gone-views 0)
+                   (type-error () :type-error)))
+           :type-error "0 is refused")
+    (out "~%Failure path: an asset whose host would end a directive of a page's policy header.")
+    (check (show "what is left of the assets"
+                 (handler-bind ((wire:wire-asset-error
+                                  (lambda (condition)
+                                    (out "  ~A" condition)
+                                    (out "  restarts: ~{~A~^, ~}" (own-restarts condition))
+                                    (continue condition))))
+                   (wire:wire-endpoint-assets
+                    (wire:make-wire-endpoint
+                     run :assets '(("logo" . "https://assets.example/logo.png")
+                                   ("evil" . "https://a;script-src.example/x.png"))))))
+           '(("logo" . "https://assets.example/logo.png")) "the other stays")))
+
 (defun run-demos ()
   "Run every section. -> true when no section stopped and no check failed."
   (setf *checks* 0 *mismatches* 0 *failed-sections* '())
@@ -1060,6 +1109,7 @@ its container is marked secret, and nothing inside knows about it."))
   (section "13. A resize that was lost, and whose note wins (0.12.0)" (demo-again))
   (section "14. Where nodes go in a view that solves nothing: wire 1.3 (0.13.0)" (demo-layout))
   (section "15. A view that notes without end (0.14.0)" (demo-notes))
+  (section "16. Peers that come and go, and the host of an asset (0.15.0)" (demo-gone-views))
   (out "~%== Summary ==")
   (out "~D self-check~:P, ~D mismatch~:*~[es~;~:;es~]; ~D section~:P stopped~@[: ~{~A~^, ~}~]"
        *checks* *mismatches* (length *failed-sections*) (reverse *failed-sections*))
