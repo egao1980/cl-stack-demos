@@ -1,10 +1,4 @@
-; cl-repo: cl-repo.lock is not current (harness-demos-value-records.asd changed); resolving
-; cl-repo: ensure deps for local harness-demos-value-records → value-protocol
-; cl-repo: found value-protocol:0.2.2 in https://ghcr.io (CL-REPO)
-Pulling egao1980/cl-systems/value-protocol:0.2.2 from https://ghcr.io...
-  Recorded file manifest (19 files)
-Installed value-protocol 0.2.2 to /Users/nikolaimatiushev/.local/share/cl-repository/systems/value-protocol/0.2.2/
-; cl-repo: wrote cl-repo.lock (3 packages)
+; cl-repo: wrote cl-repo.lock (6 packages)
 This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
 More information about SBCL is available at <http://www.sbcl.org/>.
 
@@ -12,41 +6,13 @@ SBCL is free software, provided as is, with absolutely no warranty.
 It is mostly in the public domain; some portions are provided under
 BSD-style licenses.  See the CREDITS and COPYING files in the
 distribution for more information.
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/value-protocol/0.2.2/src/package.lisp" (written 09 DEC 2026 10:51:24 PM):
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-small-exports/harness/value-records/src/package.lisp" (written 26 DEC 2026 11:42:05 PM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/value-protocol/0.2.2/src/package-tmpGHU3ALSV.fasl
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-small-exports/harness/value-records/src/package-tmpGHU3ALSV.fasl
 ; compilation finished in 0:00:00.001
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/value-protocol/0.2.2/src/conditions.lisp" (written 09 DEC 2026 10:51:24 PM):
+; compiling file "/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-small-exports/harness/value-records/src/demo.lisp" (written 27 DEC 2026 12:01:31 AM):
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/value-protocol/0.2.2/src/conditions-tmpAAURSO1.fasl
-; compilation finished in 0:00:00.002
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/value-protocol/0.2.2/src/registry.lisp" (written 09 DEC 2026 10:51:24 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/value-protocol/0.2.2/src/registry-tmp5GEXGEG5.fasl
-; compilation finished in 0:00:00.024
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/value-protocol/0.2.2/src/equality.lisp" (written 09 DEC 2026 10:51:24 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/value-protocol/0.2.2/src/equality-tmpAR3FSGEY.fasl
-; compilation finished in 0:00:00.002
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/value-protocol/0.2.2/src/table.lisp" (written 09 DEC 2026 10:51:24 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/value-protocol/0.2.2/src/table-tmpJAIDFZTC.fasl
-; compilation finished in 0:00:00.015
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/value-protocol/0.2.2/src/vector.lisp" (written 09 DEC 2026 10:51:24 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/value-protocol/0.2.2/src/vector-tmp8V3J6PE9.fasl
-; compilation finished in 0:00:00.003
-; compiling file "/Users/nikolaimatiushev/.local/share/cl-repository/systems/value-protocol/0.2.2/src/record.lisp" (written 09 DEC 2026 10:51:24 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/.local/share/cl-repository/systems/value-protocol/0.2.2/src/record-tmp9V47YWQF.fasl
-; compilation finished in 0:00:00.031
-; compiling file "/private/tmp/claude-501/s/479120446352/scratchpad/demos-wt/harness/value-records/src/package.lisp" (written 09 DEC 2026 10:35:13 PM):
-
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/private/tmp/claude-501/s/479120446352/scratchpad/demos-wt/harness/value-records/src/package-tmp9BN22RMA.fasl
-; compilation finished in 0:00:00.000
-; compiling file "/private/tmp/claude-501/s/479120446352/scratchpad/demos-wt/harness/value-records/src/demo.lisp" (written 09 DEC 2026 10:51:17 PM):
-
-; file: /private/tmp/claude-501/s/479120446352/scratchpad/demos-wt/harness/value-records/src/demo.lisp
+; file: /Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-small-exports/harness/value-records/src/demo.lisp
 ; in: DEFUN MIDI-SUM-RECORDS
 ;     (HARNESS-DEMOS-VALUE-RECORDS::MIDI
 ;      (HARNESS-DEMOS-VALUE-RECORDS::PITCH-LETTER HARNESS-DEMOS-VALUE-RECORDS::P)
@@ -131,12 +97,12 @@ distribution for more information.
 ;       etc.
 
 
-; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/private/tmp/claude-501/s/479120446352/scratchpad/demos-wt/harness/value-records/src/demo-tmp1CXFJSK9.fasl
-; compilation finished in 0:00:00.121
+; wrote /Users/nikolaimatiushev/.cache/common-lisp/cl-repo/sbcl-2.6.11-macosx-arm64/Users/nikolaimatiushev/Projects/cl-workspace/lane-cl-stack-demos-small-exports/harness/value-records/src/demo-tmpAAURSO1.fasl
+; compilation finished in 0:00:00.120
 ; 
 ; compilation unit finished
 ;   printed 8 notes
-value-protocol 0.2.2 (SBCL 2.6.11, Darwin): value records and flat vectors
+value-protocol 0.3.1 (SBCL 2.6.11, Darwin): value records and flat vectors
 
 ==============================================================================
 == 1. Records are values
@@ -197,10 +163,10 @@ sum of MIDI numbers over 1,000,000 notes: 77,428,565
 
 1,000,000 notes, flat: T
                                       vector of records            note-vector
-fill                                 40 ms      91.9 MB      2 ms       0.0 MB
-octave up, half a beat later         29 ms      92.0 MB      1 ms       0.0 MB
-sum of MIDI numbers, 10 passes       47 ms       0.0 MB     49 ms       0.0 MB
-full GC with the data live           40 ms                   5 ms             
+fill                                 44 ms      92.0 MB      2 ms       0.0 MB
+octave up, half a beat later         33 ms      92.0 MB      1 ms       0.0 MB
+sum of MIDI numbers, 10 passes       49 ms       0.0 MB     47 ms       0.0 MB
+full GC with the data live           43 ms                   6 ms             
 
 ==============================================================================
 == 5. What still builds a record
@@ -211,7 +177,17 @@ A record that is passed on is built first. Fused access needs the read
 written at the vector access, or DO-VALUE-VECTOR.
 
 ==============================================================================
+== 6. Constructors refuse wrong values, on every Lisp
+==============================================================================
+a plain call: #S(HARNESS-DEMOS-VALUE-RECORDS::TEMPO :BPM 90 :BEAT-UNIT 1/4)
+(pitch 7 0 4)                  type-error: 7
+(make-pitch :octave 128)       type-error: 128
+(interned-pitch 0 3 4)         type-error: 3
+(make-tempo :bpm 0)            type-error: 0
+(make-tempo :beat-unit "1/4")  type-error: "1/4"
+
+==============================================================================
 == Summary
 ==============================================================================
-30 results checked against their expected values: 0 mismatched.
+36 results checked against their expected values: 0 mismatched.
 Every section ran to the end.

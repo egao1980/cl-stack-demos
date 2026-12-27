@@ -1,9 +1,10 @@
-;;;; A tour of value-protocol 0.2.2: immutable value records with structural
-;;;; equality and flat vector storage (egao1980/cl-stack#732). The model is a
-;;;; score of spelled notes, shaped like music-theory's SPELLED-PITCH with a
-;;;; bounded octave. Every result with a known answer is checked: RUN-DEMOS
-;;;; returns NIL when one differs or a section stops on an error. Timings and
-;;;; byte counts are printed and not checked, except "allocates nothing".
+;;;; A tour of value-protocol 0.3.1: immutable value records with structural
+;;;; equality and flat vector storage (egao1980/cl-stack#732), and constructors
+;;;; that refuse wrong values. The model is a score of spelled notes, shaped
+;;;; like music-theory's SPELLED-PITCH with a bounded octave. Every result with
+;;;; a known answer is checked: RUN-DEMOS returns NIL when one differs or a
+;;;; section stops on an error. Timings and byte counts are printed and not
+;;;; checked, except "allocates nothing".
 
 (in-package #:harness-demos-value-records)
 
@@ -290,6 +291,29 @@
 
 ;;; Entry point ----------------------------------------------------------------
 
+(define-checked-struct (tempo (:constructor make-tempo))
+    "A structure with identity, so no value record."
+  (bpm 120 :type (real (0)) :read-only t)
+  (beat-unit 1/4 :type rational :read-only t))
+
+(defun refused (constructor &rest arguments)
+  "The value and type in the TYPE-ERROR of this call, or :ACCEPTED."
+  (handler-case (progn (apply constructor arguments) :accepted)
+    (type-error (c) (list (type-error-datum c) (type-error-expected-type c)))))
+
+(defun demo-checks ()
+  (out "a plain call: ~s~%" (make-tempo :bpm 90))
+  (loop for (label constructor . arguments)
+          in (list (list "(pitch 7 0 4)" #'pitch 7 0 4)
+                   (list "(make-pitch :octave 128)" #'make-pitch :octave 128)
+                   (list "(interned-pitch 0 3 4)" #'interned-pitch 0 3 4)
+                   (list "(make-tempo :bpm 0)" #'make-tempo :bpm 0)
+                   (list "(make-tempo :beat-unit \"1/4\")" #'make-tempo :beat-unit "1/4"))
+        for result = (apply #'refused constructor arguments)
+        do (out "~30a type-error: ~s~%" label (if (consp result) (first result) result))
+           (check (consp result) t label))
+  (check (tempo-bpm (make-tempo)) 120 "default"))
+
 (defun run-demos ()
   "Print the tour. Returns T when every check matched and no section failed."
   (let ((*checks* 0) (*mismatches* 0) (*failed-sections* '())
@@ -302,6 +326,7 @@
     (section "3. Flat storage and the boxed fallback" (demo-layout))
     (section "4. A score of a million notes" (demo-score))
     (section "5. What still builds a record" (demo-limits))
+    (section "6. Constructors refuse wrong values, on every Lisp" (demo-checks))
     (banner "Summary")
     (format t "~d results checked against their expected values: ~d mismatched.~%~
                ~:[Every section ran to the end.~;Sections that stopped on an error: ~:*~{~a~^; ~}.~]~%"
