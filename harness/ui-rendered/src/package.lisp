@@ -1,0 +1,10 @@
+(defpackage #:harness-demos-ui-rendered
+  (:use #:cl)
+  (:local-nicknames (#:ui #:stack-ui)
+                    (#:gallery #:stack-ui-gallery)
+                    (#:core #:ui-backend-rendered)
+                    (#:impeller #:ui-backend-impeller)
+                    (#:canvas #:canvas-protocol)
+                    (#:svg #:canvas-backend-svg)
+                    (#:image #:image-protocol))
+  (:export #:main))
