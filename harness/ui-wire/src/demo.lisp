@@ -389,6 +389,11 @@ reads them through a stream channel. Prints both sides; returns the run's lines.
   (play :run "at-most-once")
   (play :run "queued-stale")
   (play :view "gap-resync")
+  (let ((sessions (mapcar #'conformance:run-conformance-script
+                          (conformance:conformance-gallery-sessions))))
+    (check (show "gallery sessions, scripts of the whole vocabulary, that pass"
+                 (count-if #'conformance:conformance-report-passed-p sessions))
+           10 "every session"))
   (out "~%A peer in another language: lines of JSON over (make-stream-channel in out).")
   (with-order (run endpoint)
     (let ((types (mapcar (lambda (line) (getf (wire:decode-message line) :type))
@@ -658,6 +663,83 @@ its container is marked secret, and nothing inside knows about it."))
                   (check (refused (wire:make-wire-view :token token :minor 1))
                          :revoked "a dead credential"))))))))))
 
+;;; 10. Wire 1.2 ------------------------------------------------------------
+
+(defclass tile (ui:stack) ()
+  (:documentation "A class of the program's own: a stack to a view that does not know it."))
+
+(defclass shelf () ()
+  (:documentation "A picture and a tile of teas to put in order. The model is the order."))
+
+(defmethod ui:ui-init ((program shelf)) (list "green" "black"))
+
+(defmethod ui:ui-update ((program shelf) order message)
+  (if (eq (first message) :dropped) (reverse order) order))
+
+(defmethod ui:ui-view ((program shelf) order)
+  (ui:window (list (ui:image "pot" :key "pot" :alt "A teapot")
+                   (make-instance 'tile
+                                  :key "teas" :on-drop '(:dropped) :drag '(:teas)
+                                  :children (loop for tea in order
+                                                  collect (ui:text tea :key tea
+                                                                       :drag (list :tea tea)))))
+             :key "shelf" :title "Shelf"))
+
+(defun demo-minor-2 ()
+  (let ((run (headless:make-headless-ui (make-instance 'shelf) :name "shelf")))
+    (unwind-protect
+         (let ((endpoint
+                 (handler-bind ((wire:wire-asset-error
+                                  (lambda (c)
+                                    (out "  ~A: ~A" (type-of c) c)
+                                    (check (search "s3cret" (princ-to-string c)) nil
+                                           "the report does not repeat the URL")
+                                    (out "  taken: continue, leave ~S out" (wire:wire-error-asset c))
+                                    (invoke-restart (find-restart 'continue c)))))
+                   (out "The program declares its assets. One URL has a secret in it, one is a file.")
+                   (wire:make-wire-endpoint
+                    run :run-id "shelf-1"
+                    :assets '(("pot" . "https://assets.example/pot.png")
+                              ("cup" . "https://assets.example/cup.png?key=s3cret")
+                              ("tin" . "/srv/shelf/tin.png")))))
+               (view (wire:make-wire-view
+                      :minor 2 :capabilities '(:catalog ("ui-protocol:window" "ui-protocol:stack"
+                                                         "ui-protocol:text" "ui-protocol:image")))))
+           (out "~%A view of 1.2 says which classes it knows.")
+           (multiple-value-bind (connection tap) (join run endpoint view)
+             (show-wire tap)
+             (check (show "(wire-view-asset-url view \"pot\")" (wire:wire-view-asset-url view "pot"))
+                    "https://assets.example/pot.png" "a declared asset")
+             (check (show "(wire-view-asset-url view \"tin\")   ; not told, and there is no way to ask"
+                          (wire:wire-view-asset-url view "tin"))
+                    nil "an asset that was left out")
+             (check (show "(wire-view-class-ancestors view 'tile)"
+                          (values (wire:wire-view-class-ancestors view 'tile)))
+                    '("ui-protocol:stack") "what a tile is a kind of")
+             (out "~%Green is dropped after black. The event says which node was dragged.")
+             (wire:wire-view-drop view '("shelf" "teas" "green") '("shelf" "teas") '(:tea "green")
+                                  :after "black")
+             (settle run connection view)
+             (show-wire tap)
+             (check (show "(ui-model run)" (ui:ui-model run)) '("black" "green") "the new order")
+             (out "~%The tile is dropped on itself: the run judges by the source.")
+             (wire:wire-view-drop view '("shelf" "teas") '("shelf" "teas") '(:teas))
+             (settle run connection view)
+             (show-wire tap)
+             (check (show "(ui-model run)" (ui:ui-model run)) '("black" "green") "as it was"))
+           (out "~%A view of 1.1 beside it is told nothing of this, and its drop has no source.")
+           (let ((older (wire:make-wire-view :minor 1)))
+             (multiple-value-bind (connection tap) (join run endpoint older)
+               (show-wire tap)
+               (check (wire:wire-view-version older) '(1 1) "the version of the channel")
+               (check (show "(wire-view-assets older)" (wire:wire-view-assets older)) nil "none")
+               (wire:wire-view-drop older '("shelf" "teas" "black") '("shelf" "teas")
+                                    '(:tea "black") :after "green")
+               (settle run connection older)
+               (show-wire tap)
+               (check (show "(ui-model run)" (ui:ui-model run)) '("green" "black") "applied"))))
+      (ui:ui-stop run))))
+
 (defun run-demos ()
   "Run every section. -> true when no section stopped and no check failed."
   (setf *checks* 0 *mismatches* 0 *failed-sections* '())
@@ -674,6 +756,7 @@ its container is marked secret, and nothing inside knows about it."))
   (section "7. A password goes to the program and to no view (0.5.0)" (demo-secret))
   (section "8. A secret container covers everything in it (0.6.0)" (demo-secret-container))
   (section "9. The view end pairs (0.7.0)" (demo-pairing))
+  (section "10. Classes, assets and the source of a drop: wire 1.2 (0.9.0)" (demo-minor-2))
   (out "~%== Summary ==")
   (out "~D self-check~:P, ~D mismatch~:*~[es~;~:;es~]; ~D section~:P stopped~@[: ~{~A~^, ~}~]"
        *checks* *mismatches* (length *failed-sections*) (reverse *failed-sections*))
