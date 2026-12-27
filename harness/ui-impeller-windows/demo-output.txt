@@ -1,0 +1,62 @@
+Systems from unpublished git checkouts of ui-backend-impeller.
+ui-backend-impeller 0.4.0, ui-protocol 0.27.0, ui-layout 0.7.0, canvas-backend-impeller 0.2.0, cl-stack-sdl3 3.4.22.4, cl-stack-impeller 1.4.0.3
+SBCL 2.6.11, Win32 X86-64
+Drawn by NVIDIA GeForce RTX 3060/PCIe/SSE2, not a software driver; SDL's video driver is windows; 2 pixels a unit.
+Accessibility of the hidden windows: waiting.
+
+1. One run, two windows
+  windows: routes, map
+  native: 2 windows, 1 Impeller context, 1 renderer, 0 tray icons
+
+2. A table with row keys
+  sort "km": Cliff stairs, Harbour path, Old mill loop, Moor crossing
+  sort "-km": Moor crossing, Old mill loop, Harbour path, Cliff stairs
+  chosen: Old mill loop; the ids a client has for the four rows and their cells are the same
+  a client clicks the id it had for Harbour path: done, chosen Harbour path
+
+3. A tree for a client
+  Spring, 1 of 2
+    Harbour path, 1 of 2
+    Old mill loop, 2 of 2
+  Autumn, 2 of 2
+    Moor crossing, 1 of 2
+    Cliff stairs (closed), 2 of 2
+
+4. The program's rule about drops: a closed path is not planned
+  Harbour path: planned ("harbour")
+  Cliff stairs: planned ("harbour"); the model is the same
+
+5. From the desktop
+  ridge.route: Ridge walk came from a file
+  a text on the field: note "Bring a lamp", pinned NIL
+  a text on the window: note "Bring a lamp", pinned "The ferry stops at six"
+
+6. A drawing with a pointer, and one that moves
+  the line: 67 points, 5.4 km, 268 m of climb
+  in 3 seconds the walker went 0.60 of the way
+
+7. The tray, as data
+  Walking club
+    checkbox "The walker walks", checked
+    button "Clear the map"
+    separator
+    button "Quit"
+  "The walker walks" is chosen: checked nil; he stands still
+
+8. A constrained layout
+  the window 540 wide: tree 193.5, card 290.5, the news end at 520 of 540
+  the window 640 wide: tree 233.5, card 350.5, the news end at 520 of 540
+
+9. Quit, in the tray
+  the run has ended; native things left: none
+
+10. The drop of step 4 in a run without the rule: planned ("cliff")
+
+Not shown here
+  - A tray icon. The windows are hidden, and such a backend makes none; the entries above are its data, and a choice is given to the core as a window system gives it. The library's own tests show the native icon, on Windows on a private desktop.
+  - A hand. The pointer, the drops and the size are SDL events and calls for the program's own windows; nobody dragged from a real desktop or at a real border.
+  - A screen reader or another client. The tree and the ids are the data one would be given.
+  - The end of the walk past the window: SDL has no function to drag something out to the desktop.
+  - F6 from one window to the other: it raises a window, and these are hidden.
+
+63 checks, 0 mismatches
