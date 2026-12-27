@@ -29,3 +29,14 @@
                "cffi")
   :pathname "src"
   :components ((:file "sizes")))
+
+(defsystem "harness-demos-ui-iup/drawing"
+  :version "0.1.0"
+  :description "Demo of cl-stack-iup 4.0.0.4: a slider, a button and a wheel drawn on an IUP canvas with IupDraw, worked by the key codes of iupkey.h and read back as pictures; on a private desktop on Windows, with a film of it"
+  :author "Nikolai Matiushev"
+  :license "MIT"
+  :depends-on ((:version "cl-stack-iup" "4.0.0.4")
+               (:version "cl-stack-accesskit/desktop" "0.24.0.0")
+               "cffi")
+  :pathname "src"
+  :components ((:file "drawing")))
