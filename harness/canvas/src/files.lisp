@@ -50,6 +50,62 @@
                               (cons (format nil "bell ~C" (code-char 7)) 4)
                               (cons (map 'string #'code-char '(#x416 #x443 #x43A #x20 #x7532)) 6))))))
 
+;;; canvas-protocol 0.19.0, canvas-backend-svg 0.6.0: horizontal bars, values at the ends of the
+;;; bars, lines at the values (canvas-protocol#80). The numbers are made up.
+
+(defun downloads ()
+  "One series, the longest name cut; the chart is as high as its rows need."
+  (canvas:make-chart
+   :bar :orientation :horizontal :title "Downloads by package" :width 640 :value-labels t
+   :series (list (canvas:make-series
+                  "downloads" '(("json-protocol" . 1840) ("http-backend-async" . 1312)
+                                ("canvas-backend-svg" . 655)
+                                ("a-package-whose-name-is-much-longer-than-anyone-would-like-it" . 208)
+                                ("docs" . 12))))))
+
+(defun change ()
+  "Groups of two bars, up and down."
+  (canvas:make-chart
+   :bar :orientation :horizontal :title "Change against November" :width 640
+   :value-labels t :value-lines t :x-axis (canvas:make-axis :label "downloads" :format "~@D")
+   :series (list (canvas:make-series "Linux" '(("json-protocol" . 220) ("http-backend-async" . -45) ("canvas-backend-svg" . 310)))
+                 (canvas:make-series "Windows" '(("json-protocol" . 64) ("http-backend-async" . 18) ("canvas-backend-svg" . -9))))))
+
+(defun backlog ()
+  "Stacks with their totals, as a progress report has them."
+  (canvas:make-chart
+   :stacked-bar :orientation :horizontal :title "Open items by kind and priority" :width 640
+   :value-labels t :value-lines t
+   :series (loop for (name color . counts) in '(("P1" "#0b3c7a" 2 34 0 1) ("P2" "#257de0" 79 103 37 1)
+                                                ("P3" "#7fb3ee" 62 1 11 7))
+                 collect (canvas:make-series name (mapcar #'cons '("feature" "bug" "parity" "docs") counts)
+                                             :color color))))
+
+(defun hostile-rows ()
+  "Names at the left that would break out of a file written by hand, one of them cut."
+  (canvas:make-chart
+   :bar :orientation :horizontal :title "</title><script>alert(1)</script>" :width 640 :value-labels t
+   :x-axis (canvas:make-axis :format "~D <b>")
+   :series (list (canvas:make-series
+                  "s" '(("<script>alert(\"name\")</script>" . 3) ("\"><img src=x onerror=alert(1)><script>alert(2)</script>" . 5)
+                        ("R&D ]]>" . 2))))))
+
+(defclass old-backend (canvas:chart-backend) ()
+  (:documentation "A chart backend from before 0.19.0: it says nothing of horizontal bars."))
+
+(defmethod canvas:render-chart ((backend old-backend) chart &key)
+  (canvas:el :figure nil (canvas:chart-title chart)))
+
+(defun report-bars ()
+  "What another backend gets of horizontal bars, and what one that cannot draw them says."
+  (format t "~%backlog.svg for a backend that draws pixels (chart-draw-list):~%")
+  (let ((parts (canvas:chart-draw-parts (backlog))))
+    (format t "  size ~{~D x ~D~}, ~D operations, totals ~{~A~^ ~}~%" (getf parts :size)
+            (length (canvas:chart-draw-list (backlog)))
+            (mapcar #'fourth (canvas:chart-bar-labels (backlog)))))
+  (handler-case (canvas:render-chart (make-instance 'old-backend) (backlog))
+    (canvas:invalid-chart (condition) (format t "  a chart backend that cannot: ~A~%" condition))))
+
 (defun paper ()
   "A theme of one's own."
   (canvas:derive-theme
@@ -97,10 +153,15 @@
                                     ("weekly-paper.svg" weekly :theme ,(paper))
                                     ("trend.svg" trend)
                                     ("hours.svg" hours)
-                                    ("hostile.svg" hostile))
+                                    ("hostile.svg" hostile)
+                                    ("downloads.svg" downloads)
+                                    ("change.svg" change)
+                                    ("backlog.svg" backlog)
+                                    ("hostile-rows.svg" hostile-rows))
         do (flet ((text () (apply #'canvas-backend-svg:chart-document (funcall make) keys)))
              (write-svg dir name (text))
              (report dir name (text))))
+  (report-bars)
   (format t "~%What weekly.svg changes for a reader who prefers a dark scheme:~%  ~A~%"
           (let ((root (xml-protocol:document-root-element
                        (xml-protocol:decode (canvas-backend-svg:chart-document (weekly))))))
@@ -113,6 +174,9 @@
   (handler-case (canvas-backend-svg:chart-document (weekly) :scheme :sepia)
     (type-error (condition) (format t "  a scheme that is none~%    ~S is not a ~S~%"
                                     (type-error-datum condition) (type-error-expected-type condition))))
+  (handler-case (canvas:make-chart :line :orientation :horizontal
+                                   :series (list (canvas:make-series "s" '((0 . 1)))))
+    (canvas:invalid-chart (condition) (format t "  a line that lies~%    ~A~%" condition)))
   ;; the colour of a series from the theme, with the token's name misspelt
   (let ((colour (handler-bind ((canvas:canvas-unknown-token
                                  (lambda (condition)

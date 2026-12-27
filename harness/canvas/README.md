@@ -92,7 +92,7 @@ The run ends with a self-check line for sections 5–12 and the output scan (70 
 
 ## Charts as SVG files
 
-`chart-document` of canvas-backend-svg 0.5.0 gives a chart as one SVG file that needs no page: no stylesheet, no script, no reference to another file ([canvas-backend-svg#6](https://github.com/egao1980/canvas-backend-svg/issues/6)). One command writes the files in [`svg/`](svg/); it needs no server. The code is [`src/files.lisp`](src/files.lisp), what it prints [`svg/demo-output.txt`](svg/demo-output.txt).
+`chart-document` of canvas-backend-svg (since 0.5.0; this section needs 0.6.0) gives a chart as one SVG file that needs no page: no stylesheet, no script, no reference to another file ([canvas-backend-svg#6](https://github.com/egao1980/canvas-backend-svg/issues/6)). One command writes the files in [`svg/`](svg/); it needs no server. The code is [`src/files.lisp`](src/files.lisp), what it prints [`svg/demo-output.txt`](svg/demo-output.txt).
 
 ```bash
 cd harness/canvas
@@ -103,16 +103,22 @@ cl-repo run -- sbcl --noinform --non-interactive --no-userinit --eval '(require 
 
 ![Issues by week, stacked bars](svg/weekly.svg)
 
+![Open items by kind and priority, horizontal stacks](svg/backlog.svg)
+
 | File | What it shows |
 |------|---------------|
 | [`weekly.svg`](svg/weekly.svg) | Stacked bars, light, and dark for a reader who prefers it (one `@media` rule in the file) |
 | [`weekly-light.svg`](svg/weekly-light.svg), [`weekly-dark.svg`](svg/weekly-dark.svg) | The same in one scheme, without a `<style>` |
 | [`weekly-paper.svg`](svg/weekly-paper.svg) | The same with a surface, a text colour and a font from `derive-theme` |
-| [`trend.svg`](svg/trend.svg) | Lines on a time axis, a series with its own colour, a title in two lines. The last date is cut at the edge ([canvas-backend-svg#13](https://github.com/egao1980/canvas-backend-svg/issues/13)) |
+| [`trend.svg`](svg/trend.svg) | Lines on a time axis, a series with its own colour, a title in two lines. The last date moves inwards; until 0.6.0 the edge cut it ([canvas-backend-svg#13](https://github.com/egao1980/canvas-backend-svg/issues/13)) |
 | [`hours.svg`](svg/hours.svg) | A heat map: its colours are its data |
 | [`hostile.svg`](svg/hostile.svg) | `<script>`, `</text></svg>`, `]]>`, a control character and other scripts as labels |
+| [`downloads.svg`](svg/downloads.svg) | Horizontal bars (`:orientation :horizontal`, canvas-protocol 0.19.0, [canvas-protocol#80](https://github.com/egao1980/canvas-protocol/issues/80)), as high as the rows need. The longest name ends in `…` and has all of it as a tooltip; `:value-labels t` writes the values |
+| [`change.svg`](svg/change.svg) | Two horizontal bars a category, up and down from 0, with lines at the values (`:value-lines t`) and the axis' own format |
+| [`backlog.svg`](svg/backlog.svg) | Horizontal stacks with their totals |
+| [`hostile-rows.svg`](svg/hostile-rows.svg) | Markup as names at the left, one of them cut, and in the format of the values |
 
-Each file is read back with an XML parser, and a second call gives the same text. Refused: a colour that is none (`invalid-chart`), a scheme that is none (`type-error`), a misspelt theme token (`canvas-unknown-token`, answered with the `use-value` restart).
+Each file is read back with an XML parser, and a second call gives the same text. `chart-draw-list` gives `backlog.svg`'s chart to a backend that draws pixels, and a chart backend that does not name `:horizontal-bars` in `chart-backend-capabilities` refuses it. Refused: a colour that is none (`invalid-chart`), a scheme that is none (`type-error`), a horizontal line chart (`invalid-chart`), a misspelt theme token (`canvas-unknown-token`, answered with the `use-value` restart).
 
 ## Rough edges found
 

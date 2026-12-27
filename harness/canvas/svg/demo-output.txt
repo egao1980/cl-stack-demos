@@ -1,4 +1,4 @@
-Charts as SVG files (canvas-protocol 0.18.0, canvas-backend-svg 0.5.0)
+Charts as SVG files (canvas-protocol 0.19.0, canvas-backend-svg 0.6.0)
 
 weekly.svg             640  x 332   80 elements, 1 style, 0 script, 0 links; same again: T
   title: Issues by week
@@ -21,6 +21,22 @@ hours.svg              480  x 272   83 elements, 1 style, 0 script, 0 links; sam
 hostile.svg            640  x 292   41 elements, 1 style, 0 script, 0 links; same again: T
   title: <script>alert("title")</script>
   desc:  Bar chart of 1 series: ]]> (5 bars).
+downloads.svg          640  x 244   49 elements, 1 style, 0 script, 0 links; same again: T
+  title: Downloads by package
+  desc:  Bar chart of 1 series: downloads (5 bars).
+change.svg             640  x 286   63 elements, 1 style, 0 script, 0 links; same again: T
+  title: Change against November
+  desc:  Bar chart of 2 series: Linux (3 bars), Windows (3 bars).
+backlog.svg            640  x 242   71 elements, 1 style, 0 script, 0 links; same again: T
+  title: Open items by kind and priority
+  desc:  Stacked bar chart of 3 series: P1 (4 bars), P2 (4 bars), P3 (4 bars).
+hostile-rows.svg       640  x 192   41 elements, 1 style, 0 script, 0 links; same again: T
+  title: </title><script>alert(1)</script>
+  desc:  Bar chart of 1 series: s (3 bars).
+
+backlog.svg for a backend that draws pixels (chart-draw-list):
+  size 640 x 210, 45 operations, totals 143 138 48 9
+  a chart backend that cannot: Invalid chart orientation: the chart backend OLD-BACKEND does not draw horizontal bars
 
 What weekly.svg changes for a reader who prefers a dark scheme:
   @media (prefers-color-scheme: dark) { #chart-issues-by-week { color: #ededf0; } #chart-issues-by-week-surface { fill: #111114; } }
@@ -30,6 +46,8 @@ refused:
     Invalid chart series: series "s": colour "url(x)" is not #rgb, #rrggbb or a lowercase name
   a scheme that is none
     :SEPIA is not a (MEMBER :BOTH :DARK :LIGHT)
+  a line that lies
+    Invalid chart orientation: only bars can be horizontal, not a chart of the kind :LINE
   a misspelt token
     Canvas error: the theme has no token :ACENT
     (use-value accent) -> #3d63dd, in the file: T
