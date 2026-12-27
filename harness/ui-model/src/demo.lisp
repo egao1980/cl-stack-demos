@@ -140,10 +140,10 @@
                     (mbt:replay-trace (mbt:make-clos-driver 'um:ui-run-model) trace))))
            (show "ids that went through dispatch, per view, at its end"
                  (list (applied s 1) (applied s 2))))))
-     (if (quint:java-available-p)
+     (if (quint:verify-available-p)
          (let ((r (spec:verify 'um:ui-run-model :invariants um:*invariants* :max-steps 3)))
            (check (show "(verify 'ui-run-model :max-steps 3), Apalache" (spec:result-status r)) :ok "verify"))
-         (out "no JDK found by spec-backend-quint: the bounded check with Apalache is skipped here (README: what was checked).")))))
+         (out "quint cannot run Apalache here (no JDK, or Windows): the bounded check with Apalache is skipped here (README: what was checked).")))))
 
 ;;; 3. The same model as a CLOS protocol; an invariant signals -------------------
 

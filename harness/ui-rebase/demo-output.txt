@@ -1,4 +1,4 @@
-ui-protocol 0.5.0 (ui-protocol/headless), logic-protocol 0.8.1, logic-backend-datalog 0.8.1, policy-protocol 0.6.1
+ui-protocol 0.18.0 (ui-protocol/headless), logic-protocol 0.10.0, logic-backend-datalog 0.8.2, policy-protocol 0.9.0
 (SBCL 2.6.11)
 
 == 1. The fact base: facts, a query, a commit ==
@@ -238,8 +238,9 @@ reported values come first, then its ops:
 == 7. A failure path: UI-STALE-CHANGE and its restarts ==
 The agent "scribe" read the form at commit 1. Since then Ada named the shelf and Bo
 took 3 (the run is at commit 2). The agent writes the name, saying which commit it read:
-  log :INFO "ui-act" (:RUN "shelf" :KEY-PATH ("main" "name") :ACTION :CHANGE
-                      :CALLER "scribe" :PAYLOAD ("Scribe's shelf"))
+  log :WARN "ui-act refused" (:RUN "shelf" :KEY-PATH ("main" "name") :ACTION
+                              :CHANGE :CALLER "scribe" :PAYLOAD
+                              ("Scribe's shelf") :REASON :STALE)
 (ui-act '("main" "name") :change :value "Scribe's shelf" :run run :commit 1)
   UI-STALE-CHANGE: ui-protocol: :CHANGE at ("main" "name") is not actionable: stale: "Ada" changed :value of main/name since commit 1, which the event was made against
 (ui-stale-change-text c)
@@ -252,8 +253,9 @@ took 3 (the run is at commit 2). The agent writes the name, saying which commit 
   => :STALE
 
 A handler sees the restarts and takes USE-CURRENT: nothing is done.
-  log :INFO "ui-act" (:RUN "shelf" :KEY-PATH ("main" "name") :ACTION :CHANGE
-                      :CALLER "scribe" :PAYLOAD ("Scribe's shelf"))
+  log :WARN "ui-act refused" (:RUN "shelf" :KEY-PATH ("main" "name") :ACTION
+                              :CHANGE :CALLER "scribe" :PAYLOAD
+                              ("Scribe's shelf") :REASON :STALE)
   restarts: USE-CURRENT, REBASE, FORCE, SKIP-ACTION, USE-VALUE, CONTINUE
 USE-CURRENT => (values result commit)
   => ((:OPS 0 :CHANGED NIL :CLOSED NIL) 2)
@@ -273,8 +275,9 @@ REBASE on the name => (values result commit)
 
 REBASE on the take field, also changed since commit 1: taking 4 of the 2 left is
 refused by the update, and the caller gets the update's reason:
-  log :INFO "ui-act" (:RUN "shelf" :KEY-PATH ("main" "take") :ACTION :CHANGE
-                      :CALLER "scribe" :PAYLOAD ("4"))
+  log :WARN "ui-act refused" (:RUN "shelf" :KEY-PATH ("main" "take") :ACTION
+                              :CHANGE :CALLER "scribe" :PAYLOAD ("4") :REASON
+                              :INVALID)
   UI-NOT-ACTIONABLE: ui-protocol: :CHANGE at ("main" "take") is not actionable: invalid
 (ui-error-reason c)
   => :INVALID
@@ -290,8 +293,9 @@ FORCE, take 1 => (values result commit)
   => 1
 
 On a run whose policy permits "read" and "change" and says nothing of "force":
-  log :INFO "ui-act" (:RUN "shelf" :KEY-PATH ("main" "name") :ACTION :CHANGE
-                      :CALLER "scribe" :PAYLOAD ("Forced"))
+  log :WARN "ui-act refused" (:RUN "shelf" :KEY-PATH ("main" "name") :ACTION
+                              :CHANGE :CALLER "scribe" :PAYLOAD ("Forced")
+                              :REASON :DENIED)
   UI-NOT-ACTIONABLE: ui-protocol: :CHANGE at ("main" "name") is not actionable: denied
 (getf (ui-model run) :name)
   => "Ada's shelf"
@@ -305,7 +309,7 @@ Bo's tab is attached as "tab-7" and then given up on:
 
 An id is never used again in a run: its remembered results would be lost. Attaching
 it again signals a condition; a handler supplies another id:
-  UI-UNKNOWN-VIEW: ui-protocol: the run "shelf" has no view "tab-7"
+  UI-UNKNOWN-VIEW: ui-protocol: the run "shelf" gave up the view "tab-7": a view id is not used again in a run
   (ui-error-view c) => "tab-7"; restarts: USE-VALUE, CONTINUE
 (ui-attach-view run :id "tab-7" :principal "Bo") with USE-VALUE "tab-8"
   => "tab-8"
@@ -314,6 +318,29 @@ it again signals a condition; a handler supplies another id:
 (ui-view-principal run "tab-8")
   => (:PERSON "Bo")
 Unhandled, it is an error the caller sees:
-  ui-protocol: the run "shelf" has no view "tab-7"
+  ui-protocol: the run "shelf" gave up the view "tab-7": a view id is not used again in a run
 
-97 self-checks, 0 mismatches, 0 sections stopped
+== 9. A read-only field: the program changes it, a person does not ==
+The program locks the note, then writes to it. Both views show it:
+(list ada bo)
+  => ("final" "final")
+Bo types into it all the same, as a page that is wrong or hostile would:
+(ui-deliver run "bo" …)   ; made at the commit he sees
+  => (:ID 1 :STATUS :REFUSED :REASON :READ-ONLY)
+(getf why :text)
+  => "read-only: main/text is read-only: the program changes it, a person does not"
+(getf why :current)   ; what his view puts back
+  => "final"
+The run's own display is asked the same:
+(ui-dispatch run field :change "mine")
+  => NIL
+A letter typed before the lock reached his screen is kept:
+(ui-deliver run "bo" …)   ; made at commit 1
+  => (:ID 2 :STATUS :APPLIED)
+(getf (ui-model run) :text)
+  => "draft!"
+The rule is data, over a fact of the run:
+(ui-facts run :read-only)
+  => ((:READ-ONLY 2))
+
+105 self-checks, 0 mismatches, 0 sections stopped

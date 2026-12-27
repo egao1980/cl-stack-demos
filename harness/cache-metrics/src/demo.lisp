@@ -1,4 +1,4 @@
-;;;; cache-protocol 0.5.0: the statistics of two caches on a metrics page,
+;;;; cache-protocol 0.5.0: the statistics of caches on a metrics page,
 ;;;; through cache-protocol/telemetry. No key and no value is on it.
 
 (in-package #:harness-demos-cache-metrics)
@@ -90,6 +90,18 @@
     (section "4. A cache that is not watched any more")
     (stack-cache-telemetry:unwatch-cache collector "sessions")
     (out "  samples of sessions: ~d~%" (check (length (lines-of (page) "sessions")) 0 "unwatched"))
+    (section "5. A Redis cache")
+    (let* ((server (cache-backend-redis:make-fake-redis))
+           (carts (cache-backend-redis:make-redis-cache-backend
+                   :send-fn (cache-backend-redis:fake-redis-send-fn server))))
+      (stack-cache-telemetry:watch-cache collector "carts" carts)
+      (dolist (address '("anna@example.org" "bert@example.org" "anna@example.org"))
+        (look-up-user carts address))
+      (let ((page (page)))
+        (lines-of page "carts")
+        (check (has-sample-p page "cache_hits_total{cache=\"carts\"} 1.0") t "Redis hits")
+        (check (has-sample-p page "cache_misses_total{cache=\"carts\"} 2.0") t "Redis misses")
+        (check (search "example.org" page) nil "no key of the Redis cache")))
     (out "~%~d results checked against their expected values: ~d mismatched.~%"
          *checks* *mismatches*)
     (finish-output)

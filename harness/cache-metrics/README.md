@@ -19,7 +19,8 @@ No server is needed: the page is printed. [`demo-output.txt`](demo-output.txt) i
 2. **Nothing private on it.** The keys are e-mail addresses and paths, the values tokens. None of them is on the page.
 3. **Read when the page is read.** Two minutes later the two sessions are over: two expirations and no entries, with no look-up in between.
 4. **A cache that is not watched any more** is gone from the page.
+5. **A Redis cache** ([cache-backend-redis#28](https://github.com/egao1980/cache-backend-redis/issues/28), **cache-backend-redis 0.6.0**) shows its hits and misses. They are counted in the client, so a page costs no request. Entries, weight and evictions are the server's and are not there. The server here is the library's fake one.
 
 ## Issues found
 
-[cache-backend-redis#28](https://github.com/egao1980/cache-backend-redis/issues/28): a Redis cache keeps no counters yet, so it is left out of the page.
+[cache-backend-redis#28](https://github.com/egao1980/cache-backend-redis/issues/28): a Redis cache kept no counters and was left out of the page. Fixed in 0.6.0, section 5.

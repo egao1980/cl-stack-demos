@@ -1,4 +1,4 @@
-; cl-repo: dependencies from cl-repo.lock (1 package)
+; cl-repo: dependencies from cl-repo.lock (12 packages)
 This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
 More information about SBCL is available at <http://www.sbcl.org/>.
 
@@ -6,7 +6,7 @@ SBCL is free software, provided as is, with absolutely no warranty.
 It is mostly in the public domain; some portions are provided under
 BSD-style licenses.  See the CREDITS and COPYING files in the
 distribution for more information.
-markdown-protocol 0.3.0 (SBCL 2.6.11, Darwin): a GFM note
+markdown-protocol 0.6.0 (SBCL 2.6.11, Darwin): a GFM note
 
 ==============================================================================
 == 1. Parse with +gfm-extensions+: the AST
@@ -77,7 +77,15 @@ markdown-protocol 0.3.0 (SBCL 2.6.11, Darwin): a GFM note
   writing the re-parsed AST gives the same text: T
 
 ==============================================================================
-== 3. Conformance (the library's own numbers)
+== 3. Letters and punctuation of other scripts
+==============================================================================
+  Greek      [ΑΩ] finds the definition of [αω]: ((:PARAGRAPH ((:LINK "/found" ("ΑΩ")))))
+  sharp s    [ẞ] finds the definition of [SS]: ((:PARAGRAPH ((:LINK "/found" ("ẞ")))))
+  Cyrillic   [Ж] finds the definition of [ж]: ((:PARAGRAPH ((:LINK "/found" ("Ж")))))
+  no emphasis between a letter and a quotation mark: ((:PARAGRAPH ("a*«b»*")))
+
+==============================================================================
+== 4. Conformance (the library's own numbers)
 ==============================================================================
   From markdown-protocol's own tests (tests/spec-test.lisp, corpora in tests/corpus/):
     CommonMark 0.31.2 spec.json                  652 / 652
@@ -88,5 +96,5 @@ markdown-protocol 0.3.0 (SBCL 2.6.11, Darwin): a GFM note
 ==============================================================================
 == Summary
 ==============================================================================
-7 results checked against their expected values: 0 mismatched.
+11 results checked against their expected values: 0 mismatched.
 Every section ran to the end.

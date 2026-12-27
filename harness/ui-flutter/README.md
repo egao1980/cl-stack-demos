@@ -1,6 +1,6 @@
 # ui-flutter demo: a run behind a WebSocket, and the Lisp side of the Flutter shell
 
-`harness-demos-ui-flutter` runs **ui-wire 0.4.0** from GHCR: the UI wire over a WebSocket (`ui-wire/ws`), with its credentials and pairing codes, which is what the Flutter shells of [ui-flutter](https://github.com/egao1980/ui-flutter) dial, and **ui-flutter 0.5.0**, the Lisp side of those shells. It has three parts:
+`harness-demos-ui-flutter` runs **ui-wire 0.4.0** from GHCR: the UI wire over a WebSocket (`ui-wire/ws`), with its credentials and pairing codes, which is what the Flutter shells of [ui-flutter](https://github.com/egao1980/ui-flutter) dial, and **ui-flutter 0.7.0**, the Lisp side of those shells. It has three parts:
 
 - `run-demos` checks itself, with no display. Sections 1 to 5 put ui-wire's own view in the shell's place: one process, real sockets on 127.0.0.1. Sections 6 to 9 are ui-flutter's, 10 and 11 the pairing; 7 needs a Dart toolchain, 9 and 11 a web build of the shell and a browser, and what is missing is left out.
 - `serve-gallery` runs a gallery program behind a listener for a real shell ([below](#with-the-flutter-shell-by-hand)), and serves its page too when asked ([below](#the-web-shell-by-hand)).
@@ -8,13 +8,13 @@
 
 Brief: cl-stack [`docs/capabilities/ui.md`](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/ui.md), "`ui-wire/ws` contract", "UFL Lisp side contract", "UFL web shell contract", "ui-wire pairing and credentials contract" and "UFL pairing contract". The wire itself (at most once, resync, the outbox) is shown in [`../ui-wire/`](../ui-wire/).
 
-Every value printed comes from the run, the view, the server, the page or a started process. The self-checks compare them with what the brief says, and the summary line counts the mismatches. Ports are free ones and printed as `PORT`; of a token or a code only the shape is printed, `XXXX-XXXX`. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows, SBCL 2.6.11, the published ui-wire 0.4.0 and ui-flutter 0.5.0 with ui-protocol 0.10.0), from the version line on. It was captured with everything there: 125 self-checks. What is missing is said in one line, `... not run ...`:
+Every value printed comes from the run, the view, the server, the page or a started process. The self-checks compare them with what the brief says, and the summary line counts the mismatches. Ports are free ones and printed as `PORT`; of a token or a code only the shape is printed, `XXXX-XXXX`. [`demo-output.txt`](demo-output.txt) is the output of the last run (Windows, SBCL 2.6.11, the published ui-wire 0.4.0 and ui-flutter 0.5.0 with ui-protocol 0.10.0), from the version line on. It was captured with everything there: 125 self-checks. The opener part of section 9 changed with 0.7.0; [`demo-output-opener.txt`](demo-output-opener.txt) is that part, from macOS and the published 0.7.0. What is missing is said in one line, `... not run ...`:
 
 | Missing | Left out | Self-checks |
 |---------|----------|-------------|
-| nothing | | 125 |
-| Chrome, Chromium and Edge | the page in a browser, in sections 9 and 11 | 103 |
-| the web build | all of section 9 but the opener, and section 11 | 86 |
+| nothing | | 126 |
+| Chrome, Chromium and Edge | the page in a browser, in sections 9 and 11 | 104 |
+| the web build | all of section 9 but the opener, and section 11 | 87 |
 | a Dart toolchain | section 7 | 8 fewer |
 
 ## Run
@@ -65,7 +65,7 @@ The program is the gallery's counter (`(gallery-program :counter)`) on the `ui-p
    - The files, read with the stack's own HTTP client: status, type and `Cache-Control`, `no-cache` but for the icons. The policy, `nosniff` and `no-referrer` are on every answer, a 404 too. A path that leads out of the build is a 404.
    - The page in a headless browser, driven with `browser-protocol`: it attaches with nothing typed, a mouse click on its `+` changes the run's model, and the page shows the new count.
    - `stop-served-shell`, and a dial that finds nobody.
-   - `launch-shell` with `:target :web`, on the stand-in: the URL is its only argument. A URL with a blank is refused, `shell-url-error`.
+   - `launch-shell` with `:target :web`, through process-protocol's `open-url` on the stand-in (0.7.0): the URL is its only argument. A URL with a blank is refused, `shell-url-error`. An opener that is not there is `url-opener-error`, and `use-value` takes a function.
 10. **Credentials.** An endpoint with a credential store.
    - A view without a token is refused. `issue-credential` gives one, and a view attaches with it. It acts for the credential's principal, not for the one its hello named.
    - Revoked: the view's next click is not taken, its session ends, and the token is refused from then on.

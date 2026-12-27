@@ -1,4 +1,4 @@
-ui-spec 0.1.0, ui-protocol 0.4.0, spec-protocol 0.2.1, spec-backend-quint 0.2.1
+ui-spec 0.1.1, ui-protocol 0.18.0, spec-protocol 0.3.0, spec-backend-quint 0.3.0
 (SBCL 2.6.11)
 
 == 1. One defspec, two projections: the Quint module ==
@@ -32,7 +32,7 @@ ui-spec:*invariants*
                            UI-SPEC:NO-REQUEST-OUTLIVES-VIEWS)
 
 == 2. Quint checks the model ==
-quint 0.32.0
+quint 0.33.0
 (typecheck 'ui-run-model)
   => :OK
 (run-tests 'ui-run-model), the UD examples as Quint runs
@@ -49,7 +49,7 @@ the counterexample quint found (22 steps), its last steps:
   returnView -> resendEvent -> resendEvent -> reattachFresh -> resendEvent
 ids that went through dispatch, per view, at its end
   => ((1 2 2) NIL)
-no JDK found by spec-backend-quint: the bounded check with Apalache is skipped here (README: what was checked).
+quint cannot run Apalache here (no JDK, or Windows): the bounded check with Apalache is skipped here (README: what was checked).
 
 == 3. The same model as a CLOS protocol; an invariant signals ==
 (attach-view s 1) (drop-view s 1) (fire-event s 1): the answer
@@ -111,21 +111,13 @@ the other 10 contract fixtures (30 random steps each, and scenarios)
 == 5. A trace ui-protocol does not follow: SPEC-CONFORMANCE-DIVERGENCE and ABORT-TRACE ==
 link-reattach-0: a view is given up, then its id attaches again (reattachView).
 The contract (UD decision 2): the id is never used again, so the link stays :detached.
-  SPEC-CONFORMANCE-DIVERGENCE at step 10 of 30
-    action reattachView, variable link
-    the model says ##{| (1 DETACHED) (2 DETACHED) |}
-    ui-protocol   ##{| (1 CONNECTED) (2 DETACHED) |}
-    restarts: continue, abort-trace, continue; invoking abort-trace
 replay-trace returned
-  => :ABORTED
+  => :OK
+  this ui-protocol refuses the id: the trace conforms.
 
 The as-built trace asbuilt-at-most-once-0 (quint's counterexample), on the same run:
   returnView -> resendEvent -> resendEvent -> reattachFresh -> resendEvent
-replay-trace returned
-  => :OK
-the program's log: event ids it handled, per view
-  => ((1 2 2) NIL)
-  ui-protocol 0.4.0 follows the broken variant: an event is handled twice (ui-protocol#18).
+  diverges at reattachFresh: this ui-protocol does not follow the broken variant.
 
 == 6. The driver notices a run that is not the model's ==
 scenario-queued-applied-0 on a run made with :commit-history 0 (the model's instance keeps 1):
@@ -133,4 +125,4 @@ scenario-queued-applied-0 on a run made with :commit-history 0 (the model's inst
     the model says ##{| (1 #[ 1 ]) (2 #[ ]) |}
     this run       ##{| (1 #[ ]) (2 #[ ]) |}
 
-20 self-checks, 0 mismatches, 0 sections stopped
+18 self-checks, 0 mismatches, 0 sections stopped

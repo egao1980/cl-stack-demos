@@ -561,6 +561,69 @@
 
 ;;; Entry point ----------------------------------------------------------------
 
+(defclass shared-note () ())
+
+(defmethod ui:ui-init ((program shared-note))
+  (list :text "draft" :locked nil))
+
+(defmethod ui:ui-update ((program shared-note) model message)
+  (destructuring-bind (key value) message
+    (list* key value model)))
+
+(defmethod ui:ui-view ((program shared-note) model)
+  (ui:window (list (ui:textarea "text" :key "text" :value (getf model :text) :on-change :text
+                                       :read-only (getf model :locked)))
+             :key "main" :title "Note"))
+
+(defun note-in (view)
+  "The text of the note as VIEW shows it."
+  (let ((window (first (headless:headless-view-snapshot view))))
+    (cdr (assoc :value (third (first (fourth window)))))))
+
+(defun demo-read-only ()
+  (let* ((run (headless:make-headless-ui (make-instance 'shared-note) :name "note"))
+         (ada (headless:make-headless-view run :id "ada" :principal "Ada"))
+         (bo (headless:make-headless-view run :id "bo" :principal "Bo"))
+         (field (ui:ui-handle run '("main" "text")))
+         (editable (ui:ui-run-commit run)))
+    (flet ((program-sets (key value)
+             (ui:ui-send (list key value) run)
+             (headless:ui-step run))
+           (send (id commit text)
+             (prog1 (first (ui:ui-deliver run "bo" (list (list :id id :commit commit :handle field
+                                                               :event :change :payload (list text)))))
+               (headless:ui-step run))))
+      (unwind-protect
+           (progn
+             (out "The program locks the note, then writes to it. Both views show it:")
+             (program-sets :locked t)
+             (program-sets :text "final")
+             (check (show "(list ada bo)" (list (note-in ada) (note-in bo))) '("final" "final")
+                    "the program's change reaches each view")
+             (out "Bo types into it all the same, as a page that is wrong or hostile would:")
+             (check (show "(ui-deliver run \"bo\" …)   ; made at the commit he sees"
+                          (send 1 (ui:ui-run-commit run) "mine"))
+                    '(:id 1 :status :refused :reason :read-only) "a person's change is refused")
+             (let ((why (ui:ui-explain run "bo" 1)))
+               (check (show "(getf why :text)" (getf why :text))
+                      "read-only: main/text is read-only: the program changes it, a person does not"
+                      "the text")
+               (check (show "(getf why :current)   ; what his view puts back" (getf why :current))
+                      "final" "the current value"))
+             (out "The run's own display is asked the same:")
+             (check (show "(ui-dispatch run field :change \"mine\")"
+                          (ui:ui-dispatch run field :change "mine"))
+                    nil "the display's change is dropped")
+             (out "A letter typed before the lock reached his screen is kept:")
+             (check (show (format nil "(ui-deliver run \"bo\" …)   ; made at commit ~D" editable)
+                          (send 2 editable "draft!"))
+                    '(:id 2 :status :applied) "typed before the mark")
+             (check (show "(getf (ui-model run) :text)" (model-of run :text)) "draft!" "kept")
+             (out "The rule is data, over a fact of the run:")
+             (check (show "(ui-facts run :read-only)" (ui:ui-facts run :read-only))
+                    (list (list :read-only field)) "the standing fact"))
+        (ui:ui-stop run)))))
+
 (defun system-version (name)
   (asdf:component-version (asdf:find-system name)))
 
@@ -584,7 +647,8 @@ The README line turns that into the exit status of the process."
       (section "7. A failure path: UI-STALE-CHANGE and its restarts"
         (demo-stale-change)
         (demo-force-denied))
-      (section "8. A given-up view id: UI-UNKNOWN-VIEW and USE-VALUE" (demo-given-up-id))))
+      (section "8. A given-up view id: UI-UNKNOWN-VIEW and USE-VALUE" (demo-given-up-id))
+      (section "9. A read-only field: the program changes it, a person does not" (demo-read-only))))
   (out "~%~D self-checks, ~D mismatch~:*~[es~;~:;es~], ~D section~:P stopped~@[: ~{~A~^; ~}~]"
        *checks* *mismatches* (length *failed-sections*) (reverse *failed-sections*))
   (and (zerop *mismatches*) (null *failed-sections*)))
