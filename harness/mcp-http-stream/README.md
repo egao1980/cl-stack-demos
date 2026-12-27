@@ -1,6 +1,6 @@
 # MCP over HTTP: streaming both ways, sessions, principals, parameter headers
 
-`harness-demos-mcp-http-stream` uses **mcp-backend-streamable-http 0.9.0** from GHCR. Sections 1 to 4 are the client ([#11](https://github.com/egao1980/mcp-backend-streamable-http/issues/11)) against small hand-written servers, 5 to 7 a real `mcp-serve` ([#32](https://github.com/egao1980/mcp-backend-streamable-http/issues/32), [#37](https://github.com/egao1980/mcp-backend-streamable-http/issues/37), [#38](https://github.com/egao1980/mcp-backend-streamable-http/issues/38), [#41](https://github.com/egao1980/mcp-backend-streamable-http/issues/41)). Everything is on loopback, on http-server-backend-async; the client is mcp-protocol's `mcp-connect` over http-backend-async × libuv. Code: [`src/demo.lisp`](src/demo.lisp). Last run: [`demo-output.txt`](demo-output.txt).
+`harness-demos-mcp-http-stream` uses **mcp-backend-streamable-http 0.11.0** from GHCR. Sections 1 to 4 are the client ([#11](https://github.com/egao1980/mcp-backend-streamable-http/issues/11)) against small hand-written servers, 5 to 8 a real `mcp-serve` ([#32](https://github.com/egao1980/mcp-backend-streamable-http/issues/32), [#37](https://github.com/egao1980/mcp-backend-streamable-http/issues/37), [#38](https://github.com/egao1980/mcp-backend-streamable-http/issues/38), [#41](https://github.com/egao1980/mcp-backend-streamable-http/issues/41), [#46](https://github.com/egao1980/mcp-backend-streamable-http/issues/46)). Everything is on loopback, on http-server-backend-async; the client is mcp-protocol's `mcp-connect` over http-backend-async × libuv. Code: [`src/demo.lisp`](src/demo.lisp). Last run: [`demo-output.txt`](demo-output.txt).
 
 ## Run
 
@@ -22,5 +22,6 @@ You need SBCL and `cl-repo`. No network beyond loopback. `run-demos` returns `T`
 5. **The server streams.** A tool sends three `send-progress` messages, 0.2 s apart. Each reaches the client's `:progress-handler` when it is sent, well before the result.
 6. **Principals and sessions.** `:authenticate` builds a fresh claims table per request; `:principal-test` compares the subjects, so ann keeps her session and bob, who has her session id, gets 404. `rpc-close` ends the session on the server, whose `mcp-session-ended` method runs.
 7. **Tool parameters in headers.** `region` is marked with `x-mcp-header`; the client sends `Mcp-Param-Region`, in Base64 for `Köln`. An `:authenticate` function that reads headers only stands for the gateway.
+8. **A client that hangs up.** The tool works for two seconds and looks at `mcp-request-cancelled-p`. When the client closes its connection, a 2026-07-28 request is cancelled within 0.2 s. A 2025-11-25 request goes on, as that version asks.
 
 The `INFO MCP-BACKEND-STREAMABLE-HTTP` lines in the output are the backend's own log (log-protocol).

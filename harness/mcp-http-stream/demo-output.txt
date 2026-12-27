@@ -1,15 +1,5 @@
-; cl-repo: dependencies from cl-repo.lock (89 packages)
-This is SBCL 2.6.11, an implementation of ANSI Common Lisp.
-More information about SBCL is available at <http://www.sbcl.org/>.
-
-SBCL is free software, provided as is, with absolutely no warranty.
-It is mostly in the public domain; some portions are provided under
-BSD-style licenses.  See the CREDITS and COPYING files in the
-distribution for more information.
-;;; Computing Hangul syllable names
-
 ========================================================================
-== mcp-backend-streamable-http 0.9.0: MCP over HTTP, client and server
+== mcp-backend-streamable-http 0.11.0: MCP over HTTP, client and server
 ========================================================================
 
 ========================================================================
@@ -28,7 +18,7 @@ distribution for more information.
   open-server-stream -> server-stream, open: T
   ok   tools/list_changed on the GET stream reached :on-tools-changed
   ok   the server's ping on the GET stream was answered by POST
-2026-12-26T22:56:24.441046Z INFO MCP-BACKEND-STREAMABLE-HTTP - server stream ended
+2026-12-27T06:57:39.007975Z INFO MCP-BACKEND-STREAMABLE-HTTP - server stream ended
   close-server-stream took 0.01 s; open: NIL
   ok   close does not wait for the server to end the stream
   a server without a GET stream (405) -> NIL
@@ -44,7 +34,7 @@ distribution for more information.
   ok   calls work, responses matched by id on the GET stream
   POSTs: 3, all to "/messages?sessionId=legacy-1"
   ok   every message went to the endpoint, query kept
-2026-12-26T22:56:24.469311Z INFO MCP-BACKEND-STREAMABLE-HTTP - server stream ended
+2026-12-27T06:57:39.029219Z INFO MCP-BACKEND-STREAMABLE-HTTP - server stream ended
   rpc-protocol:rpc-close closed the stream and its reader
 
 ========================================================================
@@ -56,15 +46,15 @@ distribution for more information.
   ok   405 with no endpoint signalled MCP-TRANSPORT-UNSUPPORTED once
   echo -> echo: after the restart
   ok   after the restart the client talks to the legacy server
-2026-12-26T22:56:24.480613Z INFO MCP-BACKEND-STREAMABLE-HTTP - server stream ended
+2026-12-27T06:57:39.042878Z INFO MCP-BACKEND-STREAMABLE-HTTP - server stream ended
 
 ========================================================================
 == 5. mcp-serve sends progress while the tool runs
 ========================================================================
   progress 1 at 0.01 s
   progress 2 at 0.22 s
-  progress 3 at 0.43 s
-  count -> counted to 3 at 0.64 s
+  progress 3 at 0.42 s
+  count -> counted to 3 at 0.63 s
   ok   three progress messages arrived
   ok   the first one came at least 0.3 s before the result
 
@@ -74,7 +64,7 @@ distribution for more information.
   ann opened session demo-session
   whoami -> ann
   ok   ann's next request is still ann's, with a new claims table
-2026-12-26T22:56:25.353314Z INFO MCP-BACKEND-STREAMABLE-HTTP - request refused peer-addr=127.0.0.1 peer-port=56888 method=POST target=/ trace-id=b9c709e43bebe09a614d161caa38d481 span-id=8c31b20bd96ede96 status=404 reason="unknown or expired session" remote-addr=127.0.0.1
+2026-12-27T06:57:39.90875Z INFO MCP-BACKEND-STREAMABLE-HTTP - request refused peer-addr=127.0.0.1 peer-port=57658 method=POST target=/ trace-id=7921809c4063e52a620f648faee913e1 span-id=d88b35d9213f22fb status=404 reason="unknown or expired session" remote-addr=127.0.0.1
   bob with ann's session id: HTTP 404 unknown or expired session [-32603]
   ok   bob cannot use it
   ok   rpc-close ended the session on the server (mcp-session-ended ran)
@@ -87,5 +77,14 @@ distribution for more information.
   ok   the header has the argument, Base64 when it is not plain ASCII
 
 ========================================================================
-== 18 checks, 0 failed
+== 8. A client that hangs up
+========================================================================
+2026-12-27T06:57:40.123925Z INFO MCP-BACKEND-STREAMABLE-HTTP - client hung up, request cancelled method=tools/call id=1
+  2026-07-28: the client closed its connection; the tool cancelled after 0.2 s
+  ok   2026-07-28: the request is cancelled
+  2025-11-25: the client closed its connection; the tool finished after 2.2 s
+  ok   2025-11-25: the request goes on
+
+========================================================================
+== 20 checks, 0 failed
 ========================================================================

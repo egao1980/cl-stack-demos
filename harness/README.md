@@ -84,7 +84,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`llama-grammar/`](llama-grammar/) | Grammar-constrained generation with llama.cpp that does not abort. | [README](llama-grammar/README.md) |
 | [`mcp-host/`](mcp-host/) | An MCP host answering sampling and elicitation requests from a server. | [README](mcp-host/README.md) |
 | [`mcp-http-auth/`](mcp-http-auth/) | MCP over HTTP with one bearer token per machine: principals in tool handlers, 401 before the body, sessions bound to their principal. | [README](mcp-http-auth/README.md) |
-| [`mcp-http-stream/`](mcp-http-stream/) | MCP over HTTP: a server request answered inside its POST stream, the GET stream, a legacy HTTP+SSE server, the unsupported-transport condition with a restart; `mcp-serve` sending progress while a tool runs, `:principal-test`, sessions that end with their client, `x-mcp-header` parameters. | [README](mcp-http-stream/README.md) |
+| [`mcp-http-stream/`](mcp-http-stream/) | MCP over HTTP: a server request answered inside its POST stream, the GET stream, a legacy HTTP+SSE server, the unsupported-transport condition with a restart; `mcp-serve` sending progress while a tool runs, `:principal-test`, sessions that end with their client, `x-mcp-header` parameters, a client that hangs up. | [README](mcp-http-stream/README.md) |
 | [`mcp-stdio-concurrent/`](mcp-stdio-concurrent/) | Several MCP requests in flight at once over stdio; a cancelled tool call stops, even in a blocked read. | [README](mcp-stdio-concurrent/README.md) |
 | [`lisp-mcp-inspect/`](lisp-mcp-inspect/) | lisp-mcp inspector handles over stdio. | [README](lisp-mcp-inspect/README.md) |
 | [`lisp-mcp-shared/`](lisp-mcp-shared/) | One lisp-mcp HTTP server for every session: images per session, a reconnect that adopts its image, the Host / Origin / token guard, several server roots. | [README](lisp-mcp-shared/README.md) |
@@ -263,6 +263,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`sysinfo/`](sysinfo/) | CPU, memory, disk and process facts on a live Mac, checked against psutil. | [README](sysinfo/README.md) |
 | [`telemetry/`](telemetry/) | Metrics in Prometheus and OpenMetrics text. | [README](telemetry/README.md) |
 | [`telemetry-context/`](telemetry-context/) | Route scoped attributes to spans and metrics. | [README](telemetry-context/README.md) |
+| [`trace-propagation/`](trace-propagation/) | One trace over two HTTP services and a child process: W3C `traceparent`, `tracestate`, and baggage only by choice. | [README](trace-propagation/README.md) |
 | [`telemetry-redact/`](telemetry-redact/) | Secrets inside strings, URLs and exception messages, before a span stores them. | [README](telemetry-redact/README.md) |
 | [`llm-telemetry/`](llm-telemetry/) | Spans, metrics and cost of LLM calls; prompts only on request. | [README](llm-telemetry/README.md) |
 | [`command/`](command/) | Commands declared once: enabled and disabled by a rule with its explanation, command lines parsed and unparsed, a pending invocation filled step by step, a run with its restarts. | [README](command/README.md) |

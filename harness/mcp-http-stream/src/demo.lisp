@@ -432,6 +432,60 @@ POST URIs seen, oldest first."
         (check "the header has the argument, Base64 when it is not plain ASCII"
                (equal '("=?base64?S8O2bG4=?=" "us-west1") (subseq regions 0 2)))))))
 
+(defun raw-call (version port)
+  "The octets of a tools/call POST for the tool `work`."
+  (let* ((params (obj "name" "work"
+                      "_meta" (obj "io.modelcontextprotocol/protocolVersion" version
+                                   "io.modelcontextprotocol/clientCapabilities" (obj))))
+         (body (rpc-protocol:encode-request "tools/call" params :id 1)))
+    (encoding-protocol:encode
+     (format nil "~{~a~c~c~}~a"
+             (loop for line in (list "POST / HTTP/1.1" (format nil "Host: 127.0.0.1:~d" port)
+                                     "Content-Type: application/json"
+                                     "Accept: application/json, text/event-stream"
+                                     (format nil "MCP-Protocol-Version: ~a" version)
+                                     "Mcp-Method: tools/call" "Mcp-Name: work"
+                                     (format nil "Content-Length: ~d" (length body)) "")
+                   append (list line #\Return #\Newline))
+             body)
+     :encoding :utf-8)))
+
+(defun section-hang-up ()
+  (banner "8. A client that hangs up")
+  (dolist (row '(("2026-07-28" :cancelled) ("2025-11-25" :finished)))
+    (destructuring-bind (version expected) row
+      (let* ((started (cp:make-semaphore)) (ended (cp:make-semaphore)) (how nil) (start 0)
+             (server (make-instance 'mcp:mcp-server :name "patient" :version "1")))
+        (mcp:register-tool
+         server (mcp:make-mcp-tool
+                 "work" :handler (lambda (args)
+                                   (declare (ignore args))
+                                   (cp:signal-semaphore started)
+                                   ;; two seconds of work that looks up now and then
+                                   (setf how (loop repeat 40
+                                                   when (mcp:mcp-request-cancelled-p)
+                                                     return :cancelled
+                                                   do (sleep 0.05)
+                                                   finally (return :finished)))
+                                   (cp:signal-semaphore ended)
+                                   "done")))
+        (let ((http (mcp:mcp-serve server :port 0)))
+          (unwind-protect
+               (let* ((port (http-server-protocol:server-port http))
+                      (socket (io-socket:socket-connect "127.0.0.1" port :connect-timeout 5)))
+                 (write-sequence (raw-call version port) socket)
+                 (finish-output socket)
+                 (cp:wait-on-semaphore started :timeout 5)
+                 (setf start (get-internal-real-time))
+                 (close socket)
+                 (cp:wait-on-semaphore ended :timeout 5)
+                 (say "~A: the client closed its connection; the tool ~(~A~) after ~,1F s"
+                      version how (seconds-since start)))
+            (http-server-protocol:stop http)))
+        (check (format nil "~A: ~:[the request goes on~;the request is cancelled~]"
+                       version (eq expected :cancelled))
+               (eq how expected))))))
+
 (defun run-demos ()
   "Run every section; T when every check passed."
   (setf *checks* '())
@@ -449,7 +503,8 @@ POST URIs seen, oldest first."
             (setf stopped t)))))
     (section-server-streams)
     (section-principals)
-    (section-param-headers))
+    (section-param-headers)
+    (section-hang-up))
   (let ((failed (count nil *checks* :key #'cdr)))
     (banner (format nil "~D checks, ~D failed" (length *checks*) failed))
     (zerop failed)))

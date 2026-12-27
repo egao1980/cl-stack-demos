@@ -1,0 +1,34 @@
+telemetry-protocol 0.8.0: W3C trace context
+
+1. One trace over two services
+  the stock service got (("traceparent" . "00-e5e67025dc424b3b74a67df43583f56c-b4f7047b1b2c90c9-01"))
+  shop   buy          trace e5e67025dc424b3b74a67df43583f56c  span 64bc47d922252925  parent -
+  shop   call stock   trace e5e67025dc424b3b74a67df43583f56c  span b4f7047b1b2c90c9  parent 64bc47d922252925
+  shop   GET          trace e5e67025dc424b3b74a67df43583f56c  span 0754a22737fc4cd4  parent b4f7047b1b2c90c9
+  shop   GET          trace e5e67025dc424b3b74a67df43583f56c  span 2509613fbb58f4df  parent 0754a22737fc4cd4
+  stock  GET /stock   trace e5e67025dc424b3b74a67df43583f56c  span d80c817feb0abd1b  parent b4f7047b1b2c90c9
+  ok   same trace id
+  ok   the server span is a child of the client span
+
+2. Baggage only by choice
+  no :baggage                 -> NIL
+  ok   nothing is sent by itself
+  '("tenant.id" "api_key")   -> "tenant.id=K%C3%B6ln%2C%20west"
+  read by the stock service   -> (("tenant.id" "Köln, west"))
+  ok   the named value arrives, the secret key does not
+
+3. Headers from outside
+  00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-00, vendor=1
+    is sent on as (("traceparent" . "00-4bf92f3577b34da6a3ce929d0e0e4736-b6050a6b07aeff8e-00") ("tracestate" . "vendor=1"))
+  ok   trace id, the not-sampled flag and tracestate go on
+  ok   a malformed traceparent starts a new trace
+
+4. A child process gets the context in its environment
+  the child printed 00-c34abdb362c08655ba1c56e5eeb3ad07-715958ecd0c11096-01
+  ok   the child knows its parent span
+
+5. No telemetry set up
+  the stock service got NIL
+  ok   no header names a span that nobody records
+
+8 checks, 0 failed
