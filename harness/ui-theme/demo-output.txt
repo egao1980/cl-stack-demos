@@ -1,0 +1,24 @@
+theme :plum: :accent is #8e3b8a, dark #e2a6de
+
+1. The table: a widget's component, and the tokens it takes
+  :button        :button      :base    nil          no accent
+  :submit-button :button      :primary nil          accent
+  :checkbox      :checkbox    :base    (:selected)  accent
+  :progress      :progress    :base    nil          accent
+
+2. The page: what is new in canvas.css
+  light --accent:#8e3b8a
+  dark  --accent:#e2a6de
+  yes  two declarations changed, the light and the dark one
+
+3. Drawn: what is new in the draw list
+  (:rgba 142 59 138 1)
+  yes  one colour changed, and it is the page's
+  yes  the same number of operations
+
+4. The theme as JSON, to another end and back
+  yes  the same canvas.css
+  yes  the same drawing
+  yes  canvas:make-theme is theme-protocol:make-theme
+
+checks that failed: 0
