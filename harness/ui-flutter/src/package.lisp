@@ -1,6 +1,8 @@
 (defpackage #:harness-demos-ui-flutter
   (:use #:cl)
   (:local-nicknames (#:ui #:stack-ui)
+                    (#:ui-commands #:stack-ui-commands)
+                    (#:command #:stack-command)
                     (#:headless #:stack-ui-headless)
                     (#:gallery #:stack-ui-gallery)
                     (#:layout #:ui-layout)
@@ -14,4 +16,4 @@
                     (#:json #:json-protocol)
                     (#:hp #:http-protocol))
   (:export #:run-demos #:serve-gallery #:film-web-shell #:film-pairing #:film-shelf #:film-keys
-           #:film-layout))
+           #:film-layout #:film-approvals))

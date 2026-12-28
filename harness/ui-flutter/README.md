@@ -157,6 +157,7 @@ It prints the page's URL, `http://127.0.0.1:7000/`, to open in a browser. The de
 | [`recordings/pairing.mp4`](recordings/pairing.mp4) | the page pairs, and is told that its credential was revoked | [`record-web.ps1`](record-web.ps1) `-Film pairing` |
 | [`recordings/pictures-and-drag.mp4`](recordings/pictures-and-drag.mp4) | a picture, a placeholder, and nodes dragged in the page | [`record-shelf.ps1`](record-shelf.ps1), with no window |
 | [`recordings/keyboard-drag.mp4`](recordings/keyboard-drag.mp4) | the same drags with the keyboard | [`record-shelf.ps1`](record-shelf.ps1) `-Film keys`, with no window |
+| [`recordings/approvals.mp4`](recordings/approvals.mp4) | an approval queue, answered with the keyboard | [`record-shelf.ps1`](record-shelf.ps1) `-Film approvals`, with no window |
 | [`recordings/constrained-resize.mp4`](recordings/constrained-resize.mp4) | a `constrained` container while its window is resized, beside the same program as a stack | [`record-layout.ps1`](record-layout.ps1), with no window |
 | [`recordings/macos-drag.mp4`](recordings/macos-drag.mp4), [`linux-drag.mp4`](recordings/linux-drag.mp4) | a picture, a drag with the mouse and one with the keys in the desktop shells | [`record-ci.ps1`](record-ci.ps1) `-Film drag`, from a CI run |
 
@@ -258,6 +259,18 @@ pwsh record-shelf.ps1 -WebBuild PATH-TO/ui-flutter/app/build/web
 
 ```powershell
 pwsh record-shelf.ps1 -WebBuild PATH-TO/ui-flutter/app/build/web -Film keys
+```
+
+### An approval queue
+
+[`recordings/approvals.mp4`](recordings/approvals.mp4) shows ui-flutter 0.12.1 and ui-protocol 0.29.0 ([`src/approval.lisp`](src/approval.lisp)). The agent Bo asks to remove three files, and `ui-protocol/commands` asks the person. The caption is the demo's, not the shell's.
+
+1. Tab goes to `Run`, and Enter removes `old.log`.
+2. The question about `thesis.txt` starts at `Do not run`, not where the last answer was given.
+3. Enter twice at once is one answer: the third question is still open. Enter once more, and the other files are still there.
+
+```powershell
+pwsh record-shelf.ps1 -WebBuild PATH-TO/ui-flutter/app/build/web -Film approvals
 ```
 
 ### A layout the run solves

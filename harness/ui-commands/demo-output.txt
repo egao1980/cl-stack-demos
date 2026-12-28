@@ -6,7 +6,7 @@ SBCL is free software, provided as is, with absolutely no warranty.
 It is mostly in the public domain; some portions are provided under
 BSD-style licenses.  See the CREDITS and COPYING files in the
 distribution for more information.
-ui-protocol 0.28.0, command-protocol 0.1.2, ui-backend-tui 0.8.2 (SBCL 2.6.11). No console is used.
+ui-protocol 0.29.0, command-protocol 0.1.2, ui-backend-tui 0.8.2 (SBCL 2.6.11). No console is used.
 
 == 1. A palette from the keyboard, and an agent that runs one command and asks for another ==
 
@@ -340,7 +340,7 @@ ui-protocol 0.28.0, command-protocol 0.1.2, ui-backend-tui 0.8.2 (SBCL 2.6.11). 
 == 6. The log of the agent's calls ==
   ui-run-command run="notes-1" caller="bo" command="add-note" outcome=:ran
   ui-run-command run="notes-1" caller="bo" command="purge-notes" outcome=:asked
-  ui-act run="notes-1" key-path=("main" "command-approval") action=:dismiss caller="bo" payload=("run")
+  ui-act run="notes-1" key-path=("main" "command-approval-2") action=:dismiss caller="bo" payload=("run")
   ui-run-command run="notes-1" caller="bo" command="add-note" outcome=:unavailable
   ui-run-command run="notes-1" caller="bo" command="purge-notes" outcome=:asked
   ui-run-command run="notes-1" caller="bo" command="add-note" outcome=:ran
