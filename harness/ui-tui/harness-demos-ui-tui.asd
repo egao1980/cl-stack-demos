@@ -9,7 +9,7 @@
                "ui-wire/ws"
                "ui-backend-tui/wire"
                (:version "ui-layout" "0.4.0")
-               (:version "ui-protocol" "0.27.0")
+               (:version "ui-protocol" "0.29.0")
                (:version "tui-protocol" "0.12.0")
                (:version "tui-backend-terminal" "0.2.0")
                (:version "tui-backend-tty" "0.2.1")

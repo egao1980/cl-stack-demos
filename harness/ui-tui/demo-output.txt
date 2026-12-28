@@ -1,5 +1,5 @@
 Captured from the installed packages, on Windows 11 (10.0.26300).
-ui-backend-tui 0.8.2, ui-protocol 0.28.0 (ui-protocol/headless, ui-protocol/gallery), tui-protocol 0.12.0, tui-backend-terminal 0.3.0, terminal-backend-lisp 0.2.2
+ui-backend-tui 0.8.2, ui-protocol 0.29.0 (ui-protocol/headless, ui-protocol/gallery), tui-protocol 0.12.0, tui-backend-terminal 0.3.0, terminal-backend-lisp 0.2.2
 (SBCL 2.6.11; two log lines of the HTTP server in section 9 are cut)
 No console is used: every screen below is a text capture of an in-memory terminal.
 

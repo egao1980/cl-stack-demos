@@ -1,6 +1,6 @@
 # ui-commands: declared commands in a UI, for a person and an agent
 
-A list of notes whose commands are declared once with [command-protocol](https://github.com/egao1980/command-protocol). `ui-protocol/commands` 0.27.0 makes the buttons, the palette, the forms and the agent's list of commands from the declarations, and the rules of [policy-protocol](https://github.com/egao1980/policy-protocol) decide who may run what. The terminal backend (ui-backend-tui) draws it; the system uses only nodes that every backend has.
+A list of notes whose commands are declared once with [command-protocol](https://github.com/egao1980/command-protocol). `ui-protocol/commands` 0.29.0 makes the buttons, the palette, the forms and the agent's list of commands from the declarations, and the rules of [policy-protocol](https://github.com/egao1980/policy-protocol) decide who may run what. The terminal backend (ui-backend-tui) draws it; the system uses only nodes that every backend has.
 
 **The film:** [`recordings/palette.mp4`](recordings/palette.mp4) (31 s). Amber captions are steps of the person at the keyboard, blue ones are steps of the agent.
 

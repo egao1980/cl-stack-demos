@@ -1,16 +1,17 @@
 #!/usr/bin/env pwsh
 # Records recordings/pictures-and-drag.mp4, the tea shelf of section 12 in the page, or with
-# -Film keys recordings/keyboard-drag.mp4, that of section 13. No window opens. FILM-SHELF
-# (src/shelf.lisp) or FILM-KEYS (src/keys.lisp) drives a headless browser and writes a picture
-# of the page after every step; ffmpeg joins them, ten a second.
+# -Film keys recordings/keyboard-drag.mp4, that of section 13, or with -Film approvals
+# recordings/approvals.mp4, an approval queue. No window opens. FILM-SHELF (src/shelf.lisp),
+# FILM-KEYS (src/keys.lisp) or FILM-APPROVALS (src/approval.lisp) drives a headless browser and
+# writes a picture of the page after every step; ffmpeg joins them, ten a second.
 #
-#   pwsh record-shelf.ps1 -WebBuild PATH-TO/ui-flutter/app/build/web [-Film keys]
+#   pwsh record-shelf.ps1 -WebBuild PATH-TO/ui-flutter/app/build/web [-Film keys|approvals]
 #
 # Needs Chrome or Edge, and sbcl, cl-repo.cmd, ffmpeg and ffprobe on PATH.
 param(
   [Parameter(Mandatory)][string]$WebBuild,
-  [ValidateSet('shelf', 'keys')][string]$Film = 'shelf',
-  [string]$Out = (Join-Path $PSScriptRoot ($Film -eq 'keys' ? 'recordings/keyboard-drag.mp4' : 'recordings/pictures-and-drag.mp4'))
+  [ValidateSet('shelf', 'keys', 'approvals')][string]$Film = 'shelf',
+  [string]$Out = (Join-Path $PSScriptRoot "recordings/$(@{ shelf = 'pictures-and-drag'; keys = 'keyboard-drag'; approvals = 'approvals' }[$Film]).mp4")
 )
 $ErrorActionPreference = 'Stop'
 $build = (Resolve-Path $WebBuild).Path.Replace('\', '/')

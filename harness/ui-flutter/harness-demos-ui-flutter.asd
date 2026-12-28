@@ -7,9 +7,11 @@
                "ui-wire/ws"
                "ui-wire/conformance"
                "ui-wire/sessions"
-               (:version "ui-flutter" "0.12.0")
+               (:version "ui-flutter" "0.12.1")
                (:version "ui-layout" "0.7.0")
-               (:version "ui-protocol" "0.23.0")
+               (:version "ui-protocol" "0.29.0")
+               "ui-protocol/commands"
+               "command-protocol"
                "ui-protocol/headless"
                "ui-protocol/gallery"
                "logic-protocol"
@@ -29,4 +31,5 @@
                (:file "shelf")
                (:file "keys")
                (:file "layout")
+               (:file "approval")
                (:static-file "shell" :pathname "../stand-in/shell.lisp")))

@@ -69,7 +69,7 @@ done and, for a step of the agent, what the agent was told."
     (agent "add-note \"Water the plants\"" "add-note \"Water the plants\"")
     (agent "purge-notes. The person is asked" "purge-notes")
     (let ((ui:*ui-agent* "Bo"))
-      (ui:ui-act '("main" "command-approval") :dismiss :value "Run" :run run)
+      (ui:ui-act (list "main" (cmd:command-approval-key (ui:ui-model run))) :dismiss :value "Run" :run run)
       (ui:ui-run-step run)
       (stage "The agent presses Run itself: only a person may answer, the question stays"))
     (press run :enter)
