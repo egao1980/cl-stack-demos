@@ -1,11 +1,11 @@
 # Function and method mocks: rove/mock
 
-`harness-demos-mocks` is a tour of **rove 0.16.0**'s opt-in system **`rove/mock`**. It was added in [egao1980/rove#12](https://github.com/egao1980/rove/pull/12) (0.13.0), with package metadata fixes in [#13](https://github.com/egao1980/rove/pull/13) and [#14](https://github.com/egao1980/rove/pull/14). Tracking issue: [cl-stack#590](https://github.com/egao1980/cl-stack/issues/590). It is the `unittest.mock` role in the stack: `with-mocked-functions`, `with-mocked-methods`, call records and the `assert_called_*` style checks.
+`harness-demos-mocks` is a tour of the opt-in system **`rove/mock`** in **Rove 0.16.0 or newer**. It was added in [egao1980/rove#12](https://github.com/egao1980/rove/pull/12) (0.13.0), with package metadata fixes in [#13](https://github.com/egao1980/rove/pull/13) and [#14](https://github.com/egao1980/rove/pull/14). Tracking issue: [cl-stack#590](https://github.com/egao1980/cl-stack/issues/590). It is the `unittest.mock` role in the stack: `with-mocked-functions`, `with-mocked-methods`, call records and the `assert_called_*` style checks.
 
 The code under test is a small rate-quoting service ([`src/app.lisp`](src/app.lisp)):
 - it asks a rates service with **cl-stack-http**'s `get`
 - it caches each rate for 60 s by the **datetime-protocol** clock (`dt:now`)
-- it converts with an inlined `to-cents`
+- it converts with `to-cents`, declared inline
 - it fetches several currencies at once, one thread each
 - it pages on-call through `page-oncall`, a function the ops module defines and that is not loaded here
 
@@ -28,13 +28,11 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
   --eval '(harness-demos-mocks:run-demos)' > demo-output.txt 2>&1
 ```
 
-You need SBCL, `cl-repo` and `uv`. Section 12 runs `uv run --no-project python -I python/xcheck.py`; without `uv`, that section is skipped. The only network access is the first GHCR fetch; the demo itself uses 127.0.0.1 only. A run takes about 3 s once the packages are compiled. The committed file starts at the first demo line: the cl-repo sync and compile lines are cut, and the home directory is shown as `~`.
+For Miser, replace `sbcl --non-interactive --no-userinit` with `ros -L miser/system +Q run --` and put the desired Miser build on `PATH`. Both runs use `cl-repo` and `uv`. Section 12 runs `uv run --no-project python -I python/xcheck.py`; without `uv`, that section is skipped. The only network access is the first GHCR fetch; the demo itself uses 127.0.0.1 only. A run takes about 3 s once the packages are compiled. The committed file starts at the first demo line: the cl-repo sync and compile lines are cut, and the home directory is shown as `~`.
 
-## Installing rove 0.16.0 through cl-repo
+## Installing Rove through cl-repo
 
-`cl-repo info rove` shows `0.16.0` with `dev.common-lisp.system.depends-on: dissect,bordeaux-threads,trivial-gray-streams,closer-mop`. Before #13, the metadata lacked `closer-mop` ([cl-repository#164](https://github.com/egao1980/cl-repository/issues/164)).
-
-A throwaway `.asd` that depends on `"rove"` and `"rove/mock"` only: `cl-repo run` locked rove 0.16.0, closer-mop, bordeaux-threads, alexandria, global-vars, trivial-features and trivial-garbage, and `rove/mock` loaded and mocked a function. With 0.15.1 the calling thread was a concurrency-protocol object and sections 3, 7 and 12 of this demo stopped on an error; since 0.16.0 `mock-call-thread` is a `bt2` thread. Section 1 prints where closer-mop was loaded from: the cl-repo systems store.
+The ASDF system requires Rove 0.16.0 or newer. Since 0.16.0, `mock-call-thread` returns a `bt2` thread. Section 1 checks the minimum version and prints the directory where `closer-mop` was loaded from the cl-repo store.
 
 ## What each section shows
 
@@ -61,9 +59,10 @@ A throwaway `.asd` that depends on `"rove"` and `"rove/mock"` only: `cl-repo run
    - d. A new generic function `rate-audit` with `&key`: it is created, records `("GBP" 7931/10000 :source :http)`, and is unbound again after.
    - e. A plain function signals `mock-error`.
 9. **`mock-inline-warning`.**
-   - Mocking the inline `to-cents` warns: "it is declaimed inline". The compiled-in caller `quote-price` keeps the original (2167). `(funcall 'to-cents …)` sees the mock (0). A `#'to-cents` taken before the form keeps the original.
-   - Code compiled while the mock is in place still inlines the original. Only a `notinline` call sees the mock. See the issue below.
-   - A `defstruct` accessor warns "SBCL has a source transform". The compiled call keeps the original, and so does `(funcall 'rate-row-rate row)`. `funcall` of the symbol held in a variable, and `fdefinition`, see the mock.
+   - Rove checks for compiler macros on all hosts. Only SBCL checks inline declarations and source transforms. A missing warning does not guarantee that the mock will see a call.
+   - The demo prints what happens to `quote-price`, a quoted symbol and a plain call compiled inside the mock. In our runs, `(funcall 'to-cents 1999 2)` returned 3998 on Miser and 0 on SBCL. A function captured before mocking still returns 3998.
+   - After resetting the records, the demo checks that `(funcall (fdefinition 'to-cents) 1999 2)` and a call compiled with `notinline` each return 0 and add one record.
+   - Direct and quoted structure accessor calls can read the real slot or reach the mock. The demo checks the recorded count against the results, then calls through a variable and through `fdefinition`.
 10. **`mock-undefined-function`.**
     - Without `:create t`, a `handler-bind` gets the condition (restarts `create-function`, `continue`, `abort`…) and invokes `create-function`. `quote-or-page` with a failing GET then pages once with `"rates down for EUR"`, and `page-oncall` is unbound after.
     - Unhandled, it is a `mock-error`.
@@ -76,12 +75,6 @@ A throwaway `.asd` that depends on `"rove"` and `"rove/mock"` only: `cl-repo run
 
     Each side prints its records as plists, and every key is compared: call counts, call argument lists (URL and headers), quotes, `called_with` / `called_once_with` / `any_call` results, `reset_mock`, calling thread names, the spy's request as the service logged it, and restore after error and nesting. All 25 values agree.
 
-## Issues found
+## Related fixes
 
-- **[cl-stack#661](https://github.com/egao1980/cl-stack/issues/661)** (docs; rove's issue tracker is off).
-  - The README and the `mock-inline-warning` report say calls through the symbol and code compiled later see the mock.
-  - For a declaimed-inline function, code compiled later still inlines the original. Only `notinline` sees the mock.
-  - For a `defstruct` accessor, `(funcall 'accessor x)` with a quoted symbol is compiled as a direct call and misses the mock.
-  - Section 9 prints both as measured.
-
-Everything else behaved as documented: restore on every exit, nesting, records from 8 threads, the method mocks, the conditions and the restart. No step was worked around.
+[Rove #15](https://github.com/egao1980/rove/pull/15) corrected the guidance on calls that can bypass a mock ([cl-stack #661](https://github.com/egao1980/cl-stack/issues/661)). [Rove #28](https://github.com/egao1980/rove/pull/28) documents which warnings are available on each Lisp ([cl-stack #1457](https://github.com/egao1980/cl-stack/issues/1457)).

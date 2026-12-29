@@ -95,7 +95,8 @@
          (find-package "ROVE/MOCK")
          (asdf:component-version closer)
          (tidy (namestring (asdf:system-source-directory closer))))
-    (check (asdf:component-version (asdf:find-system "rove")) "0.16.0" "rove version")
+    (check (uiop:version<= "0.16.0" (asdf:component-version (asdf:find-system "rove")))
+           t "rove >= 0.16.0")
     (check (and (search "cl-repository" (namestring (asdf:system-source-directory closer))) t)
            t "closer-mop from the cl-repo store"))
   (out "~%The app (src/app.lisp) quotes US cents in another currency. It asks a rates~%~
@@ -449,7 +450,7 @@
 (defstruct rate-row currency rate)
 
 (defun demo-inline ()
-  (out "TO-CENTS is declaimed inline in app.lisp, so QUOTE-PRICE has its code compiled in.~%~%")
+  (out "TO-CENTS is declared inline. The mock returns 0. Compilers may keep the original.~%~%")
   (clear-cache)
   (let ((captured #'to-cents)
         (warnings '()))
@@ -459,28 +460,27 @@
                        (out "  MOCK-INLINE-WARNING: ~a~%  reason: ~s~%~%" w (mock-inline-warning-reason w))
                        (muffle-warning w))))
       (with-mocked-functions ((to-cents :returns 0 :as m) (http:get #'fake-get))
-        (let ((rows (list (list "(quote-price 1999 \"EUR\")  compiled-in caller"
-                                (quote-price 1999 "EUR") 2167)
-                          (list "(funcall 'to-cents 1999 2)  through the symbol"
-                                (funcall 'to-cents 1999 2) 0)
-                          (list "(funcall captured 1999 2)   #'to-cents taken before"
-                                (funcall captured 1999 2) 3998)
-                          (list "compiled now, plain call (cl-stack#661)"
-                                (funcall (compile nil '(lambda () (to-cents 1999 2)))) 3998)
-                          (list "compiled now, (declare (notinline to-cents))"
-                                (funcall (compile nil '(lambda () (declare (notinline to-cents))
-                                                        (to-cents 1999 2))))
-                                0))))
-          (dolist (r rows)
-            (destructuring-bind (label value expected) r
-              (out "  ~50a => ~s~%" label value)
-              (when expected (check value expected label))))
-          (out "  mock calls recorded: ~d~%" (mock-call-count m))
-          (check (mock-call-count m) 2 "inline mock calls"))))
-    (check (length warnings) 1 "one inline warning"))
-  (out "~%  Code compiled while the mock is in place still inlines the original: the inline~%~
-          ~2@Texpansion is kept with the declamation. Only a NOTINLINE call sees the mock. The~%~
-          ~2@TREADME says code compiled later sees it (cl-stack#661).~%")
+        (out "  Calls that depend on compiler choices:~%")
+        (out "    (quote-price 1999 \"EUR\")             => ~s~%" (quote-price 1999 "EUR"))
+        (out "    (funcall 'to-cents 1999 2)            => ~s~%" (funcall 'to-cents 1999 2))
+        (out "    plain call compiled inside the mock   => ~s~%"
+             (funcall (compile nil '(lambda () (to-cents 1999 2)))))
+        (out "  A function captured before the mock     => ~s~%"
+             (check (funcall captured 1999 2) 3998 "captured TO-CENTS"))
+        (out "~%  Reset the records and check two late-bound calls:~%")
+        (mock-reset m)
+        (check (mock-call-count m) 0 "inline mock reset")
+        (out "    (funcall (fdefinition 'to-cents) 1999 2) => ~s~%"
+             (check (funcall (fdefinition 'to-cents) 1999 2) 0 "TO-CENTS by FDEFINITION"))
+        (check (mock-call-count m) 1 "one FDEFINITION call")
+        (out "    compiled with (declare (notinline to-cents)) => ~s~%"
+             (check (funcall (compile nil '(lambda () (declare (notinline to-cents))
+                                            (to-cents 1999 2))))
+                    0 "NOTINLINE TO-CENTS"))
+        (out "    mock calls recorded: ~d~%" (check (mock-call-count m) 2 "inline mock calls"))))
+    (out "  Inline declaration warnings: ~d (Rove checks declarations on SBCL only).~%"
+         (length warnings))
+    #+sbcl (check (length warnings) 1 "one inline warning"))
   (out "~%  A DEFSTRUCT accessor (SBCL source transform):~%")
   (handler-bind ((mock-inline-warning
                    (lambda (w) (out "    MOCK-INLINE-WARNING: ~a~%" w) (muffle-warning w))))
@@ -488,17 +488,19 @@
       (let ((row (make-rate-row :currency "EUR" :rate 5421/5000))
             (name (intern "RATE-ROW-RATE" '#:harness-demos-mocks)))
         (out "    the mock returns 1; the real slot holds 5421/5000.~%")
-        (out "    (rate-row-rate row)                     => ~s~%"
-             (check (rate-row-rate row) 5421/5000 "accessor compiled call"))
-        (out "    (funcall 'rate-row-rate row)            => ~s   (cl-stack#661)~%"
-             (check (funcall 'rate-row-rate row) 5421/5000 "accessor funcall quoted"))
+        (let ((direct (rate-row-rate row))
+              (quoted (funcall 'rate-row-rate row)))
+          (out "    (rate-row-rate row)                     => ~s~%"
+               (check direct '(1 5421/5000) "accessor compiled call" :test #'member))
+          (out "    (funcall 'rate-row-rate row)            => ~s~%"
+               (check quoted '(1 5421/5000) "accessor funcall quoted" :test #'member))
+          (check (mock-call-count m) (count 1 (list direct quoted)) "accessor calls recorded"))
         (out "    (funcall name row), NAME a variable     => ~s~%"
              (check (funcall name row) 1 "accessor funcall variable"))
         (out "    (funcall (fdefinition name) row)        => ~s~%"
              (check (funcall (fdefinition name) row) 1 "accessor fdefinition"))
         (out "    mock calls recorded: ~d~%" (mock-call-count m))
-        (out "  SBCL compiles (funcall 'accessor x) with a constant symbol as a direct call, and~%~
-              ~2@Tthe source transform applies, so it misses the mock (cl-stack#661).~%")))))
+        (out "  SBCL can apply a source transform even to (funcall 'accessor x).~%")))))
 
 ;;; 10. Undefined names and names that cannot be mocked -----------------------------
 
@@ -660,7 +662,7 @@
       (setf *origin-port* port)
       (unwind-protect
            (progn
-             (section "1. Setup: rove 0.16.0 from cl-repo, the app, a real run" (demo-setup))
+             (section "1. Setup: rove from cl-repo, the app, a real run" (demo-setup))
              (section "2. WITH-MOCKED-FUNCTIONS: replacement, :returns, nothing, :wraps, :create"
                (demo-options))
              (section "3. Call records and the unittest.mock-style checks" (demo-records))
@@ -670,7 +672,7 @@
              (section "7. Calls from real threads, each with its thread" (demo-threads))
              (section "8. WITH-MOCKED-METHODS: eql, :around, a replaced method, a new generic function"
                (demo-methods))
-             (section "9. MOCK-INLINE-WARNING: compiled-in callers keep the original" (demo-inline))
+             (section "9. MOCK-INLINE-WARNING: inlining and late binding" (demo-inline))
              (section "10. MOCK-UNDEFINED-FUNCTION, the CREATE-FUNCTION restart, MOCK-ERROR"
                (demo-undefined))
              (section "11. Mocks in a Rove suite: Rove's report" (demo-rove-suite))
