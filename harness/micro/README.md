@@ -161,3 +161,14 @@ MICRO_HOME=/path/to/cl-stack-micro ./wat-replay.sh > wat-replay-output.txt 2>&1
 4. **`--wat --replay`** rebuilds it from a fresh start module: `; replayed 12 code records (full): 12 forms evaluated, 0 skipped, 0 aborted, 0 divergences`. `(struct.new $point (global.get $orders) (global.get $len))` gives `(i32.const 1) (i32.const 3)` again, the guarded `$avg` wins, and no question is asked.
 5. **`--wat --replay --definitions`** runs only fields and modules: 5 run, 9 skipped. The globals stay at 0, and `$avg` traps again: the fix was a debugger reply, so it was skipped.
 6. Each replay leaves a `;;@note` at the end of the log.
+
+## Choosing restart arguments on Miser
+
+From this directory, run `miser miser-restarts.lisp` with a cl-stack build
+that includes [Miser #56](https://github.com/egao1980/miser/issues/56).
+Both restarts expect one value. The first needs an explicit argument.
+The second supplies its own reader.
+
+| Example | Captured output |
+| --- | --- |
+| [Choose how to invoke USE-VALUE](miser-restarts.lisp) | [Caller and reader values](miser-restarts-output.txt) |
