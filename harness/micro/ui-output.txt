@@ -1,0 +1,133 @@
+
+--- New session ---
+Micro · LISP · scripted
+Ready
+Prompt or !code:
+[ Send ] [ Quit ]
+Session, newest step first
+                                                                               │
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+--- Editing ---
+Micro · LISP · scripted
+Ready
+Prompt or !code: Keep a batch of 12, 8 and 22 in the image
+[ Send ] [ Quit ]
+Session, newest step first
+                                                                               │
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+--- Scripted reply ---
+Micro · LISP · scripted
+Ready
+Prompt or !code:
+[ Send ] [ Quit ]
+Session, newest step first
+· step 2                                                                       │
+· step 1                                                                       │
+(defparameter *batch* '(12 8 22))                                              │
+=> *BATCH*                                                                     │
+meter: ctx 1k · cached 90% · $0.00 · 0s · heap 64M                             │
+                                                                               │
+Turn 1   > Keep a batch of 12, 8 and 22 in the image                           │
+                                                                               │
+
+
+
+
+
+
+
+
+
+
+
+
+--- Editing ---
+Micro · LISP · scripted
+Ready
+Prompt or !code: !(reduce #'+ *batch*)
+[ Send ] [ Quit ]
+Session, newest step first
+· step 2                                                                       │
+· step 1                                                                       │
+(defparameter *batch* '(12 8 22))                                              │
+=> *BATCH*                                                                     │
+meter: ctx 1k · cached 90% · $0.00 · 0s · heap 64M                             │
+                                                                               │
+Turn 1   > Keep a batch of 12, 8 and 22 in the image                           │
+                                                                               │
+
+
+
+
+
+
+
+
+
+
+
+
+--- Direct evaluation in the same image ---
+Micro · LISP · scripted
+Ready
+Prompt or !code:
+[ Send ] [ Quit ]
+Session, newest step first
+You · code   > !(reduce #'+ *batch*)                                           █
+=> 42                                                                          │
+meter: $0.00 · 0s · heap 75M                                                   │
+                                                                               │
+· step 2                                                                       │
+· step 1                                                                       │
+(defparameter *batch* '(12 8 22))                                              │
+=> *BATCH*                                                                     │
+meter: ctx 1k · cached 90% · $0.00 · 0s · heap 64M                             │
+                                                                               │
+Turn 1   > Keep a batch of 12, 8 and 22 in the image                           ▼
+
+
+
+
+
+
+
+
+TUI  => 42
+WebView  => 42
+IUP  => 42
