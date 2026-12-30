@@ -1,0 +1,117 @@
+Micro 0.14.0, host Miser dev, model gpt-5.4-mini
+1  One Micro session   /   Two live frontends  (commit 1)
+2  Terminal   /   Check the runtime and reproduce the bug  (commit 2)
+51  One hour came back as one minute  (commit 53)
+52  Browser   /   Ask Micro to fix the parser  (commit 54)
+84  OpenAI   /   Working in the live Miser image  (commit 86)
+85  Micro   /   Fix the case check and run a test  (commit 88)
+91  Terminal   /   Extend the same function  (commit 93)
+138  OpenAI   /   Working in the live Miser image  (commit 140)
+139  Micro   /   Add hours and minutes in the same image  (commit 142)
+144  Browser   /   Open the thinking summary  (commit 246)
+145  Terminal   /   Read the same Lisp comments  (commit 246)
+146  Browser   /   Collapse the summary to see the code  (commit 246)
+147  Browser   /   Check all five cases  (commit 246)
+201  Browser   /   Read the result in both views  (commit 302)
+202  Verified   /   60, 60, 15, 125 and 90 minutes  (commit 302)
+
+One hour came back as one minute
+Micro   /   duration
+(You) !(list (lisp-implementation-type) (minutes "1H"))
+=> ("Miser" 1)
+──────────────────────────────────────────────────────────────────────────────────────────
+Message Micro or run !code                                                        [ Send ]
+(Ready) gpt-5.4-mini  ·  LISP  ·  0s                                              [ Quit ]
+
+Micro   /   Fix the case check and run a test
+Micro   /   duration
+(You) !(list (lisp-implementation-type) (minutes "1H"))
+=> ("Miser" 1)
+(You) Fix 1H and 1h. Keep 15m working.
+Micro
+(defun minutes (s)
+  (let ((n (parse-integer s :junk-allowed t)))
+    (if (char-equal (char s (1- (length s))) #\h)
+        (* n 60)
+        n)))
+(list (minutes "1H") (minutes "15m"))
+=> MINUTES
+=> (60 15)
+Micro
+; fixed MINUTES to accept H/h as hours and keep m as minutes
+──────────────────────────────────────────────────────────────────────────────────────────
+Message Micro or run !code                                                        [ Send ]
+(Ready) gpt-5.4-mini  ·  LISP  ·  ctx 264 · cached 0% · 4s                        [ Quit ]
+
+Micro   /   Add hours and minutes in the same image
+Micro   /   duration
+▸ Earlier messages                                                                       █
+(You) Fix 1H and 1h. Keep 15m working.
+Micro
+(defun minutes (s)
+  (let ((n (parse-integer s :junk-allowed t)))
+    (if (char-equal (char s (1- (length s))) #\h)
+        (* n 60)
+        n)))
+(list (minutes "1H") (minutes "15m"))
+=> MINUTES
+=> (60 15)
+Micro
+; fixed MINUTES to accept H/h as hours and keep m as minutes
+(You) Add 2H05m and 1h30m. Retest 15m, 1H and 1h too.
+▸ Thinking summary
+Micro
+(defun minutes (s)
+  (let* ((m (or (position #\m s :test #'char-equal)
+                (position #\M s :test #'char-equal)))
+         (h (or (position #\h s :test #'char-equal)
+                (position #\H s :test #'char-equal))))
+    (cond (m
+           (if h
+               (+ (* (parse-integer s :end h) 60)
+                  (parse-integer s
+                                 :start (1+ h)
+                                 :end m))
+               (parse-integer s :end m)))
+          (h (* (parse-integer s :end h) 60))
+          (t (parse-integer s)))))
+(list (minutes "15m")
+      (minutes "1H")                                                                     ▼
+──────────────────────────────────────────────────────────────────────────────────────────
+Message Micro or run !code                                                        [ Send ]
+(Ready) gpt-5.4-mini  ·  LISP  ·  ctx 415 · cached 0% · 9s                        [ Quit ]
+
+Verified   /   60, 60, 15, 125 and 90 minutes
+Micro   /   duration
+▸ Earlier messages
+(You) Add 2H05m and 1h30m. Retest 15m, 1H and 1h too.
+▸ Thinking summary
+Micro
+(defun minutes (s)
+  (let* ((m (or (position #\m s :test #'char-equal)
+                (position #\M s :test #'char-equal)))
+         (h (or (position #\h s :test #'char-equal)
+                (position #\H s :test #'char-equal))))
+    (cond (m
+           (if h
+               (+ (* (parse-integer s :end h) 60)
+                  (parse-integer s
+                                 :start (1+ h)
+                                 :end m))
+               (parse-integer s :end m)))
+          (h (* (parse-integer s :end h) 60))
+          (t (parse-integer s)))))
+(list (minutes "15m")
+      (minutes "1H")
+      (minutes "1h")
+      (minutes "2H05m")
+      (minutes "1h30m"))
+=> MINUTES
+=> (15 60 60 125 90)
+Micro
+; updated MINUTES to parse h/H and h+m forms, preserving m-only input
+(You) !(mapcar #'minutes '("1H" "1h" "15m" "2H05m" "1h30m"))
+=> (60 60 15 125 90)
+──────────────────────────────────────────────────────────────────────────────────────────
+Message Micro or run !code                                                        [ Send ]
+(Ready) gpt-5.4-mini  ·  LISP  ·  0s                                              [ Quit ]
