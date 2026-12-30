@@ -1,16 +1,14 @@
-# cl-stack-micro demo: a batch fixed in place
+# cl-stack-micro demos
 
 [cl-stack-micro](https://github.com/egao1980/cl-stack-micro) is a micro agent harness: the model's whole reply is Common Lisp, evaluated in a live SBCL image over Slynk. There are no tools. The history and the system prompt are variables in the image.
 
-This demo is one recorded session with **Claude Opus 5.5** on **cl-stack-micro 0.1.1** (run from the checkout at `4b79563`).
-
-- Recording: [`recording/micro-demo.mp4`](recording/micro-demo.mp4) (1 min 49 s, real time).
-- Session log: [`demo-output.txt`](demo-output.txt). It is the harness's own log: prompts and output as comments, the model's code as code, its thinking as `;;` lines.
-- Cost shown by the meter: $0.23.
-
 ## Shared UI on three backends
 
-Micro 0.13.0 uses one ui-protocol program for the terminal, system browser and native IUP window. [Watch the terminal run](recording/ui.mp4) or [read the captured screens and results](ui-output.txt).
+Micro 0.13.0 uses one ui-protocol program for the terminal, system browser and native IUP window. The prompt stays below the conversation. The footer shows the model, language and usage. [Watch the terminal run](recording/ui.mp4) or [read the captured screens and results](ui-output.txt).
+
+| Browser | Terminal |
+| --- | --- |
+| ![Micro running a batch in Chrome](recording/ui-browser.png) | ![The same calculation on the terminal](recording/ui-terminal.png) |
 
 The scripted model stores 12, 8 and 22 in `*batch*`. A direct `!(reduce #'+ *batch*)` in the same image returns 42. The demo drives the prompt and Send button through the public UI actions and checks the result on each backend. It needs no API key. WebView starts a loopback server without opening a browser. The optional IUP run uses a hidden window and needs a graphical desktop.
 
@@ -24,7 +22,15 @@ MICRO_UI_IUP=1 sh record-ui.sh
 
 The recording command reruns the demo. On macOS, Swift draws the captured 80×24 terminal rows and ffmpeg encodes five screens at two seconds each. The recording shows the terminal only. For interactive use, launch Micro with `--ui tui`, `--ui web` or `--ui iup`.
 
-## What the screen shows
+## Original line-mode demo
+
+The first batch repair was recorded with **Claude Opus 5.5** on **cl-stack-micro 0.1.1** (checkout `4b79563`).
+
+- [Watch the original recording](recording/micro-demo.mp4) (1 min 49 s, real time).
+- [Read the session log](demo-output.txt). Prompts and output are comments, the model's code is code, and its thinking appears on `;;` lines.
+- The meter showed $0.23.
+
+### What the line prompt shows
 
 - A rule with the turn number, then the prompt in bold.
 - A `· step n` marker before each model reply.
