@@ -4,16 +4,16 @@ Micro 0.14.0, host Miser dev, model gpt-5.4-mini
 51  One hour came back as one minute  (commit 53)
 52  Browser   /   Ask Micro to fix the parser  (commit 54)
 84  OpenAI   /   Working in the live Miser image  (commit 86)
-85  Micro   /   Fix the case check and run a test  (commit 91)
-91  Terminal   /   Extend the same function  (commit 96)
-138  OpenAI   /   Working in the live Miser image  (commit 143)
-139  Micro   /   Add hours and minutes in the same image  (commit 146)
-144  Browser   /   Open the thinking summary  (commit 920)
-145  Terminal   /   Read the same Lisp comments  (commit 920)
-146  Browser   /   Collapse the summary to see the code  (commit 920)
-147  Browser   /   Check all five cases  (commit 920)
-201  Browser   /   Read the result in both views  (commit 976)
-202  Verified   /   60, 60, 15, 125 and 90 minutes  (commit 976)
+85  Micro   /   Fix the case check and run a test  (commit 88)
+91  Terminal   /   Extend the same function  (commit 93)
+138  OpenAI   /   Working in the live Miser image  (commit 140)
+139  Micro   /   Add hours and minutes in the same image  (commit 142)
+144  Browser   /   Open the thinking summary  (commit 246)
+145  Terminal   /   Read the same Lisp comments  (commit 246)
+146  Browser   /   Collapse the summary to see the code  (commit 246)
+147  Browser   /   Check all five cases  (commit 246)
+201  Browser   /   Read the result in both views  (commit 302)
+202  Verified   /   60, 60, 15, 125 and 90 minutes  (commit 302)
 
 One hour came back as one minute
 Micro   /   duration
@@ -31,17 +31,17 @@ Micro   /   duration
 Micro
 (defun minutes (s)
   (let ((n (parse-integer s :junk-allowed t)))
-    (if (char-equal
-         (char s (1- (length s))) #\h)
-        (* n 60) n)))
+    (if (char-equal (char s (1- (length s))) #\h)
+        (* n 60)
+        n)))
 (list (minutes "1H") (minutes "15m"))
 => MINUTES
 => (60 15)
 Micro
-; Fixed MINUTES to treat H/h as hours and keep m as minutes
+; fixed MINUTES to accept H/h as hours and keep m as minutes
 ──────────────────────────────────────────────────────────────────────────────────────────
 Message Micro or run !code                                                        [ Send ]
-(Ready) gpt-5.4-mini  ·  LISP  ·  ctx 264 · cached 0% · 3s                        [ Quit ]
+(Ready) gpt-5.4-mini  ·  LISP  ·  ctx 264 · cached 0% · 4s                        [ Quit ]
 
 Micro   /   Add hours and minutes in the same image
 Micro   /   duration
@@ -50,38 +50,36 @@ Micro   /   duration
 Micro
 (defun minutes (s)
   (let ((n (parse-integer s :junk-allowed t)))
-    (if (char-equal
-         (char s (1- (length s))) #\h)
-        (* n 60) n)))
+    (if (char-equal (char s (1- (length s))) #\h)
+        (* n 60)
+        n)))
 (list (minutes "1H") (minutes "15m"))
 => MINUTES
 => (60 15)
 Micro
-; Fixed MINUTES to treat H/h as hours and keep m as minutes
+; fixed MINUTES to accept H/h as hours and keep m as minutes
 (You) Add 2H05m and 1h30m. Retest 15m, 1H and 1h too.
 ▸ Thinking summary
 Micro
 (defun minutes (s)
-  (let ((n 0) (sum 0))
-    (dotimes (i (length s) (+ sum n))
-      (let ((c (char s i)))
-        (let ((d (digit-char-p c)))
-          (cond (d
-                 (setf n (+ (* n 10) d)))
-                ((char-equal c #\h)
-                 (incf sum (* n 60))
-                 (setf n 0))
-                ((char-equal c #\m)
-                 (incf sum n)
-                 (setf n 0))))))))
+  (let* ((m (or (position #\m s :test #'char-equal)
+                (position #\M s :test #'char-equal)))
+         (h (or (position #\h s :test #'char-equal)
+                (position #\H s :test #'char-equal))))
+    (cond (m
+           (if h
+               (+ (* (parse-integer s :end h) 60)
+                  (parse-integer s
+                                 :start (1+ h)
+                                 :end m))
+               (parse-integer s :end m)))
+          (h (* (parse-integer s :end h) 60))
+          (t (parse-integer s)))))
 (list (minutes "15m")
-      (minutes "1H")
-      (minutes "1h")
-      (minutes "2H05m")
-      (minutes "1h30m"))                                                                 ▼
+      (minutes "1H")                                                                     ▼
 ──────────────────────────────────────────────────────────────────────────────────────────
 Message Micro or run !code                                                        [ Send ]
-(Ready) gpt-5.4-mini  ·  LISP  ·  ctx 416 · cached 0% · 14s                       [ Quit ]
+(Ready) gpt-5.4-mini  ·  LISP  ·  ctx 415 · cached 0% · 9s                        [ Quit ]
 
 Verified   /   60, 60, 15, 125 and 90 minutes
 Micro   /   duration
@@ -90,18 +88,19 @@ Micro   /   duration
 ▸ Thinking summary
 Micro
 (defun minutes (s)
-  (let ((n 0) (sum 0))
-    (dotimes (i (length s) (+ sum n))
-      (let ((c (char s i)))
-        (let ((d (digit-char-p c)))
-          (cond (d
-                 (setf n (+ (* n 10) d)))
-                ((char-equal c #\h)
-                 (incf sum (* n 60))
-                 (setf n 0))
-                ((char-equal c #\m)
-                 (incf sum n)
-                 (setf n 0))))))))
+  (let* ((m (or (position #\m s :test #'char-equal)
+                (position #\M s :test #'char-equal)))
+         (h (or (position #\h s :test #'char-equal)
+                (position #\H s :test #'char-equal))))
+    (cond (m
+           (if h
+               (+ (* (parse-integer s :end h) 60)
+                  (parse-integer s
+                                 :start (1+ h)
+                                 :end m))
+               (parse-integer s :end m)))
+          (h (* (parse-integer s :end h) 60))
+          (t (parse-integer s)))))
 (list (minutes "15m")
       (minutes "1H")
       (minutes "1h")
@@ -110,7 +109,7 @@ Micro
 => MINUTES
 => (15 60 60 125 90)
 Micro
-; MINUTES now parses h/H and m segments, including mixed forms
+; updated MINUTES to parse h/H and h+m forms, preserving m-only input
 (You) !(mapcar #'minutes '("1H" "1h" "15m" "2H05m" "1h30m"))
 => (60 60 15 125 90)
 ──────────────────────────────────────────────────────────────────────────────────────────
