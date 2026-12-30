@@ -1,6 +1,10 @@
 # cl-stack-micro demos
 
-[cl-stack-micro](https://github.com/egao1980/cl-stack-micro) is a micro agent harness: the model's whole reply is Common Lisp, evaluated in a live SBCL image over Slynk. There are no tools. The history and the system prompt are variables in the image.
+[cl-stack-micro](https://github.com/egao1980/cl-stack-micro) evaluates the model's Common Lisp replies in a live image over Slynk. The history and the system prompt are variables in the image.
+
+## One session in the terminal and browser
+
+[Watch the 38.5-second demo](live/live.mp4) or [run it on Miser](live/README.md). In one session, reproduce the `1H` bug in the terminal, ask OpenAI to fix it from the browser, then add mixed durations and check five examples. Both views stream the answer and can expand the thinking summary independently. Miser runs both Micro and its evaluation image.
 
 ## Shared UI on three backends
 
