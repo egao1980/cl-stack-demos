@@ -28,9 +28,9 @@
       (flet ((frame (caption)
                (when (equal label "TUI") (capture run out caption)))
              (submit (text)
-               (ui:ui-act '("micro" "line") :change :value text :run run)
+               (ui:ui-act '("micro" "workspace" "line") :change :value text :run run)
                (when (equal label "TUI") (capture run out "Editing"))
-               (ui:ui-act '("micro" "actions" "send") :click :run run)
+               (ui:ui-act '("micro" "workspace" "send") :click :run run)
                (wait-for run "Ready")))
         (unwind-protect
              (progn
@@ -43,7 +43,7 @@
                (frame "Direct evaluation in the same image")
                (assert (search "=> 42" (ui:ui-tree-text (ui:ui-tree :run run))))
                (format out "~&~a  => 42~%" label)
-               (ui:ui-act '("micro" "actions" "quit") :click :run run))
+               (ui:ui-act '("micro" "workspace" "quit") :click :run run))
           (when (ui:ui-run-live-p run) (ui:ui-stop run))
           (ui:backend-stop backend))))))
 

@@ -1,11 +1,8 @@
 
 --- New session ---
-Micro · LISP · scripted
-Ready
-Prompt or !code:
-[ Send ] [ Quit ]
-Session, newest step first
-                                                                               │
+Micro   /   cl-stack-micro
+What would you like to work on?                                                │
+Ask a question, or start with ! to run code in this session.                   │
 
 
 
@@ -22,16 +19,16 @@ Session, newest step first
 
 
 
+────────────────────────────────────────────────────────────────────────────────
 
+Message Micro or run !code                                              [ Send ]
+(Ready) scripted  ·  LISP                                               [ Quit ]
 
 
 --- Editing ---
-Micro · LISP · scripted
-Ready
-Prompt or !code: Keep a batch of 12, 8 and 22 in the image
-[ Send ] [ Quit ]
-Session, newest step first
-                                                                               │
+Micro   /   cl-stack-micro
+What would you like to work on?                                                │
+Ask a question, or start with ! to run code in this session.                   │
 
 
 
@@ -48,23 +45,18 @@ Session, newest step first
 
 
 
+────────────────────────────────────────────────────────────────────────────────
 
+Keep a batch of 12, 8 and 22 in the image                               [ Send ]
+(Ready) scripted  ·  LISP                                               [ Quit ]
 
 
 --- Scripted reply ---
-Micro · LISP · scripted
-Ready
-Prompt or !code:
-[ Send ] [ Quit ]
-Session, newest step first
-· step 2                                                                       │
-· step 1                                                                       │
+Micro   /   cl-stack-micro
+(You) Keep a batch of 12, 8 and 22 in the image                                │
+Micro                                                                          │
 (defparameter *batch* '(12 8 22))                                              │
 => *BATCH*                                                                     │
-meter: ctx 1k · cached 90% · $0.00 · 0s · heap 64M                             │
-                                                                               │
-Turn 1   > Keep a batch of 12, 8 and 22 in the image                           │
-                                                                               │
 
 
 
@@ -75,22 +67,22 @@ Turn 1   > Keep a batch of 12, 8 and 22 in the image                           �
 
 
 
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+Message Micro or run !code                                              [ Send ]
+(Ready) scripted  ·  LISP  ·  ctx 1k · cached 90% · $0.00 · 0s · heap   [ Quit ]
 
 
 --- Editing ---
-Micro · LISP · scripted
-Ready
-Prompt or !code: !(reduce #'+ *batch*)
-[ Send ] [ Quit ]
-Session, newest step first
-· step 2                                                                       │
-· step 1                                                                       │
+Micro   /   cl-stack-micro
+(You) Keep a batch of 12, 8 and 22 in the image                                │
+Micro                                                                          │
 (defparameter *batch* '(12 8 22))                                              │
 => *BATCH*                                                                     │
-meter: ctx 1k · cached 90% · $0.00 · 0s · heap 64M                             │
-                                                                               │
-Turn 1   > Keep a batch of 12, 8 and 22 in the image                           │
-                                                                               │
 
 
 
@@ -101,25 +93,24 @@ Turn 1   > Keep a batch of 12, 8 and 22 in the image                           �
 
 
 
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+!(reduce #'+ *batch*)                                                   [ Send ]
+(Ready) scripted  ·  LISP  ·  ctx 1k · cached 90% · $0.00 · 0s · heap   [ Quit ]
 
 
 --- Direct evaluation in the same image ---
-Micro · LISP · scripted
-Ready
-Prompt or !code:
-[ Send ] [ Quit ]
-Session, newest step first
-You · code   > !(reduce #'+ *batch*)                                           █
-=> 42                                                                          │
-meter: $0.00 · 0s · heap 75M                                                   │
-                                                                               │
-· step 2                                                                       │
-· step 1                                                                       │
+Micro   /   cl-stack-micro
+(You) Keep a batch of 12, 8 and 22 in the image                                │
+Micro                                                                          │
 (defparameter *batch* '(12 8 22))                                              │
 => *BATCH*                                                                     │
-meter: ctx 1k · cached 90% · $0.00 · 0s · heap 64M                             │
-                                                                               │
-Turn 1   > Keep a batch of 12, 8 and 22 in the image                           ▼
+(You) !(reduce #'+ *batch*)                                                    │
+=> 42                                                                          │
 
 
 
@@ -127,6 +118,15 @@ Turn 1   > Keep a batch of 12, 8 and 22 in the image                           �
 
 
 
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+Message Micro or run !code                                              [ Send ]
+(Ready) scripted  ·  LISP  ·  $0.00 · 0s · heap 75M                     [ Quit ]
 
 TUI  => 42
 WebView  => 42
