@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notes</title>
+<link rel="icon" href="data:,">
+<style>
+  body { font: 16px/1.45 system-ui, sans-serif; margin: 1.5rem auto; max-width: 42rem; padding: 0 1rem; color: #1b1f24; background: #fff; }
+  h1 { font-size: 1.4rem; margin: 0 0 .2rem; }
+  p { color: #57606a; margin: 0 0 1rem; }
+  #notice { border: 1px solid #cf222e; background: #fff1f0; color: #1b1f24; border-radius: 6px; padding: .8rem 1rem; margin: 1rem 0; }
+  code { font: 14px/1.45 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+  #notice code { display: block; margin: .4rem 0; }
+  form { display: flex; gap: .5rem; margin: 1rem 0; }
+  input { font: inherit; padding: .4rem .6rem; border: 1px solid #afb8c1; border-radius: 6px; min-width: 0; flex: 1; }
+  button { font: inherit; padding: .4rem 1rem; border: 0; border-radius: 6px; background: #1f3a5f; color: #fff; cursor: pointer; }
+  button:disabled { background: #afb8c1; cursor: default; }
+  #forget { background: #fff; color: #cf222e; border: 1px solid #cf222e; }
+  #forget:disabled { color: #afb8c1; border-color: #afb8c1; }
+  #notes { list-style: none; padding: 0; margin: 0 0 1rem; border-top: 1px solid #d8dee4; }
+  #notes li { border-bottom: 1px solid #d8dee4; padding: .5rem .2rem; }
+  #notes li.none { color: #57606a; }
+</style>
+</head>
+<body>
+<h1>Notes</h1>
+<p>A Common Lisp image in a web worker keeps these in a file, in this browser. No server has them.</p>
+<div id="notice" role="alert" hidden></div>
+<form id="add"><input id="text" name="text" aria-label="A note" placeholder="Write a note" autocomplete="off" required><button disabled>Add</button></form>
+<ul id="notes" aria-live="polite"></ul>
+<p id="stats">starting the Lisp image…</p>
+<button id="forget" type="button" disabled>Forget everything</button>
+<script>
+const pageStart = performance.now();
+const startedAt = new Date().toLocaleTimeString('en-GB');
+const byId = (id) => document.getElementById(id);
+window.results = { ready: null, firstAnswerMs: null, state: null, answers: 0 }; // what measure.js reads
+
+function code(text) {
+  const element = document.createElement('code');
+  element.textContent = text;
+  return element;
+}
+function notice(...parts) {
+  byId('notice').replaceChildren(...parts);
+  byId('notice').hidden = parts.length === 0;
+}
+
+const KINDS = { opfs: "the browser's origin private file system", idbfs: 'IndexedDB', memory: 'memory only' };
+
+function show({ notes, kind, file, saved, problem }) {
+  byId('notes').replaceChildren(...(notes.length > 0 ? notes : [null]).map((note) => {
+    const item = document.createElement('li');
+    item.textContent = note ?? 'No notes.';
+    if (note === null) item.className = 'none';
+    return item;
+  }));
+  if (problem) notice(kind === 'memory' ? 'Notes written here are not kept. ' : 'The last change is not saved. ', problem);
+  else notice();
+  byId('stats').replaceChildren(`${notes.length} ${notes.length === 1 ? 'note' : 'notes'} in `, code(file), `, in ${KINDS[kind]}` +
+    `${saved === 'stored' ? ' · saved' : ''} · page started at ${startedAt}`);
+}
+
+function startWorker() {
+  const worker = new Worker('worker.js');
+  const waiting = []; // the worker answers in order
+  let nextId = 1;
+
+  // Call an operation of the Lisp image; the promise is its answer.
+  window.call = (op, args = null) => new Promise((resolve) => {
+    waiting.push(resolve);
+    worker.postMessage(JSON.stringify({ kind: 'call', id: nextId++, op, args }));
+  });
+  worker.onmessage = ({ data }) => {
+    if (data.ready) {
+      window.results.ready = data.ready;
+      for (const button of document.querySelectorAll('button')) button.disabled = false;
+    } else if (data.failed) {
+      notice('The worker could not start or run the Lisp image: ', code(data.failed));
+    } else {
+      window.results.firstAnswerMs ??= performance.now() - pageStart;
+      waiting.shift()({ ...JSON.parse(data.answer), ms: data.ms });
+    }
+  };
+  worker.onerror = (event) => notice('The worker did not load: ', code(event.message || 'worker.js or a file it loads is missing'));
+
+  async function perform(op, args) {
+    const answer = await window.call(op, args);
+    if (answer.ok) { window.results.state = answer.value; show(answer.value); } else notice(code(`${answer.error.name}: ${answer.error.message}`));
+    window.results.answers++;
+  }
+  byId('add').addEventListener('submit', (event) => {
+    event.preventDefault();
+    perform('add', byId('text').value);
+    byId('text').value = '';
+  });
+  byId('forget').addEventListener('click', () => perform('forget'));
+
+  // ?kind=idbfs keeps the notes in IndexedDB, as in a browser that has no OPFS.
+  const kind = new URLSearchParams(location.search).get('kind');
+  worker.postMessage({ config: kind ? { storage: { kind } } : {} });
+  perform('notes');
+}
+
+if (location.protocol === 'file:') {
+  notice('This page is opened as a file. A browser starts no web worker from a file and gives it no storage: the page has to come over HTTP. ',
+         'In the directory harness/web-worker-storage of cl-stack-demos, after the build, run',
+         code('node ../wasm-worker/hello/serve.js work/out/site 8481'), 'and open', code('http://127.0.0.1:8481/'));
+  byId('stats').textContent = 'The Lisp image is not running.';
+} else {
+  startWorker();
+}
+</script>
+</body>
+</html>
