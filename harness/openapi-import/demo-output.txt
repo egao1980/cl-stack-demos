@@ -1,4 +1,4 @@
-openapi-protocol 0.5.0, SBCL 2.6.11
+openapi-protocol 0.5.2, SBCL 2.6.11
 
 
 == 1. Read a document (YAML here, JSON the same)
