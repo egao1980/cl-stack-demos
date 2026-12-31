@@ -535,9 +535,84 @@ the condition it stopped on (NIL when it finished)."
     (check seen '("notes.txt" "models/" "after.txt") "skip-entry: the walk goes on")
     (check (length skipped) 1 "one entry skipped")))
 
+;;; compression-protocol 0.17.0 (#66): ar archives, shaped as a .deb --------
+
+(defparameter +control+
+  (format nil "Package: hello-lisp~%Version: 1.0~%Architecture: all~%~
+               Maintainer: Nobody <nobody@example.invalid>~%~
+               Description: built by the zip-interop demo~%"))
+
+(defun deb-members (first-name)
+  "The three members of a .deb; FIRST-NAME is debian-binary in a valid one."
+  (list (list first-name (format nil "2.0~%"))
+        (list "control.tar.gz"
+              (zip:write-archive-bytes (list (list "./control" +control+)) :format :tar.gz))
+        (list "data.tar.gz"
+              (zip:write-archive-bytes
+               (list (list "./usr/share/hello-lisp/greeting" (format nil "hello~%")))
+               :format :tar.gz))))
+
+(defun build-deb (&optional (first-name "debian-binary"))
+  (zip:write-archive-bytes (deb-members first-name) :format :ar :date +tar-date+))
+
+(defun tool-output (&rest command)
+  "What COMMAND prints, or NIL when it is not installed or fails."
+  (handler-case
+      (multiple-value-bind (code stdout)
+          (proc:run command :output :string :error-output :string :timeout 60)
+        (and (eql code 0) (remove #\Return stdout)))
+    (error () nil)))
+
+(defun print-indented (text)
+  (with-input-from-string (in text)
+    (loop for line = (read-line in nil) while line do (out "    ~a~%" line))))
+
+(defun section-ar (dir)
+  (let* ((names '("debian-binary" "control.tar.gz" "data.tar.gz"))
+         (deb (build-deb))
+         (path (write-octets (merge-pathnames "hello-lisp.deb" dir) deb)))
+    (out "  hello-lisp.deb, written with (write-archive-bytes … :format :ar), ~d octets:~%"
+         (length deb))
+    (with-open-file (in path :element-type '(unsigned-byte 8))
+      (zip:do-archive-stream ((e s) in :format :ar)
+        (declare (ignore s))
+        (out "    ~16a ~5d  ~4,'0o  ~a~%" (zip:archive-entry-name e)
+             (zip:archive-entry-uncompressed-size e) (zip:archive-entry-mode e)
+             (utc (zip:archive-entry-date e)))))
+    (let* ((archive (zip:open-archive path :format :ar))
+           (control (zip:open-archive (zip:read-entry archive "control.tar.gz")
+                                      :format :tar.gz)))
+      (check (mapcar #'zip:archive-entry-name (zip:archive-entries archive)) names "members")
+      (check (text-of (zip:read-entry control "./control")) +control+ "control file")
+      (out "  Its control file, read back through both archives:~%")
+      (print-indented (text-of (zip:read-entry control "./control"))))
+    (check (build-deb) deb "two builds" :test #'equalp)
+    (out "  A second build gives the same octets.~%")
+    (let ((listing (tool-output "ar" "t" (namestring path))))
+      (out "~%  ar t hello-lisp.deb~:[: ar is not installed here~;~]~%" listing)
+      (when listing
+        (print-indented listing)
+        (check listing (format nil "~{~a~%~}" names) "ar t")))
+    (let ((info (tool-output "dpkg-deb" "--info" (namestring path))))
+      (out "  dpkg-deb --info hello-lisp.deb~:[: dpkg-deb is not installed here~;~]~%" info)
+      (when info
+        (print-indented info)
+        (check (and (search "Package: hello-lisp" info) t) t "dpkg-deb --info")))
+    (out "~%  A name the 16-byte field cannot hold:~%")
+    (handler-case (build-deb "debian-binary-format")
+      (zip:ar-name-error (c)
+        (check (zip:ar-name-error-name c) "debian-binary-format" "ar-name-error-name")
+        (out "    -> ar-name-error: ~a~%" (zip:ar-name-error-reason c)))
+      (:no-error (octets) (check octets nil "a long name is refused")))
+    (let ((fixed (handler-bind ((zip:ar-name-error
+                                  (lambda (c) (use-value "debian-binary" c))))
+                   (build-deb "debian-binary-format"))))
+      (check fixed deb "use-value" :test #'equalp)
+      (out "    use-value \"debian-binary\": the same package as above~%"))))
+
 (defun run-demos ()
   (setf *checks* 0 *mismatches* 0 *failed-sections* '())
-  (out "compression-protocol ~a (~a ~a, ~a): zip deflate + dates, read by CPython zipfile; trailing data; tar modes + dates; streaming tar; tar links + skip-entry~%"
+  (out "compression-protocol ~a (~a ~a, ~a): zip deflate + dates, read by CPython zipfile; trailing data; tar modes + dates; streaming tar; tar links + skip-entry; ar~%"
        (asdf:component-version (asdf:find-system "compression-protocol"))
        (lisp-implementation-type) (lisp-implementation-version) (software-type))
   (let* ((dir (uiop:ensure-directory-pathname
@@ -561,7 +636,9 @@ the condition it stopped on (NIL when it finished)."
            (section "6. A tar walked entry by entry from a stream (compression-protocol 0.15.0)"
              (section-stream dir))
            (section "7. Links and an oversized entry (compression-protocol 0.16.0)"
-             (section-links dir)))
+             (section-links dir))
+           (section "8. A .deb is an ar archive (compression-protocol 0.17.0)"
+             (section-ar dir)))
       (uiop:delete-directory-tree dir :validate t :if-does-not-exist :ignore)))
   (out "~&~%Parity (compression-protocol tests): 5 of 5 entries agree with zipfile both ways.~%")
   (out "~d checks, ~d mismatches~@[, sections stopped: ~{~a~^; ~}~]~%"
