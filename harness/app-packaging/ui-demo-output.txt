@@ -1,0 +1,64 @@
+== 1. Build the executable
+
+  in hello-window/: cl-repo bundle hello-window
+  => hello-window/dist/hello-window/
+
+== 2. Describe the application, once
+
+  hello-window 1.0.0 (org.example.hello-window)
+  payload :program: hello-window/dist/hello-window/
+  payload :resource: www/picture.png
+  features used:
+    :gui-entry-point
+    :icons
+    :desktop-entry
+
+== 3. Package it for Windows
+
+  -- windows-portable, for windows --
+  hello-window-1.0.0-windows-amd64.zip, 57,504,354 bytes
+  sha256 59172de154d8de2b7f5f93c2958a5814e9ac8b06250da0d6dd92d4bffdd5d0fb
+  the executable inside is this machine's: the package is a real one
+  PE subsystem of the packaged hello-window: gui
+  files, read back from the package (19):
+    hello-window-1.0.0-windows-amd64/app-package.sexp
+    hello-window-1.0.0-windows-amd64/cl-stack-webview.dll
+    hello-window-1.0.0-windows-amd64/cl_stack_icu_mf2.dll
+    hello-window-1.0.0-windows-amd64/hello-window.exe
+    hello-window-1.0.0-windows-amd64/hello-window.ico
+    hello-window-1.0.0-windows-amd64/icudt79.dll
+    hello-window-1.0.0-windows-amd64/icuin79.dll
+    hello-window-1.0.0-windows-amd64/icuuc79.dll
+    hello-window-1.0.0-windows-amd64/install.ps1
+    hello-window-1.0.0-windows-amd64/libcrypto-3-x64.dll
+    hello-window-1.0.0-windows-amd64/libssl-3-x64.dll
+    hello-window-1.0.0-windows-amd64/licenses/cl-stack-icu/LICENSE
+    hello-window-1.0.0-windows-amd64/licenses/cl-stack-icu/NOTICE
+    hello-window-1.0.0-windows-amd64/licenses/cl-stack-ssl/LICENSE
+    hello-window-1.0.0-windows-amd64/licenses/cl-stack-ssl/NOTICE
+    hello-window-1.0.0-windows-amd64/licenses/cl-stack-webview/LICENSE
+    hello-window-1.0.0-windows-amd64/licenses/cl-stack-webview/NOTICE
+    hello-window-1.0.0-windows-amd64/resources/www/picture.png
+    hello-window-1.0.0-windows-amd64/uninstall.ps1
+
+
+== 4. Unpack the package and start the program as a double click does
+
+  <tmp>/installed/hello-window-1.0.0-windows-amd64/hello-window.exe --close-after 7
+    | ok   the program is running and its main window is "Hello from a package"
+    | ok   the window is visible
+    | ok   the page is there: accessibility (UI Automation) finds the button "Say hello"
+    | ok   it shows the picture, a resource file of the package
+    | ok   it reads "Installed from a windows-portable package."
+    | ok   after a press of the button it reads "Hello! Pressed 1 time."
+    | ok   its 7 native libraries are the package's own: cl_stack_icu_mf2.dll, cl-stack-webview.dll, icudt79.dll, icuin79.dll, icuuc79.dll, libcrypto-3-x64.dll, libssl-3-x64.dll
+    | ok   no console: 0 console hosts under the program, 0 new console windows
+    |      child processes: msedgewebview2.exe
+    | ok   it closed its window by itself
+    | ok   exit code 0
+    | ok   no process of it is left
+    | ok   ffmpeg made the film from 75 pictures of the window
+    | ok   the film plays: 7.1 s, 106 frames, 964x780, 32,315 bytes
+    | ok   the film is not blank: luma range at least 233 of 255 in each frame, the picture changes in 14 frames
+
+Every step did what it should.

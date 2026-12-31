@@ -1,0 +1,53 @@
+# Runs harness/app-packaging alone on the three OSes: each one builds the
+# program with cl-repo bundle, packages it for the targets it can, unpacks its
+# own package and runs the program from there. harness-demos.yml runs it too,
+# with every other demo.
+name: app-packaging-demo
+
+on:
+  push:
+    branches: [main]
+    paths: ["harness/app-packaging/**", ".github/workflows/app-packaging-demo.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["harness/app-packaging/**", ".github/workflows/app-packaging-demo.yml"]
+  workflow_dispatch:
+
+jobs:
+  # macOS: self-hosted first, hosted when the Mac is away or for a fork's pull
+  # request. Rules: cl-repository .github/actions/macos-runner.
+  route:
+    runs-on: ubuntu-latest
+    outputs:
+      map: ${{ steps.mac.outputs.map }}
+    steps:
+      - id: mac
+        uses: egao1980/cl-repository/.github/actions/macos-runner@main
+        with:
+          mode: ${{ vars.SELF_HOSTED_MACOS }}
+
+  demo:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    needs: route
+    runs-on: ${{ fromJSON(needs.route.outputs.map)[matrix.os] || matrix.os }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: egao1980/cl-repository/.github/actions/setup-lisp@main
+
+      - name: run harness/app-packaging
+        uses: egao1980/cl-repository/.github/actions/ci@main
+        with:
+          phase: run
+          working-directory: harness/app-packaging
+          command: >-
+            sbcl --non-interactive --no-userinit --eval '(require "asdf")'
+            --eval '(asdf:load-system "harness-demos-app-packaging")'
+            --eval '(uiop:quit (if (uiop:symbol-call :harness-demos-app-packaging :run-demos) 0 1))'

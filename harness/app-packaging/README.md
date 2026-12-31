@@ -10,6 +10,8 @@ The program is [`greeter/`](greeter/greeter.lisp), a system of its own on `cl-st
 4. **Run it.** The package for this machine's OS is unpacked into a temporary directory and its program is run there. It finds its resource inside the unpacked package.
 5. **Conditions.** The same package again: `package-exists`, replaced through the `continue` restart. A description without a maintainer: the `.deb` backend's `invalid-application` with its problems.
 
+A second part does the same for [a program with a window](#a-program-with-a-window-windows), on Windows, with a [film](hello-window.mp4) of its start.
+
 ## Which packages are real
 
 A package can be written on any OS, but `cl-repo bundle` makes an executable for the OS it runs on. So only the package for this machine's OS holds a program that runs on its target.
@@ -37,6 +39,44 @@ Needs SBCL and `cl-repo` on the PATH (with Roswell: `ros +Q run --` in place of 
 
 [`demo-output.txt`](demo-output.txt) is a run on Windows, without the lines `cl-repo` and the compiler print first. Temporary paths are printed as `<tmp>/`. The package's size and SHA-256 change from run to run, because each `cl-repo bundle` saves a new image; packaging the same bundle twice gives the same bytes (step 5).
 
+## A program with a window (Windows)
+
+[`hello-window/`](hello-window/hello-window.lisp) is a `ui-protocol` program with the webview backend: a picture, a text and a button. `run-ui-demo` packages it for Windows, unpacks the zip and starts the program from there. It opens straight in its window, with no console.
+
+[`hello-window.mp4`](hello-window.mp4) is that start, seven seconds; [`ui-demo-output.txt`](ui-demo-output.txt) is the run that made it.
+
+```bash
+cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require :asdf)' \
+  --eval '(asdf:load-system :harness-demos-app-packaging)' \
+  --eval '(uiop:quit (if (harness-demos-app-packaging:run-ui-demo) 0 1))' > ui-demo-output.txt 2>&1
+```
+
+It needs Windows with the WebView2 runtime (part of Windows 11), a desktop session, PowerShell 7 and ffmpeg, and writes `hello-window.mp4` anew. `(run-ui-demo :video nil)` makes no film and needs no ffmpeg. The window closes by itself (`--close-after 7`).
+
+What makes it work, all in `describe-hello-window` ([`src/window.lisp`](src/window.lisp)) and the program:
+
+- **No console.** The entry point is `:kind :gui`. The Windows backend sets the GUI subsystem in the packaged copy of the executable.
+- **Native libraries.** `cl-repo bundle` puts the webview's library and the others beside the executable; they are part of the `:program` payload.
+- **The picture** is a file of the page, a payload of role `:resource`. The program finds it with `app-package-runtime:resource-path` and gives it to the page.
+- **No helper program.** The window belongs to the program's own process (`:mode :in-process`), so there is no payload of role `:helper`.
+
+[`start-window.ps1`](start-window.ps1) starts the program as a double click does (`Start-Process`, no standard streams) and checks from outside:
+
+- the process runs and has a visible main window with the right title;
+- Windows' accessibility interface (UI Automation) finds the button, the picture and the text "Installed from a windows-portable package.", and after a press of the button the new text;
+- the native libraries in the process are the package's, not those in the build machine's store;
+- no console host runs under the program and no console window is new. The same check fails for the executable before packaging, which is a console program;
+- the program ends by itself with exit code 0 and leaves no process;
+- the film plays and is not blank: `ffprobe` counts its frames, ffmpeg's `signalstats` gives the brightness range of each frame and says how many differ from the one before.
+
+The film is made of pictures of this one window (`PrintWindow`), which ffmpeg joins. Nothing else on the desktop can get into it.
+
+Not shown:
+
+- **Linux and macOS.** No window was started there from a `.deb` or an `.app`, neither by hand nor in CI. The backends write a desktop entry with `Terminal=false` and an `.app` for Finder; this demo does not check that they open.
+- **CI.** The harness workflow runs `run-demos` only. As the other demos with real windows, this one is run by hand.
+- **A machine without Lisp.** It ran on the machine that built it.
+- **Installing.** `install.ps1` (Start Menu entry) is in the package and is not run. The package's icon is for that shortcut: the window itself still has a stock icon, as the film shows.
 ## Another application
 
 [`src/report.lisp`](src/report.lisp) knows nothing about `greeter`. `(report-package application backend directory)` builds and prints the report of step 3 for any description, and returns the `package-result`; `(unpack-package result directory)` unpacks it.

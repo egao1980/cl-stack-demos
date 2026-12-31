@@ -1,6 +1,6 @@
 (defsystem "harness-demos-app-packaging"
   :version "0.1.0"
-  :description "Demo of app-package-protocol 0.1.0 and its .deb, macOS and Windows backends: one command-line application, built with cl-repo bundle, described once and packaged for three targets"
+  :description "Demo of app-package-protocol 0.1.0 and its .deb, macOS and Windows backends: one command-line application, built with cl-repo bundle, described once and packaged for three targets; a program with a window, started from its Windows package with no console"
   :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ((:version "app-package-protocol" "0.1.0")
@@ -21,4 +21,5 @@
   :serial t
   :components ((:file "package")
                (:file "report")
-               (:file "demo")))
+               (:file "demo")
+               (:file "window")))

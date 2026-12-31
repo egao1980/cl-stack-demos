@@ -13,12 +13,12 @@
   (or (stack-process:find-program (if (uiop:os-windows-p) "cl-repo.cmd" "cl-repo"))
       (error "No cl-repo on PATH.")))
 
-(defun build-greeter ()
-  "Bundle greeter and return the directory with its executable."
+(defun build-program (system directory)
+  "Bundle SYSTEM, whose sources are in DIRECTORY, and return the directory with its executable."
   (section "1. Build the executable")
-  (say "in greeter/: ~{~a~^ ~}" (bundle-command "greeter"))
-  (let ((bundle (bundle-application "greeter" :directory (greeter-directory)
-                                              :cl-repo (cl-repo-program))))
+  (say "in ~a/: ~{~a~^ ~}" system (bundle-command system))
+  (let ((bundle (bundle-application system :directory directory
+                                           :cl-repo (cl-repo-program))))
     (say "=> ~a" (path-text bundle))
     bundle))
 
@@ -99,15 +99,19 @@ when a target failed for another reason than a foreign executable."
 
 ;;; 4. The installed program
 
+(defun installed-program (result directory)
+  "The native namestring of the primary executable of RESULT, unpacked under DIRECTORY."
+  (let* ((application (package-result-application result))
+         (path (entry-point-path (application-primary-entry-point application)
+                                 application (package-result-backend result))))
+    (uiop:native-namestring
+     (merge-pathnames (uiop:parse-unix-namestring path) directory))))
+
 (defun run-installed (result directory)
   "Unpack RESULT under DIRECTORY and run its program there. True when it found its resource."
   (section "4. Unpack this machine's package and run the program from it")
   (unpack-package result directory)
-  (let* ((application (package-result-application result))
-         (path (entry-point-path (application-primary-entry-point application)
-                                 application (package-result-backend result)))
-         (program (uiop:native-namestring
-                   (merge-pathnames (uiop:parse-unix-namestring path) directory))))
+  (let ((program (installed-program result directory)))
     (multiple-value-bind (code output errors)
         (stack-process:run (list program "--name" "package" "--where")
                            :output :string :error-output :string)
@@ -168,7 +172,7 @@ signalled and its CONTINUE restart wrote the same bytes."
            (installed (merge-pathnames "installed/" temporary))
            (*labels* (append (directory-labels temporary "<tmp>/")
                              (directory-labels (greeter-directory) "greeter/")))
-           (bundle (build-greeter))
+           (bundle (build-program "greeter" (greeter-directory)))
            (application (describe-greeter bundle)))
       (show-description application)
       (let* ((result (package-for-all application packages))
