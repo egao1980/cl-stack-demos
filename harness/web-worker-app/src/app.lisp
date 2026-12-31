@@ -1,4 +1,4 @@
-(in-package #:harness-demos-web-worker-app)
+(in-package #:web-worker-app)
 
 ;;; The application: what would be in the .wasm. It names the facade and the
 ;;; protocols, no backend and no Lisp implementation.
@@ -32,10 +32,15 @@
 (bridge:define-operation "order" (args)
   (error "no stock for ~a" (gethash "item" args)))
 
-(defun main (config-file)
-  "Once, when the world starts. The VM glue has set the bridge."
-  (worker:start-app config-file))
+(defun main (config-file &key page-log)
+  "Once, when the world starts. With PAGE-LOG the log goes to the page too."
+  (worker:start-app config-file :page-log page-log))
+
+(defun start (config-file)
+  "MAIN for JavaScript, which calls functions of one string that return a string."
+  (main config-file :page-log t)
+  "started")
 
 (defun entry (text)
-  "What the VM glue calls for each message of the page: text in, text out."
+  "What JavaScript calls for each message of the page: text in, text out."
   (worker:serve-message text))

@@ -1,5 +1,6 @@
 (defpackage #:harness-demos-web-worker-app
   (:use #:cl)
+  (:import-from #:web-worker-app #:main #:entry #:*reminders*)
   (:local-nicknames (#:worker #:cl-stack-web-worker)
                     (#:rules #:cl-stack-web-worker/load-policy)
                     (#:bridge #:js-bridge-protocol)
@@ -7,4 +8,4 @@
                     (#:event #:event-protocol)
                     (#:config #:cl-stack-config)
                     (#:policy #:policy-protocol))
-  (:export #:run-demos #:main #:entry))
+  (:export #:run-demos))
