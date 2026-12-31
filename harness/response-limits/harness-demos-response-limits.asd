@@ -7,6 +7,7 @@
                (:version "http-backend-dexador" "0.3.0")
                (:version "http-backend-async" "0.7.0")
                "event-backend-libuv"
+               "process-backend-uiop"
                "http-encoding-chipz"
                "usocket" "bordeaux-threads" "babel")
   :serial t

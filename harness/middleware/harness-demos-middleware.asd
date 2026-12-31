@@ -23,6 +23,7 @@
                (:version "http-protocol" "0.5.0")
                (:version "http-backend-async" "0.2.38")
                (:version "event-backend-libuv" "0.2.6")
+               "process-backend-uiop"
                "event-protocol/promises"
                "closer-mop")
   :serial t

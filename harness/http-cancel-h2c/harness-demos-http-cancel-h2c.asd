@@ -8,6 +8,7 @@
                "http-protocol"
                "event-protocol"
                "event-backend-libuv"
+               "process-backend-uiop"
                (:version "http-server-protocol" "0.13.0")
                (:version "http-server-backend-http2" "0.12.1")
                "concurrency-protocol"

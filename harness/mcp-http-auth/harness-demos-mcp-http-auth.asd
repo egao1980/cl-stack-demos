@@ -10,6 +10,7 @@
                "http-backend-async"
                "event-protocol"
                "event-backend-libuv"
+               "process-backend-uiop"
                "http-server-protocol"
                "crypto-backend-ironclad")
   :serial t

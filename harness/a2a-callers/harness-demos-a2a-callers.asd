@@ -18,6 +18,7 @@
                "http-protocol"
                (:version "http-backend-async" "0.9.0")
                "event-backend-libuv"
+               "process-backend-uiop"
                "concurrency-protocol")
   :serial t
   :pathname "src"

@@ -33,6 +33,8 @@ Some projects need more. Without it, they skip that step and print why.
 
 Each project's README says what it needs.
 
+A project that names an HTTP client backend (`http-backend-async`, `http-backend-dexador`) also names `process-backend-uiop`, unless one of its other dependencies brings a process backend: http-protocol needs one to read the proxy settings on Windows. `cl-repo test` in the repository root checks this ([`tests/process-backend.lisp`](../tests/process-backend.lisp)).
+
 ## Model settings
 
 These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MODELS.md).

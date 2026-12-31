@@ -19,6 +19,7 @@
                (:version "http-protocol" "0.4.1")
                (:version "http-backend-async" "0.2.21")
                (:version "event-backend-libuv" "0.2.2")
+               "process-backend-uiop"
                (:version "secrets-protocol" "0.1.3")
                (:version "crypto-backend-ironclad" "0.2.1")
                "uiop")
