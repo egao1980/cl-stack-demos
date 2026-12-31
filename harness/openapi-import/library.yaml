@@ -1,0 +1,76 @@
+openapi: 3.1.0
+info:
+  title: Library
+  version: 1.0.0
+servers:
+  - url: http://127.0.0.1:18641
+security:
+  - token: []
+paths:
+  /books:
+    get:
+      operationId: listBooks
+      summary: Books, oldest first
+      parameters:
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 50}}
+        - {name: tag, in: query, schema: {type: array, items: {type: string}}}
+      responses:
+        '200':
+          description: the books
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Book'}}
+    post:
+      operationId: addBook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Book'}
+      responses:
+        '201':
+          description: the book with its id
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Book'}
+  /books/{bookId}:
+    parameters:
+      - {name: bookId, in: path, required: true, schema: {type: integer}}
+    get:
+      operationId: getBook
+      responses:
+        '200':
+          description: a book
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Book'}
+        '404':
+          description: no such book
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Problem'}
+    delete:
+      operationId: removeBook
+      responses:
+        '204': {description: gone}
+components:
+  securitySchemes:
+    token: {type: http, scheme: bearer}
+  schemas:
+    Book:
+      type: object
+      x-table: books
+      required: [title]
+      properties:
+        id: {type: integer}
+        title: {type: string, minLength: 1}
+        tags: {type: array, items: {type: string}}
+        author:
+          type: object
+          properties:
+            name: {type: string}
+    Problem:
+      type: object
+      required: [code]
+      properties:
+        code: {type: string}
