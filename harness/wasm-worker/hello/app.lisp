@@ -1,13 +1,13 @@
-;;;; app.lisp -- the Lisp side of the hello-world: one request per run.
+;;;; app.lisp -- the Lisp side of the hello-world: one request per call.
 ;;;;
-;;;; Loaded into a native Miser, which then saves the world with SERVE-ONE as
-;;;; its toplevel. In the worker, JavaScript writes the request to /req, calls
-;;;; the toplevel and reads /resp. The world stays loaded between calls, so
-;;;; *CALLS* counts them.
+;;;; Loaded into a native Miser, which then saves the world. In the worker,
+;;;; JavaScript calls SERVE by name with the request, a string, and gets the
+;;;; answer, a string. The world stays loaded between calls, so *CALLS* counts
+;;;; them.
 
 (defpackage #:wasm-hello
   (:use #:cl)
-  (:export #:serve-one #:hello #:*calls*))
+  (:export #:serve #:hello #:page-url #:*calls*))
 
 (in-package #:wasm-hello)
 
@@ -20,10 +20,9 @@
           name (lisp-implementation-type) (lisp-implementation-version)
           (machine-type) *calls* (expt 2 100)))
 
-(defun slurp (path)
-  (with-open-file (in path :external-format :utf-8)
-    (let ((text (make-string (file-length in))))
-      (subseq text 0 (read-sequence text in)))))
+(defun page-url ()
+  "The URL of the page, which only JavaScript knows: Lisp asks it."
+  (miser-sys:host-call "page.url" ""))
 
 (defun answer (request)
   "Evaluate the request, one form as text, in this package."
@@ -33,10 +32,7 @@
       (error (condition)
         (format nil "error ~A: ~A" (type-of condition) condition)))))
 
-(defun serve-one ()
-  "Toplevel: answer the request in /req into /resp."
+(defun serve (request)
+  "Answer REQUEST, a string, with a string. The page's worker calls this."
   (incf *calls*)
-  (let ((response (answer (slurp "/req"))))
-    (with-open-file (out "/resp" :direction :output :if-exists :supersede
-                                 :external-format :utf-8)
-      (write-string response out))))
+  (answer request))

@@ -1,0 +1,218 @@
+Miser b4d2ae81dcebe2c09fc45023288d1570086a9a60, Emscripten 4.0.20, wasm32
+
+== build: native Miser, the stock wasm VM and the wasm VM with pthreads
+native release (VM, world, modules): 14 s
+miser-concurrency.tape miser-deflate.tape miser-ffi.tape miser-fiber.tape miser-gray.tape miser-prof.tape miser-socket.tape miser-term.tape miser-thread.tape
+make wasm (stock, single-threaded): 5 s, 259719 bytes wasm, 105506 bytes js
+make wasm with -pthread, as is: fails, first error:
+  emcc: error: -pthread + ALLOW_MEMORY_GROWTH may run non-wasm code slowly, see https://github.com/WebAssembly/design/issues/1271 [-Wpthreads-mem-growth] [-Werror]
+make wasm with -pthread -Wno-pthreads-mem-growth: links, 6 s, 276025 bytes wasm, 126669 bytes js
+v22.16.0
+emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 4.0.20 (6913738ec5371a88c4af5a80db0ab42bad3de681)
+
+== fibers on the stock wasm VM under Node (probes/fibers.lisp)
+features: (:WASM32 :EMSCRIPTEN)
+generator: (0 1 4 :DONE), then :DEAD
+three tasks, two blocking-style calls each, interleaved on one thread:
+  ("a" "body of /a/1" "body of /a/2")
+  ("b" "body of /b/1" "body of /b/2")
+  ("c" "body of /c/1" "body of /c/2")
+resume a dead fiber: FIBER-STATE-ERROR: #<MISER-FIBER:FIBER dead 721D6A> is dead, but must be runnable or new.
+error handled inside a fiber: (:HANDLED TYPE-ERROR)
+100000 resume/yield round trips: 331.1 ms, 3.31 microseconds each
+1000 fibers made and parked: 393.1 ms; all alive: T
+all finish when resumed: T
+
+== threads on the stock wasm VM under Node (probes/threads.lisp)
+make-thread: SIMPLE-ERROR: A thread cannot be made: Resource temporarily unavailable
+
+== threads on the wasm VM linked with -pthread, under Node (probes/threads.lisp)
+make-thread and join-thread: 3
+(LENGTH (MISER-THREAD:LIST-ALL-THREADS))
+  => (1)
+(IN-THREADS 4 (LAMBDA (I) (* I I)))
+  => ((0 1 4 9))
+(LET ((CELL (LIST 0))) (IN-THREADS 4 (LAMBDA (I) (DECLARE (IGNORE I)) (DOTIMES (K 20000) (MISER-THREAD:ATOMIC-INCF (CAR CELL))))) (CAR CELL))
+  => (80000)
+(LET ((MUTEX (MISER-THREAD:MAKE-MUTEX)) (COUNT 0)) (IN-THREADS 4 (LAMBDA (I) (DECLARE (IGNORE I)) (DOTIMES (K 20000) (MISER-THREAD:WITH-MUTEX (MUTEX) (INCF COUNT))))) COUNT)
+  => (80000)
+(LET ((PING (MISER-THREAD:MAKE-SEMAPHORE)) (PONG (MISER-THREAD:MAKE-SEMAPHORE)) (ROUNDS 2000)) (LET* ((ECHO (MISER-THREAD:MAKE-THREAD (LAMBDA NIL (DOTIMES (K ROUNDS) (MISER-THREAD:WAIT-ON-SEMAPHORE PING) (MISER-THREAD:SIGNAL-SEMAPHORE PONG))))) (MS (MILLISECONDS (LAMBDA NIL (DOTIMES (K ROUNDS) (MISER-THREAD:SIGNAL-SEMAPHORE PING) (MISER-THREAD:WAIT-ON-SEMAPHORE PONG)))))) (MISER-THREAD:JOIN-THREAD ECHO) (LIST :SEMAPHORE-ROUND-TRIPS ROUNDS :MS MS)))
+  => ((:SEMAPHORE-ROUND-TRIPS 2000 :MS 105))
+(IN-THREADS 4 (LAMBDA (I) (LET ((KEPT (QUOTE NIL))) (DOTIMES (K 200) (SETF KEPT (LOOP FOR J BELOW 1000 COLLECT (+ I J K)))) (LENGTH KEPT))))
+  => ((1000 1000 1000 1000))
+(LET* ((N 2000000) (ONE (PROGN (SPIN N) (MILLISECONDS (LAMBDA NIL (DOTIMES (K 4) (SPIN N)))))) (FOUR (MILLISECONDS (LAMBDA NIL (IN-THREADS 4 (LAMBDA (I) (DECLARE (IGNORE I)) (SPIN N))))))) (LIST :ONE-THREAD-MS ONE :FOUR-THREADS-MS FOUR))
+  => ((:ONE-THREAD-MS 779 :FOUR-THREADS-MS 115))
+(MISER-THREAD:JOIN-THREAD (MISER-THREAD:MAKE-THREAD (LAMBDA NIL (HANDLER-CASE (CAR 1) (TYPE-ERROR (CONDITION) (LIST :FAILED-IN-THREAD (TYPE-OF CONDITION)))))))
+  => ((:FAILED-IN-THREAD TYPE-ERROR))
+
+== site: sizes
+miser.js             raw     98061  gzip     26231  brotli     23406
+miser.wasm           raw    255159  gzip    117582  brotli    100876
+miser-pthread.js     raw    117916  gzip     30582  brotli     27057
+miser-pthread.wasm   raw    270543  gzip    124001  brotli    106846
+app.mir              raw   3974014  gzip   1098888  brotli    826038
+
+== browser: two images in two web workers (headless msedge.exe)
+-- stock VM, plain static server
+{
+  "vm": "miser.js",
+  "crossOriginIsolated": false,
+  "sharedArrayBuffer": false,
+  "firstImage": {
+    "pageMs": 93.4,
+    "inWorker": {
+      "scriptMs": 13,
+      "runtimeMs": 24.4,
+      "worldMs": 52,
+      "readyMs": 63.1
+    }
+  },
+  "secondImage": {
+    "pageMs": 47.7,
+    "inWorker": {
+      "scriptMs": 5.7,
+      "runtimeMs": 14.4,
+      "worldMs": 39.1,
+      "readyMs": 40.1
+    }
+  },
+  "whoami": [
+    "ok \"A (call 2)\"",
+    "ok \"B (call 2)\""
+  ],
+  "wasmMemoryMiB": {
+    "A": 66.375,
+    "B": 66.375
+  },
+  "roundTripMs": {
+    "pageToWorkerNoLisp": 0,
+    "pageToImage": 0.4,
+    "workerToWorkerNoLisp": 0.1,
+    "pageToImageToImage": 0.8
+  },
+  "peerName": {
+    "value": "ok \"A heard from B (call 203)\"",
+    "hops": 1,
+    "msInWorker": 0.7
+  },
+  "splitSum": "ok 499500",
+  "peerError": "error SIMPLE-ERROR: The peer answered: error TYPE-ERROR: The value 1 is not of type LIST.",
+  "afterError": "ok \"A heard from B (call 206)\"",
+  "blockingStyle": {
+    "value": "ok (499500 :UPPER-HALF-BY \"B (call 208)\")",
+    "hops": 2,
+    "medianMs": 1.3
+  },
+  "spin": {
+    "oneImageTwice": 130.7,
+    "twoImagesOnceEach": 64.1,
+    "sixImagesOnceEach": 69
+  },
+  "threadsInOneImage": {
+    "fourThreads": "error SIMPLE-ERROR: A thread cannot be made: Resource temporarily unavailable",
+    "fourThreadsMs": 9.3,
+    "sameWorkOneThreadMs": 250.3
+  },
+  "fourMoreImages": {
+    "allReadyMs": 68.8,
+    "eachReadyInWorkerMs": [
+      60,
+      60.1,
+      58.2,
+      56.8
+    ],
+    "wasmMemoryMiB": [
+      66.375,
+      66.375,
+      66.375,
+      66.375
+    ]
+  },
+  "hardwareConcurrency": 32,
+  "log": []
+}
+-- pthreads VM, plain static server
+{
+  "vm": "miser-pthread.js",
+  "crossOriginIsolated": false,
+  "sharedArrayBuffer": false,
+  "startError": "the image did not start within 10 s"
+}
+-- pthreads VM, server sends COOP and COEP
+{
+  "vm": "miser-pthread.js",
+  "crossOriginIsolated": true,
+  "sharedArrayBuffer": true,
+  "firstImage": {
+    "pageMs": 77.7,
+    "inWorker": {
+      "scriptMs": 5.4,
+      "runtimeMs": 27.9,
+      "worldMs": 45.7,
+      "readyMs": 55.7
+    }
+  },
+  "secondImage": {
+    "pageMs": 48.8,
+    "inWorker": {
+      "scriptMs": 5,
+      "runtimeMs": 26.3,
+      "worldMs": 41.4,
+      "readyMs": 42.3
+    }
+  },
+  "whoami": [
+    "ok \"A (call 2)\"",
+    "ok \"B (call 2)\""
+  ],
+  "wasmMemoryMiB": {
+    "A": 66.375,
+    "B": 66.375
+  },
+  "roundTripMs": {
+    "pageToWorkerNoLisp": 0.025,
+    "pageToImage": 0.345,
+    "workerToWorkerNoLisp": 0.025,
+    "pageToImageToImage": 0.725
+  },
+  "peerName": {
+    "value": "ok \"A heard from B (call 203)\"",
+    "hops": 1,
+    "msInWorker": 0.68
+  },
+  "splitSum": "ok 499500",
+  "peerError": "error SIMPLE-ERROR: The peer answered: error TYPE-ERROR: The value 1 is not of type LIST.",
+  "afterError": "ok \"A heard from B (call 206)\"",
+  "blockingStyle": {
+    "value": "ok (499500 :UPPER-HALF-BY \"B (call 208)\")",
+    "hops": 2,
+    "medianMs": 1.195
+  },
+  "spin": {
+    "oneImageTwice": 116.1,
+    "twoImagesOnceEach": 57.7,
+    "sixImagesOnceEach": 63.4
+  },
+  "threadsInOneImage": {
+    "fourThreads": "ok (1744528 1744528 1744528 1744528)",
+    "fourThreadsMs": 95.6,
+    "sameWorkOneThreadMs": 245.3
+  },
+  "fourMoreImages": {
+    "allReadyMs": 95.1,
+    "eachReadyInWorkerMs": [
+      81.5,
+      84,
+      84.8,
+      85.4
+    ],
+    "wasmMemoryMiB": [
+      66.375,
+      66.375,
+      66.375,
+      66.375
+    ]
+  },
+  "hardwareConcurrency": 32,
+  "log": []
+}

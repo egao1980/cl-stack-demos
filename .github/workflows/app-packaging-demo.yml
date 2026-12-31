@@ -1,0 +1,74 @@
+# Runs harness/app-packaging alone on the three OSes: each one builds the
+# program with cl-repo bundle, packages it for the targets it can, unpacks its
+# own package and runs the program from there. harness-demos.yml runs it too,
+# with every other demo.
+name: app-packaging-demo
+
+on:
+  push:
+    branches: [main]
+    paths: ["harness/app-packaging/**", ".github/workflows/app-packaging-demo.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["harness/app-packaging/**", ".github/workflows/app-packaging-demo.yml"]
+  workflow_dispatch:
+
+jobs:
+  # macOS: self-hosted first, hosted when the Mac is away or for a fork's pull
+  # request. Rules: cl-repository .github/actions/macos-runner.
+  route:
+    runs-on: ubuntu-latest
+    outputs:
+      map: ${{ steps.mac.outputs.map }}
+    steps:
+      - id: mac
+        uses: egao1980/cl-repository/.github/actions/macos-runner@main
+        with:
+          mode: ${{ vars.SELF_HOSTED_MACOS }}
+
+  demo:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    needs: route
+    runs-on: ${{ fromJSON(needs.route.outputs.map)[matrix.os] || matrix.os }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: egao1980/cl-repository/.github/actions/setup-lisp@main
+
+      # The demo calls `cl-repo bundle` as a program. The actions keep the
+      # client as a tree, not as a command: put a launcher for it on PATH.
+      - name: cl-repo launcher on PATH
+        shell: bash
+        run: |
+          bin="${RUNNER_TEMP}/cl-repo-launcher"
+          mkdir -p "${bin}"
+          client="${CL_REPOSITORY_CLIENT_DIR%/}"
+          dest="${CL_REPOSITORY_DEST}"
+          test -f "${client}/roswell/cl-repo.ros"
+          if command -v cygpath >/dev/null 2>&1; then
+            client="$(cygpath -w "${client}")"
+            dest="$(cygpath -w "${dest}")"
+            printf '@set "CL_REPOSITORY_CLIENT_DIR=%s"\r\n@ros +Q -- "%s\\roswell\\cl-repo.ros" %%*\r\n' "${dest}" "${client}" > "${bin}/cl-repo.cmd"
+            cygpath -w "${bin}" >> "${GITHUB_PATH}"
+          else
+            printf '#!/bin/sh\nCL_REPOSITORY_CLIENT_DIR="%s" exec ros +Q -- "%s/roswell/cl-repo.ros" "$@"\n' "${dest}" "${client}" > "${bin}/cl-repo"
+            chmod +x "${bin}/cl-repo"
+            echo "${bin}" >> "${GITHUB_PATH}"
+          fi
+
+      - name: run harness/app-packaging
+        uses: egao1980/cl-repository/.github/actions/ci@main
+        with:
+          phase: run
+          working-directory: harness/app-packaging
+          command: >-
+            sbcl --non-interactive --no-userinit --eval '(require "asdf")'
+            --eval '(asdf:load-system "harness-demos-app-packaging")'
+            --eval '(uiop:quit (if (uiop:symbol-call :harness-demos-app-packaging :run-demos) 0 1))'

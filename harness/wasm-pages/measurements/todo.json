@@ -1,0 +1,295 @@
+{
+  "app": "todo",
+  "browser": "msedge.exe",
+  "url": "http://127.0.0.1:<port>/todo/",
+  "userAgent": "Edg/159.0.4402.78",
+  "cold": {
+    "firstAnswerMs": 484,
+    "runtimeReadyMs": 40,
+    "worldFetchedMs": 40,
+    "worldBootedMs": 73,
+    "firstCallLispMs": 334.6,
+    "worldBytes": 9626260,
+    "wasmMemoryMiB": 72.6875,
+    "controlledByServiceWorker": false,
+    "requestsToServer": 21,
+    "bytesFromServer": 4552943,
+    "shown": "tree at commit 1: [x] Load a Lisp image in a web worker | [ ] Add an item of your own | 1 of 2 done"
+  },
+  "transfer": [
+    {
+      "name": "todo/index.html",
+      "raw": 8661,
+      "sent": 2891
+    },
+    {
+      "name": "todo/wire-view.js",
+      "raw": 27785,
+      "sent": 7091
+    },
+    {
+      "name": "todo/dom-view.js",
+      "raw": 15171,
+      "sent": 3239
+    },
+    {
+      "name": "todo/manifest.webmanifest",
+      "raw": 449,
+      "sent": 234
+    },
+    {
+      "name": "todo/worker.js",
+      "raw": 2512,
+      "sent": 993
+    },
+    {
+      "name": "todo/icon.svg",
+      "raw": 246,
+      "sent": 174
+    },
+    {
+      "name": "todo/sw.js",
+      "raw": 1517,
+      "sent": 562
+    },
+    {
+      "name": "todo/miser.js",
+      "raw": 98061,
+      "sent": 23406
+    },
+    {
+      "name": "todo/todo.mir.gz",
+      "raw": 2135754,
+      "sent": 2135754
+    },
+    {
+      "name": "todo/miser.wasm",
+      "raw": 255159,
+      "sent": 100876
+    }
+  ],
+  "transferTotal": 2275220,
+  "calls": [
+    {
+      "label": "type \"Pub\"",
+      "commit": 2,
+      "lispMs": 20.1,
+      "roundTripMs": 20.3,
+      "items": [
+        "[x] Load a Lisp image in a web worker",
+        "[ ] Add an item of your own"
+      ],
+      "summary": "1 of 2 done"
+    },
+    {
+      "label": "type \"Publis\"",
+      "commit": 2,
+      "lispMs": 14.1,
+      "roundTripMs": 14.5,
+      "items": [
+        "[x] Load a Lisp image in a web worker",
+        "[ ] Add an item of your own"
+      ],
+      "summary": "1 of 2 done"
+    },
+    {
+      "label": "type \"Publish t\"",
+      "commit": 2,
+      "lispMs": 16.3,
+      "roundTripMs": 16.7,
+      "items": [
+        "[x] Load a Lisp image in a web worker",
+        "[ ] Add an item of your own"
+      ],
+      "summary": "1 of 2 done"
+    },
+    {
+      "label": "type \"Publish the \"",
+      "commit": 2,
+      "lispMs": 16.3,
+      "roundTripMs": 16.9,
+      "items": [
+        "[x] Load a Lisp image in a web worker",
+        "[ ] Add an item of your own"
+      ],
+      "summary": "1 of 2 done"
+    },
+    {
+      "label": "type \"Publish the pos\"",
+      "commit": 2,
+      "lispMs": 14.6,
+      "roundTripMs": 15,
+      "items": [
+        "[x] Load a Lisp image in a web worker",
+        "[ ] Add an item of your own"
+      ],
+      "summary": "1 of 2 done"
+    },
+    {
+      "label": "type \"Publish the post\"",
+      "commit": 2,
+      "lispMs": 20.6,
+      "roundTripMs": 21.5,
+      "items": [
+        "[x] Load a Lisp image in a web worker",
+        "[ ] Add an item of your own"
+      ],
+      "summary": "1 of 2 done"
+    },
+    {
+      "label": "click Add",
+      "commit": 3,
+      "lispMs": 22.7,
+      "roundTripMs": 23,
+      "items": [
+        "[x] Load a Lisp image in a web worker",
+        "[ ] Add an item of your own",
+        "[ ] Publish the post"
+      ],
+      "summary": "1 of 3 done"
+    },
+    {
+      "label": "tick item 2",
+      "commit": 4,
+      "lispMs": 27.3,
+      "roundTripMs": 27.6,
+      "items": [
+        "[x] Load a Lisp image in a web worker",
+        "[x] Add an item of your own",
+        "[ ] Publish the post"
+      ],
+      "summary": "2 of 3 done"
+    },
+    {
+      "label": "type \"Rea\"",
+      "commit": 5,
+      "lispMs": 29.4,
+      "roundTripMs": 29.7,
+      "items": [
+        "[x] Load a Lisp image in a web worker",
+        "[x] Add an item of your own",
+        "[ ] Publish the post"
+      ],
+      "summary": "2 of 3 done"
+    },
+    {
+      "label": "type \"Read i\"",
+      "commit": 5,
+      "lispMs": 12.5,
+      "roundTripMs": 12.9,
+      "items": [
+        "[x] Load a Lisp image in a web worker",
+        "[x] Add an item of your own",
+        "[ ] Publish the post"
+      ],
+      "summary": "2 of 3 done"
+    },
+    {
+      "label": "type \"Read it o\"",
+      "commit": 5,
+      "lispMs": 12.8,
+      "roundTripMs": 12.9,
+      "items": [
+        "[x] Load a Lisp image in a web worker",
+        "[x] Add an item of your own",
+        "[ ] Publish the post"
+      ],
+      "summary": "2 of 3 done"
+    },
+    {
+      "label": "type \"Read it offl\"",
+      "commit": 5,
+      "lispMs": 11.4,
+      "roundTripMs": 11.7,
+      "items": [
+        "[x] Load a Lisp image in a web worker",
+        "[x] Add an item of your own",
+        "[ ] Publish the post"
+      ],
+      "summary": "2 of 3 done"
+    },
+    {
+      "label": "type \"Read it offline\"",
+      "commit": 5,
+      "lispMs": 20.5,
+      "roundTripMs": 21,
+      "items": [
+        "[x] Load a Lisp image in a web worker",
+        "[x] Add an item of your own",
+        "[ ] Publish the post"
+      ],
+      "summary": "2 of 3 done"
+    },
+    {
+      "label": "press Enter",
+      "commit": 6,
+      "lispMs": 36,
+      "roundTripMs": 44.2,
+      "items": [
+        "[x] Load a Lisp image in a web worker",
+        "[x] Add an item of your own",
+        "[ ] Publish the post",
+        "[ ] Read it offline"
+      ],
+      "summary": "2 of 4 done"
+    },
+    {
+      "label": "remove item 1",
+      "commit": 7,
+      "lispMs": 29.2,
+      "roundTripMs": 29.6,
+      "items": [
+        "[x] Add an item of your own",
+        "[ ] Publish the post",
+        "[ ] Read it offline"
+      ],
+      "summary": "1 of 3 done"
+    },
+    {
+      "label": "click Clear done",
+      "commit": 8,
+      "lispMs": 28.7,
+      "roundTripMs": 29.1,
+      "items": [
+        "[ ] Publish the post",
+        "[ ] Read it offline"
+      ],
+      "summary": "0 of 2 done"
+    }
+  ],
+  "events": {
+    "count": 16,
+    "medianLispMs": 20.5,
+    "maxLispMs": 36,
+    "medianRoundTripMs": 21,
+    "maxRoundTripMs": 44.2
+  },
+  "wasmMemoryAfterUseMiB": 72.6875,
+  "warm": {
+    "firstAnswerMs": 389,
+    "runtimeReadyMs": 35,
+    "worldFetchedMs": 35,
+    "worldBootedMs": 65,
+    "firstCallLispMs": 281.6,
+    "worldBytes": 9626260,
+    "wasmMemoryMiB": 72.6875,
+    "controlledByServiceWorker": true,
+    "requestsToServer": 0,
+    "bytesFromServer": 0,
+    "shown": "tree at commit 1: [x] Load a Lisp image in a web worker | [ ] Add an item of your own | 1 of 2 done"
+  },
+  "offline": {
+    "firstAnswerMs": 410,
+    "runtimeReadyMs": 45,
+    "worldFetchedMs": 45,
+    "worldBootedMs": 74,
+    "firstCallLispMs": 298.9,
+    "worldBytes": 9626260,
+    "wasmMemoryMiB": 72.6875,
+    "controlledByServiceWorker": true,
+    "requestsToServer": 0,
+    "bytesFromServer": 0,
+    "shown": "tree at commit 1: [x] Load a Lisp image in a web worker | [ ] Add an item of your own | 1 of 2 done"
+  },
+  "frames": 95
+}

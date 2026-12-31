@@ -1,0 +1,107 @@
+== 1. Build the executable
+
+  in greeter/: cl-repo bundle greeter
+  => greeter/dist/greeter/
+  bundle.sexp: greeter.exe, a console program for windows/amd64
+    native libraries: 0, helper programs: none
+
+== 2. Describe the application, once
+
+  greeter 1.0.0 (org.example.greeter)
+  payload :program: greeter/dist/greeter/
+  payload :resource: motto.txt
+  features used:
+    :console-entry-point
+    :commands-on-path
+    :icons
+    :desktop-entry
+    :service-system-scope
+    :service-restart
+    :service-restart-delay
+    :service-dependencies
+    :os-requirements
+
+== 3. Package it for three targets
+
+  -- deb, for linux --
+  refused, no package:
+    :missing-executable: no :program payload holds the executable greeter
+  skipped on this machine: the bundle's executable is a windows one
+
+  -- app, for darwin --
+  left out: :console-entry-point: the format cannot express it
+  left out: :commands-on-path: the format cannot express it
+  left out: :service-system-scope: the format cannot express it
+  left out: :service-dependencies: the format cannot express it
+  left out: :os-requirements: the format cannot express it
+  refused, no package:
+    :missing-executable: no :program payload holds the executable greeter
+  skipped on this machine: the bundle's executable is a windows one
+
+  -- windows-portable, for windows --
+  left out: :commands-on-path: the format cannot express it
+  left out: :os-requirements: the format cannot express it
+  greeter-1.0.0-windows-amd64.zip, 21,250,960 bytes
+  sha256 fc09b21b1acbc2e27887477bb52e0e014574360bcbe7152a52d1189c8cb6e8a5
+  the executable inside is this machine's: the package is a real one
+  PE subsystem of the packaged greeter: console
+  services.json:
+    | [
+    |   {
+    |     "name": "greeter-hourly",
+    |     "displayName": "Greets every hour",
+    |     "description": "Greets every hour",
+    |     "binPath": "greeter.exe",
+    |     "arguments": [
+    |       "--every",
+    |       "3600"
+    |     ],
+    |     "startType": "Automatic",
+    |     "account": null,
+    |     "dependencies": [
+    |       "Tcpip"
+    |     ],
+    |     "environment": {},
+    |     "recovery": {
+    |       "restart": true,
+    |       "delaySeconds": 5
+    |     }
+    |   }
+    | ]
+  files, read back from the package (8):
+    greeter-1.0.0-windows-amd64/app-package.sexp
+    greeter-1.0.0-windows-amd64/bundle.sexp
+    greeter-1.0.0-windows-amd64/greeter.exe
+    greeter-1.0.0-windows-amd64/greeter.ico
+    greeter-1.0.0-windows-amd64/install.ps1
+    greeter-1.0.0-windows-amd64/resources/motto.txt
+    greeter-1.0.0-windows-amd64/services.json
+    greeter-1.0.0-windows-amd64/uninstall.ps1
+
+
+== 4. Unpack this machine's package and run the program from it
+
+  <tmp>/installed/greeter-1.0.0-windows-amd64/greeter.exe --name package --where
+    | Hello, package!
+    | package format: windows-portable
+    | resource: <tmp>/installed/greeter-1.0.0-windows-amd64/resources/motto.txt
+    | motto: Describe once, package three times.
+  exit code 0
+
+== 5. Conditions and restarts
+
+  the same package into the same directory:
+  package-exists: The windows-portable package of greeter exists already: <tmp>/packages/greeter-1.0.0-windows-amd64.zip
+  => the CONTINUE restart: replace it
+  replaced; same sha256 as before: yes
+
+  a .deb of a description without a maintainer:
+  invalid-application:
+    :missing-executable: no :program payload holds the executable greeter
+    :missing-maintainer: a .deb needs a maintainer, "Name <address>"
+
+  a Windows package that takes this console program for one with a window:
+  invalid-application:
+    :console-bundle: greeter.exe is a console program; build it with `cl-repo bundle --gui` (bundle-application with :gui t)
+
+Every step did what it should.

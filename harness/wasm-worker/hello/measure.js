@@ -19,10 +19,10 @@ const world = process.argv[4] || 'app.mir';
 const browser = process.argv[5] || process.env.BROWSER_EXE || 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 const REQUESTS = world.includes('json')
   ? ['{"op": "sum", "numbers": [1, 2.5, 1e3]}', '{"op": "echo", "value": {"nested": [true, null, "π"]}}',
-     '{"op": "nope"}', '{"op": ', '{"op": "hello", "name": "the same world"}']
+     '{"op": "page"}', '{"op": "nope"}', '{"op": ', '{"op": "hello", "name": "the same world"}']
   : ['(reduce #\'+ (loop for i below 100000 collect i))',
      '(let ((table (make-hash-table :test (quote equal)))) (setf (gethash "answer" table) (* 6 7)) (gethash "answer" table))',
-     '(car 1)', '(hello "the same world")'];
+     '(car 1)', '(page-url)', '(hello "the same world")'];
 const CHEAP = world.includes('json') ? '{"op": "echo", "value": 1}' : '(+ 1 2)';
 const tag = world.replace(/\.mir$/, '');
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
