@@ -1,0 +1,82 @@
+=== 1. cl-repo bundle, with :bundle (:gui t :log-file "greeter.log") in the .asd
+  ; cl-repo: bundling greeter (greeter:main) in a fresh image
+  ; cl-repo: 7 native libraries bundled
+  ;   icudt79.dll
+  ;   icuuc79.dll
+  ;   icuin79.dll
+  ;   cl_stack_icu_mf2.dll
+  ;   libcrypto-3-x64.dll
+  ;   libssl-3-x64.dll
+  ;   cl-stack-webview.dll
+  ; cl-repo: helper programs beside them: cl-stack-webview-helper.exe
+  ; cl-repo: licence and notice files of cl-stack-icu, cl-stack-ssl, cl-stack-webview in licenses/
+  Bundled greeter: <demo>\app\dist\greeter\greeter.exe
+  the last line is the bundle's directory: <demo>\app\dist\greeter\
+
+=== 2. bundle.sexp
+  (:BUNDLE-FORMAT 1
+   :NAME "greeter"
+   :SYSTEM "greeter"
+   :VERSION "1.0.0"
+   :EXECUTABLE "greeter.exe"
+   :APPLICATION-TYPE :GUI
+   :OS "windows"
+   :ARCH "amd64"
+   :LISP (:TYPE "SBCL" :VERSION "2.6.11")
+   :LIBRARIES ("icudt79.dll" "icuuc79.dll" "icuin79.dll" "cl_stack_icu_mf2.dll" "libcrypto-3-x64.dll" "libssl-3-x64.dll" "cl-stack-webview.dll")
+   :HELPERS ("cl-stack-webview-helper.exe")
+   :DATA NIL
+   :LICENSES ("licenses/cl-stack-icu/LICENSE" "licenses/cl-stack-icu/NOTICE" "licenses/cl-stack-ssl/LICENSE" "licenses/cl-stack-ssl/NOTICE" "licenses/cl-stack-webview/LICENSE" "licenses/cl-stack-webview/NOTICE"))
+
+=== 3. The files, copied elsewhere
+           600  bundle.sexp
+        21,504  cl_stack_icu_mf2.dll
+       227,328  cl-stack-webview-helper.exe
+       231,936  cl-stack-webview.dll
+   109,592,928  greeter.exe
+    33,561,088  icudt79.dll
+     3,624,960  icuin79.dll
+     2,689,536  icuuc79.dll
+     7,028,736  libcrypto-3-x64.dll
+     1,305,088  libssl-3-x64.dll
+         1,070  licenses\cl-stack-icu\LICENSE
+           293  licenses\cl-stack-icu\NOTICE
+         1,074  licenses\cl-stack-ssl\LICENSE
+           236  licenses\cl-stack-ssl\NOTICE
+         1,074  licenses\cl-stack-webview\LICENSE
+         4,716  licenses\cl-stack-webview\NOTICE
+  ok   greeter.exe is for the GUI subsystem (2)
+
+=== 4. Started as a double click starts it
+  its log, %LOCALAPPDATA%\greeter\greeter.log:
+    greeter starts
+    5 pictures taken
+    greeter ends
+    ; 
+    ; compilation unit aborted
+    ;   caught 1 fatal ERROR condition
+  ok   exit code 0
+  ok   5 pictures of the window
+  ok   greeter.mp4 written
+
+=== 5. With --helper: the window belongs to the bundled helper program
+    greeter starts
+    helper program: <elsewhere>\cl-stack-webview-helper.exe
+    5 pictures taken
+    greeter ends
+  ok   exit code 0
+  ok   it ran the helper program of the bundle
+
+=== 6. With --helper, and the helper program is missing
+    greeter starts
+    helper program: none
+    WEBVIEW-MODE-UNAVAILABLE (:LIBRARY-MISSING)
+    going on with :in-process
+    5 pictures taken
+    greeter ends
+    ; 
+    ; compilation unit aborted
+    ;   caught 1 fatal ERROR condition
+  ok   the restart use-value :in-process shows the window all the same
+
+All checks passed.
