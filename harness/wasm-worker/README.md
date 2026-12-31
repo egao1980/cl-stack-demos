@@ -2,15 +2,15 @@
 
 A page with no server behind it. Each call from the page is a message to a web worker, and the worker runs a Common Lisp image in WebAssembly: [Miser](https://github.com/coalton-lang/miser) (the `egao1980/miser` fork), interpreter only, with a saved world. The page is a small PWA: a manifest and a service worker, so it starts with no network.
 
-This is the hello-world of the feasibility study [cl-stack#1473](https://github.com/egao1980/cl-stack/issues/1473). The answers and the recommendation are in [wasm-pwa.md](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/wasm-pwa.md). It is a study, not a library: nothing here is an API.
+This is the hello-world of the feasibility study [cl-stack#1473](https://github.com/egao1980/cl-stack/issues/1473). The answers and the recommendation are in [wasm-pwa.md](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/wasm-pwa.md). It is a study, not a library: the bridge an application would use is [cl-stack#1478](https://github.com/egao1980/cl-stack/issues/1478).
 
-[Video of the page answering calls](hello.mp4) (15 s, made by `build.ps1`).
+[Video of the page answering calls](hello.mp4) (16 s, made by `build.ps1`).
 
 ## What it shows
 
 | Step | Where |
 |---|---|
-| Miser's own `make wasm` VM runs under Node at the fork's HEAD | `demo-output.txt`, first section |
+| Miser's own `make wasm` VM runs under Node, at the fork's commit that `build.ps1` pins | `demo-output.txt`, first section |
 | Ten stack libraries load through ASDF **on the wasm VM** (`json-protocol`, `json-backend-jzon`, `log-protocol`, `html-protocol`, `toml-protocol`, `cl-stack-pathlib`, `datetime-protocol`, `event-protocol`, `policy-protocol`, `http-protocol`) | `libs/load-libs.lisp` |
 | What the operating-system side does there: time, files (in memory), locks; no threads, no programs | `libs/probe.lisp` |
 | A `ui-protocol` run and both ends of `ui-wire` work there, stepped by hand: the exchange of ui-wire's README | `libs/probe-ui.lisp` |
@@ -18,6 +18,7 @@ This is the hello-world of the feasibility study [cl-stack#1473](https://github.
 | The same as an application would: JSON in and out through `json-protocol`, a fixed table of operations, the world stripped | `hello/app-json.lisp`, world `app-json.mir` |
 | The failure path: `(car 1)` answers with the `TYPE-ERROR`; malformed JSON answers with `JSON-SYNTAX-ERROR` and its position; the worker goes on | `demo-output.txt`, browser sections |
 | The world stays loaded: the call counter goes up, a call costs under a millisecond | the same |
+| Lisp calls JavaScript: `(page-url)` asks the worker for the page's URL, which Lisp cannot know | `hello/app.lisp`, `hello/worker.js` |
 | Reload from the service worker's cache, and again with the server stopped | `warm` and `offline` lines |
 
 Measured sizes, start-up times and memory are in `demo-output.txt` and `measurements/*.json`; the note quotes them.
@@ -25,14 +26,14 @@ Measured sizes, start-up times and memory are in `demo-output.txt` and `measurem
 ## How it is put together
 
 - `docker/`: the toolchain image (Emscripten 4.0.20, the version Miser's CI uses; SBCL as Miser's bootstrap host) and the build of Miser, native and wasm.
-- `hello/worker_main.c`: the one piece Miser lacks. Its `main.c` loads a world, calls it once and exits; a worker needs the world kept. This file replaces `main.c` in the link and exports `miser_boot` (load the world) and `miser_run` (call its toplevel again). The Miser checkout is not changed ([miser#80](https://github.com/egao1980/miser/issues/80) asks for this in the VM).
-- `hello/worker.js`, `index.html`, `sw.js`, `manifest.webmanifest`: the page. The request and the answer cross as two files in Emscripten's in-memory file system.
-- `libs/build-world.sh`: worlds with libraries are built on the wasm VM under Node, so read-time features are the target's (`:wasm32 :emscripten :unix`), then saved with a toplevel at stripping levels 0 to 3.
+- The VM for a web worker is Miser's own `make wasm-worker` (the fork's manual, "Running in a web worker"). `miser.boot(bytes)` loads a world once, `miser.call('wasm-hello:serve', text)` calls a Lisp function by name, string in and string out, and `(miser-sys:host-call "page.url" "")` calls the JavaScript function of that name in `hostFunctions`.
+- `hello/worker.js`, `index.html`, `sw.js`, `manifest.webmanifest`: the page, and the worker that passes each message to `miser.call`.
+- `libs/build-world.sh`: worlds with libraries are built on the wasm VM under Node, so read-time features are the target's (`:wasm32 :emscripten :unix`), then saved at stripping levels 0 to 3, keeping the function that JavaScript names.
 - `hello/serve.js`, `hello/measure.js`: a static server on 127.0.0.1 and the driver that runs the page in a headless browser over the DevTools protocol, measures it and takes the frames of the video.
 
 ## Run it
 
-Needs Docker, `cl-repo`, Node 20 or later, Edge or Chrome, `ffmpeg`, and a checkout of `egao1980/miser` in which `sbcl --script tools/libraries.lisp` has run once (it makes Miser's port of ASDF, `build/libraries/miser-asdf/asdf.lisp`). Nothing is installed on the machine; the build happens in the container and a Docker volume.
+Needs Docker, `cl-repo`, Node 20 or later, Edge or Chrome, `ffmpeg`, and a clone of `egao1980/miser` that has the pinned commit and in which `sbcl --script tools/libraries.lisp` has run once (it makes Miser's port of ASDF, `build/libraries/miser-asdf/asdf.lisp`). Nothing is installed on the machine; the build happens in the container and a Docker volume.
 
 ```powershell
 pwsh build.ps1 -Miser D:\path\to\miser          # about nine minutes the first time

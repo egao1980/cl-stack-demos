@@ -5,17 +5,12 @@
 
 (defpackage #:wasm-hello-json
   (:use #:cl)
-  (:export #:serve-json))
+  (:export #:serve))
 
 (in-package #:wasm-hello-json)
 
 (defvar *calls* 0
   "Requests answered since the world was loaded.")
-
-(defun slurp (path)
-  (with-open-file (in path :external-format :utf-8)
-    (let ((text (make-string (file-length in))))
-      (subseq text 0 (read-sequence text in)))))
 
 (defun field (request name)
   (etypecase request
@@ -35,6 +30,8 @@
              ("call" . ,*calls*)))
           ((equal op "echo")
            `(("value" . ,(field request "value")) ("call" . ,*calls*)))
+          ((equal op "page")
+           `(("url" . ,(miser-sys:host-call "page.url" "")) ("call" . ,*calls*)))
           (t (error "Unknown operation ~S." op)))))
 
 (defun answer (text)
@@ -44,10 +41,7 @@
        `(("error" . ,(princ-to-string (type-of condition)))
          ("message" . ,(princ-to-string condition)))))))
 
-(defun serve-json ()
-  "Toplevel: answer the JSON request in /req into /resp."
+(defun serve (request)
+  "Answer REQUEST, JSON text, with JSON text. The page's worker calls this."
   (incf *calls*)
-  (let ((response (answer (slurp "/req"))))
-    (with-open-file (out "/resp" :direction :output :if-exists :supersede
-                                 :external-format :utf-8)
-      (write-string response out))))
+  (answer request))

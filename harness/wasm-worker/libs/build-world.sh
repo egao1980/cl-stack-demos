@@ -2,12 +2,12 @@
 # Inside the toolchain container: build application worlds ON the WebAssembly
 # VM (Miser's stock `make wasm` build under Node), with stack libraries loaded
 # through ASDF, so read-time features are the target's (:wasm32 :emscripten).
-# Then save them with their toplevels and stripping levels, and report sizes.
+# Then save them at their stripping levels, and report sizes.
 #   /libs   this directory (read-only)
 #   /hello  the hello-world sources
 #   /deps   systems/ (the cl-repo source closure) and miser-asdf/asdf.lisp
-# Output in /out/libs/: app-eval-l0.mir (eval toplevel, compiler kept) and
-# app-json-l{1,2,3}.mir (JSON toplevel), all with the ten libraries; sizes.txt.
+# Output in /out/libs/: app-eval-l0.mir (evaluates forms, compiler kept) and
+# app-json-l{1,2,3}.mir (JSON requests), all with the ten libraries; sizes.txt.
 set -euo pipefail
 M=/build/miser
 mkdir -p /build/wasm-modules /build/wasm-fasl /out/libs
@@ -30,13 +30,14 @@ wasm build/miser.mir -l /build/wasm-modules/asdf.tape -l /libs/load-libs.lisp \
 echo "libraries loaded and the base world saved on the wasm VM in $(( $(date +%s) - t0 )) s"
 cat /out/libs-report.txt
 
-# derive OUT TOPLEVEL LEVEL: save a world from the base with its toplevel and stripping level.
+# derive OUT FUNCTION LEVEL: save a world from the base, stripped but for what FUNCTION,
+# which JavaScript calls by name, needs.
 derive() {
-  wasm /build/base-libs.mir -e "(miser-exe:save-the-world \"/out/libs/$1.mir\" :toplevel '$2 :level $3 :exit t)" \
+  wasm /build/base-libs.mir -e "(miser-exe:save-the-world \"/out/libs/$1.mir\" :keep-functions '($2) :level $3 :exit t)" \
     > "/build/$1.log" 2>&1 || { echo "$1: save FAILED"; tail -20 "/build/$1.log"; return 1; }
 }
-derive app-eval-l0 wasm-hello:serve-one 0
-for level in 1 2 3; do derive "app-json-l$level" wasm-hello-json:serve-json "$level"; done
+derive app-eval-l0 wasm-hello:serve 0
+for level in 1 2 3; do derive "app-json-l$level" wasm-hello-json:serve "$level"; done
 
 echo "OS probes on the wasm VM (libs/probe.lisp):"
 wasm /build/base-libs.mir -l /libs/probe.lisp

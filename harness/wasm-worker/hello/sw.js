@@ -4,7 +4,7 @@
 // when the new worker takes over (on the next start of the app).
 // BUILD_ID and WORLD_FILES are filled in by the build.
 const CACHE = 'wasm-hello-BUILD_ID';
-const FILES = ['./', 'index.html', 'worker.js', 'miser.js', 'miser.wasm', 'manifest.webmanifest', 'icon.svg', WORLD_FILES];
+const FILES = ['./', 'index.html', 'worker.js', 'miser-worker.js', 'miser-worker.wasm', 'manifest.webmanifest', 'icon.svg', WORLD_FILES];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)));

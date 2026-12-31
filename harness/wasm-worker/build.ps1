@@ -6,7 +6,8 @@
 #
 # Needs: Docker, cl-repo, Node 20 or later, a Chromium browser (Edge or Chrome)
 # for the measurement, ffmpeg for the video. The Miser checkout is read only:
-# its HEAD is exported, and build/libraries/miser-asdf/asdf.lisp is copied
+# the pinned commit is exported from it, whatever is checked out (`git fetch`
+# there if it is missing), and build/libraries/miser-asdf/asdf.lisp is copied
 # (Miser's port of ASDF; `sbcl --script tools/libraries.lisp` there makes it).
 # Output: work/out/ (the sites, worlds, transcripts), and the committed
 # demo-output.txt, measurements/ and hello.mp4.
@@ -22,6 +23,8 @@ $work = Join-Path $here 'work'
 $out = Join-Path $work 'out'
 $image = 'cl-stack-demos-wasm-worker:1'
 $volume = 'cl-stack-demos-wasm-worker-build'
+# The commit of egao1980/miser, branch cl-stack, that the demo is built from.
+$commit = '92515bfbc842d90d24e77872b467639538f07d3e'
 New-Item -ItemType Directory -Force "$work/miser-src", "$work/deps/systems", "$work/deps/miser-asdf", $out | Out-Null
 
 function Invoke-Checked([string]$what, [scriptblock]$command) {
@@ -42,9 +45,8 @@ function Invoke-InContainer([string]$script, [string[]]$environment = @()) {
 # 1. The toolchain image.
 Invoke-Checked 'docker build' { docker build -q -t $image "$here/docker" }
 
-# 2. Miser: the checkout's HEAD, and its port of ASDF.
-$commit = (git -C $Miser rev-parse HEAD).Trim()
-Invoke-Checked 'git archive' { git -C $Miser archive --format=tar -o "$work/miser-src.tar" HEAD }
+# 2. Miser: the pinned commit, and its port of ASDF.
+Invoke-Checked 'git archive' { git -C $Miser archive --format=tar -o "$work/miser-src.tar" $commit }
 Invoke-Checked 'tar' { tar -xf "$work/miser-src.tar" -C "$work/miser-src" }
 Remove-Item "$work/miser-src.tar"
 $asdf = Join-Path $Miser 'build/libraries/miser-asdf/asdf.lisp'
@@ -64,7 +66,7 @@ foreach ($system in $systems) {
   Copy-Item (Join-Path $Store "$name/$($system.Groups[2].Value)") "$work/deps/systems/$name" -Recurse -Force
 }
 
-# 4. Build: native Miser and the stock wasm VM; worlds with the libraries, built on
+# 4. Build: native Miser and the wasm VMs for Node and for a web worker; worlds with the libraries, built on
 #    the wasm VM; the two sites (page, worker, service worker, VM, worlds).
 Invoke-InContainer '/scripts/build-miser.sh' | Tee-Object "$out/build-miser.txt"
 Invoke-InContainer '/libs/build-world.sh' | Tee-Object "$out/build-world.txt"
@@ -72,7 +74,7 @@ Invoke-InContainer '/hello/build.sh' @('EXTRA_WORLDS=app-json.mir=/out/libs/app-
 Invoke-InContainer '/hello/build.sh' @('SITE_NAME=site-big', 'EXTRA_WORLDS=app-eval-libs.mir=/out/libs/app-eval-l0.mir') | Tee-Object "$out/build-site-big.txt"
 
 # 5. Measure in a headless browser; make the video from the frames of the first run.
-$parts = @("Miser $commit, Emscripten 4.0.20, wasm32", '', '== build: native Miser and the stock wasm VM under Node',
+$parts = @("Miser $commit, Emscripten 4.0.20, wasm32", '', '== build: native Miser, the wasm VM under Node, and the VM for a web worker',
   (Get-Content "$out/build-miser.txt"), '', '== build: worlds with stack libraries, on the wasm VM', (Get-Content "$out/build-world.txt"),
   '', '== site: sizes, and the Node smoke test of each world', (Get-Content "$out/build-site.txt"),
   '', '== site-big: the unstripped world with the ten libraries, ASDF and the compiler', (Get-Content "$out/build-site-big.txt"))
