@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop</title>
+<link rel="icon" href="data:,">
+<style>
+  body { font: 16px/1.45 system-ui, sans-serif; margin: 1.5rem auto; max-width: 54rem; padding: 0 1rem; color: #1b1f24; background: #fff; }
+  h1 { font-size: 1.4rem; margin: 0 0 .2rem; }
+  p.sub, #stats { color: #57606a; margin: 0 0 1rem; }
+  #notice { border: 1px solid #cf222e; background: #fff1f0; border-radius: 6px; padding: .8rem 1rem; margin: 1rem 0; }
+  #notice code { display: block; margin: .4rem 0; }
+  form { display: grid; grid-template-columns: 6.5rem 1fr auto; gap: .5rem; align-items: center; margin: .4rem 0; }
+  form span { display: flex; gap: .5rem; }
+  input { font: inherit; padding: .3rem .5rem; border: 1px solid #afb8c1; border-radius: 6px; min-width: 0; flex: 1; }
+  input[type=number] { flex: 0 0 5rem; }
+  button { font: inherit; padding: .3rem 1rem; border: 0; border-radius: 6px; background: #1f3a5f; color: #fff; cursor: pointer; min-width: 6.5rem; }
+  button:disabled { background: #afb8c1; cursor: default; }
+  code { font: 13px/1.45 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+  #log { list-style: none; padding: 0; margin: 1rem 0 0; }
+  #log li { display: grid; grid-template-columns: 6.5rem 1fr auto; gap: .5rem; border-top: 1px solid #d8dee4; padding: .3rem 0; }
+  #log b { font-weight: 600; color: #57606a; }
+  #log li.answer b { color: #1a7f37; }
+  #log li.failure b, #log li.error b { color: #cf222e; }
+  #log li.warn b { color: #9a6700; }
+  #log small { color: #57606a; }
+</style>
+</head>
+<body>
+<h1>A Common Lisp application in a web worker</h1>
+<p class="sub">Each button posts a message to a worker that runs the Lisp image in WebAssembly. No server answers it.</p>
+<div id="notice" role="alert" hidden></div>
+<form data-op="greet"><label for="name">Greet</label><span><input id="name" name="name" value="Ada"></span><button disabled>greet</button></form>
+<form data-op="title"><label for="title">Page title</label><span><input id="title" name="title" value="Shop (1)"></span><button disabled>title</button></form>
+<form data-op="remind"><label for="text">Remind me</label><span><input id="text" name="text" value="tea is ready"><input name="seconds" type="number" min="0" step="0.5" value="1" aria-label="Seconds"></span><button disabled>remind</button></form>
+<form data-op="order"><label for="item">Order</label><span><input id="item" name="item" value="tea"></span><button disabled>order</button></form>
+<p id="stats">starting the Lisp image…</p>
+<ul id="log" aria-live="polite"></ul>
+<script>
+const pageStart = performance.now();
+const byId = (id) => document.getElementById(id);
+// What measure.js reads.
+window.results = { ready: null, firstAnswerMs: null, memoryMiB: null, answers: [], records: [] };
+
+function notice(...parts) {
+  byId('notice').replaceChildren(...parts);
+  byId('notice').hidden = false;
+  byId('stats').textContent = 'The Lisp image is not running.';
+}
+function code(text) {
+  const element = document.createElement('code');
+  element.textContent = text;
+  return element;
+}
+function show(kind, label, text, note = '') {
+  const item = document.createElement('li');
+  item.className = kind;
+  const head = document.createElement('b');
+  head.textContent = label;
+  const small = document.createElement('small');
+  small.textContent = note;
+  item.append(head, code(text), small);
+  byId('log').prepend(item);
+}
+
+const ARGUMENTS = {
+  greet: ({ name }) => ({ name }),
+  title: ({ title }) => title,
+  remind: ({ text, seconds }) => ({ text, seconds: Number(seconds) }),
+  order: ({ item }) => ({ item }),
+};
+
+function startWorker() {
+  const worker = new Worker('worker.js');
+  const waiting = []; // the worker answers in order
+  let nextId = 1;
+
+  // Post a message for Lisp; the promise is its answer.
+  window.send = (text) => new Promise((resolve) => {
+    waiting.push({ sent: performance.now(), resolve });
+    worker.postMessage(text);
+  });
+  window.call = (op, args) => window.send(JSON.stringify({ kind: 'call', id: nextId++, op, args }));
+
+  const handlers = {
+    ready(ready) {
+      window.results.ready = ready;
+      for (const button of document.querySelectorAll('button')) button.disabled = false;
+    },
+    answer(text, { ms, memoryMiB }) {
+      const { sent, resolve } = waiting.shift();
+      const answer = { ...JSON.parse(text), text, lispMs: ms, roundTripMs: performance.now() - sent };
+      window.results.memoryMiB = memoryMiB;
+      if (window.results.firstAnswerMs === null) window.results.firstAnswerMs = performance.now() - pageStart;
+      resolve(answer);
+    },
+    log(record) {
+      window.results.records.push({ ...record, at: performance.now() });
+      show(record.level, 'log ' + record.level, `${record.logger}: ${record.msg}` +
+        (record.fields && Object.keys(record.fields).length ? ' ' + JSON.stringify(record.fields) : ''));
+    },
+    title(text) { document.title = text; },
+    failed(message) { notice('The worker could not start or run the Lisp image: ', code(message)); },
+  };
+  worker.onmessage = ({ data }) => {
+    for (const [kind, handle] of Object.entries(handlers)) {
+      if (kind in data) handle(data[kind], data);
+    }
+  };
+  worker.onerror = (event) => notice('The worker did not load: ', code(event.message || 'worker.js or a file it loads is missing'));
+
+  async function perform(op, args) {
+    const text = JSON.stringify({ kind: 'call', id: nextId++, op, args });
+    show('request', 'page →', text);
+    const answer = await window.send(text);
+    window.results.answers.push(answer);
+    show(answer.ok ? 'answer' : 'failure', 'lisp →', answer.text, answer.roundTripMs.toFixed(1) + ' ms');
+    byId('stats').textContent = `first answer ${window.results.firstAnswerMs.toFixed(0)} ms after the page started · ` +
+      `WebAssembly memory ${window.results.memoryMiB.toFixed(1)} MiB`;
+    return answer;
+  }
+  for (const form of document.forms) {
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const op = form.dataset.op;
+      perform(op, ARGUMENTS[op](Object.fromEntries(new FormData(form))));
+    });
+  }
+
+  // The page's configuration (app.toml has another greeting) and its title.
+  worker.postMessage({ config: { greeting: 'Bonjour', api: { url: 'https://page.example/api' } }, title: document.title });
+  perform('greet', { name: 'the page' });
+}
+
+if (location.protocol === 'file:') {
+  notice('This page is opened as a file. A browser does not start a web worker from a file: the page has to come over HTTP. ',
+         'In the directory harness/web-worker-app of cl-stack-demos, after the build, run',
+         code('node ../wasm-worker/hello/serve.js work/out/site 8474'), 'and open', code('http://127.0.0.1:8474/'));
+} else {
+  startWorker();
+}
+</script>
+</body>
+</html>

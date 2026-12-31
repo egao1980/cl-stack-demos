@@ -1,12 +1,41 @@
 # web-worker-app demo: a Lisp application on the web-worker facade
 
-`harness-demos-web-worker-app` shows **cl-stack-web-worker 0.1.0** and **js-bridge-protocol 0.1.0** ([cl-stack#1478](https://github.com/egao1980/cl-stack/issues/1478)) from GHCR: the facade for an application that runs as a Common Lisp image in a web worker, and the bridge between that image and JavaScript.
+`harness-demos-web-worker-app` shows **cl-stack-web-worker 0.2.0**, **js-bridge-protocol 0.1.0** ([cl-stack#1478](https://github.com/egao1980/cl-stack/issues/1478)) and **js-bridge-backend-miser 0.1.0** ([cl-stack#1505](https://github.com/egao1980/cl-stack/issues/1505)) from GHCR: the facade for an application that runs as a Common Lisp image in a web worker, and the bridge between that image and JavaScript.
 
-The application is [`src/app.lisp`](src/app.lisp): four operations the page can call, `main` and `entry`. It names the facade and protocols only, no backend and no Lisp implementation. The tour is in [`src/demo.lisp`](src/demo.lisp). [`demo-output.txt`](demo-output.txt) is the output of the last run, on Windows x64 with SBCL 2.6.11.
+The application is [`src/app.lisp`](src/app.lisp): four operations the page can call, `main`, and `start` and `entry` for JavaScript. It names the facade and protocols only, no backend and no Lisp implementation. It runs in two places:
 
-**No browser in this run.** The page is played by the loopback bridge of `js-bridge-protocol`, so the same application code runs on any Lisp. A run in a browser needs the VM glue (`js-bridge-backend-miser`), which waits for [miser#80](https://github.com/egao1980/miser/issues/80); the neighbour [`wasm-worker/`](../wasm-worker/) shows the Miser image in a worker without the facade.
+| | The page is | Output |
+|---|---|---|
+| **In a browser** | [`web/index.html`](web/index.html); the Lisp image is Miser in WebAssembly, in a web worker | [`browser-output.txt`](browser-output.txt), [video](web-worker-app.mp4) (15 s) |
+| **On any Lisp** | the loopback bridge of `js-bridge-protocol`; the tour is [`src/demo.lisp`](src/demo.lisp) | [`demo-output.txt`](demo-output.txt), SBCL 2.6.11 on Windows x64 |
 
-## Run
+## In a browser
+
+```powershell
+cd harness/web-worker-app
+pwsh build.ps1 -Miser <checkout of egao1980/miser>      # two minutes, once
+node ../wasm-worker/hello/serve.js work/out/site 8474
+```
+
+Then open <http://127.0.0.1:8474/>. The page has to come over HTTP: a browser starts no web worker from a file, and the page says so when it is opened as one.
+
+`build.ps1` needs Docker, `cl-repo`, Node 20, Edge or Chrome and `ffmpeg`. It uses the toolchain container and the server of the neighbour [`wasm-worker/`](../wasm-worker/), and does it all: builds the VM at a pinned commit of Miser, loads the application through ASDF on the wasm VM and saves the world stripped to level 3 ([`web/build-site.sh`](web/build-site.sh)), tests the site's files under Node.js ([`web/node-test.js`](web/node-test.js)), drives the page in a headless browser ([`web/measure.js`](web/measure.js)) and makes the video from its frames.
+
+What the page shows: a call to Lisp (`greet`, with the greeting from the page's configuration), Lisp calling JavaScript (`title`), a timer whose result is a later message (`remind`), a condition as an answer (`order`), and the log records, which also go to the worker's console.
+
+| Measured in headless Edge 159 | |
+|---|---|
+| Download, first visit, brotli | 918 kB; of it the world 788 kB (4.7 MB unpacked), the VM 124 kB |
+| First answer after the page started | 138 ms; of it 24 ms to boot the world, 10 ms for `start-app` |
+| WebAssembly memory | 23.9 MiB |
+| One call, page to Lisp and back (median of 50) | 0.4 ms |
+| One timer of 0 ms, from the page's message to the log record of its callback (median of 20) | 1.2 ms |
+
+Times vary from run to run by some tens of milliseconds; these are the committed run ([`measurements.json`](measurements.json)).
+
+**How the JavaScript gets there.** Each loaded Lisp system registers its script with `register-js-module`. `web/world.lisp` writes the list of `(js-modules)`, `build-site.sh` copies the files to `js/` and writes `js/modules.js`, which loads them, `js-bridge.js` first. [`web/worker.js`](web/worker.js) then registers the application's own two functions.
+
+## On any Lisp
 
 ```bash
 cd harness/web-worker-app
@@ -17,7 +46,7 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require :asdf)' \
 
 On Windows with Roswell, put `ros +Q run` in place of `sbcl`. `run-demos` returns NIL if any check fails.
 
-## What each section shows
+## What each section of that run shows
 
 1. **Start.** `start-app` fills the bridge, the event backend (`"web-worker"`) and the console log backend, and loads the configuration: [`app.toml`](app.toml), then the page's values (`config.get`), which win. An array in the page's values is left out with the warning `page-value-ignored`. `storage-settings` says where storage would be mounted.
 2. **The page calls Lisp.** A `call` message for the operation `greet`; the answer carries the id and the value, built with a configuration value the page set.
@@ -29,4 +58,6 @@ On Windows with Roswell, put `ros +Q run` in place of `sbcl`. `run-demos` return
 
 ## Notes
 
-- Found while building it: `cl-stack-config:load-config` reads the process environment when `:environ` is an empty list (filed on cl-stack-config).
+- `cl-stack-config:load-config` takes an empty `:environ` as not given ([cl-stack-config#22](https://github.com/egao1980/cl-stack-config/issues/22)). SBCL then reads the process environment; the world in the worker signals `config-error`. The facade passes `:env nil` as well.
+- A timer whose bridge came from the `use-value` restart of `no-js-bridge` is not canceled in JavaScript ([js-bridge-protocol#2](https://github.com/egao1980/js-bridge-protocol/issues/2)): it runs out, its message arrives, the callback does not run. `web/node-test.js` shows both.
+- The facade depends on `js-bridge-backend-miser` on Miser only, and cl-repo resolves for the Lisp it runs on, so the `.asd` here names it ([cl-repository#657](https://github.com/egao1980/cl-repository/issues/657)).

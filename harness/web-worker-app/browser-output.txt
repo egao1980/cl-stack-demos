@@ -1,0 +1,71 @@
+Miser 123eb7f3566c41e65497ae508ed3b6feb8c19b43, Emscripten 4.0.20, wasm32
+
+== the VMs
+native release: 13 s
+-rwxr-xr-x 1 root root 4121920 Dec 31 20:17 build/miser
+-rwxr-xr-x 1 root root  285984 Dec 31 20:17 build/miser-vm
+-rw-r--r-- 1 root root 3792042 Dec 31 20:17 build/miser.mir
+Miser spike X86-64
+
+42 
+make wasm: 6 s
+-rw-r--r-- 1 root root 105506 Dec 31 20:17 build/miser.js
+-rwxr-xr-x 1 root root 259766 Dec 31 20:17 build/miser.wasm
+-rw-r--r-- 1 root root  98952 Dec 31 20:17 build/miser-worker.js
+-rwxr-xr-x 1 root root 254518 Dec 31 20:17 build/miser-worker.wasm
+v22.16.0
+Miser spike WASM32 (:WASM32 :EMSCRIPTEN :UNIX)
+
+42 
+
+== the world and the site, and the site under Node.js
+loaded on the wasm VM in 54 s:
+cl-stack-web-worker 0.2.0
+js-bridge-backend-miser 0.1.0
+js-bridge-protocol 0.1.0
+importScripts('js/js-bridge.js','js/web-worker.js');
+no trace of the build machine in the site
+app.mir            raw   4727448  gzip   1154910  brotli    788140
+miser-worker.wasm  raw    254518  gzip    117300  brotli    100606
+miser-worker.js    raw     98952  gzip     26499  brotli     23599
+js/js-bridge.js    raw      6180  gzip      2226  brotli      1916
+js/modules.js      raw        53  gzip        79  brotli        49
+js/web-worker.js   raw      1654  gzip       830  brotli       693
+worker.js          raw      2282  gzip      1028  brotli       865
+index.html         raw      6885  gzip      2848  brotli      2286
+app.toml           raw        38  gzip        66  brotli        43
+the site under Node.js, app.mir
+  ok   greet: the page's configuration wins
+  ok   title: Lisp calls JavaScript, and logs
+  ok   remind: answered at once, the timer is a later message
+  ok   order, refund, no message: failures with the condition's name
+without a configuration from the page
+  ok   greet: app.toml's value
+known defects on the real bridge
+  ok   js-bridge-protocol#2, a canceled timer whose bridge came from use-value: after cancel 1 pending in Lisp, 1 open in JavaScript; the result still came: [[{"kind":"result","id":1,"ok":true,"value":null,"more":false},{"ok":true}]]; open now 0
+  ok   cl-stack-config#22, an empty :environ: the VM's environment has "from the process environment"; :environ nil gives "config error: env overlay: pass :environ alist on non-SBCL (no portable environ list)", with :env nil "Hello"
+all passed
+
+== the page in a headless browser (msedge.exe)
+  Edg/159.0.4402.78
+opened as a file
+  ok   the page says what to do: [true,true]
+opened over HTTP
+  ok   greet, with the greeting from the page's configuration: "Bonjour, the page!"
+  ok   requests that failed: []
+  ok   greet: "Bonjour, Ada!"
+  ok   title: Lisp asks JavaScript for the old one: "Shop"
+  ok   title: and sets the new one: "Shop (1)"
+  ok   remind: answered at once: ["set",0]
+  ok   remind: the timer came as a later message: 1
+  ok   order: a condition is an answer: ["SIMPLE-ERROR","no stock for tea"]
+  ok   an operation nobody defined: "UNKNOWN-OPERATION"
+  ok   text that is no message: "BAD-MESSAGE"
+  ok   the worker's console: [["info","shop: title changed"],["warning","shop: the tea is ready"],["error","cl-stack-web-worker: Operation failed: no stock for tea"],["error","cl-stack-web-worker: Operation failed: There is no operation named \"refund\""],["error","cl-stack-web-worker: Operation failed: Not a message: \"not json\""]]
+  ok   the same records on the page: ["info","warn","error","error","error"]
+measured
+  download 918197 bytes in 9 files; first answer 138 ms (load 38, boot 24, start-app 10)
+  WebAssembly memory 23.9 MiB
+  one call 0.4 ms, 0.3 ms of it in Lisp (median of 50)
+  one timer of 0 ms, from the page's message to its log record: 1.2 ms (median of 20)
+all passed
