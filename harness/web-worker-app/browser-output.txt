@@ -2,30 +2,30 @@ Miser 123eb7f3566c41e65497ae508ed3b6feb8c19b43, Emscripten 4.0.20, wasm32
 
 == the VMs
 native release: 13 s
--rwxr-xr-x 1 root root 4121920 Dec 31 20:17 build/miser
--rwxr-xr-x 1 root root  285984 Dec 31 20:17 build/miser-vm
--rw-r--r-- 1 root root 3792042 Dec 31 20:17 build/miser.mir
+-rwxr-xr-x 1 root root 4121920 Dec 31 20:22 build/miser
+-rwxr-xr-x 1 root root  285984 Dec 31 20:22 build/miser-vm
+-rw-r--r-- 1 root root 3792042 Dec 31 20:22 build/miser.mir
 Miser spike X86-64
 
 42 
 make wasm: 6 s
--rw-r--r-- 1 root root 105506 Dec 31 20:17 build/miser.js
--rwxr-xr-x 1 root root 259766 Dec 31 20:17 build/miser.wasm
--rw-r--r-- 1 root root  98952 Dec 31 20:17 build/miser-worker.js
--rwxr-xr-x 1 root root 254518 Dec 31 20:17 build/miser-worker.wasm
+-rw-r--r-- 1 root root 105506 Dec 31 20:22 build/miser.js
+-rwxr-xr-x 1 root root 259766 Dec 31 20:22 build/miser.wasm
+-rw-r--r-- 1 root root  98952 Dec 31 20:22 build/miser-worker.js
+-rwxr-xr-x 1 root root 254518 Dec 31 20:22 build/miser-worker.wasm
 v22.16.0
 Miser spike WASM32 (:WASM32 :EMSCRIPTEN :UNIX)
 
 42 
 
 == the world and the site, and the site under Node.js
-loaded on the wasm VM in 54 s:
+loaded on the wasm VM in 55 s:
 cl-stack-web-worker 0.2.0
 js-bridge-backend-miser 0.1.0
 js-bridge-protocol 0.1.0
 importScripts('js/js-bridge.js','js/web-worker.js');
 no trace of the build machine in the site
-app.mir            raw   4727448  gzip   1154910  brotli    788140
+app.mir            raw   4727448  gzip   1154909  brotli    788399
 miser-worker.wasm  raw    254518  gzip    117300  brotli    100606
 miser-worker.js    raw     98952  gzip     26499  brotli     23599
 js/js-bridge.js    raw      6180  gzip      2226  brotli      1916
@@ -64,8 +64,8 @@ opened over HTTP
   ok   the worker's console: [["info","shop: title changed"],["warning","shop: the tea is ready"],["error","cl-stack-web-worker: Operation failed: no stock for tea"],["error","cl-stack-web-worker: Operation failed: There is no operation named \"refund\""],["error","cl-stack-web-worker: Operation failed: Not a message: \"not json\""]]
   ok   the same records on the page: ["info","warn","error","error","error"]
 measured
-  download 918197 bytes in 9 files; first answer 138 ms (load 38, boot 24, start-app 10)
+  download 918456 bytes in 9 files; first answer 115 ms (load 31, boot 26, start-app 10)
   WebAssembly memory 23.9 MiB
-  one call 0.4 ms, 0.3 ms of it in Lisp (median of 50)
-  one timer of 0 ms, from the page's message to its log record: 1.2 ms (median of 20)
+  one call 0.3 ms, 0.3 ms of it in Lisp (median of 50)
+  one timer of 0 ms, from the page's message to its log record: 1 ms (median of 20)
 all passed

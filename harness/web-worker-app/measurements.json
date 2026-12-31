@@ -1,6 +1,6 @@
 {
   "browser": "Edg/159.0.4402.78",
-  "downloadBytes": 918197,
+  "downloadBytes": 918456,
   "files": [
     {
       "name": "index.html",
@@ -40,7 +40,7 @@
     {
       "name": "app.mir",
       "raw": 4727448,
-      "sent": 788140
+      "sent": 788399
     },
     {
       "name": "app.toml",
@@ -48,15 +48,15 @@
       "sent": 43
     }
   ],
-  "firstAnswerMs": 138,
+  "firstAnswerMs": 115,
   "ofIt": {
-    "loadMs": 38,
-    "bootMs": 24,
+    "loadMs": 31,
+    "bootMs": 26,
     "startAppMs": 10
   },
   "wasmMemoryMiB": 23.9,
-  "callMedianMs": 0.4,
+  "callMedianMs": 0.3,
   "callInLispMedianMs": 0.3,
-  "timerRoundTripMedianMs": 1.2,
+  "timerRoundTripMedianMs": 1,
   "frames": 116
 }

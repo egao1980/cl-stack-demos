@@ -115,7 +115,7 @@ async function connect(port) {
     console.log('opened as a file');
     await cdp.send('Page.navigate', { url: pathToFileURL(path.join(site, 'index.html')).href });
     const shown = await until('the notice', () => evaluate("document.readyState === 'complete' && !document.getElementById('notice').hidden && document.getElementById('notice').textContent"));
-    check('the page says what to do', [shown.includes('opened as a file'), shown.includes('serve.js work/out/site 8474')], [true, true]);
+    check('the page says what to do', [shown.includes('opened as a file'), shown.includes('serve.js work/out/site 8480')], [true, true]);
 
     console.log('opened over HTTP');
     await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/` });

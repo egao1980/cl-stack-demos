@@ -14,10 +14,10 @@ The application is [`src/app.lisp`](src/app.lisp): four operations the page can 
 ```powershell
 cd harness/web-worker-app
 pwsh build.ps1 -Miser <checkout of egao1980/miser>      # two minutes, once
-node ../wasm-worker/hello/serve.js work/out/site 8474
+node ../wasm-worker/hello/serve.js work/out/site 8480
 ```
 
-Then open <http://127.0.0.1:8474/>. The page has to come over HTTP: a browser starts no web worker from a file, and the page says so when it is opened as one.
+Then open <http://127.0.0.1:8480/>. The page has to come over HTTP: a browser starts no web worker from a file, and the page says so when it is opened as one.
 
 `build.ps1` needs Docker, `cl-repo`, Node 20, Edge or Chrome and `ffmpeg`. It uses the toolchain container and the server of the neighbour [`wasm-worker/`](../wasm-worker/), and does it all: builds the VM at a pinned commit of Miser, loads the application through ASDF on the wasm VM and saves the world stripped to level 3 ([`web/build-site.sh`](web/build-site.sh)), tests the site's files under Node.js ([`web/node-test.js`](web/node-test.js)), drives the page in a headless browser ([`web/measure.js`](web/measure.js)) and makes the video from its frames.
 
@@ -26,10 +26,10 @@ What the page shows: a call to Lisp (`greet`, with the greeting from the page's 
 | Measured in headless Edge 159 | |
 |---|---|
 | Download, first visit, brotli | 918 kB; of it the world 788 kB (4.7 MB unpacked), the VM 124 kB |
-| First answer after the page started | 138 ms; of it 24 ms to boot the world, 10 ms for `start-app` |
+| First answer after the page started | 115 ms; of it 26 ms to boot the world, 10 ms for `start-app` |
 | WebAssembly memory | 23.9 MiB |
-| One call, page to Lisp and back (median of 50) | 0.4 ms |
-| One timer of 0 ms, from the page's message to the log record of its callback (median of 20) | 1.2 ms |
+| One call, page to Lisp and back (median of 50) | 0.3 ms |
+| One timer of 0 ms, from the page's message to the log record of its callback (median of 20) | 1 ms |
 
 Times vary from run to run by some tens of milliseconds; these are the committed run ([`measurements.json`](measurements.json)).
 
