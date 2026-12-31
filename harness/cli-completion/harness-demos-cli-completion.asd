@@ -14,7 +14,7 @@
   :license "MIT"
   :depends-on ((:version "cli-protocol" "0.9.0")
                (:version "cli-backend-clingon" "0.6.0")
-               (:version "process-protocol" "0.4.2")
+               (:version "process-protocol" "0.16.0")
                (:version "process-backend-uiop" "0.3.5")
                "harness-demos-cli-completion/notes")
   :serial t

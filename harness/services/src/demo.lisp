@@ -239,6 +239,10 @@ measured with the cache's own default clock read before the put."
                     (when (>= elapsed (* 98/100 ttl)) (return nil))
                     (unless present (return t)))))))
 
+(defun nan ()
+  "A double-float NaN, from its IEEE 754 octets."
+  (first (binary-protocol:unpack ">d" (coerce #(#x7F #xF8 0 0 0 0 0 0) '(vector (unsigned-byte 8))))))
+
 (defun demo-review-fixes ()
   (banner "6. Review fixes: the cases the adversarial rounds broke, now passing")
   ;; cache-protocol #1: the default clock was CLOCK_MONOTONIC_COARSE on Linux.
@@ -247,9 +251,7 @@ measured with the cache's own default clock read before the put."
           (ttl-cut-short-count (cache:make-in-memory-ttl-cache) 1/200 200))
   (format t "  cache: :ttl NaN -> ~a~%"
           (handler-case (progn (cache:cache-put (cache:make-in-memory-ttl-cache) "k" "v"
-                                                :ttl (sb-int:with-float-traps-masked (:invalid)
-                                                       (- sb-ext:double-float-positive-infinity
-                                                          sb-ext:double-float-positive-infinity)))
+                                                :ttl (nan))
                           "stored")
             (cache:cache-error (e) (format nil "~(~a~): ~a" (type-of e) e))))
   ;; cache-backend-redis #7: an unescaped / in a password was printed in full.

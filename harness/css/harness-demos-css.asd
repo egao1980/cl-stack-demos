@@ -4,12 +4,13 @@
   :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ((:version "css-protocol" "0.1.0")
-               (:version "css-backend-lass" "0.1.0")
+               (:version "css-backend-lass" "0.1.3")
                (:version "engels" "0.2.2")
                (:version "html-protocol" "0.1.1")
                (:version "markdown-protocol" "0.2.0")
                (:version "org-markup" "0.1.0")
                (:version "html-markdown" "0.1.0")
+               (:version "encoding-protocol" "0.26.0")
                "uiop")
   :serial t
   :pathname "src"

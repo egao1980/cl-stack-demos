@@ -31,7 +31,7 @@
 (defun mini (sheet) (css:write-stylesheet sheet :pretty nil))
 
 (defun utf-8-length (string)
-  (length (sb-ext:string-to-octets string :external-format :utf-8)))
+  (encoding-protocol:utf-8-length string))
 
 (defun rule-label (node)
   "A one-line name for a top-level stylesheet node."

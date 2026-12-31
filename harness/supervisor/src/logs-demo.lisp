@@ -2,7 +2,7 @@
 
 ;;; Demo 7: supervisor-protocol 0.2.0, H8b — rotated, capped unit logs.
 
-(defun octets-of (string) (sb-ext:string-to-octets string :external-format :utf-8))
+(defun octets-of (string) (encoding-protocol:encode-utf-8 string))
 
 (defun stream-bytes (records stream)
   "STREAM's exact bytes rebuilt from :OUTPUT RECORDS: each record's octets, plus
@@ -168,11 +168,13 @@ string CONTAINING, if given), as a string."
 
         ;; 7e: binary output
         (stage "7e. binary output round trip (two text lines, then bytes 0..255, 255..0, 2000 pseudo-random)")
-        (let* ((state (sb-ext:seed-random-state 7))
+        (let* ((state 7)               ; a linear congruential generator: the same bytes in every run
                (data (concatenate '(vector (unsigned-byte 8))
                                   (octets-of (format nil "a text line~%tab~cthere, ESC ~c[1m bold~%" (code-char 9) (code-char 27)))
                                   (loop for i below 256 collect i) (loop for i from 255 downto 0 collect i)
-                                  (loop repeat 2000 collect (random 256 state))))
+                                  (loop repeat 2000
+                                                                          do (setf state (mod (+ (* 1103515245 state) 12345) (expt 2 31)))
+                                                                          collect (ldb (byte 8 16) state))))
                (u (sp:start-unit sup :shell-job
                                      :command (lisp-argv
                                                (format nil "(progn (write-sequence (coerce '~A '(vector (unsigned-byte 8))) sb-sys:*stdout*) (finish-output sb-sys:*stdout*))"

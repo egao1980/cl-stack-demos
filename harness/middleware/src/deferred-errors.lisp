@@ -29,13 +29,19 @@
     (let ((vals (multiple-value-list (funcall thunk))))
       (values (- *finish-calls* before) vals))))
 
+(defun set-global-print-pretty (value)
+  "Set the global *PRINT-PRETTY*, whatever this thread binds. → the old value.
+A new thread has no binding of its own, so its SETF reaches the global one."
+  (concurrency-protocol:join-thread
+   (concurrency-protocol:make-thread (lambda () (shiftf *print-pretty* value))
+                                     :name "set-global")))
+
 (defmacro with-plain-server-printing (&body body)
   "BODY with the global *PRINT-PRETTY* NIL, so the server threads print their
 stderr lines flat (the main thread binds it already)."
-  `(let ((old (sb-ext:symbol-global-value '*print-pretty*)))
-     (setf (sb-ext:symbol-global-value '*print-pretty*) nil)
+  `(let ((old (set-global-print-pretty nil)))
      (unwind-protect (progn ,@body)
-       (setf (sb-ext:symbol-global-value '*print-pretty*) old))))
+       (set-global-print-pretty old))))
 
 ;;; Clack apps answering with a streaming response.
 

@@ -138,15 +138,20 @@
 ;;; Files: kind and permission bits through lstat(2), and stat(1)'s view.
 
 (defun file-kind (path)
-  "→ (values kind mode-bits) with KIND :SOCKET, :FILE, :DIRECTORY, :OTHER, or NIL."
-  (multiple-value-bind (ok dev ino mode) (sb-unix:unix-lstat path)
-    (declare (ignore dev))
-    (if (not ok)
-        nil
-        (values (case (logand mode #o170000)
-                  (#o140000 :socket) (#o100000 :file) (#o040000 :directory) (t :other))
-                (logand mode #o7777)
-                ino))))
+  "→ (values kind mode-bits inode), as lstat(2) sees PATH, with KIND :SOCKET, :FILE,
+:DIRECTORY, :OTHER, or NIL when nothing is there."
+  (multiple-value-bind (code out)
+      (proc:run (list "stat" "-f" "%Mp%Lp %i %HT" path) :output :string :error-output :string :timeout 10)
+    (if (zerop code)
+        (multiple-value-bind (mode end) (parse-integer out :radix 8 :junk-allowed t)
+          (multiple-value-bind (inode end) (parse-integer out :start end :junk-allowed t)
+            (values (cond ((search "Socket" out :start2 end) :socket)
+                          ((search "Regular File" out :start2 end) :file)
+                          ((search "Directory" out :start2 end) :directory)
+                          (t :other))
+                    mode
+                    inode)))
+        nil)))
 
 (defun file-inode (path) (nth-value 2 (file-kind path)))
 
@@ -164,7 +169,9 @@
 
 ;;; This process and its children.
 
-(defun my-pid () (sb-unix:unix-getpid))
+(defun my-pid () (sysinfo-protocol:current-pid))
+
+(defun strerror (errno) (cffi:foreign-funcall "strerror" :int errno :string))
 
 (defun id-of (flag)
   "`id -u` / `id -g` as an integer."

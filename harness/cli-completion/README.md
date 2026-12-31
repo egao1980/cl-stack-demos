@@ -17,7 +17,7 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
   --eval '(harness-demos-cli-completion:run-demos)' > demo-output.txt 2>&1
 ```
 
-Needs `bash` on `PATH`; `/bin/bash` and `zsh` are used when present, skipped otherwise. Section 10 starts SBCL once per TAB (SBCL only: the wrapper uses `sb-ext:*runtime-pathname*`). Runs in under ten seconds.
+Needs `bash` on `PATH`; `/bin/bash` and `zsh` are used when present, skipped otherwise. Section 10 starts a fresh Lisp once per TAB with `process-protocol:fresh-image-command` (SBCL only: the wrapper passes `--end-toplevel-options`). Runs in under ten seconds.
 
 ## What each section shows
 

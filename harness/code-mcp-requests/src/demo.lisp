@@ -449,7 +449,7 @@ mcp-protocol and rpc-backend-stdio, with load output on stderr."
     (format nil "(in-package :cl-user)~%~{~s~%~}" +stub-forms+)))
 
 (defun %asdf-load-form ()
-  (let* ((home (ignore-errors (sb-int:sbcl-homedir-pathname)))
+  (let* ((home (process-protocol:lisp-home))
          (fasl (and home (probe-file (merge-pathnames "contrib/asdf.fasl" home)))))
     (if fasl (format nil "(load ~s)" (%native fasl)) "(require :asdf)")))
 
@@ -460,13 +460,15 @@ TOOLS, plus the extra server KEYS (alternating names and values)."
         (script (merge-pathnames "stub-mcp-server.lisp" *scratch*)))
     (unless (probe-file setup) (%write-file setup (%stub-setup-text)))
     (unless (probe-file script) (%write-file script (%stub-script-text)))
-    (let ((object (obj "command" (%native sb-ext:*runtime-pathname*)
-                       "args" (vector "--core" (%native sb-ext:*core-pathname*)
-                                      "--noinform" "--no-sysinit" "--no-userinit" "--non-interactive"
-                                      "--eval" (%asdf-load-form)
-                                      "--eval" (format nil "(load ~s)" (%native setup))
-                                      "--eval" (format nil "(load ~s)" (%native script)))
-                       "env" (obj "STUB_MCP_TOOLS" tools))))
+    (let* ((lisp (or (process-protocol:fresh-image-command)
+                     (error "No command known to start another ~a." (lisp-implementation-type))))
+           (object (obj "command" (first lisp)
+                        "args" (coerce (append (rest lisp)
+                                               (list "--eval" (%asdf-load-form)
+                                                     "--eval" (format nil "(load ~s)" (%native setup))
+                                                     "--eval" (format nil "(load ~s)" (%native script))))
+                                       'vector)
+                        "env" (obj "STUB_MCP_TOOLS" tools))))
       (loop for (k v) on keys by #'cddr do (setf (gethash k object) v))
       object)))
 

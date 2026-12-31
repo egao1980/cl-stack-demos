@@ -363,14 +363,15 @@
                          :ignore-inherited-configuration)))))
 
 (defun write-notes-binary (bin)
-  "BIN/notes: a sh wrapper that loads the notes app in a fresh SBCL and runs it."
-  (let ((file (merge-pathnames "notes" bin)))
+  "BIN/notes: a sh wrapper that loads the notes app in a fresh copy of this Lisp and runs it."
+  (let ((file (merge-pathnames "notes" bin))
+        (lisp (or (process-protocol:fresh-image-command)
+                  (error "No command known to start another ~a." (lisp-implementation-type)))))
     (ensure-directories-exist file)
     (write-lines file
                  (list "#!/bin/sh"
-                       (format nil "exec ~a --core ~a --noinform --non-interactive --no-sysinit --no-userinit --eval '(require \"asdf\")' --eval '(asdf:load-system \"harness-demos-cli-completion/notes\")' --eval '(harness-demos-cli-completion.notes:notes-main)' --end-toplevel-options \"$@\""
-                               (sh-word (uiop:native-namestring sb-ext:*runtime-pathname*))
-                               (sh-word (uiop:native-namestring sb-ext:*core-pathname*)))))
+                       (format nil "exec ~{~a~^ ~} --eval '(require \"asdf\")' --eval '(asdf:load-system \"harness-demos-cli-completion/notes\")' --eval '(harness-demos-cli-completion.notes:notes-main)' --end-toplevel-options \"$@\""
+                               (mapcar #'sh-word lisp))))
     (run (list "chmod" "+x" (uiop:native-namestring file)) bin)
     file))
 

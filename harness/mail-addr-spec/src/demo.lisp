@@ -67,9 +67,9 @@
   (format t "  limits: 64-octet local part ~a, 65 ~a; 32 x \"é\" (64 octets) ~a, + \"a\" ~a~%"
           (verdict (format nil "~a@example.com" (make-string 64 :initial-element #\a)) nil)
           (verdict (format nil "~a@example.com" (make-string 65 :initial-element #\a)) nil)
-          (verdict (format nil "~a@example.com" (make-string 32 :initial-element #\LATIN_SMALL_LETTER_E_WITH_ACUTE)) t)
-          (verdict (format nil "~aa@example.com" (make-string 32 :initial-element #\LATIN_SMALL_LETTER_E_WITH_ACUTE)) t))
-  (check (not (mail:valid-addr-spec-p (format nil "~aa@example.com" (make-string 32 :initial-element #\LATIN_SMALL_LETTER_E_WITH_ACUTE))))
+          (verdict (format nil "~a@example.com" (make-string 32 :initial-element (code-char #xE9))) t)
+          (verdict (format nil "~aa@example.com" (make-string 32 :initial-element (code-char #xE9))) t))
+  (check (not (mail:valid-addr-spec-p (format nil "~aa@example.com" (make-string 32 :initial-element (code-char #xE9)))))
          "65 octets refused"))
 
 (defun describe-failure (address)

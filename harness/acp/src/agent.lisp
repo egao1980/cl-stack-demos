@@ -272,5 +272,5 @@ directory, becomes <project>). ACP_DEMO_PACE paces the turn."
   "The :TOPLEVEL of the saved agent executable (build-core.sh): serve, then
 exit 0. No banner, no REPL: stdout carries ACP messages only."
   (handler-case (serve-demo-agent)
-    (sb-sys:interactive-interrupt () nil))
+    (process-protocol:user-interrupt () nil))
   (uiop:quit 0))

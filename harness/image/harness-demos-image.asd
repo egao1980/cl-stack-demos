@@ -14,6 +14,7 @@
                (:version "llm-protocol-openai" "0.5.1")
                (:version "event-protocol" "0.2.2")
                (:version "event-backend-libuv" "0.2.2")
+               (:version "concurrency-protocol" "0.4.0")
                (:version "http-protocol" "0.4.0")
                ;; 0.2.21 redials a keep-alive socket the server closed (egao1980/http-backend-async#55)
                (:version "http-backend-async" "0.2.21")

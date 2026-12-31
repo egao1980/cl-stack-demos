@@ -37,7 +37,7 @@ uv run --with httpx python python/httpx_check.py > python-output.txt 2>&1
    - `:max-in-flight-per-host 8`: `io-group-peak-in-flight` 8, server peak 8, 8 connections, 0 failures, 0.47 s (0.38 s is the floor);
    - the default client on the shared group (`*max-in-flight-per-host*` 16): peak 16, 0 failures.
 3. **`:want-stream` from 4 threads.** `send` returns at the headers (0.02 s); each thread reads its 5 lines as they arrive (150 ms apart). At 0.4 s, 4 slots are held (a streamed body holds its slot) and there is no pump thread; afterwards in-flight is 0.
-4. **First HTTPS requests from 8 threads (#107).** http2/client is installed but not loaded. 8 threads send their first HTTPS GET at once. `asdf:find-system`, `component-loaded-p` and `load-system` are wrapped with `sb-int:encapsulate`:
+4. **First HTTPS requests from 8 threads (#107).** http2/client is installed but not loaded. 8 threads send their first HTTPS GET at once. `asdf:find-system`, `component-loaded-p` and `load-system` are wrapped with `rove/mock`:
    - one caller thread did every `load-system` (http2/client once);
    - at most 1 thread was inside ASDF at a time;
    - 8 of 8 answered 200.

@@ -27,13 +27,13 @@
 each event and, when RUN-BOX holds a run, posts the queued events into it
 (POST-IMAGE-EVENTS; the bridge's callback runs on the wire's reader thread).
 SEEN → the events, oldest first."
-  (let ((lock (sb-thread:make-mutex :name "recorder")) (events '()))
+  (let ((lock (concurrency-protocol:make-lock :name "recorder")) (events '()))
     (values (lambda (tools event)
-              (sb-thread:with-mutex (lock) (push event events))
+              (concurrency-protocol:with-lock (lock) (push event events))
               (let ((run (and run-box (car run-box))))
                 (when (and run (null (agent:agent-run-finish-reason run)))
                   (lt:post-image-events tools run))))
-            (lambda () (sb-thread:with-mutex (lock) (reverse events))))))
+            (lambda () (concurrency-protocol:with-lock (lock) (reverse events))))))
 
 (defun %kinds (events) (mapcar #'lt:image-event-kind events))
 

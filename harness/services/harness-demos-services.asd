@@ -9,6 +9,7 @@
                (:version "mq-protocol" "0.1.0")
                (:version "mq-backend-amqp" "0.2.0")
                (:version "mq-backend-kafka" "0.2.1")
+               (:version "binary-protocol" "0.3.0")
                "bordeaux-threads"
                "usocket"
                "quri")

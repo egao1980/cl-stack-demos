@@ -6,7 +6,7 @@
   :depends-on ((:version "acp-protocol" "0.1.0")
                (:version "acp-backend-stdio" "0.1.0")
                (:version "json-protocol" "0.2.3")
-               (:version "process-protocol" "0.4.0")
+               (:version "process-protocol" "0.8.0")
                (:version "process-backend-uiop" "0.3.4")
                "bordeaux-threads" "trivial-gray-streams" "uiop")
   :serial t

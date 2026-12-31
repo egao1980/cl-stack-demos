@@ -13,6 +13,7 @@
                (:version "process-protocol" "0.4.1")
                (:version "process-backend-uiop" "0.3.4")
                "encoding-protocol"
+               "trivial-garbage"
                "bordeaux-threads")
   :serial t
   :pathname "src"
