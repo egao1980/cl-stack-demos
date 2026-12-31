@@ -7,6 +7,7 @@
                (:version "llm-protocol-anthropic" "0.5.0")
                (:version "http-backend-async" "0.2.25")
                "event-backend-libuv"
+               "process-backend-uiop"
                "usocket" "bordeaux-threads" "babel")
   :serial t
   :pathname "src"

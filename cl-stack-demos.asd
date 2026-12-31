@@ -62,11 +62,13 @@
   :in-order-to ((test-op (test-op "cl-stack-demos/tests"))))
 
 (defsystem "cl-stack-demos/tests"
-  :depends-on ("cl-stack-demos" "rove")
+  :depends-on ("cl-stack-demos" "rove" "process-protocol" "process-backend-uiop")
   :pathname "tests"
   :serial t
-  :components ((:file "package")
-               (:file "smoke"))
+  :components ((:file "closure")
+               (:file "package")
+               (:file "smoke")
+               (:file "process-backend"))
   :perform (test-op (o c)
-             (unless (symbol-call :rove :run c)
-               (error "cl-stack-demos tests failed"))))
+                    (unless (symbol-call :rove :run c)
+                      (error "cl-stack-demos tests failed"))))

@@ -8,6 +8,7 @@
                (:version "telemetry-protocol" "0.5.1")
                (:version "log-protocol" "0.3.0")
                "event-backend-libuv"
+               "process-backend-uiop"
                "usocket" "bordeaux-threads" "babel")
   :serial t
   :pathname "src"

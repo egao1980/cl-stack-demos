@@ -1,5 +1,8 @@
 (defpackage #:cl-stack-demos/tests
-  (:use #:cl #:rove #:cl-stack-demos))
+  (:use #:cl #:rove #:cl-stack-demos)
+  (:import-from #:cl-stack-demos/closure
+                #:dependency-name
+                #:process-backend-p))
 
 (in-package #:cl-stack-demos/tests)
 

@@ -6,6 +6,7 @@
   :depends-on ((:version "http-protocol" "0.10.2")
                (:version "http-backend-async" "0.8.0")
                "event-backend-libuv"
+               "process-backend-uiop"
                "usocket" "bordeaux-threads" "babel")
   :serial t
   :pathname "src"

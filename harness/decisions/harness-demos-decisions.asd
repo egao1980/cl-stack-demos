@@ -11,7 +11,8 @@
                (:version "cl-stack-config" "0.3.2")
                "json-protocol"
                "http-backend-async"
-               "event-backend-libuv")
+               "event-backend-libuv"
+               "process-backend-uiop")
   :serial t
   :pathname "src"
   :components ((:file "package")

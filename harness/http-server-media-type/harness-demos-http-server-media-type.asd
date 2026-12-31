@@ -12,6 +12,7 @@
                "http-protocol"
                "http-backend-async"
                "event-backend-libuv"
+               "process-backend-uiop"
                "encoding-protocol")
   :serial t
   :pathname "src"

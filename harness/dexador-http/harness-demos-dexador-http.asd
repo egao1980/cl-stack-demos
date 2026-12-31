@@ -5,6 +5,7 @@
   :license "MIT"
   :depends-on ((:version "http-backend-dexador" "0.2.1")
                "http-protocol"
+               "process-backend-uiop"
                "cl+ssl"
                "usocket" "bordeaux-threads" "babel"
                ;; gzip for the coded form row of demo 4

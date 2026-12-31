@@ -8,6 +8,7 @@
                (:version "http-protocol" "0.12.0")
                (:version "http-backend-async" "0.8.1")
                (:version "event-backend-libuv" "0.2.14")
+               "process-backend-uiop"
                (:version "io-socket" "0.13.0")
                (:version "encoding-protocol" "0.19.0")
                "concurrency-protocol")

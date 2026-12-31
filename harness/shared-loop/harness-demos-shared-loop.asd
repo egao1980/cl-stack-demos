@@ -7,6 +7,7 @@
                "http-protocol"
                "event-protocol"
                "event-backend-libuv"
+               "process-backend-uiop"
                "http-server-protocol"
                "http-server-backend-hunchentoot"
                ;; the ragged-EOF origin's server side of TLS; cl-stack-ssl

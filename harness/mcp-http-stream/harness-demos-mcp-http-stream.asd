@@ -14,6 +14,7 @@
                "http-backend-async"
                "event-protocol"
                "event-backend-libuv"
+               "process-backend-uiop"
                (:version "http-server-protocol" "0.15.0")
                "http-server-backend-async")
   :serial t

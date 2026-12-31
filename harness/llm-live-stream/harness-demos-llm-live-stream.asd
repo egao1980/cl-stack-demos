@@ -7,6 +7,7 @@
                (:version "llm-protocol-openai" "0.7.0")
                (:version "llm-protocol-anthropic" "0.5.0")
                "event-backend-libuv"
+               "process-backend-uiop"
                "usocket" "bordeaux-threads" "babel")
   :serial t
   :pathname "src"

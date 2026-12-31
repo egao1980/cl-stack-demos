@@ -6,6 +6,7 @@
   :depends-on ((:version "event-protocol" "0.10.0")
                "event-protocol/promises"
                (:version "event-backend-libuv" "0.2.17")
+               "process-backend-uiop"
                (:version "event-backend-libev" "0.2.9")
                (:version "http-backend-async" "0.9.0")
                (:version "io-socket" "0.18.0")

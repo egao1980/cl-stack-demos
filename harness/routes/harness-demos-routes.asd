@@ -8,6 +8,7 @@
                (:version "http-protocol" "0.5.2")
                (:version "http-backend-async" "0.4.0")
                (:version "event-backend-libuv" "0.2.8")
+               "process-backend-uiop"
                (:version "encoding-protocol" "0.6.2"))
   :serial t
   :pathname "src"
