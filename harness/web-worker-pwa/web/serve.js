@@ -14,11 +14,11 @@ const TYPES = {
 const DEPARTURES = [['10:05', 'Porto'], ['10:20', 'Faro'], ['10:35', '\u00c9vora'], ['10:50', 'Coimbra'], ['11:05', 'Braga']];
 let edition = 0;
 
-function departures() {
+function departures(issued = new Date().toLocaleTimeString('en-GB')) {
   edition++;
   return JSON.stringify({
     edition,
-    issued: new Date().toLocaleTimeString('en-GB'),
+    issued,
     departures: DEPARTURES.map(([time, to], i) => ({ time, to, platform: `platform ${(i * 3 + edition) % 8 + 1}` })),
   });
 }
@@ -69,7 +69,7 @@ function start(site, port) {
   });
 }
 
-module.exports = { start };
+module.exports = { start, departures };
 
 if (require.main === module) {
   const site = path.resolve(process.argv[2] || 'work/out/site');

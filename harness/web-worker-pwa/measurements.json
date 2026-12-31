@@ -2,7 +2,7 @@
   "browser": "Edg/159.0.4402.78",
   "download": {
     "files": 18,
-    "bytes": 1977777
+    "bytes": 1972428
   },
   "cached": [
     "/",
@@ -24,16 +24,16 @@
     "/worker.js"
   ],
   "firstVisit": {
-    "firstTreeMs": 358,
-    "boardMs": 393
+    "firstTreeMs": 413,
+    "boardMs": 447
   },
   "reload": {
-    "firstTreeMs": 373,
-    "boardMs": 373
+    "firstTreeMs": 490,
+    "boardMs": 490
   },
   "serverStopped": {
-    "firstTreeMs": 352,
-    "boardMs": 352
+    "firstTreeMs": 476,
+    "boardMs": 476
   },
   "memoryMiB": 32.75,
   "frames": 120

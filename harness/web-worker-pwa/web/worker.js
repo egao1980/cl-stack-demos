@@ -7,10 +7,14 @@ importScripts('miser-worker.js', 'js/modules.js'); // modules.js loads the files
 
 jsBridge.register('page.wire', (text) => { postMessage({ wire: text }); return null; });
 
+const WORLD = 'app.mir'; // static-host.js makes it 'app.mir.gz'
+
+// The contents of a file of the application; one that is packed as .gz is unpacked here.
 async function bytes(name) {
   const response = await fetch(name);
   if (!response.ok) throw new Error(`${name}: HTTP ${response.status}`);
-  return new Uint8Array(await response.arrayBuffer());
+  const contents = name.endsWith('.gz') ? new Response(response.body.pipeThrough(new DecompressionStream('gzip'))) : response;
+  return new Uint8Array(await contents.arrayBuffer());
 }
 
 async function start(config) {
@@ -21,7 +25,7 @@ async function start(config) {
       printErr: (line) => console.error(line),
       hostFunctions: jsBridge.hostFunctions,
     }),
-    bytes('app.mir'),
+    bytes(WORLD),
     bytes('app.toml'),
     webWorkerStorage.prepare(),
   ]);
