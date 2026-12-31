@@ -1,16 +1,16 @@
 {
   "browser": "Edg/159.0.4402.78",
-  "downloadBytes": 1234987,
+  "downloadBytes": 1238648,
   "files": [
     {
       "name": "index.html",
-      "raw": 5340,
-      "sent": 1792
+      "raw": 5522,
+      "sent": 1823
     },
     {
       "name": "worker.js",
-      "raw": 1727,
-      "sent": 697
+      "raw": 1811,
+      "sent": 733
     },
     {
       "name": "miser-worker.js",
@@ -24,13 +24,13 @@
     },
     {
       "name": "js/js-bridge.js",
-      "raw": 6180,
-      "sent": 1916
+      "raw": 11254,
+      "sent": 3379
     },
     {
       "name": "js/http-fetch.js",
-      "raw": 6010,
-      "sent": 1967
+      "raw": 5632,
+      "sent": 1844
     },
     {
       "name": "js/web-worker.js",
@@ -43,14 +43,14 @@
       "sent": 5732
     },
     {
+      "name": "app.mir",
+      "raw": 7386144,
+      "sent": 1100096
+    },
+    {
       "name": "miser-worker.wasm",
       "raw": 254518,
       "sent": 100606
-    },
-    {
-      "name": "app.mir",
-      "raw": 7374012,
-      "sent": 1097842
     },
     {
       "name": "app.toml",
@@ -58,8 +58,13 @@
       "sent": 78
     }
   ],
-  "requestThroughLispMedianMs": 3,
-  "requestInWorkerMedianMs": 2.9,
-  "sameFetchFromThePageMedianMs": 1.2,
-  "frames": 117
+  "requestThroughLispMedianMs": 3.6,
+  "requestInWorkerMedianMs": 3.5,
+  "sameFetchFromThePageMedianMs": 1.4,
+  "binaryDownload": {
+    "bytes": 8388608,
+    "inLispMedianMs": 20,
+    "fromThePageMedianMs": 11.3
+  },
+  "frames": 132
 }

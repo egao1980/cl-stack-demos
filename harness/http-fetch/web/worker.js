@@ -20,7 +20,7 @@ async function start(config) {
       print: (line) => console.log(line),
       printErr: (line) => console.error(line),
       hostFunctions: jsBridge.hostFunctions,
-    }),
+    }).then((vm) => jsBridge.attach(vm)), // bodies go straight to and from the VM's memory
     bytes('app.mir'),
     bytes('app.toml'),
   ]);

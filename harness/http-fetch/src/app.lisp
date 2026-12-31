@@ -4,7 +4,7 @@
                     (#:bridge #:js-bridge-protocol)
                     (#:hp #:http-protocol)
                     (#:config #:cl-stack-config))
-  (:export #:start #:entry))
+  (:export #:start #:entry #:map-octet))
 (in-package #:http-fetch-app)
 
 ;;; The application: what is in the .wasm. The page calls the operations; the requests are
@@ -34,6 +34,23 @@
          (tomorrow (aref (gethash "days" forecast) 1)))
     (format nil "~a tomorrow: ~a °C, ~a"
             (gethash "city" forecast) (gethash "high" tomorrow) (gethash "sky" tomorrow))))
+
+;;; A binary body: octets, with no text in between.
+(defun map-octet (index)
+  "The octet that the server puts at INDEX."
+  (logand 255 (logxor index (ash index -8) (ash index -16))))
+
+(bridge:define-operation "download" (args)
+  (declare (ignore args))
+  (let* ((began (get-internal-real-time))
+         (octets (hp:response-body
+                  (http:get (url "api" "/api/map.bin") :timeout 30 :raise-for-status t)))
+         (ms (round (* 1000 (- (get-internal-real-time) began)) internal-time-units-per-second)))
+    (format nil "~a octets in ~d ms, ~:[damaged~;as the server sent them~]"
+            (length octets) ms
+            ;; a sample: a prime step, so that every column of the pattern is seen
+            (loop for index from 0 below (length octets) by 251
+                  always (= (aref octets index) (map-octet index))))))
 
 ;;; A streamed response: the operation returns at once, the chunks are later messages.
 (defvar *stream-request* nil "The handle of the last streamed request.")
