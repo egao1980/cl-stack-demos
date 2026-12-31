@@ -1,0 +1,51 @@
+{
+  "browser": "Edg/159.0.4402.78",
+  "downloadBytes": 1109594,
+  "stores": [
+    {
+      "kind": "opfs",
+      "startEmpty": {
+        "prepareMs": 15.8,
+        "startMs": 10.8,
+        "firstAnswerMs": 118.6
+      },
+      "flushMs": {
+        "100 bytes": 1.9,
+        "1 MB": 6.7
+      },
+      "startWith1MB": {
+        "prepareMs": 23.3,
+        "startMs": 11.2,
+        "firstAnswerMs": 120.1
+      },
+      "startWith11MB": {
+        "prepareMs": 46.9,
+        "startMs": 15.6,
+        "firstAnswerMs": 148.9
+      }
+    },
+    {
+      "kind": "idbfs",
+      "startEmpty": {
+        "prepareMs": 1.6,
+        "startMs": 10.3,
+        "firstAnswerMs": 118
+      },
+      "flushMs": {
+        "100 bytes": 0.6,
+        "1 MB": 0.4
+      },
+      "startWith1MB": {
+        "prepareMs": 4.7,
+        "startMs": 11.4,
+        "firstAnswerMs": 121.1
+      },
+      "startWith11MB": {
+        "prepareMs": 27.6,
+        "startMs": 17.6,
+        "firstAnswerMs": 134.7
+      }
+    }
+  ],
+  "frames": 114
+}
