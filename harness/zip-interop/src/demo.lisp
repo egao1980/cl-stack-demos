@@ -563,6 +563,19 @@ the condition it stopped on (NIL when it finished)."
         (and (eql code 0) (remove #\Return stdout)))
     (error () nil)))
 
+(defun linux-tool-output (path &rest command)
+  "What COMMAND prints for the file PATH; on Windows also tried through WSL.
+The second value is true when WSL ran it."
+  (let ((native (apply #'tool-output (append command (list (namestring path))))))
+    (if (or native (not (uiop:os-windows-p)))
+        (values native nil)
+        (let ((wsl-path (tool-output "wsl" "wslpath" "-a"
+                                     (substitute #\/ #\\ (namestring path)))))
+          (values (and wsl-path
+                       (apply #'tool-output "wsl"
+                              (append command (list (string-right-trim '(#\Newline) wsl-path)))))
+                  t)))))
+
 (defun print-indented (text)
   (with-input-from-string (in text)
     (loop for line = (read-line in nil) while line do (out "    ~a~%" line))))
@@ -593,8 +606,9 @@ the condition it stopped on (NIL when it finished)."
       (when listing
         (print-indented listing)
         (check listing (format nil "~{~a~%~}" names) "ar t")))
-    (let ((info (tool-output "dpkg-deb" "--info" (namestring path))))
-      (out "  dpkg-deb --info hello-lisp.deb~:[: dpkg-deb is not installed here~;~]~%" info)
+    (multiple-value-bind (info wsl-p) (linux-tool-output path "dpkg-deb" "--info")
+      (out "  dpkg-deb --info hello-lisp.deb~:[: dpkg-deb is not installed here~;~:[~; (Linux, through WSL)~]~]~%"
+           info wsl-p)
       (when info
         (print-indented info)
         (check (and (search "Package: hello-lisp" info) t) t "dpkg-deb --info")))
@@ -609,6 +623,36 @@ the condition it stopped on (NIL when it finished)."
                    (build-deb "debian-binary-format"))))
       (check fixed deb "use-value" :test #'equalp)
       (out "    use-value \"debian-binary\": the same package as above~%"))))
+
+;;; compression-protocol 0.18.0 (#68): long member names --------------------
+
+(defun section-ar-long-names (dir)
+  (let* ((names '("notes.txt" "sixteen-bytes-ab" "release notes 2026.txt"))
+         (entries (mapcar (lambda (name) (list name (format nil "text of ~a~%" name))) names)))
+    (out "~%  Members ~{~s~^, ~}:~%" names)
+    (handler-case (zip:write-archive-bytes entries :format :ar)
+      (zip:ar-name-error (c)
+        (check (zip:ar-name-error-name c) "release notes 2026.txt" "refused by default")
+        (out "    no :long-names -> ar-name-error: ~a~%" (zip:ar-name-error-reason c)))
+      (:no-error (octets) (check octets nil "a long name is refused by default")))
+    (dolist (convention '(:gnu :bsd))
+      (let* ((octets (zip:write-archive-bytes entries :format :ar :long-names convention
+                                                      :date +tar-date+))
+             (path (write-octets (merge-pathnames (format nil "~(~a~).a" convention) dir) octets))
+             (archive (zip:open-archive path :format :ar)))
+        (out "    :long-names ~(~s~), ~d octets, read back:~{ ~s~}~%" convention (length octets)
+             (mapcar #'zip:archive-entry-name (zip:archive-entries archive)))
+        (check (mapcar (lambda (e) (list (zip:archive-entry-name e)
+                                         (text-of (zip:read-entry archive e))))
+                       (zip:archive-entries archive))
+               entries "round trip")
+        (let ((listing (tool-output "ar" "t" (namestring path))))
+          (out "      ar t~:[: ar is not installed here~;~]~%" listing)
+          (when listing
+            (print-indented listing)
+            ;; :gnu is checked with GNU ar only; Apple's was not tried on it.
+            (unless (and (eq convention :gnu) (uiop:os-macosx-p))
+              (check listing (format nil "~{~a~%~}" names) "ar t"))))))))
 
 (defun run-demos ()
   (setf *checks* 0 *mismatches* 0 *failed-sections* '())
@@ -637,8 +681,9 @@ the condition it stopped on (NIL when it finished)."
              (section-stream dir))
            (section "7. Links and an oversized entry (compression-protocol 0.16.0)"
              (section-links dir))
-           (section "8. A .deb is an ar archive (compression-protocol 0.17.0)"
-             (section-ar dir)))
+           (section "8. A .deb is an ar archive; long member names (compression-protocol 0.18.0)"
+             (section-ar dir)
+             (section-ar-long-names dir)))
       (uiop:delete-directory-tree dir :validate t :if-does-not-exist :ignore)))
   (out "~&~%Parity (compression-protocol tests): 5 of 5 entries agree with zipfile both ways.~%")
   (out "~d checks, ~d mismatches~@[, sections stopped: ~{~a~^; ~}~]~%"

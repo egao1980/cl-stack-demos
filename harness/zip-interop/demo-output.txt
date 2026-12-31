@@ -1,5 +1,5 @@
-; cl-repo run, compression-protocol 0.17.0 + compression-backend-chipz 0.7.0 from GHCR (load and compile lines dropped)
-compression-protocol 0.17.0 (SBCL 2.6.11, Win32): zip deflate + dates, read by CPython zipfile; trailing data; tar modes + dates; streaming tar; tar links + skip-entry; ar
+; cl-repo run, compression-protocol 0.18.0 + compression-backend-chipz 0.7.0 from GHCR (load and compile lines dropped)
+compression-protocol 0.18.0 (SBCL 2.6.11, Win32): zip deflate + dates, read by CPython zipfile; trailing data; tar modes + dates; streaming tar; tar links + skip-entry; ar
 
 ==============================================================================
 == 1. One set of entries, stored and deflated
@@ -129,7 +129,7 @@ WARNING: 25 octets of trailing data at offset 52, after the last bzip2 stream
     models/                      0         0  00000000
     models/weights.bin     4194304   4194304  5F234446
     after.txt                   27        27  D9928FE6
-    the walk consed 3.4 KiB for a 4096 KiB entry
+    the walk consed 8.6 KiB for a 4096 KiB entry
 
   The same walk reading at most 16 octets of each entry: the rest is skipped.
     entry                     size      read  CRC-32
@@ -172,7 +172,7 @@ WARNING: 25 octets of trailing data at offset 52, after the last bzip2 stream
     entries handed out: notes.txt, models/, after.txt
 
 ==============================================================================
-== 8. A .deb is an ar archive (compression-protocol 0.17.0)
+== 8. A .deb is an ar archive; long member names (compression-protocol 0.18.0)
 ==============================================================================
   hello-lisp.deb, written with (write-archive-bytes … :format :ar), 532 octets:
     debian-binary        4  0644  2026-12-25 09:30:00
@@ -190,11 +190,32 @@ WARNING: 25 octets of trailing data at offset 52, after the last bzip2 stream
     debian-binary
     control.tar.gz
     data.tar.gz
-  dpkg-deb --info hello-lisp.deb: dpkg-deb is not installed here
+  dpkg-deb --info hello-lisp.deb (Linux, through WSL)
+     new Debian package, version 2.0.
+     size 532 bytes: control archive=222 bytes.
+         138 bytes,     5 lines      control
+     Package: hello-lisp
+     Version: 1.0
+     Architecture: all
+     Maintainer: Nobody <nobody@example.invalid>
+     Description: built by the zip-interop demo
 
   A name the 16-byte field cannot hold:
-    -> ar-name-error: 20 UTF-8 bytes do not fit the 16-byte name field
+    -> ar-name-error: 20 UTF-8 bytes do not fit the 16-byte name field without :LONG-NAMES :GNU or :BSD
     use-value "debian-binary": the same package as above
 
+  Members "notes.txt", "sixteen-bytes-ab", "release notes 2026.txt":
+    no :long-names -> ar-name-error: the name contains a space, which needs :LONG-NAMES :GNU or :BSD
+    :long-names :gnu, 366 octets, read back: "notes.txt" "sixteen-bytes-ab" "release notes 2026.txt"
+      ar t
+    notes.txt
+    sixteen-bytes-ab
+    release notes 2026.txt
+    :long-names :bsd, 302 octets, read back: "notes.txt" "sixteen-bytes-ab" "release notes 2026.txt"
+      ar t
+    notes.txt
+    sixteen-bytes-ab
+    release notes 2026.txt
+
 Parity (compression-protocol tests): 5 of 5 entries agree with zipfile both ways.
-178 checks, 0 mismatches
+184 checks, 0 mismatches
