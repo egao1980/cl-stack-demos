@@ -1,6 +1,6 @@
 # An encrypted Matrix room
 
-Three devices, a server that is only a hash table, and a room the server cannot read. `harness-demos-matrix-encryption` runs the cryptography of a Matrix client on **cl-stack-vodozemac 0.12.0.1** ([cl-stack#1460](https://github.com/egao1980/cl-stack/issues/1460)), the binding of vodozemac.
+Three devices, a server that is only a hash table, and a room the server cannot read. `harness-demos-matrix-encryption` runs the cryptography of a Matrix client on **cl-stack-vodozemac 0.12.0.2** ([cl-stack#1460](https://github.com/egao1980/cl-stack/issues/1460)), the binding of vodozemac.
 
 - **Keys.** Each device uploads an identity key and signed one-time keys. Alice checks the signature before she uses one.
 - **Room key.** Alice makes a Megolm group session and sends its key to Bob over an Olm session.
