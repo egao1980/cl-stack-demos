@@ -90,4 +90,4 @@ if (-not $SkipBrowser) {
 }
 $parts | ForEach-Object { $_ } | Set-Content -Encoding utf8 "$here/browser-output.txt"
 "wrote $here/browser-output.txt"
-"To open the page: node ../wasm-worker/hello/serve.js work/out/site 8474   then http://127.0.0.1:8474/"
+"To open the page: node ../wasm-worker/hello/serve.js work/out/site 8480   then http://127.0.0.1:8480/"

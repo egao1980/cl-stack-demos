@@ -136,7 +136,7 @@ function startWorker() {
 if (location.protocol === 'file:') {
   notice('This page is opened as a file. A browser does not start a web worker from a file: the page has to come over HTTP. ',
          'In the directory harness/web-worker-app of cl-stack-demos, after the build, run',
-         code('node ../wasm-worker/hello/serve.js work/out/site 8474'), 'and open', code('http://127.0.0.1:8474/'));
+         code('node ../wasm-worker/hello/serve.js work/out/site 8480'), 'and open', code('http://127.0.0.1:8480/'));
 } else {
   startWorker();
 }
