@@ -1,0 +1,40 @@
+{
+  "browser": "Edg/159.0.4402.78",
+  "download": {
+    "files": 18,
+    "bytes": 1977777
+  },
+  "cached": [
+    "/",
+    "/app.mir",
+    "/app.toml",
+    "/dom-view.js",
+    "/icon-192.png",
+    "/icon-512.png",
+    "/index.html",
+    "/js/http-fetch.js",
+    "/js/js-bridge.js",
+    "/js/modules.js",
+    "/js/web-worker-storage.js",
+    "/js/web-worker.js",
+    "/manifest.webmanifest",
+    "/miser-worker.js",
+    "/miser-worker.wasm",
+    "/wire-view.js",
+    "/worker.js"
+  ],
+  "firstVisit": {
+    "firstTreeMs": 358,
+    "boardMs": 393
+  },
+  "reload": {
+    "firstTreeMs": 373,
+    "boardMs": 373
+  },
+  "serverStopped": {
+    "firstTreeMs": 352,
+    "boardMs": 352
+  },
+  "memoryMiB": 32.75,
+  "frames": 120
+}

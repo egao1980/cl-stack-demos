@@ -1,0 +1,12 @@
+(defpackage #:web-worker-board
+  (:use #:cl)
+  (:local-nicknames (#:bridge #:js-bridge-protocol)
+                    (#:config #:cl-stack-config)
+                    (#:headless #:stack-ui-headless)
+                    (#:hp #:http-protocol)
+                    (#:path #:cl-stack-pathlib)
+                    (#:storage #:web-worker-storage)
+                    (#:ui #:ui-protocol)
+                    (#:wire #:ui-wire)
+                    (#:worker #:cl-stack-web-worker))
+  (:export #:start #:entry))

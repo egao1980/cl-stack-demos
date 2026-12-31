@@ -1,0 +1,92 @@
+# web-worker-pwa demo: an installable application that starts with no server
+
+`harness-demos-web-worker-pwa` is the closing demo of the WASM / PWA first slice ([cl-stack#1510](https://github.com/egao1980/cl-stack/issues/1510)): a departures board whose program, user interface included, is a Common Lisp image (Miser in WebAssembly) in a web worker. It uses the published pieces together:
+
+| Piece | Here it |
+|---|---|
+| `cl-stack-web-worker` 0.4.1, `js-bridge-backend-miser` 0.1.0 | starts the application and picks the backends |
+| `http-protocol` on `http-backend-fetch` 0.1.0 | fetches the board from the page's own origin |
+| `web-worker-storage` 0.1.1 | keeps it in a file, `/board/departures.json` |
+| `ui-protocol` 0.29.1, `ui-wire` 0.16.0 | are the program (model, update, view) and its wire to the page |
+| a manifest and a service worker, in [`web/`](web/) | make it installable and let it start offline |
+
+[Video](departures.mp4) (15 s): a first visit, a refresh, a reload, the browser started again with the server stopped, a refresh that fails, the server back. Output: [`demo-output.txt`](demo-output.txt).
+
+## Run it
+
+```powershell
+cd harness/web-worker-pwa
+pwsh build.ps1 -Miser <checkout of egao1980/miser>      # six minutes, once
+node web/serve.js work/out/site 8495
+```
+
+Then open <http://127.0.0.1:8495/>. The page has to come over HTTP, and says so when it is opened as a file.
+
+1. **First visit.** Nothing is stored, so the program asks the server. The server numbers its answers: this is edition 1.
+2. **Reload.** The stored board is there, and nothing was requested. **Refresh** gets the next edition.
+3. **Stop the server** (Ctrl+C), close the browser, and open the address again. The application starts and shows the stored board. **Refresh** now shows Lisp's condition below the board: `HTTP-CONNECTION-ERROR`.
+4. **Start the server again.** Refresh works.
+
+The browser offers to install it (in Edge, the icon in the address bar).
+
+`build.ps1` needs Docker, `cl-repo`, Node 20 or later, Edge or Chrome, and `ffmpeg`. It uses the toolchain container of the neighbour [`wasm-worker/`](../wasm-worker/), builds the VM from a pinned commit of Miser, loads the application on it and saves the stripped world ([`web/build-site.sh`](web/build-site.sh)). Then it goes through the steps above in a headless browser with a new profile, and makes the video from its frames ([`web/measure.js`](web/measure.js)):
+
+```powershell
+ffmpeg -y -framerate 8 -i work/out/frames/f%04d.png -vf scale=900:-2 -c:v libx264 -pix_fmt yuv420p -crf 30 -movflags +faststart departures.mp4
+```
+
+## The application
+
+[`src/board.lisp`](src/board.lisp) is a `ui-protocol` program and names no browser. With a stored board it starts from the file and asks nobody:
+
+```lisp
+(defmethod ui:ui-init ((program board))
+  (let ((stored (stored-board)))
+    (if stored
+        (list :board stored :origin :stored)
+        (values '(:asking t) (ui:effect #'request-board)))))
+```
+
+`request-board` calls `http-protocol:send-async`, so the worker is free while the server answers. The answer is a later message to the program. A document is stored only after it was read as JSON; a failed request changes nothing but the condition on the page.
+
+[`src/run.lisp`](src/run.lisp) connects the program to the page. There is no thread: each message from JavaScript is one turn of the run, and a `ui-wire` post channel sends the page what changed.
+
+**The view is ui-wire, not DOM code of this demo.** `wire-view.js` and `dom-view.js` come from the `ui-wire` package; the page only starts the worker and passes messages. It fitted with no change. It has a price: the world is 1.8 MB (brotli), where that of [`web-worker-storage`](../web-worker-storage/), with a view in plain DOM, is 1.0 MB, and the first answer takes about three times as long. An application with one list and a button does not need it; one with a real interface does not want to write that by hand.
+
+## The service worker
+
+[`web/sw.js`](web/sw.js) keeps the application's own files, and nothing else:
+
+| Cached | Not cached |
+|---|---|
+| the page, `worker.js`, the VM (`miser-worker.js`, `.wasm`), the world (`app.mir`), `app.toml`, the JavaScript files of the Lisp systems and of ui-wire, the manifest, the icons | `api/departures.json`. The service worker leaves that request to the browser. The stored board is a file of the application, and with no server Lisp gets the condition instead of an old answer that looks new |
+
+It is registered when the application has drawn itself, so its downloads do not slow the first start. It asks for each file with [`no-cache`](https://developer.mozilla.org/en-US/docs/Web/API/Request/cache), and a server that sends an `ETag` does not send a file again that the page just loaded. If one file cannot be fetched, [nothing is installed](https://developer.mozilla.org/en-US/docs/Web/API/Cache/addAll), and the application goes on needing the server.
+
+**Updates.** The cache is named after a hash of the files. A new build is therefore another `sw.js`, which the browser finds on the next visit with a connection. It fills a cache of its own next to the old one, and the page says that a new version is ready. The new version starts [when no page of the old one is open](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers); a reload is not enough. The old cache is deleted then. Page, VM and world always come from one build. The stored board is not touched.
+
+**What a deployment needs**
+
+- **HTTPS.** Service workers and [installing](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable) need it; `localhost` and `127.0.0.1` are excepted.
+- Compression for `app.mir`: a host that does not know the type sends 11 MB instead of 1.8.
+- A document at `api/departures.json`, next to the page. It can be a file. All addresses are relative, so the application can be in any directory.
+
+The browser can delete the cache and the stored files when the disk is full ([when](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)); this demo does not ask for `navigator.storage.persist()`.
+
+## Measured
+
+Headless Edge 159 on Windows x64, server on the same machine, medians of 9, from the committed run ([`measurements.json`](measurements.json)). They vary by some tens of milliseconds from run to run.
+
+| | First answer of Lisp | The board is on the page |
+|---|---|---|
+| First visit | 358 ms | 393 ms, with the request |
+| Reload, from the service worker's cache | 373 ms | 373 ms, from the file |
+| Server stopped | 352 ms | 352 ms, from the file |
+
+The first visit downloads 1.98 MB (brotli). On a real connection its time is that of the download; the other two rows do not depend on it. The WebAssembly memory is 32.75 MiB.
+
+## Limits
+
+- Tested in Edge only, not in Firefox or Safari, and installing was not done: the run asks the browser what speaks against it, and the answer is nothing.
+- One tab at a time has the storage. A second one fetches its board on every start, does not keep it, and says so ([`web-worker-storage`](../web-worker-storage/)).
+- The packaging is by hand. `app-package-backend-pwa` ([cl-stack#1481](https://github.com/egao1980/cl-stack/issues/1481)) is to do it from an application's description.

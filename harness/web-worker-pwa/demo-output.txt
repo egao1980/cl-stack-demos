@@ -1,0 +1,83 @@
+Miser 123eb7f3566c41e65497ae508ed3b6feb8c19b43, Emscripten 4.0.20, wasm32
+
+== the VMs
+native release: 14 s
+-rwxr-xr-x 1 root root 4121920 Dec 31 22:02 build/miser
+-rwxr-xr-x 1 root root  285984 Dec 31 22:02 build/miser-vm
+-rw-r--r-- 1 root root 3792042 Dec 31 22:02 build/miser.mir
+Miser spike X86-64
+
+42 
+make wasm: 5 s
+-rw-r--r-- 1 root root 105506 Dec 31 22:02 build/miser.js
+-rwxr-xr-x 1 root root 259766 Dec 31 22:02 build/miser.wasm
+-rw-r--r-- 1 root root  98952 Dec 31 22:02 build/miser-worker.js
+-rwxr-xr-x 1 root root 254518 Dec 31 22:02 build/miser-worker.wasm
+v22.16.0
+Miser spike WASM32 (:WASM32 :EMSCRIPTEN :UNIX)
+
+42 
+
+== the world and the site
+loaded on the wasm VM in 239 s:
+cl-stack-web-worker 0.4.1
+http-backend-fetch 0.1.0
+web-worker-storage 0.1.1
+js-bridge-backend-miser 0.1.0
+ui-protocol 0.29.1
+ui-wire 0.16.0
+importScripts('js/js-bridge.js','js/http-fetch.js','js/web-worker.js','js/web-worker-storage.js');
+const CACHE = `${PREFIX}27611a29ab5c`;
+const FILES = ['./', 'app.mir','app.toml','dom-view.js','icon-192.png','icon-512.png','index.html','js/http-fetch.js','js/js-bridge.js','js/modules.js','js/web-worker-storage.js','js/web-worker.js','manifest.webmanifest','miser-worker.js','miser-worker.wasm','wire-view.js','worker.js'];
+no trace of the build machine in the site
+app.mir            raw  11424584  gzip   2587922  brotli   1800168
+miser-worker.wasm  raw    254518  gzip    117300  brotli    100606
+dom-view.js        raw     15171  gzip      3796  brotli      3239
+miser-worker.js    raw     98952  gzip     26499  brotli     23599
+sw.js              raw      1935  gzip       964  brotli       786
+wire-view.js       raw     27785  gzip      8083  brotli      7091
+worker.js          raw      1821  gzip       887  brotli       731
+js/http-fetch.js   raw      6010  gzip      2298  brotli      1967
+js/js-bridge.js    raw      6180  gzip      2226  brotli      1916
+js/modules.js      raw        99  gzip       100  brotli        65
+js/web-worker-storage.js raw     20906  gzip      6583  brotli      5732
+js/web-worker.js   raw      1654  gzip       830  brotli       693
+index.html         raw      5809  gzip      2531  brotli      2012
+manifest.webmanifest raw       534  gzip       324  brotli       245
+app.toml           raw        77  gzip        99  brotli        78
+
+== the page in a headless browser (msedge.exe)
+  Edg/159.0.4402.78, a new profile
+opened as a file
+  ok   the page says what to do: [true,true]
+1. the first visit
+  ok   a board from the server, stored: ["Edition 1",5,"Fetched from the server and stored in this browser."]
+  ok   requests that failed: []
+  ok   sent twice, once for each of its addresses, / and /index.html: ["index.html"]
+  in the service worker's cache: / /app.mir /app.toml /dom-view.js /icon-192.png /icon-512.png /index.html /js/http-fetch.js /js/js-bridge.js /js/modules.js /js/web-worker-storage.js /js/web-worker.js /manifest.webmanifest /miser-worker.js /miser-worker.wasm /wire-view.js /worker.js
+  ok   the board is not in it: false
+  ok   what the browser has against installing it: []
+  ok   Refresh: ["Edition 2",null]
+2. a reload
+  ok   the stored copy: ["Edition 2",5,"This is the copy stored in this browser."]
+  ok   requests for the board: 0
+  ok   files sent by the server: []
+  ok   Refresh: ["Edition 3","Fetched from the server and stored in this browser."]
+3. the browser is closed, the server is stopped, the browser starts again
+  ok   the stored copy: ["Edition 3",5,"This is the copy stored in this browser."]
+  Refresh: HTTP-CONNECTION-ERROR: Failed to fetch The browser does not say why: no connection to http://127.0.0.1:64648, it broke, or too many redirects.
+  ok   the condition, and the board is still there: ["HTTP-CONNECTION-ERROR","Edition 3",5]
+4. the server is back
+  ok   Refresh: ["Edition 4",null]
+  ok   a second tab has no storage and says so: ["Edition 5","Fetched from the server, but not stored.","There is no persistent storage: another tab or worker has the storage open"]
+5. the server has a new build
+  ok   this visit has the old one, and is told: ["Departures","A new version is ready. It starts when all tabs and windows of this application have been closed."]
+  ok   a reload is not enough: "Departures"
+  ok   closed and opened again: the new one, with the stored board: ["Departures, next build","Edition 4"]
+  ok   caches: [true]
+measured (medians of 9, ms after the page started)
+  first visit: first answer of Lisp 358, the board 393
+  reload, server running: first answer of Lisp 373, the board 373
+  server stopped: first answer of Lisp 352, the board 352
+  download 1977777 bytes in 18 files, WebAssembly memory 32.75 MiB
+all passed
