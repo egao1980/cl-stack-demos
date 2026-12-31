@@ -58,7 +58,7 @@ function call(form) {
     const id = nextId++;
     const sent = performance.now();
     pending.set(id, (message) => resolve({ ...message, form, roundTripMs: performance.now() - sent }));
-    worker.postMessage({ id, form, world });
+    worker.postMessage({ id, form, world, page: location.href });
   });
 }
 
