@@ -21,7 +21,7 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
   --eval '(uiop:quit (if (harness-demos-cli-facade:run-demos) 0 1))' > demo-output.txt 2>&1
 ```
 
-Needs nothing but SBCL and `cl-repo`. Log timestamps are printed as `<time>`. [`demo-output.txt`](demo-output.txt) is a run on Windows.
+Needs nothing but SBCL and `cl-repo` (with Roswell: `ros +Q run --` in place of `sbcl`). A run exits 1 when a result is not the expected one. Log timestamps are printed as `<time>`. [`demo-output.txt`](demo-output.txt) is a run on Windows with the published 0.1.0, without the compiler's lines.
 
 ## Found on the way
 
