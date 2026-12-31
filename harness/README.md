@@ -133,6 +133,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`htmx-context/`](htmx-context/) | Two htmx apps over one handler table, each with its own `:context`, read by every handler kind including SSE streams. | [README](htmx-context/README.md) |
 | [`canvas-csp/`](canvas-csp/) | Canvas pages and the security policy for styles, checked in headless Chrome. | [README](canvas-csp/README.md) |
 | [`canvas-wasm/`](canvas-wasm/) | Move a slider to redraw a chart in the browser, then replace its Wasm transform from a running Lisp REPL. | [README](canvas-wasm/README.md) |
+| [`wasm-worker/`](wasm-worker/) | Common Lisp in a web worker: a Miser image in WebAssembly answers a page with no server behind it, as a small PWA that starts offline ([video](wasm-worker/hello.mp4)). Ten stack libraries, a `ui-protocol` run and both ends of `ui-wire` load on the wasm VM. Sizes, start-up times and memory measured in headless Edge. | [README](wasm-worker/README.md) |
 | [`css/`](css/) | A classless page styled by a stylesheet built in Lisp, with themes, scoping and unused-rule checks. | [README](css/README.md) |
 | [`browser/`](browser/) | Playwright-style jobs on a real headless Chrome. | [README](browser/README.md) |
 | [`io-socket-server/`](io-socket-server/) | Socket listeners, TLS accept and read deadlines, UDP, peer address of a stream. | [README](io-socket-server/README.md) |

@@ -1,0 +1,131 @@
+{
+  "browser": "msedge.exe",
+  "world": "app-json.mir",
+  "url": "http://127.0.0.1:<port>/?world=app-json.mir",
+  "userAgent": "Edg/159.0.4402.78",
+  "cold": {
+    "firstAnswerMs": 136,
+    "runtimeReadyMs": 19,
+    "worldFetchedMs": 57,
+    "worldBootedMs": 77,
+    "firstCallLispMs": 15.2,
+    "worldBytes": 4978476,
+    "wasmMemoryMiB": 67.375,
+    "controlledByServiceWorker": false,
+    "requestsToServer": 18,
+    "bytesFromServer": 2826441,
+    "answer": "{\"message\":\"Hello, page, from Miser spike on WASM32\",\"call\":1}"
+  },
+  "transfer": [
+    {
+      "name": "index.html",
+      "raw": 4551,
+      "sent": 4551
+    },
+    {
+      "name": "worker.js",
+      "raw": 1973,
+      "sent": 1973
+    },
+    {
+      "name": "manifest.webmanifest",
+      "raw": 402,
+      "sent": 402
+    },
+    {
+      "name": "icon.svg",
+      "raw": 245,
+      "sent": 245
+    },
+    {
+      "name": "sw.js",
+      "raw": 1192,
+      "sent": 1192
+    },
+    {
+      "name": "miser.js",
+      "raw": 98061,
+      "sent": 23406
+    },
+    {
+      "name": "miser.wasm",
+      "raw": 255159,
+      "sent": 100876
+    },
+    {
+      "name": "app-json.mir",
+      "raw": 4978476,
+      "sent": 885316
+    },
+    {
+      "name": "app.mir",
+      "raw": 3786507,
+      "sent": 786915
+    }
+  ],
+  "calls": [
+    {
+      "form": "{\"op\": \"sum\", \"numbers\": [1, 2.5, 1e3]}",
+      "value": "{\"sum\":1003.5,\"call\":2}",
+      "lispMs": 2.8,
+      "roundTripMs": 3.1
+    },
+    {
+      "form": "{\"op\": \"echo\", \"value\": {\"nested\": [true, null, \"π\"]}}",
+      "value": "{\"value\":{\"nested\":[true,null,\"π\"]},\"call\":3}",
+      "lispMs": 2,
+      "roundTripMs": 2
+    },
+    {
+      "form": "{\"op\": \"nope\"}",
+      "value": "{\"error\":\"SIMPLE-ERROR\",\"message\":\"Unknown operation \\\"nope\\\".\"}",
+      "lispMs": 1.6,
+      "roundTripMs": 1.7
+    },
+    {
+      "form": "{\"op\": ",
+      "value": "{\"error\":\"JSON-SYNTAX-ERROR\",\"message\":\"JSON syntax error at position 7 (line 1, column 7), end of input: unexpected end of input\"}",
+      "lispMs": 2.4,
+      "roundTripMs": 2.7
+    },
+    {
+      "form": "{\"op\": \"hello\", \"name\": \"the same world\"}",
+      "value": "{\"message\":\"Hello, the same world, from Miser spike on WASM32\",\"call\":6}",
+      "lispMs": 1.4,
+      "roundTripMs": 1.7
+    }
+  ],
+  "wasmMemoryAfterCallsMiB": 67.375,
+  "roundTrip50": {
+    "request": "{\"op\": \"echo\", \"value\": 1}",
+    "medianMs": 0.6,
+    "maxMs": 1.3
+  },
+  "warm": {
+    "firstAnswerMs": 73,
+    "runtimeReadyMs": 12,
+    "worldFetchedMs": 12,
+    "worldBootedMs": 29,
+    "firstCallLispMs": 13.3,
+    "worldBytes": 4978476,
+    "wasmMemoryMiB": 67.375,
+    "controlledByServiceWorker": true,
+    "requestsToServer": 0,
+    "bytesFromServer": 0,
+    "answer": "{\"message\":\"Hello, page, from Miser spike on WASM32\",\"call\":1}"
+  },
+  "offline": {
+    "firstAnswerMs": 72,
+    "runtimeReadyMs": 10,
+    "worldFetchedMs": 10,
+    "worldBootedMs": 29,
+    "firstCallLispMs": 13.9,
+    "worldBytes": 4978476,
+    "wasmMemoryMiB": 67.375,
+    "controlledByServiceWorker": true,
+    "requestsToServer": 0,
+    "bytesFromServer": 0,
+    "answer": "{\"message\":\"Hello, page, from Miser spike on WASM32\",\"call\":1}"
+  },
+  "frames": 122
+}

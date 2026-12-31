@@ -1,0 +1,216 @@
+Miser b4d2ae81dcebe2c09fc45023288d1570086a9a60, Emscripten 4.0.20, wasm32
+
+== build: native Miser and the stock wasm VM under Node
+native release: 14 s
+-rwxr-xr-x 1 root root 4111784 Dec 31 17:32 build/miser
+-rwxr-xr-x 1 root root  281864 Dec 31 17:32 build/miser-vm
+-rw-r--r-- 1 root root 3781911 Dec 31 17:32 build/miser.mir
+Miser spike X86-64
+
+42 
+make wasm: 6 s
+-rw-r--r-- 1 root root 105506 Dec 31 17:32 build/miser.js
+-rwxr-xr-x 1 root root 259719 Dec 31 17:32 build/miser.wasm
+v22.16.0
+Miser spike WASM32 (:WASM32 :EMSCRIPTEN :UNIX)
+
+42 
+
+== build: worlds with stack libraries, on the wasm VM
+libraries loaded and the base world saved on the wasm VM in 72 s
+Miser spike on WASM32; features (:WASM32 :EMSCRIPTEN :UNIX)
+loaded json-protocol               9.3 s 
+loaded json-backend-jzon           4.8 s 
+loaded log-protocol                3.1 s 
+loaded html-protocol               1.9 s 
+loaded toml-protocol               1.8 s 
+loaded cl-stack-pathlib           17.8 s 
+loaded datetime-protocol           0.3 s 
+loaded event-protocol              1.6 s 
+loaded policy-protocol             6.3 s 
+loaded http-protocol              15.4 s 
+OS probes on the wasm VM (libs/probe.lisp):
+(LISP-IMPLEMENTATION-VERSION)
+  => ("spike")
+(LIST (MACHINE-TYPE) (SOFTWARE-TYPE) (MACHINE-INSTANCE))
+  => (("WASM32" "Emscripten" "emscripten"))
+(UIOP/OS:GETENV "HOME")
+  => ("/home/web_user")
+(UIOP/OS:GETENV "PATH")
+  => ("/")
+(USER-HOMEDIR-PATHNAME)
+  => (#P"/home/web_user/")
+(UIOP/OS:GETCWD)
+  => (#P"/build/miser/")
+(INTEGERP (GET-UNIVERSAL-TIME))
+  => (T)
+(LET ((START (GET-INTERNAL-REAL-TIME))) (SLEEP 0.05) (>= (- (GET-INTERNAL-REAL-TIME) START) 1))
+  => (T)
+(PROGN (REQUIRE "miser-thread") T)
+  => (T)
+(LET ((LOCK (BORDEAUX-THREADS:MAKE-LOCK))) (BORDEAUX-THREADS:WITH-LOCK-HELD (LOCK) :HELD))
+  => (:HELD)
+(BORDEAUX-THREADS:JOIN-THREAD (BORDEAUX-THREADS:MAKE-THREAD (LAMBDA NIL (+ 1 2))))
+  => SIMPLE-ERROR: A thread cannot be made: Resource temporarily unavailable
+(PROGN (REQUIRE "miser-fiber") T)
+  => (T)
+(PROGN (REQUIRE "miser-socket") T)
+  => (T)
+(UIOP/RUN-PROGRAM:RUN-PROGRAM (QUOTE ("echo" "hi")) :OUTPUT :STRING)
+  => PROGRAM-NOT-FOUND: There is no program echo.
+(WITH-OPEN-FILE (OUT "/tmp/probe.txt" :DIRECTION :OUTPUT :IF-EXISTS :SUPERSEDE) (WRITE-LINE "written" OUT))
+  => ("written")
+(WITH-OPEN-FILE (IN "/tmp/probe.txt") (READ-LINE IN))
+  => ("written" NIL)
+(JSON-PROTOCOL:ENCODE (JSON-PROTOCOL:DECODE "{\"a\": [1, 2.5, null, true]}"))
+  => ("{\"a\":[1,2.5,null,true]}")
+(EXPT 2 200)
+  => (1606938044258990275541962092341162602522202993782792835301376)
+(FLOAT (/ 1 3) 1.0d0)
+  => (0.3333333333333333d0)
+(STRING-UPCASE "straße π")
+  => ("STRAßE π")
+UI probe on the wasm VM (libs/probe-ui.lisp): a ui-protocol run and ui-wire's two ends, stepped by hand:
+loaded ui-protocol in 126.3 s
+loaded ui-protocol/headless in 12.2 s
+loaded ui-wire in 15.3 s
+loaded ui-wire/conformance in 15.8 s
+(PROGN (MULTIPLE-VALUE-SETQ (*RUN* *ENDPOINT*) (UI-WIRE.CONFORMANCE:MAKE-CONFORMANCE-RUN :RUN-ID "run-1")) (TYPE-OF *ENDPOINT*))
+  => UI-WIRE:WIRE-ENDPOINT
+(PROGN (SETF *VIEW* (UI-WIRE:MAKE-WIRE-VIEW :PRINCIPAL "Ada" :REPORTS (QUOTE ((:CHANGE . :VALUE))))) (TYPE-OF *VIEW*))
+  => UI-WIRE:WIRE-VIEW
+(MULTIPLE-VALUE-BIND (OURS THEIRS) (UI-WIRE:MAKE-MEMORY-CHANNEL-PAIR) (SETF *CONNECTION* (UI-WIRE:WIRE-ACCEPT *ENDPOINT* OURS)) (UI-WIRE:WIRE-VIEW-CONNECT *VIEW* THEIRS) (TYPE-OF *CONNECTION*))
+  => UI-WIRE:WIRE-CONNECTION
+(UI-WIRE:WIRE-PUMP *CONNECTION*)
+  => 1
+(UI-WIRE:WIRE-VIEW-PUMP *VIEW*)
+  => 2
+(UI-WIRE:WIRE-VIEW-LINK *VIEW*)
+  => :CONNECTED
+(UI-WIRE:WIRE-VIEW-FIRE *VIEW* (QUOTE ("w" "name")) :CHANGE "Ada")
+  => (:ID 1 :STATUS :SENT)
+(UI-WIRE:WIRE-PUMP *CONNECTION*)
+  => 2
+(PROGN (STACK-UI-HEADLESS:UI-STEP *RUN*) :STEPPED)
+  => :STEPPED
+(UI-WIRE:WIRE-PUMP *CONNECTION*)
+  => 0
+(UI-WIRE:WIRE-VIEW-PUMP *VIEW*)
+  => 2
+(UI-WIRE:WIRE-VIEW-RESULTS *VIEW*)
+  => ((:ID 1 :STATUS :APPLIED))
+(UI-WIRE:WIRE-VIEW-COMMIT *VIEW*)
+  => 2
+(PROGN (UI-PROTOCOL:UI-STOP *RUN*) :STOPPED)
+  => :STOPPED
+app-eval-l0.mir    raw  30256579  gzip   6808536  brotli   4736831
+app-json-l1.mir    raw  27477497  gzip   6038929  brotli   4195039
+app-json-l2.mir    raw  24755056  gzip   5363427  brotli   3693379
+app-json-l3.mir    raw   4978476  gzip   1306025  brotli    885316
+
+== site: sizes, and the Node smoke test of each world
+miser.js           raw     98061  gzip     26231  brotli     23406
+miser.wasm         raw    255159  gzip    117582  brotli    100876
+app-json.mir       raw   4978476  gzip   1306022  brotli    885316
+app.mir            raw   3786507  gzip   1044095  brotli    786915
+app-json.mir: boot status 0 in 72.6 ms
+     16.03 ms  {"op": "hello", "name": "node"}
+            => {"message":"Hello, node, from Miser spike on WASM32","call":1}
+      4.40 ms  {"op": "sum", "numbers": [1, 2.5, 1e3]}
+            => {"sum":1003.5,"call":2}
+      2.75 ms  {"op": "echo", "value": {"nested": [true, null, "π"]}}
+            => {"value":{"nested":[true,null,"π"]},"call":3}
+      2.00 ms  {"op": "nope"}
+            => {"error":"SIMPLE-ERROR","message":"Unknown operation \"nope\"."}
+      3.12 ms  {"op": 
+            => {"error":"JSON-SYNTAX-ERROR","message":"JSON syntax error at position 7 (line 1, column 7), end of input: unexpected end of input"}
+  wasm memory 67.4 MiB
+app.mir: boot status 0 in 284.7 ms
+      3.21 ms  (hello "node")
+            => ok "Hello, node, from Miser spike on WASM32 (call 1, 2^100 = 1267650600228229401496703205376)"
+     42.12 ms  (reduce #'+ (loop for i below 100000 collect i))
+            => ok 4999950000
+      2.16 ms  (car 1)
+            => error TYPE-ERROR: The value 1 is not of type LIST.
+      0.65 ms  (hello "node again")
+            => ok "Hello, node again, from Miser spike on WASM32 (call 4, 2^100 = 1267650600228229401496703205376)"
+  wasm memory 66.2 MiB
+
+== site-big: the unstripped world with the ten libraries, ASDF and the compiler
+miser.js           raw     98061  gzip     26231  brotli     23406
+miser.wasm         raw    255159  gzip    117582  brotli    100876
+app-eval-libs.mir  raw  30256579  gzip   6808538  brotli   4736831
+app.mir            raw   3786507  gzip   1044095  brotli    786915
+app-eval-libs.mir: boot status 0 in 213.9 ms
+     12.78 ms  (hello "node")
+            => ok "Hello, node, from Miser spike on WASM32 (call 1, 2^100 = 1267650600228229401496703205376)"
+     86.96 ms  (reduce #'+ (loop for i below 100000 collect i))
+            => ok 4999950000
+      1.75 ms  (car 1)
+            => error TYPE-ERROR: The value 1 is not of type LIST.
+      0.93 ms  (hello "node again")
+            => ok "Hello, node again, from Miser spike on WASM32 (call 4, 2^100 = 1267650600228229401496703205376)"
+  wasm memory 96.5 MiB
+app.mir: boot status 0 in 236.6 ms
+      1.00 ms  (hello "node")
+            => ok "Hello, node, from Miser spike on WASM32 (call 1, 2^100 = 1267650600228229401496703205376)"
+     39.08 ms  (reduce #'+ (loop for i below 100000 collect i))
+            => ok 4999950000
+      2.40 ms  (car 1)
+            => error TYPE-ERROR: The value 1 is not of type LIST.
+      0.51 ms  (hello "node again")
+            => ok "Hello, node again, from Miser spike on WASM32 (call 4, 2^100 = 1267650600228229401496703205376)"
+  wasm memory 66.2 MiB
+
+== browser: app.mir in a web worker (headless msedge.exe)
+cold: first answer after 135 ms; 18 requests, 2728040 bytes from the server
+  (hello "page") => ok "Hello, page, from Miser spike on WASM32 (call 1, 2^100 = 1267650600228229401496703205376)"
+call: (reduce #'+ (loop for i below 100000 collect i))
+  => ok 4999950000  (36.40 ms in Lisp, 36.70 ms round trip)
+call: (let ((table (make-hash-table :test (quote equal)))) (setf (gethash "answer" table) (* 6 7)) (gethash "answer" table))
+  => ok 42  (1.20 ms in Lisp, 1.50 ms round trip)
+call: (car 1)
+  => error TYPE-ERROR: The value 1 is not of type LIST.  (2.20 ms in Lisp, 2.50 ms round trip)
+call: (hello "the same world")
+  => ok "Hello, the same world, from Miser spike on WASM32 (call 5, 2^100 = 1267650600228229401496703205376)"  (0.60 ms in Lisp, 1.00 ms round trip)
+50 calls of (+ 1 2): median 0.300 ms, max 0.900 ms round trip
+warm: first answer after 72 ms; 0 requests, 0 bytes from the server
+  (hello "page") => ok "Hello, page, from Miser spike on WASM32 (call 1, 2^100 = 1267650600228229401496703205376)"
+offline: first answer after 75 ms; 0 requests, 0 bytes from the server
+  (hello "page") => ok "Hello, page, from Miser spike on WASM32 (call 1, 2^100 = 1267650600228229401496703205376)"
+
+== browser: app-json.mir in a web worker (headless msedge.exe)
+cold: first answer after 136 ms; 18 requests, 2826441 bytes from the server
+  {"op": "hello", "name": "page"} => {"message":"Hello, page, from Miser spike on WASM32","call":1}
+call: {"op": "sum", "numbers": [1, 2.5, 1e3]}
+  => {"sum":1003.5,"call":2}  (2.80 ms in Lisp, 3.10 ms round trip)
+call: {"op": "echo", "value": {"nested": [true, null, "π"]}}
+  => {"value":{"nested":[true,null,"π"]},"call":3}  (2.00 ms in Lisp, 2.00 ms round trip)
+call: {"op": "nope"}
+  => {"error":"SIMPLE-ERROR","message":"Unknown operation \"nope\"."}  (1.60 ms in Lisp, 1.70 ms round trip)
+call: {"op": 
+  => {"error":"JSON-SYNTAX-ERROR","message":"JSON syntax error at position 7 (line 1, column 7), end of input: unexpected end of input"}  (2.40 ms in Lisp, 2.70 ms round trip)
+call: {"op": "hello", "name": "the same world"}
+  => {"message":"Hello, the same world, from Miser spike on WASM32","call":6}  (1.40 ms in Lisp, 1.70 ms round trip)
+50 calls of {"op": "echo", "value": 1}: median 0.600 ms, max 1.300 ms round trip
+warm: first answer after 73 ms; 0 requests, 0 bytes from the server
+  {"op": "hello", "name": "page"} => {"message":"Hello, page, from Miser spike on WASM32","call":1}
+offline: first answer after 72 ms; 0 requests, 0 bytes from the server
+  {"op": "hello", "name": "page"} => {"message":"Hello, page, from Miser spike on WASM32","call":1}
+
+== browser: app-eval-libs.mir in a web worker (headless msedge.exe)
+cold: first answer after 473 ms; 18 requests, 10529481 bytes from the server
+  (hello "page") => ok "Hello, page, from Miser spike on WASM32 (call 1, 2^100 = 1267650600228229401496703205376)"
+call: (reduce #'+ (loop for i below 100000 collect i))
+  => ok 4999950000  (44.00 ms in Lisp, 44.20 ms round trip)
+call: (let ((table (make-hash-table :test (quote equal)))) (setf (gethash "answer" table) (* 6 7)) (gethash "answer" table))
+  => ok 42  (1.50 ms in Lisp, 1.60 ms round trip)
+call: (car 1)
+  => error TYPE-ERROR: The value 1 is not of type LIST.  (1.10 ms in Lisp, 1.30 ms round trip)
+call: (hello "the same world")
+  => ok "Hello, the same world, from Miser spike on WASM32 (call 5, 2^100 = 1267650600228229401496703205376)"  (0.80 ms in Lisp, 0.80 ms round trip)
+50 calls of (+ 1 2): median 0.300 ms, max 0.800 ms round trip
+warm: first answer after 128 ms; 0 requests, 0 bytes from the server
+  (hello "page") => ok "Hello, page, from Miser spike on WASM32 (call 1, 2^100 = 1267650600228229401496703205376)"
+offline: first answer after 120 ms; 0 requests, 0 bytes from the server
+  (hello "page") => ok "Hello, page, from Miser spike on WASM32 (call 1, 2^100 = 1267650600228229401496703205376)"
