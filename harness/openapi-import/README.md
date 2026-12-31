@@ -1,6 +1,6 @@
 # Clients and servers from an OpenAPI document
 
-`harness-demos-openapi-import` shows `parse-api`, `define-client` and `define-server` of **openapi-protocol 0.5.0** ([#15](https://github.com/egao1980/openapi-protocol/issues/15), [README](https://github.com/egao1980/openapi-protocol#clients-and-servers-from-a-document-050)).
+`harness-demos-openapi-import` shows `parse-api`, `define-client` and `define-server` of **openapi-protocol 0.6.0** ([#15](https://github.com/egao1980/openapi-protocol/issues/15), [README](https://github.com/egao1980/openapi-protocol#clients-and-servers-from-a-document-050)).
 
 [`library.yaml`](library.yaml) describes a small API. [`src/library.lisp`](src/library.lisp) makes both sides from it; the only code written by hand is three handlers. They talk over 127.0.0.1:18641. [`demo-output.txt`](demo-output.txt) is the last run; the cl-repo sync and compile output before it is cut.
 

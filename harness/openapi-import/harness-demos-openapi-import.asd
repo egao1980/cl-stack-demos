@@ -1,9 +1,9 @@
 (defsystem "harness-demos-openapi-import"
   :version "0.1.0"
-  :description "Demo of openapi-protocol 0.5.0: a client and a server generated from one OpenAPI document, talking over loopback; errors and restarts; a backend of one's own; the Matrix client-server API."
+  :description "Demo of openapi-protocol 0.6.0: a client and a server generated from one OpenAPI document, talking over loopback; errors and restarts; a backend of one's own; the Matrix client-server API."
   :author "Nikolai Matiushev"
   :license "MIT"
-  :depends-on ((:version "openapi-protocol" "0.5.2")
+  :depends-on ((:version "openapi-protocol" "0.6.0")
                "openapi-protocol/client"
                "openapi-protocol/server"
                (:version "json-backend-jzon" "0.13.3")
