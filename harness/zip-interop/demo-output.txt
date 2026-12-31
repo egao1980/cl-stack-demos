@@ -1,5 +1,5 @@
-; cl-repo run, compression-protocol 0.16.0 + compression-backend-chipz 0.7.0 from GHCR (load and compile lines dropped)
-compression-protocol 0.16.0 (SBCL 2.6.11, Darwin): zip deflate + dates, read by CPython zipfile; trailing data; tar modes + dates; streaming tar; tar links + skip-entry
+; cl-repo run, compression-protocol 0.17.0 + compression-backend-chipz 0.7.0 from GHCR (load and compile lines dropped)
+compression-protocol 0.17.0 (SBCL 2.6.11, Win32): zip deflate + dates, read by CPython zipfile; trailing data; tar modes + dates; streaming tar; tar links + skip-entry; ar
 
 ==============================================================================
 == 1. One set of entries, stored and deflated
@@ -31,7 +31,7 @@ compression-protocol 0.16.0 (SBCL 2.6.11, Darwin): zip deflate + dates, read by 
 ==============================================================================
 == 2. CPython zipfile opens both (uv run python)
 ==============================================================================
-  CPython 3.15.2, zipfile.ZipFile("demo-stored.zip"):
+  CPython 3.13.2, zipfile.ZipFile("demo-stored.zip"):
     testzip() -> None
     README.txt         ZIP_STORED    2720/ 2720  (2026 12 8 14 30 16)  CRC as written
     data/weather.csv   ZIP_STORED    9531/ 9531  (2026 12 8 14 30 16)  CRC as written
@@ -39,7 +39,7 @@ compression-protocol 0.16.0 (SBCL 2.6.11, Darwin): zip deflate + dates, read by 
     notes/größe.txt    ZIP_STORED      15/   15  (2026 12 8 14 30 16)  CRC as written  utf-8 flag
     empty.txt          ZIP_STORED       0/    0  (2026 12 8 14 30 16)  CRC as written
 
-  CPython 3.15.2, zipfile.ZipFile("demo-deflate.zip"):
+  CPython 3.13.2, zipfile.ZipFile("demo-deflate.zip"):
     testzip() -> None
     README.txt         ZIP_DEFLATED    94/ 2720  (2026 12 8 14 30 16)  CRC as written
     data/weather.csv   ZIP_DEFLATED  3476/ 9531  (2026 12 8 14 30 16)  CRC as written
@@ -99,7 +99,7 @@ WARNING: 25 octets of trailing data at offset 52, after the last bzip2 stream
 
   Two writes of the same entries are equal: T
 
-  CPython 3.15.2, tarfile.open("demo.tar.gz"):
+  CPython 3.13.2, tarfile.open("demo.tar.gz"):
     bin/run.sh     mode 0755  mtime 1735787045
     etc/app.conf   mode 0644  mtime 1798191000
     README.txt     mode 0644  mtime 1798191000
@@ -129,7 +129,7 @@ WARNING: 25 octets of trailing data at offset 52, after the last bzip2 stream
     models/                      0         0  00000000
     models/weights.bin     4194304   4194304  5F234446
     after.txt                   27        27  D9928FE6
-    the walk consed 21.4 KiB for a 4096 KiB entry
+    the walk consed 3.4 KiB for a 4096 KiB entry
 
   The same walk reading at most 16 octets of each entry: the rest is skipped.
     entry                     size      read  CRC-32
@@ -138,7 +138,7 @@ WARNING: 25 octets of trailing data at offset 52, after the last bzip2 stream
     models/weights.bin     4194304        16  A0B736A5
     after.txt                   27        16  67A11700
 
-  CPython 3.15.2, tarfile.open("layer.tar.gz") sees the same entries:
+  CPython 3.13.2, tarfile.open("layer.tar.gz") sees the same entries:
     notes.txt                   28
     models                       0
     models/weights.bin     4194304
@@ -171,5 +171,30 @@ WARNING: 25 octets of trailing data at offset 52, after the last bzip2 stream
     skipping one entry: decompressed data (:TAR) exceeds 1,048,576 bytes
     entries handed out: notes.txt, models/, after.txt
 
+==============================================================================
+== 8. A .deb is an ar archive (compression-protocol 0.17.0)
+==============================================================================
+  hello-lisp.deb, written with (write-archive-bytes … :format :ar), 532 octets:
+    debian-binary        4  0644  2026-12-25 09:30:00
+    control.tar.gz     222  0644  2026-12-25 09:30:00
+    data.tar.gz        118  0644  2026-12-25 09:30:00
+  Its control file, read back through both archives:
+    Package: hello-lisp
+    Version: 1.0
+    Architecture: all
+    Maintainer: Nobody <nobody@example.invalid>
+    Description: built by the zip-interop demo
+  A second build gives the same octets.
+
+  ar t hello-lisp.deb
+    debian-binary
+    control.tar.gz
+    data.tar.gz
+  dpkg-deb --info hello-lisp.deb: dpkg-deb is not installed here
+
+  A name the 16-byte field cannot hold:
+    -> ar-name-error: 20 UTF-8 bytes do not fit the 16-byte name field
+    use-value "debian-binary": the same package as above
+
 Parity (compression-protocol tests): 5 of 5 entries agree with zipfile both ways.
-172 checks, 0 mismatches
+178 checks, 0 mismatches

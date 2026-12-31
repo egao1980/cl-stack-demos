@@ -1,0 +1,26 @@
+schema-protocol 0.10.2, schema-protocol-json 0.8.7 (SBCL 2.6.11, Win32)
+
+== 1. A keyword beside oneOf: dependentRequired, a refund needs a reason
+  card, as a payment                             card
+  refund with a reason, as a payment             card
+  refund without a reason, as a payment          :rejected
+  the same document as a card                    card
+  in the property of an order                    :rejected
+  in an array of an order                        :rejected
+  validp 'card of the card made above            t
+  validp 'payment of it                          nil
+
+== 2. The same with DEFSCHEMA: a VALIDATE-OBJECT-AS method on the union
+  a named cat, as a pet                          cat
+  a nameless cat, as a pet                       :rejected
+  a nameless cat, as a cat                       cat
+  issues in the slot of a home                   ((("pet" "name") "a registered pet has a name"))
+
+== 3. Failure path: the condition, and USE-VALUE for the property
+  signalled: Schema validation failed
+  $: /dependentRequired: property "refund" needs "reason"
+
+  condition                                      schema-protocol-json:json-schema-validation-error
+  the order's payment: last4, any refund?        ("4242" nil)
+
+14 checks, 0 mismatches
