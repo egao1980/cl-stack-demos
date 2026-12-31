@@ -1,4 +1,4 @@
-cl-stack-vodozemac 0.12.0.1, vodozemac 0.12.0
+cl-stack-vodozemac 0.12.0.2, vodozemac 0.12.0
 
 == Three devices publish their keys
   alice uploads an identity key and 5 signed one-time keys
@@ -7,7 +7,7 @@ cl-stack-vodozemac 0.12.0.1, vodozemac 0.12.0
 
 == Alice opens an encrypted room with Bob
   alice -> bob: the room key, in an Olm message of type 0 and 526 characters
-  the server stores: AwgAEhCJLM2e...
+  the server stores: AwgAEhBnTtUR...
 
 == Carol joins later
   alice -> carol: the room key, in an Olm message of type 0 and 526 characters
