@@ -1,0 +1,65 @@
+openapi-protocol 0.5.0, SBCL 2.6.11
+
+
+== 1. Read a document (YAML here, JSON the same)
+  (parse-api #p"library.yaml")
+      => #<API Library 1.0.0, 4 operations>
+      listBooks  GET    /books           security (("token"))
+      addBook    POST   /books           security (("token"))
+      getBook    GET    /books/{bookId}  security (("token"))
+      removeBook DELETE /books/{bookId}  security (("token"))
+  through JSON and back, the same tree, x-table included
+      => T
+  a reference to a file nobody gave
+      => Unresolved reference file:///paths.json#/a: no document file:///paths.json (a :resolver supplies other documents)
+  the same with restart USE-VALUE and an empty object
+      => #<API NIL NIL, 0 operations>
+
+
+== 2. The generated client calls the generated server
+  (add-book '(:title "SICP" :author (:name "Abelson") :tags ("lisp")))
+      => BOOK, 201
+         {"author":{"name":"Abelson"},"id":1,"tags":["lisp"],"title":"SICP"}
+  (library-schemas:title (get-book 2))
+      => PAIP
+  (list-books :limit 1 :tag '("a b" "c&d"))
+      => [{"author":{"name":"Abelson"},"id":1,"tags":["lisp"],"title":"SICP"}]
+  its handler got
+      => {"limit":1,"tag":["a b","c&d"]}
+         authorization: Bearer demo-token
+
+
+== 3. Errors are conditions, with restarts
+  (get-book 9)
+      => API-CLIENT-ERROR: getBook answered 404
+         body {"code":"no-such-book"}
+  restart USE-VALUE
+      => NO-BOOK
+  restart RETRY-REQUEST, after a third book is added
+      => {"id":3,"title":"On Lisp"}
+  retries
+      => 1
+  (add-book '(:title "")), stopped before it is sent
+      => Schema validation failed
+  title: string length must be >= 1
+  (list-books :limit 99), stopped by the server
+      => {"detail":"request validation failed","errors":[{"input":99,"loc":["query","limit"],"msg":"expected (INTEGER 1 50)"}],"status":422,"title":"Unprocessable Content","type":"about:blank"}
+  (remove-book 1), no handler yet
+      => removeBook answered 501
+
+
+== 4. Another target is one method
+  a GENERATE-CALL that prints curl commands; (curl-list-books :limit 2 :tag '("a b"))
+      curl -X GET 'http://127.0.0.1:18641/books?limit=2&tag=a%20b'
+
+
+== 5. The Matrix client-server API v1.20 (2.7 MB, from openapi-protocol's tests)
+  parse-api
+      => #<API Matrix Client-Server API v1.20, 172 operations>
+  write-client, compiled and loaded
+      => 172 functions, 728 classes
+      left out of the server: peekEvents: GET /_matrix/client/v3/events is another operation's route
+      left out of the server: inviteUser: POST /_matrix/client/v3/rooms/{roomId}/invite is another operation's route
+
+
+done
