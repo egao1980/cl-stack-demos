@@ -1,0 +1,56 @@
+cl-stack-vodozemac 0.12.0.1, vodozemac 0.12.0
+
+== Three devices publish their keys
+  alice uploads an identity key and 5 signed one-time keys
+  bob uploads an identity key and 5 signed one-time keys
+  carol uploads an identity key and 5 signed one-time keys
+
+== Alice opens an encrypted room with Bob
+  alice -> bob: the room key, in an Olm message of type 0 and 526 characters
+  the server stores: AwgAEhCJLM2e...
+
+== Carol joins later
+  alice -> carol: the room key, in an Olm message of type 0 and 526 characters
+  bob reads:
+    Lunch at noon?
+    The usual place.
+    Carol is coming too ✓
+  ok  Bob reads all three
+  carol reads:
+    vodozemac-decryption-error, :UNKNOWN-MESSAGE-INDEX
+      group-decrypt: the message index is before the first one this session knows.
+      restart: use-value
+    [unable to decrypt]
+    vodozemac-decryption-error, :UNKNOWN-MESSAGE-INDEX
+      group-decrypt: the message index is before the first one this session knows.
+      restart: use-value
+    [unable to decrypt]
+    Carol is coming too ✓
+  ok  Carol reads only the third
+
+== A server that meddles
+  bob reads:
+    vodozemac-decryption-error, :SIGNATURE
+      group-decrypt: the signature does not verify.
+      restart: use-value
+    [unable to decrypt]
+    The usual place.
+  ok  a changed message is refused, and the next one still read
+  ok  the same message again has the same index, which gives a replay away
+    vodozemac-verification-error: ed25519-verify: the signature does not verify.
+  ok  a one-time key that Bob did not sign is refused
+
+== Alice and Bob compare what they see
+  ok  both screens show the same three numbers
+  ok  and the same seven emoji
+  ok  the MAC of Bob's device key holds
+    vodozemac-verification-error: verify-sas-mac: the MAC does not match.
+  ok  the MAC of another key does not
+
+== Bob's device restarts
+  on disk: 1248 characters
+  ok  the account is the same after a restart
+    vodozemac-pickle-error: unpickle: the pickle key is wrong, or the pickle was changed.
+  ok  another storage key does not open it
+
+all checks passed
