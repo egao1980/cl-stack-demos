@@ -8,8 +8,8 @@
   (asdf:system-relative-pathname "harness-demos-app-packaging" name))
 
 (defun describe-hello-window (bundle)
-  "BUNDLE has the executable and its native libraries. :KIND :GUI is what makes Windows
-open no console; the picture is a file of the page, a resource."
+  "BUNDLE has the executable, built for a window, its native libraries and the webview's
+helper program. The picture is a file of the page, a resource."
   (make-application
    :name "hello-window" :version "1.0.0" :display-name "Hello window"
    :identifier "org.example.hello-window" :summary "Shows a window"
@@ -54,7 +54,7 @@ VIDEO is the film to write (needs ffmpeg), or NIL. True when each step did what 
            (sources (demo-file "hello-window/"))
            (*labels* (append (directory-labels temporary "<tmp>/")
                              (directory-labels sources "hello-window/")))
-           (application (describe-hello-window (build-program "hello-window" sources))))
+           (application (describe-hello-window (build-program "hello-window" sources :gui t))))
       (show-description application)
       (section "3. Package it for Windows")
       (let* ((result (report-package
