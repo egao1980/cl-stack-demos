@@ -2,6 +2,8 @@
 
   in greeter/: cl-repo bundle greeter
   => greeter/dist/greeter/
+  bundle.sexp: greeter.exe, a console program for windows/amd64
+    native libraries: 0, helper programs: none
 
 == 2. Describe the application, once
 
@@ -39,8 +41,8 @@
   -- windows-portable, for windows --
   left out: :commands-on-path: the format cannot express it
   left out: :os-requirements: the format cannot express it
-  greeter-1.0.0-windows-amd64.zip, 21,213,590 bytes
-  sha256 a0004e122caabee2d3a3259222314826067d08e92f022105e437f6a328b6054b
+  greeter-1.0.0-windows-amd64.zip, 21,250,960 bytes
+  sha256 fc09b21b1acbc2e27887477bb52e0e014574360bcbe7152a52d1189c8cb6e8a5
   the executable inside is this machine's: the package is a real one
   PE subsystem of the packaged greeter: console
   services.json:
@@ -66,8 +68,9 @@
     |     }
     |   }
     | ]
-  files, read back from the package (7):
+  files, read back from the package (8):
     greeter-1.0.0-windows-amd64/app-package.sexp
+    greeter-1.0.0-windows-amd64/bundle.sexp
     greeter-1.0.0-windows-amd64/greeter.exe
     greeter-1.0.0-windows-amd64/greeter.ico
     greeter-1.0.0-windows-amd64/install.ps1
@@ -96,5 +99,9 @@
   invalid-application:
     :missing-executable: no :program payload holds the executable greeter
     :missing-maintainer: a .deb needs a maintainer, "Name <address>"
+
+  a Windows package that takes this console program for one with a window:
+  invalid-application:
+    :console-bundle: greeter.exe is a console program; build it with `cl-repo bundle --gui` (bundle-application with :gui t)
 
 Every step did what it should.

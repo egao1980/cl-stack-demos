@@ -13,13 +13,23 @@
   (or (stack-process:find-program (if (uiop:os-windows-p) "cl-repo.cmd" "cl-repo"))
       (error "No cl-repo on PATH.")))
 
-(defun build-program (system directory)
-  "Bundle SYSTEM, whose sources are in DIRECTORY, and return the directory with its executable."
+(defun build-program (system directory &key gui)
+  "Bundle SYSTEM, whose sources are in DIRECTORY, and return the directory with its
+executable. GUI: a program with a window, which needs no console."
   (section "1. Build the executable")
-  (say "in ~a/: ~{~a~^ ~}" system (bundle-command system))
-  (let ((bundle (bundle-application system :directory directory
-                                           :cl-repo (cl-repo-program))))
+  (say "in ~a/: ~{~a~^ ~}" system (bundle-command system :gui gui))
+  (let* ((bundle (bundle-application system :directory directory :gui gui
+                                            :cl-repo (cl-repo-program)))
+         (manifest (or (bundle-manifest bundle)
+                       (error "~a has no bundle.sexp: cl-repo 0.57.0 or later is needed."
+                              (path-text bundle)))))
     (say "=> ~a" (path-text bundle))
+    (destructuring-bind (&key executable application-type os arch libraries helpers
+                         &allow-other-keys)
+        manifest
+      (say "bundle.sexp: ~a, a ~(~a~) program for ~a/~a" executable application-type os arch)
+      (say "  native libraries: ~d, helper programs: ~:[none~;~:*~{~a~^, ~}~]"
+           (length libraries) helpers))
     bundle))
 
 ;;; 2. The description
@@ -39,7 +49,8 @@
      (image-protocol:make-image :width side :height side :format :rgba :pixels pixels)
      :png)))
 
-(defun describe-greeter (bundle &key (maintainer "Jane Doe <jane@example.org>"))
+(defun describe-greeter (bundle &key (maintainer "Jane Doe <jane@example.org>")
+                                  (kind :console))
   "The one description. BUNDLE is the directory `cl-repo bundle' wrote."
   (make-application
    :name "greeter" :version "1.0.0" :display-name "Greeter"
@@ -49,7 +60,7 @@
                    (make-payload :source (format nil "Describe once, package three times.~%")
                                  :role :resource :destination "motto.txt"))
    :entry-points (list (make-entry-point :name "greeter" :executable "greeter"
-                                         :kind :console :on-path t))
+                                         :kind kind :on-path t))
    :icons (make-icon-set :sources (list (icon-png-octets 256)))
    :desktop-entry (make-desktop-entry :categories '("Utility"))
    :services (list (make-service :name "greeter-hourly"
@@ -148,21 +159,32 @@ signalled and its CONTINUE restart wrote the same bytes."
         (say "replaced; same sha256 as before: ~:[no~;yes~]" same)
         (and signalled same)))))
 
-(defun without-maintainer (bundle)
-  "True when the .deb backend refuses a description with no maintainer."
-  (terpri)
-  (say "a .deb of a description without a maintainer:")
+(defun refused-for (problem application backend)
+  "True when BACKEND refuses APPLICATION with a problem of the kind PROBLEM."
   (handler-case
       (handler-bind ((unsupported-feature #'muffle-warning))
-        (validate-application (describe-greeter bundle :maintainer nil)
-                              (app-package-backend-deb:make-deb-backend))
+        (validate-application application backend)
         nil)
     (invalid-application (condition)
       (say "invalid-application:")
       (say-problems condition)
-      (and (find :missing-maintainer (invalid-application-problems condition)
-                 :key #'problem-kind)
+      (and (find problem (invalid-application-problems condition) :key #'problem-kind)
            t))))
+
+(defun without-maintainer (bundle)
+  "True when the .deb backend refuses a description with no maintainer."
+  (terpri)
+  (say "a .deb of a description without a maintainer:")
+  (refused-for :missing-maintainer (describe-greeter bundle :maintainer nil)
+               (app-package-backend-deb:make-deb-backend)))
+
+(defun console-for-a-window (bundle)
+  "True when the Windows backend refuses the console program in BUNDLE as one with a
+window. BUNDLE's bundle.sexp says which it is."
+  (terpri)
+  (say "a Windows package that takes this console program for one with a window:")
+  (refused-for :console-bundle (describe-greeter bundle :kind :gui)
+               (app-package-backend-windows:make-windows-portable-backend)))
 
 (defun run-demos ()
   "Run every step. True when each did what it should."
@@ -178,8 +200,9 @@ signalled and its CONTINUE restart wrote the same bytes."
       (let* ((result (package-for-all application packages))
              (ran (and result (run-installed result installed)))
              (replaced (progn (section "5. Conditions and restarts")
-                              (and result (replace-existing result))))
+                         (and result (replace-existing result))))
              (refused (without-maintainer bundle))
-             (ok (and result ran replaced refused)))
+             (console (console-for-a-window bundle))
+             (ok (and result ran replaced refused console)))
         (format t "~%~:[Something did not go as expected.~;Every step did what it should.~]~%" ok)
         (and ok t)))))

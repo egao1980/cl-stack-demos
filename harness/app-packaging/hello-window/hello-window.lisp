@@ -60,7 +60,8 @@
 
 (defun show-window (options arguments)
   (declare (ignore arguments))
-  ;; :IN-PROCESS: the window belongs to this process, there is no helper program.
+  ;; :IN-PROCESS: the window belongs to this process. The helper program is in the package
+  ;; too, but cl-stack-webview would start the build machine's (cl-stack-webview#10).
   (ui:run-ui (make-instance 'hello :seconds (stack-cli:get-option options :close-after)
                                    :picture (register-picture))
              :backend (ui-backend-webview:make-webview-backend :mode :in-process)

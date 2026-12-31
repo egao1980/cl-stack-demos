@@ -1,7 +1,9 @@
 == 1. Build the executable
 
-  in hello-window/: cl-repo bundle hello-window
+  in hello-window/: cl-repo bundle hello-window --gui
   => hello-window/dist/hello-window/
+  bundle.sexp: hello-window.exe, a gui program for windows/amd64
+    native libraries: 7, helper programs: cl-stack-webview-helper.exe
 
 == 2. Describe the application, once
 
@@ -16,12 +18,14 @@
 == 3. Package it for Windows
 
   -- windows-portable, for windows --
-  hello-window-1.0.0-windows-amd64.zip, 57,504,354 bytes
-  sha256 59172de154d8de2b7f5f93c2958a5814e9ac8b06250da0d6dd92d4bffdd5d0fb
+  hello-window-1.0.0-windows-amd64.zip, 57,684,701 bytes
+  sha256 163d60fc18a95a17c7e137b1a8294fa00154d84f650283661a81fe0424601865
   the executable inside is this machine's: the package is a real one
   PE subsystem of the packaged hello-window: gui
-  files, read back from the package (19):
+  files, read back from the package (21):
     hello-window-1.0.0-windows-amd64/app-package.sexp
+    hello-window-1.0.0-windows-amd64/bundle.sexp
+    hello-window-1.0.0-windows-amd64/cl-stack-webview-helper.exe
     hello-window-1.0.0-windows-amd64/cl-stack-webview.dll
     hello-window-1.0.0-windows-amd64/cl_stack_icu_mf2.dll
     hello-window-1.0.0-windows-amd64/hello-window.exe
@@ -57,8 +61,8 @@
     | ok   it closed its window by itself
     | ok   exit code 0
     | ok   no process of it is left
-    | ok   ffmpeg made the film from 75 pictures of the window
-    | ok   the film plays: 7.1 s, 106 frames, 964x780, 32,315 bytes
-    | ok   the film is not blank: luma range at least 233 of 255 in each frame, the picture changes in 14 frames
+    | ok   ffmpeg made the film from 74 pictures of the window
+    | ok   the film plays: 6.9 s, 103 frames, 964x780, 32,658 bytes
+    | ok   the film is not blank: luma range at least 233 of 255 in each frame, the picture changes in 15 frames
 
 Every step did what it should.
