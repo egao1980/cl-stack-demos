@@ -254,6 +254,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`coverage/`](coverage/) | Test coverage reports from `cl-repo test --coverage`. | [README](coverage/README.md) |
 | [`mocks/`](mocks/) | Function and method mocks in tests. | [README](mocks/README.md) |
 | [`fixtures/`](fixtures/) | Named test fixtures with setup and teardown, per test, per suite or per system. | [README](fixtures/README.md) |
+| [`cli-facade/`](cli-facade/) | A command-line program whose only dependency is `cl-stack-cli`: arguments and a subcommand, a config value from a file and the environment, log lines on standard error, a child process, exit codes (an application condition with its own code, a restart), and the same program as a real process. | [README](cli-facade/README.md) |
 | [`rove-env/`](rove-env/) | Environment variables for one test run (`rove:run :env`), with Rove alone and with cl-stack-rove, on SBCL and ABCL. | [README](rove-env/README.md) |
 | [`fs/`](fs/) | Files and processes: safe writes, snapshots, change journals, and git and jj backends. | [README](fs/README.md) |
 | [`git-remotes/`](git-remotes/) | Clone, fetch and push with the git backend: progress, prune, a rejected push and its gated `force` restart under a lease. | [README](git-remotes/README.md) |

@@ -1,0 +1,133 @@
+cl-stack-cli 0.1.0 on SBCL 2.6.11
+
+== 1. One dependency: (asdf:load-system "cl-stack-cli")
+  cl-stack-cli           0.1.0
+  process-protocol       0.20.0
+  process-backend-uiop   0.10.0
+  log-protocol           0.4.1
+  cl-stack-config        0.3.2
+  toml-backend-tomlet    0.2.3
+  cli-protocol           0.9.0
+  cli-backend-clingon    0.6.0
+  cl-stack-pathlib       0.30.1
+  http-protocol          not loaded (opt-in)
+  cl-stack-http          not loaded (opt-in)
+  log4cl                 not loaded (opt-in)
+(cl-stack-cli:backends)
+  :process   uiop-process-backend
+  :arguments clingon-backend
+  :logging   stream-log-backend
+
+== 2. Arguments and a subcommand (cli-protocol on clingon)
+$ counter --help
+  NAME:
+    counter - Count lines, words or characters
+  USAGE:
+    counter [global-options] [<command>] [command-options] [arguments ...]
+  OPTIONS:
+        --help                display usage information and exit
+        --log-level <CHOICE>  Log to standard error from this level up (default warn) [env:
+                              $COUNTER_LOG_LEVEL] [choices: trace, debug, info, warn, error, fatal]
+        --version             display version and exit
+  COMMANDS:
+    count  Count in the given files
+    where  Run a child process
+  [exit 0]
+$ counter count --unit words poem.txt list.txt
+       9 poem.txt
+       2 list.txt
+      11 words in all
+  [exit 0]
+The PowerShell spelling of the same option:
+$ counter count -Unit chars poem.txt
+      44 poem.txt
+      44 chars in all
+  [exit 0]
+
+== 3. A config value from a file and from the environment (cl-stack-config)
+counter.toml: unit = "words"
+$ counter count --config counter.toml poem.txt
+       9 poem.txt
+       9 words in all
+  [exit 0]
+(setf (stack-process:environment-variable "COUNTER_UNIT") "chars")
+$ counter count --config counter.toml poem.txt
+      44 poem.txt
+      44 chars in all
+  [exit 0]
+
+== 4. Log lines on standard error (log-protocol's stream backend)
+The default level is warn: nothing is logged above. With --log-level:
+$ counter --log-level info count poem.txt
+       3 poem.txt
+       3 lines in all
+  [stderr] <time> INFO HARNESS-DEMOS-CLI-FACADE/COUNTER - counting unit=lines files=1
+  [exit 0]
+(setf (stack-process:environment-variable "COUNTER_LOG_LEVEL") "info")
+$ counter count poem.txt
+       3 poem.txt
+       3 lines in all
+  [stderr] <time> INFO HARNESS-DEMOS-CLI-FACADE/COUNTER - counting unit=lines files=1
+  [exit 0]
+A level that does not exist, by hand: a condition with a restart.
+  UNKNOWN-LOG-LEVEL: "loud" is not a log level (trace, debug, info, warn, error, fatal)
+  restart USE-VALUE with "debug"
+  (cl-stack-cli:setup-logging :level "loud") => :DEBUG
+
+== 5. A child process (process-protocol on process-backend-uiop)
+$ counter where
+  the child wrote: a child process of counter
+  the child's exit code: 0
+  [exit 0]
+
+== 6. Exit codes and messages
+An application condition with its own code (CONDITION-EXIT-CODE, 66):
+$ counter count poem.txt missing.txt
+       3 poem.txt
+  [stderr] counter: no such file: missing.txt
+  [exit 66]
+The same with the handler taking the SKIP-FILE restart:
+$ counter count --skip-missing poem.txt missing.txt
+       3 poem.txt
+       3 lines in all
+  [stderr] <time> WARN HARNESS-DEMOS-CLI-FACADE/COUNTER - skipped file=missing.txt
+  [exit 0]
+A wrong command line is 2:
+$ counter count --fast poem.txt
+  [stderr] counter: Unknown option --fast of kind LONG
+  [stderr] Try 'counter --help'.
+  [exit 2]
+$ counter count --unit pages poem.txt
+  [stderr] counter: cannot count "pages" (lines, words, chars)
+  [stderr] Try 'counter --help'.
+  [exit 2]
+$ counter --log-level loud count poem.txt
+  [stderr] counter: "loud" is not one of trace, debug, info, warn, error, fatal
+  [stderr] Try 'counter --help'.
+  [exit 2]
+--version is a clean exit:
+$ counter --version
+  counter version 0.1.0
+  [exit 0]
+
+== 7. The same program as a real process (CL-STACK-CLI:MAIN)
+A fresh SBCL image; standard error is what the program wrote after it loaded.
+$ counter --log-level info count -u words poem.txt
+       9 poem.txt
+       9 words in all
+  [stderr] <time> INFO HARNESS-DEMOS-CLI-FACADE/COUNTER - counting unit=words files=1
+  [exit 0]
+$ counter where
+  the child wrote: a child process of counter
+  the child's exit code: 0
+  [exit 0]
+$ counter count missing.txt
+  [stderr] counter: no such file: missing.txt
+  [exit 66]
+$ counter count --fast
+  [stderr] counter: Unknown option --fast of kind LONG
+  [stderr] Try 'counter --help'.
+  [exit 2]
+exit codes the operating system saw: 0 0 66 2
+
+All as expected.
