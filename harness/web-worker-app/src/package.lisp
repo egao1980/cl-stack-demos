@@ -1,0 +1,10 @@
+(defpackage #:harness-demos-web-worker-app
+  (:use #:cl)
+  (:local-nicknames (#:worker #:cl-stack-web-worker)
+                    (#:rules #:cl-stack-web-worker/load-policy)
+                    (#:bridge #:js-bridge-protocol)
+                    (#:json #:json-protocol)
+                    (#:event #:event-protocol)
+                    (#:config #:cl-stack-config)
+                    (#:policy #:policy-protocol))
+  (:export #:run-demos #:main #:entry))

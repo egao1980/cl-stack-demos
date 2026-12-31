@@ -1,0 +1,83 @@
+cl-stack-web-worker 0.1.0, js-bridge-protocol 0.1.0, SBCL 2.6.11
+The page is the loopback bridge; the application is src/app.lisp.
+1. Start: the facade fills the backends, the page configures
+  ok   bridge, event backend, log backend: (T "web-worker"
+                                            CL-STACK-WEB-WORKER:CONSOLE-LOG-BACKEND)
+  ok   greeting: the page wins over app.toml: "Bonjour"
+  ok   api.url: the page adds a key: "https://page.example/api"
+  ok   api.timeout: app.toml's value stays: 5
+  ok   an array is not carried: page-value-ignored: ("tags")
+  ok   the page's values as an environment: (("APP_API__URL"
+                                              . "https://page.example/api")
+                                             ("APP_GREETING" . "Bonjour"))
+  ok   where storage is mounted (the default): ((:ABSOLUTE "data") "opfs")
+2. The page calls Lisp
+    page -> {"kind":"call","id":1,"op":"greet","args":{"name":"Ada"}}
+    lisp -> {"id":1,"ok":true,"value":"Bonjour, Ada!"}
+  ok   id, ok, value: (1 T "Bonjour, Ada!")
+  ok   the operations: ("greet" "order" "remind" "title")
+3. Lisp calls JavaScript, and logs to the console
+    page -> {"kind":"call","id":2,"op":"title","args":"Shop (1)"}
+    [console.info] shop: title changed {"from":"Shop","to":"Shop (1)"}
+    lisp -> {"id":2,"ok":true,"value":"Shop"}
+  ok   the operation returned the old title: "Shop"
+  ok   the page's title now: "Shop (1)"
+  ok   every call that reached the page so far: ("config.get" "config.get"
+                                                 "page.title" "page.setTitle"
+                                                 "console.log")
+4. A timer is a later message
+    page -> {"kind":"call","id":3,"op":"remind","args":{"text":"tea is ready","seconds":0.5}}
+    lisp -> {"id":3,"ok":true,"value":"set"}
+  ok   answered at once: "set"
+  ok   nothing fired yet: NIL
+  ok   one call waits on the page: ("timer.set")
+    page -> {"kind":"result","id":1,"ok":true,"value":null}
+    [console.warn] shop: tea is ready {}
+    lisp -> {"ok":true}
+  ok   the timer's message is answered: T
+  ok   the callback ran in that message: ("tea is ready")
+  ok   nothing waits now: NIL
+  ok   timer.set got milliseconds: 500
+5. Failures: an answer for the page, a condition with restarts for Lisp
+    page -> {"kind":"call","id":4,"op":"order","args":{"item":"tea"}}
+    [console.error] cl-stack-web-worker: Operation failed: no stock for tea {"condition":"SIMPLE-ERROR"}
+    lisp -> {"error":{"message":"no stock for tea","name":"SIMPLE-ERROR"},"id":4,"ok":false}
+  ok   a failing operation: (NIL "SIMPLE-ERROR" "no stock for tea")
+    page -> {"kind":"call","id":5,"op":"refund"}
+    [console.error] cl-stack-web-worker: Operation failed: There is no operation named "refund" {"condition":"UNKNOWN-OPERATION"}
+    lisp -> {"error":{"message":"There is no operation named \"refund\"","name":"UNKNOWN-OPERATION"},"id":5,"ok":false}
+  ok   an operation nobody defined: "UNKNOWN-OPERATION"
+    page -> not json
+    [console.error] cl-stack-web-worker: Operation failed: Not a message: "not json" {"condition":"BAD-MESSAGE"}
+    lisp -> {"error":{"message":"Not a message: \"not json\"","name":"BAD-MESSAGE"},"ok":false}
+  ok   text that is no message: "BAD-MESSAGE"
+  ok   a JavaScript function the page lacks: function, use-value, retry: ("page.print"
+                                                                          T T)
+  ok   use-value answers in its place: "not printed"
+  ok   no bridge at all: :NO-JS-BRIDGE
+6. One thread: what would wait or need a thread signals
+  ok   run with a timer outstanding, and its continue restart: (:EVENT-WOULD-BLOCK
+                                                                T)
+  ok   what was ready ran first: (:DEFERRED)
+  ok   the timer is canceled on the page too: NIL
+  ok   register-io: no descriptors: :UNSUPPORTED-OPERATION
+  ok   submit: no thread to hop to: :UNSUPPORTED-OPERATION
+  ok   continue runs the thunk on the loop: (42)
+7. What may load in a worker: policy-protocol rules, checked at build time
+  ok   the facade's own closure: nothing refused: NIL
+  ok   needs of process-backend-uiop and json-protocol: ((:PROCESSES) NIL)
+  ok   process-backend-uiop: :FORBID
+    feedback: It starts operating-system processes; a web worker has none.
+  ok   the same on a target that provides processes: :PERMIT
+  ok   an application that names it: refused systems: ("process-backend-uiop")
+    The system harness-demos-web-worker-shop may not load on this target.
+
+process-backend-uiop: Decision: forbid.
+Deciding layer: web-worker-load.
+Deciding rule: processes (forbid) on resource "process-backend-uiop".
+Condition: (and (needs processes) (not (provides processes))).
+Feedback: It starts operating-system processes; a web worker has none.
+
+  ok   assert-loadable signals system-not-loadable, with continue: ("harness-demos-web-worker-shop"
+                                                                    T)
+All checks passed.

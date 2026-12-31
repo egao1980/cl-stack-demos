@@ -1,0 +1,4 @@
+greeting = "Hello"
+
+[api]
+timeout = 5
