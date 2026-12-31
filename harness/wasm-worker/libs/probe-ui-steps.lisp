@@ -1,0 +1,30 @@
+;;;; probe-ui-steps.lisp -- the steps of ui-wire's README, read only after the
+;;;; systems are loaded (their packages must exist). Loaded by probe-ui.lisp.
+
+(in-package #:cl-user)
+
+(defvar *run*)
+(defvar *endpoint*)
+(defvar *view*)
+(defvar *connection*)
+
+(step-and-show (progn (multiple-value-setq (*run* *endpoint*)
+                        (ui-wire.conformance:make-conformance-run :run-id "run-1"))
+                      (type-of *endpoint*)))
+(step-and-show (progn (setf *view* (ui-wire:make-wire-view :principal "Ada" :reports '((:change . :value))))
+                      (type-of *view*)))
+(step-and-show (multiple-value-bind (ours theirs) (ui-wire:make-memory-channel-pair)
+                 (setf *connection* (ui-wire:wire-accept *endpoint* ours))
+                 (ui-wire:wire-view-connect *view* theirs)
+                 (type-of *connection*)))
+(step-and-show (ui-wire:wire-pump *connection*))
+(step-and-show (ui-wire:wire-view-pump *view*))
+(step-and-show (ui-wire:wire-view-link *view*))
+(step-and-show (ui-wire:wire-view-fire *view* '("w" "name") :change "Ada"))
+(step-and-show (ui-wire:wire-pump *connection*))
+(step-and-show (progn (stack-ui-headless:ui-step *run*) :stepped))
+(step-and-show (ui-wire:wire-pump *connection*))
+(step-and-show (ui-wire:wire-view-pump *view*))
+(step-and-show (ui-wire:wire-view-results *view*))
+(step-and-show (ui-wire:wire-view-commit *view*))
+(step-and-show (progn (stack-ui:ui-stop *run*) :stopped))

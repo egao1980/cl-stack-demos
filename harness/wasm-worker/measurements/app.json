@@ -1,0 +1,125 @@
+{
+  "browser": "msedge.exe",
+  "world": "app.mir",
+  "url": "http://127.0.0.1:<port>/",
+  "userAgent": "Edg/159.0.4402.78",
+  "cold": {
+    "firstAnswerMs": 135,
+    "runtimeReadyMs": 57,
+    "worldFetchedMs": 60,
+    "worldBootedMs": 81,
+    "firstCallLispMs": 13.4,
+    "worldBytes": 3786507,
+    "wasmMemoryMiB": 66.1875,
+    "controlledByServiceWorker": false,
+    "requestsToServer": 18,
+    "bytesFromServer": 2728040,
+    "answer": "ok \"Hello, page, from Miser spike on WASM32 (call 1, 2^100 = 1267650600228229401496703205376)\""
+  },
+  "transfer": [
+    {
+      "name": "index.html",
+      "raw": 4551,
+      "sent": 4551
+    },
+    {
+      "name": "worker.js",
+      "raw": 1973,
+      "sent": 1973
+    },
+    {
+      "name": "manifest.webmanifest",
+      "raw": 402,
+      "sent": 402
+    },
+    {
+      "name": "sw.js",
+      "raw": 1192,
+      "sent": 1192
+    },
+    {
+      "name": "icon.svg",
+      "raw": 245,
+      "sent": 245
+    },
+    {
+      "name": "miser.js",
+      "raw": 98061,
+      "sent": 23406
+    },
+    {
+      "name": "miser.wasm",
+      "raw": 255159,
+      "sent": 100876
+    },
+    {
+      "name": "app.mir",
+      "raw": 3786507,
+      "sent": 786915
+    },
+    {
+      "name": "app-json.mir",
+      "raw": 4978476,
+      "sent": 885316
+    }
+  ],
+  "calls": [
+    {
+      "form": "(reduce #'+ (loop for i below 100000 collect i))",
+      "value": "ok 4999950000",
+      "lispMs": 36.4,
+      "roundTripMs": 36.7
+    },
+    {
+      "form": "(let ((table (make-hash-table :test (quote equal)))) (setf (gethash \"answer\" table) (* 6 7)) (gethash \"answer\" table))",
+      "value": "ok 42",
+      "lispMs": 1.2,
+      "roundTripMs": 1.5
+    },
+    {
+      "form": "(car 1)",
+      "value": "error TYPE-ERROR: The value 1 is not of type LIST.",
+      "lispMs": 2.2,
+      "roundTripMs": 2.5
+    },
+    {
+      "form": "(hello \"the same world\")",
+      "value": "ok \"Hello, the same world, from Miser spike on WASM32 (call 5, 2^100 = 1267650600228229401496703205376)\"",
+      "lispMs": 0.6,
+      "roundTripMs": 1
+    }
+  ],
+  "wasmMemoryAfterCallsMiB": 66.1875,
+  "roundTrip50": {
+    "request": "(+ 1 2)",
+    "medianMs": 0.3,
+    "maxMs": 0.9
+  },
+  "warm": {
+    "firstAnswerMs": 72,
+    "runtimeReadyMs": 10,
+    "worldFetchedMs": 10,
+    "worldBootedMs": 28,
+    "firstCallLispMs": 11,
+    "worldBytes": 3786507,
+    "wasmMemoryMiB": 66.1875,
+    "controlledByServiceWorker": true,
+    "requestsToServer": 0,
+    "bytesFromServer": 0,
+    "answer": "ok \"Hello, page, from Miser spike on WASM32 (call 1, 2^100 = 1267650600228229401496703205376)\""
+  },
+  "offline": {
+    "firstAnswerMs": 75,
+    "runtimeReadyMs": 14,
+    "worldFetchedMs": 14,
+    "worldBootedMs": 33,
+    "firstCallLispMs": 13.4,
+    "worldBytes": 3786507,
+    "wasmMemoryMiB": 66.1875,
+    "controlledByServiceWorker": true,
+    "requestsToServer": 0,
+    "bytesFromServer": 0,
+    "answer": "ok \"Hello, page, from Miser spike on WASM32 (call 1, 2^100 = 1267650600228229401496703205376)\""
+  },
+  "frames": 118
+}

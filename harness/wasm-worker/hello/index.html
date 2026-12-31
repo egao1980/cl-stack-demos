@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Common Lisp in a web worker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#1f3a5f">
+<style>
+  body { font: 16px/1.45 system-ui, sans-serif; margin: 2rem auto; max-width: 46rem; padding: 0 1rem; color: #1b1f24; }
+  h1 { font-size: 1.4rem; margin-bottom: .2rem; }
+  p.sub { margin-top: 0; color: #57606a; }
+  form { display: flex; gap: .5rem; margin: 1rem 0; }
+  input { flex: 1; font: 15px ui-monospace, Consolas, monospace; padding: .45rem .6rem; border: 1px solid #afb8c1; border-radius: 6px; }
+  button { font: inherit; padding: .45rem 1rem; border: 0; border-radius: 6px; background: #1f3a5f; color: #fff; cursor: pointer; }
+  #log { list-style: none; padding: 0; margin: 0; }
+  #log li { border-top: 1px solid #d8dee4; padding: .5rem 0; }
+  #log code { font: 14px ui-monospace, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
+  #log .form { color: #57606a; }
+  #log .ms { float: right; color: #57606a; font-size: .85rem; }
+  #stats { color: #57606a; font-size: .9rem; min-height: 1.4rem; }
+</style>
+</head>
+<body>
+<h1>Common Lisp in a web worker</h1>
+<p class="sub">No server behind this page: each call is a message to a worker that runs a Miser image in WebAssembly.</p>
+<form id="call">
+  <input id="form" autocomplete="off" spellcheck="false" aria-label="Request">
+  <button>Call</button>
+</form>
+<p id="stats">starting the worker…</p>
+<ul id="log"></ul>
+<script>
+const pageStart = performance.now();
+// ?world=NAME picks the world. A world whose name has "json" takes JSON requests
+// (json-protocol in the image); the default world evaluates one Lisp form.
+const world = new URLSearchParams(location.search).get('world') || 'app.mir';
+const firstRequest = world.includes('json') ? '{"op": "hello", "name": "page"}' : '(hello "page")';
+document.getElementById('form').value = firstRequest;
+document.querySelector('p.sub').append(' World: ' + world + '.');
+const worker = new Worker('worker.js');
+const pending = new Map();
+let nextId = 1;
+// What the measuring script reads.
+window.results = { calls: [], firstAnswerMs: null, boot: null, memoryMiB: null, serviceWorker: false };
+
+worker.onmessage = (event) => {
+  const message = event.data;
+  if (message.log !== undefined) { console.log('[lisp]', message.log); return; }
+  const entry = pending.get(message.id);
+  pending.delete(message.id);
+  entry(message);
+};
+
+function call(form) {
+  return new Promise((resolve) => {
+    const id = nextId++;
+    const sent = performance.now();
+    pending.set(id, (message) => resolve({ ...message, form, roundTripMs: performance.now() - sent }));
+    worker.postMessage({ id, form, world });
+  });
+}
+
+function show(answer) {
+  const item = document.createElement('li');
+  const ms = document.createElement('span');
+  ms.className = 'ms';
+  ms.textContent = answer.roundTripMs.toFixed(1) + ' ms';
+  const form = document.createElement('code');
+  form.className = 'form';
+  form.textContent = answer.form + '\n';
+  const value = document.createElement('code');
+  value.textContent = answer.error ? 'worker error: ' + answer.error : answer.value;
+  item.append(ms, form, value);
+  document.getElementById('log').prepend(item);
+}
+
+async function run(form) {
+  const answer = await call(form);
+  if (window.results.firstAnswerMs === null) {
+    window.results.firstAnswerMs = performance.now() - pageStart;
+    window.results.boot = answer.boot;
+  }
+  window.results.memoryMiB = answer.memoryMiB;
+  window.results.calls.push({ form, value: answer.value, error: answer.error, lispMs: answer.ms, roundTripMs: answer.roundTripMs });
+  show(answer);
+  document.getElementById('stats').textContent =
+    'first answer ' + window.results.firstAnswerMs.toFixed(0) + ' ms after page start · WebAssembly memory ' +
+    answer.memoryMiB.toFixed(1) + ' MiB · ' + (navigator.serviceWorker && navigator.serviceWorker.controller ? 'served by the service worker' : 'served by the network');
+  document.title = 'answered ' + window.results.calls.length;
+}
+
+document.getElementById('call').addEventListener('submit', (event) => {
+  event.preventDefault();
+  run(document.getElementById('form').value);
+});
+
+if ('serviceWorker' in navigator) {
+  window.results.serviceWorker = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js');
+}
+run(firstRequest);
+</script>
+</body>
+</html>
