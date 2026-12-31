@@ -14,6 +14,7 @@
                (:version "ag-ui-protocol" "0.6.1")
                (:version "ag-ui-backend-sse" "0.3.0")
                "encoding-protocol"
+               (:version "concurrency-protocol" "0.4.0")
                (:version "policy-protocol" "0.4.1")
                (:version "logic-backend-datalog" "0.4.1")
                (:version "middleware-timing" "0.1.0")

@@ -102,6 +102,6 @@
   (call-next-method))
 
 (defun stdio-streams ()
-  "UTF-8 character streams on fd 0 / 1 (SBCL)."
-  (values (sb-sys:make-fd-stream 0 :input t :external-format :utf-8 :buffering :full)
-          (sb-sys:make-fd-stream 1 :output t :external-format :utf-8 :buffering :full)))
+  "The standard streams, each in a wrapper whose close leaves them open."
+  (values (make-concatenated-stream *standard-input*)
+          (make-broadcast-stream *standard-output*)))

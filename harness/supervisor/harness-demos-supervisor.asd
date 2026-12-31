@@ -5,8 +5,9 @@
   :license "MIT"
   :depends-on ((:version "supervisor-protocol" "0.3.1")
                (:version "supervisor-protocol/search" "0.3.1")
-               (:version "process-protocol" "0.4.1")
+               (:version "process-protocol" "0.16.0")
                (:version "process-backend-uiop" "0.3.1")
+               (:version "encoding-protocol" "0.26.0")
                (:version "agent-tools" "0.3.1")
                (:version "ai-agent-protocol" "0.14.0")
                (:version "llm-protocol" "0.6.0")

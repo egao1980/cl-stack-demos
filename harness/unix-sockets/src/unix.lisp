@@ -252,9 +252,10 @@
 
 (defun leave-stale-socket (path)
   "What a crashed server leaves: a socket file nobody listens on."
-  (let ((sock (make-instance 'sb-bsd-sockets:local-socket :type :stream)))
-    (unwind-protect (sb-bsd-sockets:socket-bind sock path)
-      (sb-bsd-sockets:socket-close sock))))
+  (let ((server (proc:launch (list "nc" "-lU" path))))
+    (unwind-protect (loop repeat 500 until (file-kind path) do (sleep 0.01))
+      (proc:kill server :force t)
+      (proc:wait server))))
 
 (defun report-error (label thunk)
   "Run THUNK under handler-case, print the condition. → the condition or result."
@@ -267,7 +268,7 @@
           (note "    report: ~a" (substitute #\Space #\Newline (princ-to-string r)))
           (when (typep r 'ios:io-socket-error)
             (note "    io-socket-error-code ~s~@[ (~a)~], cause ~a" (ios:io-socket-error-code r)
-                  (and (integerp (ios:io-socket-error-code r)) (sb-int:strerror (ios:io-socket-error-code r)))
+                  (and (integerp (ios:io-socket-error-code r)) (strerror (ios:io-socket-error-code r)))
                   (let ((cause (ios:io-socket-error-cause r)))
                     (if (typep cause 'condition) (type-of cause) (format nil "~s" cause))))))
         (note "~a → ~a" label r))
@@ -363,7 +364,7 @@
 
     (section "someone else's file at the path: close-listener leaves it")
     (let ((a (ios:unix-listen path)))
-      (sb-unix:unix-unlink path)                ; an admin removes A's file
+      (delete-file path)                ; an admin removes A's file
       (let ((b (ios:unix-listen path)))         ; and B takes the path
         (note "listener A's file was unlinked, listener B made a new one (inode ~d)" (file-inode path))
         (ios:close-listener a)

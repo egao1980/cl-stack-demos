@@ -8,6 +8,7 @@
                (:version "mcp-protocol" "0.5.0")
                (:version "llm-protocol-openai" "0.8.0")
                (:version "http-backend-async" "0.2.28")
+               (:version "process-protocol" "0.16.0")
                "rpc-backend-stdio"
                "json-protocol"
                "json-backend-jzon"

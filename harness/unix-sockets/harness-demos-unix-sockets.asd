@@ -7,6 +7,10 @@
                "io-socket/tls"
                (:version "cl-stack-ssl" "3.5.9.9")
                (:version "process-protocol" "0.4.0")
+               (:version "sysinfo-protocol" "0.1.3")
+               (:feature :darwin "sysinfo-backend-darwin")
+               (:feature :linux "sysinfo-backend-linux")
+               "cffi"
                "process-backend-uiop"
                "bordeaux-threads"
                "babel")

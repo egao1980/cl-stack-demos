@@ -477,10 +477,10 @@
       ;; About 160 MB of short-lived conses, then a full collection.
       (dotimes (i 10) (setf *garbage* (make-list 1000000 :initial-element i)))
       (setf *garbage* nil)
-      (sb-ext:gc :full t)
+      (trivial-garbage:gc :full t)
       (let* ((fams (tel:collect-metrics gc))
              (after (gc-values fams)))
-        (out "~%The GC collector, before and after consing ~~160 MB and (sb-ext:gc :full t):~%")
+        (out "~%The GC collector, before and after consing ~~160 MB and (trivial-garbage:gc :full t):~%")
         (out "  ~32a ~9a ~8a ~18a ~18a~%" "family" "type" "unit" "before" "after")
         (loop for f in fams
               for (name . a) in after

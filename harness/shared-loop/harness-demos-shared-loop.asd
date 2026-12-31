@@ -13,6 +13,8 @@
                ;; the ragged-EOF origin's server side of TLS; cl-stack-ssl
                ;; loads cl+ssl against its own OpenSSL
                "cl-stack-ssl"
+               (:version "rove" "0.15.1")
+               "rove/mock"
                "usocket" "bordeaux-threads" "babel")
   :serial t
   :pathname "src"

@@ -87,10 +87,9 @@
 ;;; programs run on macOS, Linux and Windows.
 
 (defun lisp-argv (&rest forms)
-  "argv running this SBCL with no init files, evaluating FORMS (strings) in order."
-  (append (list (uiop:native-namestring sb-ext:*runtime-pathname*)
-                "--core" (uiop:native-namestring sb-ext:*core-pathname*)
-                "--noinform" "--no-sysinit" "--no-userinit" "--non-interactive")
+  "argv running this Lisp with no init files, evaluating FORMS (strings) in order."
+  (append (or (process-protocol:fresh-image-command)
+              (error "No command known to start another ~a." (lisp-implementation-type)))
           (loop for f in forms append (list "--eval" f))))
 
 (defun lit (object)

@@ -6,7 +6,7 @@
 ;;; before and after; the child enters raw mode, reads one key and exits.
 
 (defun %asdf-load-form ()
-  (let* ((home (ignore-errors (sb-int:sbcl-homedir-pathname)))
+  (let* ((home (process-protocol:lisp-home))
          (fasl (and home (probe-file (merge-pathnames "contrib/asdf.fasl" home)))))
     (if fasl (format nil "(load ~s)" (uiop:native-namestring fasl)) "(require :asdf)")))
 
@@ -23,9 +23,8 @@
   (let ((child (uiop:native-namestring
                 (asdf:system-relative-pathname "harness-demos-agent" "src/tty-child.lisp"))))
     (append
-     (list (uiop:native-namestring sb-ext:*runtime-pathname*)
-           "--core" (uiop:native-namestring sb-ext:*core-pathname*) "--noinform"
-           "--non-interactive" "--no-sysinit" "--no-userinit")
+     (or (process-protocol:fresh-image-command)
+         (error "No command known to start another ~a." (lisp-implementation-type)))
      (loop for form in (list (%asdf-load-form)
                              (format nil "(uiop:symbol-call :asdf :initialize-source-registry '~s)"
                                      (%registry-form))

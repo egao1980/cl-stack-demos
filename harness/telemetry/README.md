@@ -69,7 +69,7 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require "asdf")' \
    The rendered result shows what was kept. A counter accepts +Inf and NaN, as in prometheus_client. Unhandled, the condition is a `telemetry-error`. `:format :json`, `prometheus-content-type :xml` and `(render-prometheus 42)` each signal `telemetry-error`. With `:stream s`, nothing is written to `s`.
 7. **Collectors.**
    - A user collector (`app_build_info`) is registered twice and added once.
-   - The SBCL GC collector's five families are read before and after about 160 MB of consing and `(sb-ext:gc :full t)`. Consed bytes and GC time go up, and dynamic-space usage goes down.
+   - The SBCL GC collector's five families are read before and after about 160 MB of consing and `(trivial-garbage:gc :full t)`. Consed bytes and GC time go up, and dynamic-space usage goes down.
    - `unregister-collector` removes a third collector.
 8. **`/metrics` over HTTP.** A Clack app picks the format from `Accept`, as prometheus_client does. http-backend-async scrapes it three times. Each scrape returns 200 with the right Content-Type, and its text equals `render-prometheus` (apart from the `sbcl_*` numbers, which move). `/nope` returns 404.
 9. **Threads.** Four threads each record 2,500 jobs (a counter and a histogram) while the main thread scrapes `/load` 40 times over HTTP.
