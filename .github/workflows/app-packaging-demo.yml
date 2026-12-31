@@ -42,6 +42,27 @@ jobs:
 
       - uses: egao1980/cl-repository/.github/actions/setup-lisp@main
 
+      # The demo calls `cl-repo bundle` as a program. The actions keep the
+      # client as a tree, not as a command: put a launcher for it on PATH.
+      - name: cl-repo launcher on PATH
+        shell: bash
+        run: |
+          bin="${RUNNER_TEMP}/cl-repo-launcher"
+          mkdir -p "${bin}"
+          client="${CL_REPOSITORY_CLIENT_DIR%/}"
+          dest="${CL_REPOSITORY_DEST}"
+          test -f "${client}/roswell/cl-repo.ros"
+          if command -v cygpath >/dev/null 2>&1; then
+            client="$(cygpath -w "${client}")"
+            dest="$(cygpath -w "${dest}")"
+            printf '@set "CL_REPOSITORY_CLIENT_DIR=%s"\r\n@ros +Q -- "%s\\roswell\\cl-repo.ros" %%*\r\n' "${dest}" "${client}" > "${bin}/cl-repo.cmd"
+            cygpath -w "${bin}" >> "${GITHUB_PATH}"
+          else
+            printf '#!/bin/sh\nCL_REPOSITORY_CLIENT_DIR="%s" exec ros +Q -- "%s/roswell/cl-repo.ros" "$@"\n' "${dest}" "${client}" > "${bin}/cl-repo"
+            chmod +x "${bin}/cl-repo"
+            echo "${bin}" >> "${GITHUB_PATH}"
+          fi
+
       - name: run harness/app-packaging
         uses: egao1980/cl-repository/.github/actions/ci@main
         with:
