@@ -1,0 +1,52 @@
+== 1. app.ico from one 1024 pixel logo
+
+output/app.ico, 145,171 bytes
+sizes 16 24 32 48 64 256
+  ok  read back, every pixel of every size
+  ok  the order of the images does not change the file
+
+== 2. app.icns, with the 2x versions
+
+output/app.icns, 740,493 bytes
+sizes 16 32 64 128 256 512 1024
+
+  ic04    16 pixels      1,025 bytes
+  ic05    32 pixels      3,371 bytes
+  ic11    32 pixels      2,933 bytes
+  ic12    64 pixels     10,188 bytes
+  ic07   128 pixels     36,227 bytes
+  ic08   256 pixels    123,400 bytes
+  ic13   256 pixels    123,400 bytes
+  ic09   512 pixels    143,985 bytes
+  ic14   512 pixels    143,985 bytes
+  ic10  1024 pixels    151,971 bytes
+
+  ok  7 sizes, 3 of them stored as a 2x version too
+  ok  without :retina, one chunk a size
+
+== 3. Reading an icon file
+
+app.ico: ico, 6 images, the largest 256 x 256
+  ok  DECODE-IMAGE gives that one
+app.icns: icns, 10 images, the largest 1024 x 1024
+  ok  DECODE-IMAGE gives that one
+without :formats: No backend can decode ico (format not enabled)
+  ok  both formats are off until named
+
+== 4. What a file cannot hold
+
+image-encode-error: Could not encode icns: 48 × 48 image; an ICNS holds squares of 16, 32, 64, 128, 256, 512, 1024 pixels
+  ok  signalled
+image-encode-error: Could not encode ico: 1024 × 1024 image; an ICO holds 1 to 256 pixels a side
+  ok  signalled
+image-invalid-argument: icon-images: bad sizes 256: a side of 1 to 128, the image's own, expected
+  ok  signalled
+
+== 5. An image in an encoding from before Mac OS X 10.5
+
+  ok  DECODE-IMAGE reads only the largest and does not meet it
+Unsupported icns feature: is32, 16 pixels, neither PNG nor ARGB
+restart: Leave out is32.
+  ok  CONTINUE leaves it out, the rest is read
+
+every check held
