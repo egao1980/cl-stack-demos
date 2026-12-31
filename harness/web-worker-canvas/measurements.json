@@ -1,0 +1,201 @@
+{
+  "browser": "Edg/159.0.4402.78",
+  "startMs": 166,
+  "bootMs": 42,
+  "memoryMiB": 25.875,
+  "conformance": {
+    "cases": 41,
+    "passed": 41,
+    "seconds": 5.2
+  },
+  "textWidths": {
+    "compared": 45,
+    "worstDifference": 0
+  },
+  "wrappedLines": {
+    "lines": 68,
+    "worstDifference": 0
+  },
+  "textInk": {
+    "drawn": 30,
+    "worstPixels": 1.5
+  },
+  "scaledText": [
+    {
+      "family": "serif",
+      "text": "Hamburgefonstiv",
+      "size": 16,
+      "scale": 2,
+      "widthTimesScale": 223.375,
+      "widthAtDeviceSize": 223.375,
+      "inkScaled": 223,
+      "inkAtDeviceSize": 223
+    },
+    {
+      "family": "serif",
+      "text": "Hamburgefonstiv",
+      "size": 13,
+      "scale": 1.5,
+      "widthTimesScale": 136.119,
+      "widthAtDeviceSize": 136.119,
+      "inkScaled": 136,
+      "inkAtDeviceSize": 136
+    },
+    {
+      "family": "serif",
+      "text": "Hamburgefonstiv",
+      "size": 11,
+      "scale": 3,
+      "widthTimesScale": 230.355,
+      "widthAtDeviceSize": 230.355,
+      "inkScaled": 230,
+      "inkAtDeviceSize": 230
+    },
+    {
+      "family": "sans-serif",
+      "text": "Hamburgefonstiv",
+      "size": 16,
+      "scale": 2,
+      "widthTimesScale": 241.891,
+      "widthAtDeviceSize": 241.891,
+      "inkScaled": 242,
+      "inkAtDeviceSize": 242
+    },
+    {
+      "family": "sans-serif",
+      "text": "Hamburgefonstiv",
+      "size": 13,
+      "scale": 1.5,
+      "widthTimesScale": 147.402,
+      "widthAtDeviceSize": 147.402,
+      "inkScaled": 148,
+      "inkAtDeviceSize": 148
+    },
+    {
+      "family": "sans-serif",
+      "text": "Hamburgefonstiv",
+      "size": 11,
+      "scale": 3,
+      "widthTimesScale": 249.45,
+      "widthAtDeviceSize": 249.45,
+      "inkScaled": 249,
+      "inkAtDeviceSize": 249
+    },
+    {
+      "family": "monospace",
+      "text": "Hamburgefonstiv",
+      "size": 16,
+      "scale": 2,
+      "widthTimesScale": 263.906,
+      "widthAtDeviceSize": 263.906,
+      "inkScaled": 263,
+      "inkAtDeviceSize": 263
+    },
+    {
+      "family": "monospace",
+      "text": "Hamburgefonstiv",
+      "size": 13,
+      "scale": 1.5,
+      "widthTimesScale": 160.818,
+      "widthAtDeviceSize": 160.818,
+      "inkScaled": 160,
+      "inkAtDeviceSize": 160
+    },
+    {
+      "family": "monospace",
+      "text": "Hamburgefonstiv",
+      "size": 11,
+      "scale": 3,
+      "widthTimesScale": 272.153,
+      "widthAtDeviceSize": 272.153,
+      "inkScaled": 271,
+      "inkAtDeviceSize": 271
+    },
+    {
+      "family": "sans-serif",
+      "text": "AVATAR Wave To.",
+      "size": 16,
+      "scale": 2,
+      "widthTimesScale": 259.609,
+      "widthAtDeviceSize": 259.609,
+      "inkScaled": 257,
+      "inkAtDeviceSize": 257
+    },
+    {
+      "family": "sans-serif",
+      "text": "AVATAR Wave To.",
+      "size": 13,
+      "scale": 1.5,
+      "widthTimesScale": 158.199,
+      "widthAtDeviceSize": 158.199,
+      "inkScaled": 157,
+      "inkAtDeviceSize": 157
+    },
+    {
+      "family": "sans-serif",
+      "text": "AVATAR Wave To.",
+      "size": 11,
+      "scale": 3,
+      "widthTimesScale": 267.722,
+      "widthAtDeviceSize": 267.722,
+      "inkScaled": 265,
+      "inkAtDeviceSize": 265
+    }
+  ],
+  "stages": {
+    "build": 31,
+    "encode": 47.7,
+    "json": 53.5,
+    "draw": 56
+  },
+  "operations": 112,
+  "inWorker": {
+    "totalMs": 70.3,
+    "lispMs": 70
+  },
+  "inWorkerAt2": {
+    "totalMs": 84,
+    "lispMs": 83.7
+  },
+  "inPage": {
+    "totalMs": 77.4,
+    "lispMs": 77
+  },
+  "interpreterMs": 0.167,
+  "batchBytes": 10954,
+  "callMs": 0.2008,
+  "pagePixelsDifferent": 0,
+  "animation": {
+    "frames": 27,
+    "framesPerSecond": 13.1
+  },
+  "conformanceFailures": [],
+  "pageAnimation": {
+    "framesPerSecond": 6
+  },
+  "firstVisit": {
+    "firstPictureMs": 307,
+    "bootMs": 34,
+    "pictureMs": 193.9
+  },
+  "download": {
+    "files": 13,
+    "bytes": 1260729,
+    "names": [
+      "index.html",
+      "page.js",
+      "worker.js",
+      "miser-worker.js",
+      "js/modules.js",
+      "js/js-bridge.js",
+      "js/html-canvas.js",
+      "js/http-fetch.js",
+      "js/web-worker.js",
+      "js/web-worker-storage.js",
+      "miser-worker.wasm",
+      "app.mir",
+      "app.toml"
+    ]
+  },
+  "frames": 108
+}

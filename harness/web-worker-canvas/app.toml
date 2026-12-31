@@ -1,0 +1,3 @@
+# The chart's first view; the page sends the size of its canvas.
+[chart]
+points = 24

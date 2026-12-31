@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A chart drawn by Lisp</title>
+<style>
+  :root { color-scheme: light dark; --fg: #1b1f24; --bg: #fff; --muted: #57606a; --line: #d0d7de; }
+  @media (prefers-color-scheme: dark) { :root { --fg: #e6edf3; --bg: #0d1117; --muted: #9198a1; --line: #3d444d; } }
+  body { font: 16px/1.45 system-ui, sans-serif; margin: 1.5rem auto; max-width: 56rem; padding: 0 1rem; color: var(--fg); background: var(--bg); }
+  h1 { font-size: 1.4rem; margin: 0 0 .3rem; }
+  p { color: var(--muted); margin: .4rem 0; }
+  code { font: 14px/1.45 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+  #notice { border: 1px solid #cf222e; background: #fff1f0; color: #1b1f24; border-radius: 6px; padding: .8rem 1rem; margin: 1rem 0; }
+  #notice code { display: block; margin: .4rem 0; }
+  #frame { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin: 1rem 0 .6rem; height: 24rem; resize: both; min-width: 18rem; min-height: 12rem; max-width: 100%; }
+  #main { display: block; width: 100%; height: 100%; }
+  form { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; align-items: center; }
+  label { display: flex; gap: .5rem; align-items: center; }
+</style>
+</head>
+<body>
+<h1>A chart drawn by Lisp</h1>
+<p>A Common Lisp image in a web worker builds this chart with canvas-protocol and draws it on the canvas below. The page only passes its size.</p>
+<div id="notice" role="alert" hidden></div>
+<div id="frame"><canvas id="main" role="img" aria-label="A line chart of supply, demand and stock over the hours of a day, drawn by the Lisp program. Its values are not available as text."></canvas></div>
+<form id="controls">
+  <label>Points <input id="points" type="range" min="4" max="96" value="24"> <output id="count">24</output></label>
+  <label><input id="animate" type="checkbox"> Animate</label>
+</form>
+<p id="stats" role="status">starting the Lisp image…</p>
+<script src="page.js"></script>
+<script>
+const pageStart = performance.now();
+const byId = (id) => document.getElementById(id);
+// What measure.js reads.
+window.results = { firstPictureMs: null, bootMs: null, memoryMiB: null, pictures: 0, lastMs: null, operations: null, frames: 0, fps: null };
+
+function code(text) {
+  const element = document.createElement('code');
+  element.textContent = text;
+  return element;
+}
+function notice(...parts) {
+  byId('notice').replaceChildren(...parts);
+  byId('notice').hidden = false;
+}
+
+async function startApplication() {
+  const canvas = byId('main');
+  const lisp = new LispWorker();
+  const dark = matchMedia('(prefers-color-scheme: dark)');
+  lisp.onfailed = (text) => notice('The worker could not start or run the Lisp image: ', code(text));
+
+  // The canvas is Lisp's from here on: the worker draws on it.
+  const offscreen = canvas.transferControlToOffscreen();
+  const ready = await lisp.start({ canvases: { main: offscreen }, pixelRatio: devicePixelRatio }, [offscreen]);
+  window.results.bootMs = ready.bootMs;
+  window.results.memoryMiB = ready.memoryMiB;
+
+  const view = () => {
+    const { width, height } = canvas.getBoundingClientRect();
+    return {
+      canvas: 'main', width: Math.round(width), height: Math.round(height), scale: devicePixelRatio,
+      points: Number(byId('points').value), scheme: dark.matches ? 'dark' : 'light',
+    };
+  };
+  const say = () => {
+    const r = window.results;
+    byId('stats').textContent = `First picture ${r.firstPictureMs.toFixed(0)} ms after the page started. `
+      + `Last picture: ${r.operations} operations, ${r.lastMs.toFixed(1)} ms in Lisp.`
+      + (r.fps ? ` Animation: ${r.fps.toFixed(0)} frames a second.` : '');
+  };
+
+  // One picture at a time: what changed while Lisp was drawing is drawn after it.
+  let busy = false;
+  let again = false;
+  async function show() {
+    if (busy) { again = true; return; }
+    busy = true;
+    try {
+      do {
+        again = false;
+        const { value, ms } = await lisp.call('show', view());
+        window.results.operations = value;
+        window.results.lastMs = ms;
+        window.results.pictures++;
+        window.results.firstPictureMs ??= performance.now() - pageStart;
+        say();
+      } while (again);
+    } catch (error) {
+      notice(code(error.message));
+    } finally {
+      busy = false;
+    }
+  }
+  window.show = show;
+
+  await show();
+  new ResizeObserver(show).observe(canvas);
+  dark.addEventListener('change', show);
+  // The device pixel ratio changes when the window moves to another screen or is zoomed.
+  (function watchRatio() {
+    matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => {
+      lisp.pixelRatio(devicePixelRatio);
+      show();
+      watchRatio();
+    }, { once: true });
+  })();
+  byId('points').addEventListener('input', () => { byId('count').textContent = byId('points').value; show(); });
+
+  // Lisp asks the browser for each frame and tells the page when it has drawn one.
+  let since = 0;
+  let counted = 0;
+  lisp.onnote = (note) => {
+    if (!note.frame) return;
+    window.results.frames = note.frame;
+    const now = performance.now();
+    if (counted === 0) since = now;
+    if (++counted > 10) { window.results.fps = (counted - 1) * 1000 / (now - since); say(); }
+  };
+  byId('animate').addEventListener('change', async () => {
+    counted = 0;
+    window.results.fps = null;
+    await lisp.call('animate', { on: byId('animate').checked });
+    if (!byId('animate').checked) say();
+  });
+}
+
+if (location.protocol === 'file:') {
+  notice('This page is opened as a file. A browser starts no web worker from a file: the page has to come over HTTP. ',
+         'In the directory harness/web-worker-canvas of cl-stack-demos, after the build, run',
+         code('node web/serve.js work/out/site 8496'), 'and open', code('http://127.0.0.1:8496/'));
+  byId('stats').textContent = 'The Lisp image is not running.';
+} else if (!HTMLCanvasElement.prototype.transferControlToOffscreen) {
+  notice('This browser cannot give a canvas to a web worker (OffscreenCanvas).');
+  byId('stats').textContent = 'The Lisp image is not running.';
+} else {
+  startApplication().catch((error) => notice('The application did not start: ', code(String(error.message ?? error))));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>canvas-backend-html in a browser: tests and measurements</title>
+<style>
+  body { font: 14px/1.4 ui-monospace, Consolas, monospace; margin: 1rem; }
+  canvas { border: 1px solid #d0d7de; margin: .3rem; }
+  .fail { color: #cf222e; }
+</style>
+</head>
+<body>
+<h1>canvas-backend-html in a browser</h1>
+<p>What Lisp draws is read back as pixels and compared. measure.js reads <code>window.results</code>.</p>
+<canvas id="bench" width="640" height="360"></canvas>
+<canvas id="bench2" width="640" height="360" style="width:640px;height:360px"></canvas>
+<canvas id="remote" width="640" height="360"></canvas>
+<pre id="log"></pre>
+<script src="page.js"></script>
+<script src="js/html-canvas.js"></script>
+<script>
+'use strict';
+const log = document.getElementById('log');
+const say = (line, bad = false) => {
+  const row = document.createElement('div');
+  row.textContent = line;
+  if (bad) row.className = 'fail';
+  log.append(row);
+};
+const median = (all) => [...all].sort((a, b) => a - b)[all.length >> 1];
+const round = (n, places = 2) => Number(n.toFixed(places));
+window.results = { done: false, checks: [], measured: {} };
+
+function check(name, ok, detail = '') {
+  window.results.checks.push({ name, ok: !!ok, detail: String(detail) });
+  say(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ': ' + detail : ''}`, !ok);
+}
+
+// The rectangle of the pixels that are not white, or null.
+function ink({ width, height, data }) {
+  const bytes = new Uint8ClampedArray(data);
+  let left = width, right = -1, top = height, bottom = -1;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = 4 * (y * width + x);
+      if (bytes[i] < 200 || bytes[i + 1] < 200 || bytes[i + 2] < 200) {
+        if (x < left) left = x;
+        if (x > right) right = x;
+        if (y < top) top = y;
+        if (y > bottom) bottom = y;
+      }
+    }
+  }
+  return right < 0 ? null : { left, right: right + 1, top, bottom: bottom + 1 };
+}
+
+const TEXTS = [
+  'Hamburgefonstiv', 'The quick brown fox jumps over the lazy dog', 'AVATAR Wave To.', 'fi fl ffi 0123456789',
+  'Zażółć gęślą jaźń', 'Съешь ещё этих булок', '日本語のテキスト', 'a\u{1F600}b \u{1F468}\u200D\u{1F469}\u200D\u{1F467} c', 'x',
+];
+const FONTS = [
+  { size: 13, families: ['sans-serif'] }, { size: 16, families: ['serif'] }, { size: 11, families: ['monospace'] },
+  { size: 24, families: ['Segoe UI', 'sans-serif'], weight: 700 }, { size: 12.5, families: ['system-ui'] },
+];
+
+async function run() {
+  const lisp = new LispWorker();
+  const notes = [];
+  const batches = [];
+  lisp.onnote = (note) => notes.push(note);
+  lisp.ondraw = (batch) => batches.push(batch);
+  const page = { // canvases of the page itself
+    remote: document.getElementById('remote').getContext('2d'),
+    measure: document.createElement('canvas').getContext('2d'),
+  };
+  const offscreen = {
+    bench: document.getElementById('bench').transferControlToOffscreen(),
+    bench2: document.getElementById('bench2').transferControlToOffscreen(),
+    probe: new OffscreenCanvas(64, 64),
+  };
+  const started = performance.now();
+  const ready = await lisp.start({
+    canvases: offscreen, pixelRatio: 2,
+    remote: { remote: { width: 640, height: 360, pixelRatio: 1 } },
+  }, Object.values(offscreen));
+  const m = window.results.measured;
+  m.startMs = round(performance.now() - started, 0);
+  m.bootMs = round(ready.bootMs, 0);
+  m.memoryMiB = ready.memoryMiB;
+  check('a worker has FontFace, its own font set and requestAnimationFrame', ready.fontFace && ready.animationFrame, JSON.stringify(ready));
+
+  // ---- canvas-protocol with no canvas
+  {
+    const { value, ms } = await lisp.call('protocol');
+    check('canvas-protocol on the VM: a chart, its bounds, the recording renderer, a frozen page',
+          value.valid === true && value.recorded === value.operations && value.frozen > 10000,
+          `${value.operations} operations, a frozen page of ${value.frozen} characters, ${ms.toFixed(0)} ms`);
+    const fixed = (await lisp.call('fixed', { text: 'hello' })).value;
+    check("canvas-protocol's fixed measurer: a width, or the condition", fixed.width === 25 || fixed.refused === 'UNICODE-UNSUPPORTED',
+          fixed.refused ? `refused: ${fixed.message}` : 'measures');
+  }
+
+  // ---- canvas-protocol's conformance cases, drawn here and judged by Lisp
+  {
+    const before = performance.now();
+    const failures = [];
+    const names = [];
+    let cases = 1;
+    for (let i = 0; i < cases; i++) {
+      const { value } = await lisp.call('conformance', { canvas: 'probe', from: i, to: i + 1 });
+      cases = value.cases;
+      names.push(...value.names);
+      failures.push(...value.failures);
+    }
+    m.conformance = { cases, passed: cases - new Set(failures.map((f) => f.split(' ')[1])).size, seconds: round((performance.now() - before) / 1000, 1) };
+    window.results.conformanceFailures = failures;
+    check(`canvas-protocol's draw conformance, ${cases} cases as pixels`, failures.length === 0,
+          failures.length ? failures.join('\n') : `${names.length} cases, ${m.conformance.seconds} s`);
+  }
+
+  // ---- text: Lisp's widths are the browser's
+  {
+    let compared = 0;
+    let worst = 0;
+    let worstOf = '';
+    for (const font of FONTS) {
+      for (const text of TEXTS) {
+        const { value } = await lisp.call('layout', { text, ...font });
+        page.measure.font = value.font;
+        const own = page.measure.measureText(text).width;
+        const difference = Math.abs(own - value.lines[0].width);
+        compared++;
+        if (difference > worst) { worst = difference; worstOf = `${value.font}: ${text}`; }
+      }
+    }
+    m.textWidths = { compared, worstDifference: worst };
+    check(`the width Lisp laid out is the width the page measures, ${compared} texts in ${FONTS.length} fonts`, worst === 0,
+          worst === 0 ? 'equal, bit for bit' : `worst difference ${worst} at ${worstOf}`);
+
+    // wrapped: every line as wide as the page measures that line
+    const long = 'Pack my box with five dozen liquor jugs, then weigh the heavy quilted boxes and fix the problem quickly.';
+    let lines = 0;
+    let worstLine = 0;
+    for (const font of FONTS) {
+      for (const width of [120, 200, 333.3]) {
+        const { value } = await lisp.call('layout', { text: long, ...font, width });
+        page.measure.font = value.font;
+        for (const line of value.lines) {
+          lines++;
+          worstLine = Math.max(worstLine, Math.abs(page.measure.measureText(line.text).width - line.width));
+          if (line.width > width + 0.001) check(`a line fits its width ${width}`, false, `${line.width}: ${line.text}`);
+        }
+        if (value.lines.map((line) => line.text).join(' ') !== long) check('the lines are the text', false, JSON.stringify(value.lines));
+      }
+    }
+    m.wrappedLines = { lines, worstDifference: worstLine };
+    check(`wrapped text: ${lines} lines, each as wide as the page measures it`, worstLine < 0.01, `worst difference ${worstLine} units`);
+  }
+
+  // ---- text: the ink is where Lisp put the text
+  {
+    let drawn = 0;
+    let worst = 0;
+    let worstOf = '';
+    for (const scale of [1, 2]) {
+      for (const font of FONTS) {
+        for (const text of ['Hamburgefonstiv', 'AVATAR Wave To.', 'Съешь ещё']) {
+          const at = { x: 20.5, y: 12 };
+          await lisp.call('show', { canvas: 'bench', width: 420, height: 70, scale });
+          await lisp.call('text', { canvas: 'bench', text, ...font, ...at, scale });
+          const box = ink(await lisp.pixels('bench'));
+          const { value } = await lisp.call('layout', { text, ...font });
+          // The browser's box of the ink, asked at the size the device draws: at the unit
+          // size it is rounded outwards by up to a unit, which is SCALE pixels.
+          page.measure.font = value.font.replace(/([\d.]+)px/, (all, size) => `${size * scale}px`);
+          const metrics = page.measure.measureText(text);
+          const want = {
+            left: at.x * scale - metrics.actualBoundingBoxLeft,
+            right: at.x * scale + metrics.actualBoundingBoxRight,
+            top: (at.y + value.baseline) * scale - metrics.actualBoundingBoxAscent,
+            bottom: (at.y + value.baseline) * scale + metrics.actualBoundingBoxDescent,
+          };
+          drawn++;
+          if (!box) { check(`ink of ${text}`, false, 'nothing was drawn'); continue; }
+          for (const side of ['left', 'right', 'top', 'bottom']) {
+            const off = Math.abs(box[side] - want[side]);
+            if (off > worst) { worst = off; worstOf = `${side} of "${text}" in ${value.font} at ${scale}: ${box[side]}, the browser's box says ${want[side].toFixed(2)}`; }
+          }
+          // and inside the box Lisp laid out, but for what a glyph hangs over its advance
+          if (box.right > (at.x + value.width) * scale + 2 * scale || box.left < (at.x - 2) * scale) {
+            check(`the ink of ${text} is in its layout box`, false, JSON.stringify({ box, width: value.width }));
+          }
+        }
+      }
+    }
+    m.textInk = { drawn, worstPixels: round(worst) };
+    check(`the ink of ${drawn} texts, at 1 and 2 pixels a unit, is where Lisp put it, to 2 pixels (the box is rounded outwards, the edge is antialiased)`, worst <= 2,
+          `worst edge ${worst.toFixed(2)} pixels from the browser's own bounding box: ${worstOf}`);
+  }
+
+  // ---- text under a scale: is a 16px text drawn at 2 pixels a unit a 32px text?
+  {
+    const probe = new OffscreenCanvas(900, 120).getContext('2d', { willReadFrequently: true });
+    const right = (font, scale, text) => {
+      probe.setTransform(1, 0, 0, 1, 0, 0);
+      probe.fillStyle = '#fff';
+      probe.fillRect(0, 0, 900, 120);
+      probe.scale(scale, scale);
+      probe.font = font;
+      probe.fillStyle = '#000';
+      probe.fillText(text, 10 / scale, 80 / scale);
+      const image = probe.getImageData(0, 0, 900, 120);
+      return ink({ width: 900, height: 120, data: image.data.buffer }).right - 10;
+    };
+    const width = (font, text) => { probe.font = font; return probe.measureText(text).width; };
+    m.scaledText = [];
+    for (const [family, text] of [['serif', 'Hamburgefonstiv'], ['sans-serif', 'Hamburgefonstiv'], ['monospace', 'Hamburgefonstiv'], ['sans-serif', 'AVATAR Wave To.']]) {
+      for (const [size, scale] of [[16, 2], [13, 1.5], [11, 3]]) {
+        m.scaledText.push({
+          family, text, size, scale,
+          widthTimesScale: round(width(`${size}px ${family}`, text) * scale, 3),
+          widthAtDeviceSize: round(width(`${size * scale}px ${family}`, text), 3),
+          inkScaled: right(`${size}px ${family}`, scale, text),
+          inkAtDeviceSize: right(`${size * scale}px ${family}`, 1, text),
+        });
+      }
+    }
+    say(`  text under a scale: ${JSON.stringify(m.scaledText)}`);
+  }
+
+  // ---- where to draw: in the worker on the transferred canvas, or in the page
+  {
+    const view = { width: 640, height: 360, points: 24 };
+    const time = async (runs, each) => {
+      const total = [], inLisp = [];
+      for (let i = 0; i < runs; i++) {
+        const before = performance.now();
+        inLisp.push(await each(i));
+        total.push(performance.now() - before);
+      }
+      return { totalMs: round(median(total)), lispMs: round(median(inLisp)) };
+    };
+    await lisp.call('show', { ...view, canvas: 'bench', scale: 1 }); // the texts are measured now
+    m.stages = {};
+    for (const stage of ['build', 'encode', 'json', 'draw']) {
+      m.stages[stage] = (await time(15, async (i) => (await lisp.call('stage', { ...view, canvas: 'bench', scale: 1, stage, phase: i / 10 })).ms)).lispMs;
+    }
+    m.operations = (await lisp.call('show', { ...view, canvas: 'bench', scale: 1 })).value;
+    m.inWorker = await time(30, async (i) => (await lisp.call('show', { ...view, canvas: 'bench', scale: 1, phase: i / 10 })).ms);
+    m.inWorkerAt2 = await time(30, async (i) => (await lisp.call('show', { ...view, canvas: 'bench2', scale: 2, phase: i / 10 })).ms);
+    m.inPage = await time(30, async (i) => {
+      const { ms } = await lisp.call('show', { ...view, canvas: 'remote', scale: 1, phase: i / 10 });
+      const batch = batches.pop();
+      htmlCanvas.run(page.remote, batch.ops, batch.scale, batch.clear);
+      return ms;
+    });
+    // the JavaScript part alone: the same batch, drawn again and again in the page
+    await lisp.call('show', { ...view, canvas: 'remote', scale: 1 });
+    const batch = batches.pop();
+    const before = performance.now();
+    for (let i = 0; i < 200; i++) htmlCanvas.run(page.remote, batch.ops, 1, true);
+    page.remote.getImageData(0, 0, 1, 1); // the drawing is done when a pixel can be read
+    m.interpreterMs = round((performance.now() - before) / 200, 3);
+    m.batchBytes = JSON.stringify(batch).length;
+    const calls = 2000;
+    m.callMs = round((await lisp.call('calls', { canvas: 'bench', n: calls })).ms / calls, 4);
+    const [a, b] = [await lisp.pixels('bench'), page.remote.getImageData(0, 0, 640, 360)];
+    await lisp.call('show', { ...view, canvas: 'bench', scale: 1 });
+    const again = new Uint8ClampedArray((await lisp.pixels('bench')).data);
+    let different = 0;
+    for (let i = 0; i < again.length; i += 4) {
+      if (Math.abs(again[i] - b.data[i]) > 2 || Math.abs(again[i + 1] - b.data[i + 1]) > 2 || Math.abs(again[i + 2] - b.data[i + 2]) > 2) different++;
+    }
+    m.pagePixelsDifferent = different;
+    check('the worker and the page draw the same picture from the same batch', different === 0 && a.width === 640,
+          `${different} of ${640 * 360} pixels differ by more than 2 in a channel`);
+    check('a picture at two pixels a unit has four times the pixels', (await lisp.pixels('bench2')).width === 1280);
+    say(`  chart of ${m.operations} operations, a batch of ${m.batchBytes} bytes: in the worker ${m.inWorker.totalMs} ms (Lisp ${m.inWorker.lispMs}), `
+        + `at 2x ${m.inWorkerAt2.totalMs} ms, posted to the page ${m.inPage.totalMs} ms; stages ${JSON.stringify(m.stages)}; `
+        + `one call of JavaScript ${m.callMs} ms, the interpreter ${m.interpreterMs} ms a picture`);
+  }
+
+  // ---- frames, refusals, fonts
+  {
+    await lisp.call('show', { canvas: 'bench', width: 640, height: 360, scale: 1, points: 24 });
+    const before = performance.now();
+    await lisp.call('animate', { on: true });
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    const { value: frames } = await lisp.call('animate', { on: false });
+    m.animation = { frames, framesPerSecond: round(frames * 1000 / (performance.now() - before), 1) };
+    const heard = notes.filter((note) => note.frame).length;
+    check('Lisp draws a frame for each requestAnimationFrame of the worker', frames >= 20 && heard === frames, `${frames} frames in 2 s`);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    check('and stops when the call is canceled', (await lisp.call('animate', { on: false })).value === frames);
+  }
+  {
+    const refused = await lisp.call('refused', { canvas: 'bench' }).then(() => null, (error) => error.lisp);
+    check('a text from right to left is refused with the condition', refused?.name === 'UNSUPPORTED-DRAW-OPERATION', refused?.message);
+    check('its restart leaves the text out and draws the rest', (await lisp.call('refused', { canvas: 'bench', restart: true })).value === 1);
+    const missing = await lisp.call('show', { canvas: 'nowhere' }).then(() => null, (error) => error.lisp);
+    check('a canvas that is not there is a condition', missing?.name === 'JS-CALL-ERROR' && /no canvas nowhere/.test(missing.message), missing?.message);
+    await lisp.call('font', { family: 'Missing', url: 'fonts/missing.woff2' });
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    const told = notes.find((note) => note.fontError);
+    check('a font file that is not there: the error callback, in a later message', !!told, told?.fontError);
+  }
+  window.results.failed = window.results.checks.filter((c) => !c.ok).length;
+  say(window.results.failed ? `${window.results.failed} FAILED` : `all ${window.results.checks.length} passed`, window.results.failed > 0);
+}
+
+run().catch((error) => { check('the tests ran', false, error.stack ?? String(error)); window.results.failed = 1; })
+     .finally(() => { window.results.done = true; });
+</script>
+</body>
+</html>
