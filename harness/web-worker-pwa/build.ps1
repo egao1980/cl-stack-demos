@@ -2,19 +2,22 @@
 # and make the video. The toolchain (Emscripten 4.0.20, SBCL as Miser's
 # bootstrap host) is the container image of ../wasm-worker; nothing is installed.
 #
-#   pwsh build.ps1 -Miser <checkout of egao1980/miser> [-SkipBrowser]
+#   pwsh build.ps1 -Miser <checkout of egao1980/miser> [-SkipBrowser] [-Publish <dir>]
 #
 # Needs: Docker, cl-repo, Node 20 or later, a Chromium browser (Edge or Chrome), ffmpeg.
 # The Miser checkout is read only: the pinned commit is exported from it, whatever is
 # checked out (`git fetch` there if it is missing), and
 # build/libraries/miser-asdf/asdf.lisp is copied (`sbcl --script tools/libraries.lisp`
 # there makes it).
+# -Publish puts the copy for a static host (web/static-host.js) in <dir>/wasm-pwa: the
+# static/ directory of a blog, say. web/check-static.js checks it there.
 # Output: work/out/site, and the committed demo-output.txt, measurements.json and
 # departures.mp4.
 param(
   [Parameter(Mandatory = $true)][string]$Miser,
   [string]$Browser = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',
   [string]$Store = (Join-Path $HOME '.local/share/cl-repository/systems'),
+  [string]$Publish,
   [switch]$SkipBrowser
 )
 $ErrorActionPreference = 'Stop'
@@ -91,3 +94,9 @@ if (-not $SkipBrowser) {
 $parts | ForEach-Object { $_ } | Set-Content -Encoding utf8 "$here/demo-output.txt"
 "wrote $here/demo-output.txt"
 "To open the page: node web/serve.js work/out/site 8495   then http://127.0.0.1:8495/"
+
+# 5. The copy for a static host.
+if ($Publish) {
+  Invoke-Checked 'static-host.js' { node "$here/web/static-host.js" "$out/site" "$Publish/wasm-pwa" }
+  Invoke-Checked 'check-traces.js' { node "$here/web/check-traces.js" "$Publish/wasm-pwa" }
+}

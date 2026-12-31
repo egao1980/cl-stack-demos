@@ -27,6 +27,8 @@ Then open <http://127.0.0.1:8495/>. The page has to come over HTTP, and says so 
 3. **Stop the server** (Ctrl+C), close the browser, and open the address again. The application starts and shows the stored board. **Refresh** now shows Lisp's condition below the board: `HTTP-CONNECTION-ERROR`.
 4. **Start the server again.** Refresh works.
 
+It is also on the blog, made for a host that only serves files: <https://egao1980.github.io/cl-blog/wasm-pwa/> ([below](#on-a-static-host)).
+
 The browser offers to install it (in Edge, the icon in the address bar).
 
 `build.ps1` needs Docker, `cl-repo`, Node 20 or later, Edge or Chrome, and `ffmpeg`. It uses the toolchain container of the neighbour [`wasm-worker/`](../wasm-worker/), builds the VM from a pinned commit of Miser, loads the application on it and saves the stripped world ([`web/build-site.sh`](web/build-site.sh)). Then it goes through the steps above in a headless browser with a new profile, and makes the video from its frames ([`web/measure.js`](web/measure.js)):
@@ -69,21 +71,33 @@ It is registered when the application has drawn itself, so its downloads do not 
 
 - **HTTPS.** Service workers and [installing](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable) need it; `localhost` and `127.0.0.1` are excepted.
 - Compression for `app.mir`: a host that does not know the type sends 11 MB instead of 1.8.
-- A document at `api/departures.json`, next to the page. It can be a file. All addresses are relative, so the application can be in any directory.
+- A document at `api/departures.json`, next to the page. It can be a file. All addresses are relative, so the application can be in any directory. The request for it has the header `Cache-Control: no-cache`: on a host that allows caching the browser would otherwise answer Refresh from its HTTP cache, with no network too ([http-backend-fetch#3](https://github.com/egao1980/http-backend-fetch/issues/3)).
+- No `id` in the manifest. It is [resolved against the origin](https://www.w3.org/TR/appmanifest/#id-member), so `"./"` names the root of the host; without it the application is known by its `start_url`.
 
 The browser can delete the cache and the stored files when the disk is full ([when](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)); this demo does not ask for `navigator.storage.persist()`.
 
-## Measured
+## On a static host
 
-Headless Edge 159 on Windows x64, server on the same machine, medians of 9, from the committed run ([`measurements.json`](measurements.json)). They vary by some tens of milliseconds from run to run.
+```powershell
+pwsh build.ps1 -Miser <checkout> -Publish <a static directory>     # writes <directory>/wasm-pwa
+node web/check-traces.js <a static directory>/wasm-pwa
+node --experimental-websocket web/check-static.js <built site> wasm-pwa/ <other pages>
+```
+
+[`web/static-host.js`](web/static-host.js) copies the built site for a host like GitHub Pages. The world is packed as `app.mir.gz` and unpacked in the worker, because such a host sends a type it does not know uncompressed. `api/departures.json` is a file, so it is always edition 1, and the page says that. The service worker's list and build id are made again. [`web/check-traces.js`](web/check-traces.js) fails if a file names the build machine, its user or its directories; it looks into the packed world too.
+
+[`web/check-static.js`](web/check-static.js) takes a directory, which it serves below a path with GitHub Pages' headers, or the `https` address of the published site. It checks the first visit, a reload, that the service worker controls none of the other pages, and a start with no connection, with the condition after Refresh.
+
+## Measured
+Headless Edge 159 on Windows x64, server on the same machine, medians of 9, from the committed run ([`measurements.json`](measurements.json)). They vary from run to run, by a hundred milliseconds when the machine has other work, as it had here.
 
 | | First answer of Lisp | The board is on the page |
 |---|---|---|
-| First visit | 358 ms | 393 ms, with the request |
-| Reload, from the service worker's cache | 373 ms | 373 ms, from the file |
-| Server stopped | 352 ms | 352 ms, from the file |
+| First visit | 413 ms | 447 ms, with the request |
+| Reload, from the service worker's cache | 490 ms | 490 ms, from the file |
+| Server stopped | 476 ms | 476 ms, from the file |
 
-The first visit downloads 1.98 MB (brotli). On a real connection its time is that of the download; the other two rows do not depend on it. The WebAssembly memory is 32.75 MiB.
+The first visit downloads 1.97 MB (brotli). On a real connection its time is that of the download; the other two rows do not depend on it. The WebAssembly memory is 32.75 MiB.
 
 ## Limits
 

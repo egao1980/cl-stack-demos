@@ -1,5 +1,4 @@
 {
-  "id": "./",
   "name": "Departures, by Common Lisp in a web worker",
   "short_name": "Departures",
   "description": "A departures board whose program is a Common Lisp image in WebAssembly. It keeps the last board and starts with no network.",
