@@ -10,10 +10,14 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 const FORECAST = { city: 'Lisbon', days: [{ day: 'today', high: 17, sky: 'rain' }, { day: 'tomorrow', high: 19, sky: 'clear' }] };
 const DEPARTURES = ['10:05 Porto, platform 2', '10:20 Faro, platform 7', '10:35 \u00c9vora, platform 1',
   '10:50 Coimbra, platform 4', '11:05 Braga, platform 2'];
+// 8 MiB that are not text. The Lisp application knows the pattern (map-octet).
+const MAP = Uint8Array.from({ length: 8 * 2 ** 20 }, (_, i) => i ^ (i >> 8) ^ (i >> 16));
 
 function api(name, response) {
   if (name === 'api/forecast.json') {
     response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(FORECAST));
+  } else if (name === 'api/map.bin') {
+    response.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store' }).end(MAP);
   } else if (name === 'api/departures') { // a line every 700 ms
     response.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache' });
     const lines = [...DEPARTURES];

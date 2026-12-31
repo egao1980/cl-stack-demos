@@ -1,10 +1,14 @@
-http-backend-fetch 0.1.0, http-protocol 0.17.0, cl-stack-web-worker 0.4.0, SBCL 2.6.11
+http-backend-fetch 0.2.0, http-protocol 0.17.0, cl-stack-web-worker 0.4.2, SBCL 2.6.11
 The loopback bridge plays the browser; the application is src/app.lisp.
   ok   start-app chose the HTTP backend: "fetch"
 1. A JSON document, with a blocking request
     [browser] GET https://page.example/api/forecast.json
   ok   forecast: "Lisbon tomorrow: 19 °C, clear"
-2. A streamed response: chunks as later messages
+2. A binary body, as octets
+    [browser] GET https://page.example/api/map.bin
+  ok   its size: 0
+  ok   its octets: T
+3. A streamed response: chunks as later messages
     [browser] GET https://page.example/api/departures
   ok   answered before the response is there: "asked"
     [page] status 200
@@ -12,7 +16,7 @@ The loopback bridge plays the browser; the application is src/app.lisp.
     [page] 10:20 Faro
     [page] end of the response
   ok   shown: ("status 200" "10:05 Porto" "10:20 Faro" "end of the response")
-3. The same, canceled after a chunk
+4. The same, canceled after a chunk
     [browser] GET https://page.example/api/departures
     [page] status 200
     [page] 10:05 Porto
@@ -20,7 +24,7 @@ The loopback bridge plays the browser; the application is src/app.lisp.
   ok   stop: "canceled"
   ok   nothing waits on the browser: NIL
   ok   the reader gets http-canceled: 0
-4. What the browser refuses, as conditions
+5. What the browser refuses, as conditions
     [browser] GET https://other.example/api/forecast.json
     HTTP-CONNECTION-ERROR: Failed to fetch. The browser does not say why.
   ok   a server that does not allow the page: 0

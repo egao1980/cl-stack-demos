@@ -64,7 +64,7 @@ async function connect(port) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'http-fetch-'));
   const debugPort = 9300 + Math.floor(Math.random() * 500);
   const child = spawn(browser, ['--headless=new', `--remote-debugging-port=${debugPort}`, `--user-data-dir=${profile}`,
-    '--no-first-run', '--no-default-browser-check', '--window-size=900,680', 'about:blank'], { stdio: 'ignore' });
+    '--no-first-run', '--no-default-browser-check', '--window-size=900,760', 'about:blank'], { stdio: 'ignore' });
   const result = {};
   try {
     const cdp = await connect(debugPort);
@@ -110,6 +110,12 @@ async function connect(port) {
 
     const forecast = await press('forecast');
     check('a value of the JSON document', forecast.value, 'Lisbon tomorrow: 19 \u00b0C, clear');
+    await shoot(14);
+
+    const download = await press('download');
+    console.log(`       ${download.value}`);
+    check('a binary body: its size and its octets',
+      [download.value.startsWith('8388608 octets in '), download.value.endsWith('as the server sent them')], [true, true]);
     await shoot(14);
 
     const asked = await press('departures');
@@ -161,7 +167,15 @@ async function connect(port) {
         await (await fetch('/api/forecast.json')).json();
         page.push(performance.now() - began);
       }
-      return { roundTrip: median(lisp.map((a) => a.roundTripMs)), inLisp: median(lisp.map((a) => a.lispMs)), page: median(page) };
+      const downloads = [], pageDownloads = [];
+      for (let i = 0; i < 7; i++) downloads.push(Number(/in (\\d+) ms/.exec((await call('download')).value)[1]));
+      for (let i = 0; i < 7; i++) {
+        const began = performance.now();
+        await (await fetch('/api/map.bin')).arrayBuffer();
+        pageDownloads.push(performance.now() - began);
+      }
+      return { roundTrip: median(lisp.map((a) => a.roundTripMs)), inLisp: median(lisp.map((a) => a.lispMs)), page: median(page),
+               download: median(downloads), pageDownload: median(pageDownloads) };
     })()`);
     const files = [...new Map(server.log.map((r) => [r.name, r])).values()];
     Object.assign(result, {
@@ -170,12 +184,15 @@ async function connect(port) {
       requestThroughLispMedianMs: Number(costs.roundTrip.toFixed(1)),
       requestInWorkerMedianMs: Number(costs.inLisp.toFixed(1)),
       sameFetchFromThePageMedianMs: Number(costs.page.toFixed(1)),
+      binaryDownload: { bytes: 8 * 2 ** 20, inLispMedianMs: costs.download, fromThePageMedianMs: Number(costs.pageDownload.toFixed(1)) },
       frames: frame,
     });
     console.log('measured');
     console.log(`  download ${result.downloadBytes} bytes in ${files.length} files`);
     console.log(`  one small request, page to Lisp to server and back: ${result.requestThroughLispMedianMs} ms, ` +
       `${result.requestInWorkerMedianMs} ms of it in the worker; the same fetch from the page ${result.sameFetchFromThePageMedianMs} ms (medians of 50)`);
+    console.log(`  8 MiB of octets into a Lisp vector: ${costs.download} ms; the same fetch from the page ` +
+      `${result.binaryDownload.fromThePageMedianMs} ms (medians of 7)`);
     cdp.close();
   } finally {
     // The launcher's children outlive it: stop the tree this script started.
