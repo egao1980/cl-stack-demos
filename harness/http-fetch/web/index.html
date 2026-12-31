@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HTTP requests from Common Lisp in a web worker</title>
+<link rel="icon" href="data:,">
+<style>
+  body { font: 16px/1.45 system-ui, sans-serif; margin: 1.5rem auto; max-width: 54rem; padding: 0 1rem; color: #1b1f24; background: #fff; }
+  h1 { font-size: 1.4rem; margin: 0 0 .2rem; }
+  p.sub, #stats { color: #57606a; margin: 0 0 1rem; }
+  #notice { border: 1px solid #cf222e; background: #fff1f0; border-radius: 6px; padding: .8rem 1rem; margin: 1rem 0; }
+  code { font: 13px/1.45 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+  #notice code { display: block; margin: .4rem 0; }
+  section { display: grid; grid-template-columns: 17rem 1fr; gap: .8rem; align-items: start; border-top: 1px solid #d8dee4; padding: .7rem 0; }
+  @media (max-width: 40rem) { section { grid-template-columns: 1fr; } }
+  button { font: inherit; padding: .35rem 1rem; border: 0; border-radius: 6px; background: #1f3a5f; color: #fff; cursor: pointer; margin: 0 .3rem .3rem 0; }
+  button:disabled { background: #afb8c1; cursor: default; }
+  output { min-height: 2.2rem; white-space: pre-line; overflow-wrap: anywhere; }
+  output.condition { color: #a40e26; }
+  #departures { min-height: 11rem; }
+  small { color: #57606a; }
+</style>
+</head>
+<body>
+<h1>HTTP requests from Common Lisp in a web worker</h1>
+<p class="sub">Each button calls Lisp, which makes the request with http-protocol. What you read on the right came through Lisp.</p>
+<div id="notice" role="alert" hidden></div>
+<section>
+  <div><button data-op="forecast" disabled>Get a JSON document</button><br><small>a blocking request</small></div>
+  <output id="forecast"></output>
+</section>
+<section>
+  <div><button data-op="departures" disabled>Stream departures</button><button data-op="stop" disabled>Cancel</button><br><small>a line every 0.7 s, each a later message</small></div>
+  <output id="departures"></output>
+</section>
+<section>
+  <div><button data-op="other-server" disabled>Ask another server</button><br><small>it does not allow this page (CORS)</small></div>
+  <output id="other-server" class="condition"></output>
+</section>
+<section>
+  <div><button data-op="own-host" disabled>Set the Host header</button><br><small>the browser does not let a script do that</small></div>
+  <output id="own-host" class="condition"></output>
+</section>
+<p id="stats">starting the Lisp image…</p>
+<script>
+const byId = (id) => document.getElementById(id);
+window.results = { ready: false, shown: [], answers: {} }; // what measure.js reads
+
+function notice(...parts) {
+  byId('notice').replaceChildren(...parts);
+  byId('notice').hidden = false;
+  byId('stats').textContent = 'The Lisp image is not running.';
+}
+function code(text) {
+  const element = document.createElement('code');
+  element.textContent = text;
+  return element;
+}
+
+function startWorker() {
+  const worker = new Worker('worker.js');
+  const waiting = []; // the worker answers in order
+  // Call an operation; the promise is Lisp's answer.
+  window.call = (op) => new Promise((resolve) => {
+    waiting.push({ sent: performance.now(), resolve });
+    worker.postMessage(JSON.stringify({ kind: 'call', id: 1, op, args: null }));
+  });
+  const handlers = {
+    ready() {
+      window.results.ready = true;
+      byId('stats').textContent = 'the Lisp image is running';
+      for (const button of document.querySelectorAll('button')) button.disabled = false;
+    },
+    answer(text, { ms }) {
+      const { sent, resolve } = waiting.shift();
+      resolve({ ...JSON.parse(text), lispMs: ms, roundTripMs: performance.now() - sent });
+    },
+    show(line) {
+      window.results.shown.push(line);
+      byId('departures').textContent += line + '\n';
+    },
+    failed(message) { notice('The worker could not start or run the Lisp image: ', code(message)); },
+  };
+  worker.onmessage = ({ data }) => {
+    for (const [kind, handle] of Object.entries(handlers)) if (kind in data) handle(data[kind], data);
+  };
+  worker.onerror = (event) => notice('The worker did not load: ', code(event.message || 'worker.js or a file it loads is missing'));
+  for (const button of document.querySelectorAll('button')) {
+    button.addEventListener('click', async () => {
+      const { op } = button.dataset;
+      if (op === 'departures') byId(op).textContent = '';
+      const answer = await window.call(op);
+      window.results.answers[op] = answer;
+      if (op !== 'departures' && op !== 'stop') {
+        byId(op).textContent = answer.ok ? answer.value : `${answer.error.name}: ${answer.error.message}`;
+      }
+      byId('stats').textContent = `${op}: answered in ${answer.roundTripMs.toFixed(1)} ms`;
+    });
+  }
+  const other = new URL(location.origin);
+  other.port = Number(location.port) + 1;
+  worker.postMessage({ api: { url: location.origin }, other: { url: other.origin } });
+}
+
+if (location.protocol === 'file:') {
+  notice('This page is opened as a file. A browser does not start a web worker from a file: the page has to come over HTTP. ',
+         'In the directory harness/http-fetch of cl-stack-demos, after the build, run',
+         code('node web/serve.js work/out/site 8490'), 'and open', code('http://127.0.0.1:8490/'));
+} else {
+  startWorker();
+}
+</script>
+</body>
+</html>

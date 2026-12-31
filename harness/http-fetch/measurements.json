@@ -1,0 +1,65 @@
+{
+  "browser": "Edg/159.0.4402.78",
+  "downloadBytes": 1234987,
+  "files": [
+    {
+      "name": "index.html",
+      "raw": 5340,
+      "sent": 1792
+    },
+    {
+      "name": "worker.js",
+      "raw": 1727,
+      "sent": 697
+    },
+    {
+      "name": "miser-worker.js",
+      "raw": 98952,
+      "sent": 23599
+    },
+    {
+      "name": "js/modules.js",
+      "raw": 99,
+      "sent": 65
+    },
+    {
+      "name": "js/js-bridge.js",
+      "raw": 6180,
+      "sent": 1916
+    },
+    {
+      "name": "js/http-fetch.js",
+      "raw": 6010,
+      "sent": 1967
+    },
+    {
+      "name": "js/web-worker.js",
+      "raw": 1654,
+      "sent": 693
+    },
+    {
+      "name": "js/web-worker-storage.js",
+      "raw": 20906,
+      "sent": 5732
+    },
+    {
+      "name": "miser-worker.wasm",
+      "raw": 254518,
+      "sent": 100606
+    },
+    {
+      "name": "app.mir",
+      "raw": 7374012,
+      "sent": 1097842
+    },
+    {
+      "name": "app.toml",
+      "raw": 82,
+      "sent": 78
+    }
+  ],
+  "requestThroughLispMedianMs": 3,
+  "requestInWorkerMedianMs": 2.9,
+  "sameFetchFromThePageMedianMs": 1.2,
+  "frames": 117
+}
