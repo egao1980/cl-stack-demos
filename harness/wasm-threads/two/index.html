@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Two Lisp images in two web workers</title>
+<style>
+  body { font: 15px/1.45 system-ui, sans-serif; margin: 2rem auto; max-width: 52rem; padding: 0 1rem; }
+  pre { font: 13px ui-monospace, Consolas, monospace; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>Two Lisp images in two web workers</h1>
+<p>Each worker holds its own Miser image (WebAssembly). The page calls them; they call each other over a MessageChannel. <code>?vm=miser-pthread.js</code> uses the VM linked with pthreads, which needs a cross-origin isolated page.</p>
+<pre id="out">running…</pre>
+<script>
+// A page opened as a file has no base URL for its worker and nothing to fetch.
+if (!/^https?:$/.test(location.protocol)) {
+  document.getElementById('out').textContent = 'This page must be served over HTTP from the built site. Run: pwsh build.ps1 -Miser <miser checkout>, then node two/serve.js work/out/site, and open the URL it prints.';
+  throw new Error('not served over http');
+}
+const vm = new URLSearchParams(location.search).get('vm') || 'miser.js';
+const logLines = [];
+
+function startImage(name, port) {
+  const worker = new Worker('worker.js', { name });
+  const pending = new Map();
+  let nextId = 1;
+  worker.onmessage = (event) => {
+    const message = event.data;
+    if (message.log !== undefined) { logLines.push(message.log); return; }
+    pending.get(message.id)(message);
+    pending.delete(message.id);
+  };
+  worker.onerror = (event) => { for (const resolve of pending.values()) resolve({ error: event.message || 'worker error' }); pending.clear(); };
+  const send = (message, transfer = []) => new Promise((resolve) => {
+    const id = nextId++;
+    const sent = performance.now();
+    pending.set(id, (answer) => resolve({ ...answer, roundTripMs: performance.now() - sent }));
+    worker.postMessage({ id, ...message }, transfer);
+  });
+  const image = { name, worker, send, call: (form) => send({ form }) };
+  image.ready = send({ init: { world: 'app.mir', name, vm } }, port ? [port] : []);
+  return image;
+}
+
+const median = (times) => { const t = [...times].sort((a, b) => a - b); return +t[Math.floor(t.length / 2)].toFixed(3); };
+async function timed(count, thunk) {
+  const times = [];
+  for (let i = 0; i < count; i++) { const t0 = performance.now(); await thunk(); times.push(performance.now() - t0); }
+  return median(times);
+}
+const wall = async (thunk) => { const t0 = performance.now(); const value = await thunk(); return { ms: +(performance.now() - t0).toFixed(1), value }; };
+const round = (boot) => Object.fromEntries(Object.entries(boot).map(([k, v]) => [k, +v.toFixed(1)]));
+
+async function runAll() {
+  const r = { vm, crossOriginIsolated: self.crossOriginIsolated, sharedArrayBuffer: typeof SharedArrayBuffer !== 'undefined' };
+  const channel = new MessageChannel();
+
+  // Start cost: the first image, then a second one once the first is ready.
+  let t0 = performance.now();
+  const a = startImage('A', channel.port1);
+  const slow = new Promise((resolve) => setTimeout(() => resolve({ error: 'the image did not start within 10 s' }), 10000));
+  const bootA = await Promise.race([a.ready, slow]);
+  if (bootA.error) { r.startError = bootA.error; return r; }
+  r.firstImage = { pageMs: +(performance.now() - t0).toFixed(1), inWorker: round(bootA.boot) };
+  t0 = performance.now();
+  const b = startImage('B', channel.port2);
+  const bootB = await b.ready;
+  r.secondImage = { pageMs: +(performance.now() - t0).toFixed(1), inWorker: round(bootB.boot) };
+
+  const whoA = await a.call('(whoami)'), whoB = await b.call('(whoami)');
+  r.whoami = [whoA.value, whoB.value];
+  r.wasmMemoryMiB = { A: whoA.memoryMiB, B: whoB.memoryMiB };
+
+  // Round trips, median of 200.
+  const N = 200;
+  r.roundTripMs = {
+    pageToWorkerNoLisp: await timed(N, () => a.send({ echo: 1 })),
+    pageToImage: await timed(N, () => a.call('(+ 1 2)')),
+    workerToWorkerNoLisp: median((await a.send({ pings: N })).times),
+    pageToImageToImage: await timed(N, () => a.call('(peer-name)')),
+  };
+  const peerName = await a.call('(peer-name)');
+  r.peerName = { value: peerName.value, hops: peerName.hops, msInWorker: +peerName.ms.toFixed(3) };
+
+  // A future resolved by a later message, and its failure path.
+  r.splitSum = (await a.call('(split-sum 1000)')).value;
+  r.peerError = (await a.call("(ask '(car 1) #'identity)")).value;
+  r.afterError = (await a.call('(peer-name)')).value;
+
+  // The same in blocking style: a fiber parked across runs of the toplevel, two waits on the peer.
+  const blocking = await a.call('(blocking-style-sum 1000)');
+  r.blockingStyle = { value: blocking.value, hops: blocking.hops, medianMs: await timed(N, () => a.call('(blocking-style-sum 1000)')) };
+
+  // CPU-bound work: twice in one image, then once in each of the two at the same time.
+  const spin = '(spin 1500000)';
+  r.spin = {
+    oneImageTwice: (await wall(async () => { await a.call(spin); await a.call(spin); })).ms,
+    twoImagesOnceEach: (await wall(() => Promise.all([a.call(spin), b.call(spin)]))).ms,
+  };
+
+  // Threads inside one image: the stock VM answers with the condition.
+  const threaded = await wall(() => a.call('(spin-in-threads 4 1500000)'));
+  const serial = await wall(() => a.call('(dotimes (i 4) (spin 1500000))'));
+  r.threadsInOneImage = { fourThreads: threaded.value.value || threaded.value.error, fourThreadsMs: threaded.ms, sameWorkOneThreadMs: serial.ms };
+
+  // Four more images started together.
+  t0 = performance.now();
+  const pool = ['C', 'D', 'E', 'F'].map((name) => startImage(name, null));
+  const boots = await Promise.all(pool.map((image) => image.ready));
+  r.fourMoreImages = { allReadyMs: +(performance.now() - t0).toFixed(1), eachReadyInWorkerMs: boots.map((x) => +x.boot.readyMs.toFixed(1)) };
+  const memories = await Promise.all(pool.map((image) => image.call('(whoami)')));
+  r.fourMoreImages.wasmMemoryMiB = memories.map((x) => x.memoryMiB);
+  r.spin.sixImagesOnceEach = (await wall(() => Promise.all([a, b, ...pool].map((image) => image.call(spin))))).ms;
+  r.hardwareConcurrency = navigator.hardwareConcurrency;
+  r.log = logLines;
+  return r;
+}
+
+window.done = runAll().then((r) => { window.results = r; document.getElementById('out').textContent = JSON.stringify(r, null, 2); document.title = 'done'; return r; })
+  .catch((error) => { window.results = { vm, failed: String(error && error.stack || error) }; document.getElementById('out').textContent = window.results.failed; document.title = 'done'; });
+</script>
+</body>
+</html>
