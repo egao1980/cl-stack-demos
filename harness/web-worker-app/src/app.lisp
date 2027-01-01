@@ -32,6 +32,34 @@
 (bridge:define-operation "order" (args)
   (error "no stock for ~a" (gethash "item" args)))
 
+;; An operation may wait: it runs in a thread, and other messages are handled meanwhile.
+;; This one waits for a function of JavaScript that answers later.
+(defun ask-page (function payload)
+  "Start the asynchronous JavaScript FUNCTION and wait for its result."
+  (let ((arrived (threads:make-semaphore))
+        (value nil)
+        (failure nil))
+    (bridge:js-call-async function payload
+                          (lambda (result)
+                            (setf value result)
+                            (threads:signal-semaphore arrived))
+                          :error-callback (lambda (condition)
+                                            (setf failure condition)
+                                            (threads:signal-semaphore arrived)))
+    (threads:wait-on-semaphore arrived)
+    (if failure (error failure) value)))
+
+(bridge:define-operation "price" (args)
+  (format nil "~a costs ~a" args (ask-page "shop.price" args)))
+
+;; A long computation that gives way, and that others need not wait for.
+(bridge:define-operation "stocktake" (args)
+  (let ((end (+ (get-internal-real-time) (* args internal-time-units-per-second))))
+    (loop while (< (get-internal-real-time) end)
+          do (threads:thread-yield)))
+  "all counted")
+(setf (worker:operation-order "stocktake") :independent)
+
 (defun main (config-file &key page-log)
   "Once, when the world starts. With PAGE-LOG the log goes to the page too."
   (worker:start-app config-file :page-log page-log))

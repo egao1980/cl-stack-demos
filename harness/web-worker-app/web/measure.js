@@ -12,7 +12,9 @@ const { pathToFileURL } = require('node:url');
 const { start } = require('../../wasm-worker/hello/serve.js');
 
 const [site, out] = process.argv.slice(2, 4).map((name) => path.resolve(name));
-const browser = process.argv[4] || 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
+const browser = process.argv[4] || (process.platform === 'darwin'
+  ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+  : 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe');
 const frames = path.join(out, 'frames');
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 let failed = 0;
@@ -67,7 +69,7 @@ async function connect(port) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'web-worker-app-'));
   const debugPort = 9300 + Math.floor(Math.random() * 500);
   const child = spawn(browser, ['--headless=new', `--remote-debugging-port=${debugPort}`, `--user-data-dir=${profile}`,
-    '--no-first-run', '--no-default-browser-check', '--window-size=900,760', 'about:blank'], { stdio: 'ignore' });
+    '--no-first-run', '--use-mock-keychain', '--no-default-browser-check', '--window-size=900,860', 'about:blank'], { stdio: 'ignore' });
   const result = {};
   try {
     const cdp = await connect(debugPort);
@@ -143,6 +145,26 @@ async function connect(port) {
 
     const order = await use('order', 'item', 'tea');
     check('order: a condition is an answer', [order.error.name, order.error.message], ['SIMPLE-ERROR', 'no stock for tea']);
+    // Operations that wait. Each press is one click of a button, without waiting for answers.
+    const press = (op) => evaluate(`document.querySelector('form[data-op=${op}] button').click()`);
+    const pressed = async (...ops) => {
+      const n = await evaluate('window.results.answers.length');
+      for (const op of ops) { await press(op); await shoot(2); }
+      while (await evaluate('window.results.answers.length') < n + ops.length) { await shoot(); await sleep(60); }
+      await shoot(12);
+      return evaluate(`window.results.answers.slice(${n})`);
+    };
+    const held = await pressed('price', 'greet');
+    check('price waits for JavaScript, greet keeps its turn', held.map((a) => [a.value, a.late]),
+      [['tea costs 3.50', true], ['Bonjour, Ada!', true]]);
+    const passed = await pressed('stocktake', 'greet');
+    check('stocktake is independent: greet passes it', passed.map((a) => [a.value, a.late]),
+      [['Bonjour, Ada!', false], ['all counted', true]]);
+    check('greet was answered while stocktake computed', passed[0].roundTripMs < 200, true);
+    await evaluate("document.getElementById('priced').value = 'saffron'");
+    const [unpriced] = await pressed('price');
+    check('a failure can be late too', [unpriced.error.name, unpriced.late], ['JS-CALL-ERROR', true]);
+
     check('an operation nobody defined', await evaluate("call('refund', null).then((a) => a.error.name)"), 'UNKNOWN-OPERATION');
     check('text that is no message', await evaluate("send('not json').then((a) => a.error.name)"), 'BAD-MESSAGE');
     await sleep(100);
@@ -150,10 +172,11 @@ async function connect(port) {
     check('the worker\'s console', consoleCalls, [
       ['info', 'shop: title changed'], ['warning', 'shop: the tea is ready'],
       ['error', 'cl-stack-web-worker: Operation failed: no stock for tea'],
+      ['error', `cl-stack-web-worker: Operation failed: ${unpriced.error.message}`],
       ['error', 'cl-stack-web-worker: Operation failed: There is no operation named "refund"'],
       ['error', 'cl-stack-web-worker: Operation failed: Not a message: "not json"'],
     ]);
-    check('the same records on the page', await evaluate('window.results.records.map((r) => r.level)'), ['info', 'warn', 'error', 'error', 'error']);
+    check('the same records on the page', await evaluate('window.results.records.map((r) => r.level)'), ['info', 'warn', 'error', 'error', 'error', 'error']);
 
     // Costs: 50 calls, and 20 timers of 0 ms from the page's message to the log record
     // that the timer's callback writes.
@@ -174,6 +197,14 @@ async function connect(port) {
       }
       return times.sort((x, y) => x - y)[10];
     })()`);
+    // What a wait costs: 20 clicks' worth of calls while stocktake computes for two seconds.
+    const beside = await evaluate(`(async () => {
+      const counting = call('stocktake', 2);
+      const times = [];
+      for (let i = 0; i < 20; i++) times.push((await call('greet', { name: 'x' })).roundTripMs);
+      await counting;
+      return times.sort((x, y) => x - y)[10];
+    })()`);
     const round = (value, digits = 0) => Number(value.toFixed(digits));
     Object.assign(result, {
       downloadBytes: downloaded.reduce((sum, r) => sum + r.bytes, 0),
@@ -184,6 +215,7 @@ async function connect(port) {
       callMedianMs: round(calls.roundTripMs, 2),
       callInLispMedianMs: round(calls.lispMs, 2),
       timerRoundTripMedianMs: round(timers, 2),
+      callBesideComputationMedianMs: round(beside, 2),
       frames: frame,
     });
     console.log('measured');
@@ -192,6 +224,7 @@ async function connect(port) {
     console.log(`  WebAssembly memory ${result.wasmMemoryMiB} MiB`);
     console.log(`  one call ${result.callMedianMs} ms, ${result.callInLispMedianMs} ms of it in Lisp (median of 50)`);
     console.log(`  one timer of 0 ms, from the page's message to its log record: ${result.timerRoundTripMedianMs} ms (median of 20)`);
+    console.log(`  one call while stocktake computes: ${result.callBesideComputationMedianMs} ms (median of 20)`);
     cdp.close();
   } finally {
     // The launcher's children outlive it: stop the tree this script started.

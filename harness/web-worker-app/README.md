@@ -1,13 +1,13 @@
 # web-worker-app demo: a Lisp application on the web-worker facade
 
-`harness-demos-web-worker-app` shows **cl-stack-web-worker 0.4.2**, **js-bridge-protocol 0.2.0** ([cl-stack#1478](https://github.com/egao1980/cl-stack/issues/1478)) and **js-bridge-backend-miser 0.2.0** ([cl-stack#1505](https://github.com/egao1980/cl-stack/issues/1505)) from GHCR: the facade for an application that runs as a Common Lisp image in a web worker, and the bridge between that image and JavaScript.
+`harness-demos-web-worker-app` shows **cl-stack-web-worker 0.5.0**, **js-bridge-protocol 0.2.0** ([cl-stack#1478](https://github.com/egao1980/cl-stack/issues/1478)) and **js-bridge-backend-miser 0.2.0** ([cl-stack#1505](https://github.com/egao1980/cl-stack/issues/1505)) from GHCR: the facade for an application that runs as a Common Lisp image in a web worker, and the bridge between that image and JavaScript.
 
-The application is [`src/app.lisp`](src/app.lisp): four operations the page can call, `main`, and `start` and `entry` for JavaScript. It names the facade and protocols only, no backend and no Lisp implementation. It runs in two places:
+The application is [`src/app.lisp`](src/app.lisp): six operations the page can call, `main`, and `start` and `entry` for JavaScript. It names the facade and protocols only, no backend and no Lisp implementation. It runs in two places:
 
 | | The page is | Output |
 |---|---|---|
-| **In a browser** | [`web/index.html`](web/index.html); the Lisp image is Miser in WebAssembly, in a web worker | [`browser-output.txt`](browser-output.txt), [video](web-worker-app.mp4) (15 s) |
-| **On any Lisp** | the loopback bridge of `js-bridge-protocol`; the tour is [`src/demo.lisp`](src/demo.lisp) | [`demo-output.txt`](demo-output.txt), SBCL 2.6.11 on Windows x64 |
+| **In a browser** | [`web/index.html`](web/index.html); the Lisp image is Miser in WebAssembly, in a web worker | [`browser-output.txt`](browser-output.txt), [video](web-worker-app.mp4) (24 s) |
+| **On any Lisp** | the loopback bridge of `js-bridge-protocol`; the tour is [`src/demo.lisp`](src/demo.lisp) | [`demo-output.txt`](demo-output.txt), SBCL 2.6.11 on macOS arm64 |
 
 ## In a browser
 
@@ -19,17 +19,31 @@ node ../wasm-worker/hello/serve.js work/out/site 8480
 
 Then open <http://127.0.0.1:8480/>. The page has to come over HTTP: a browser starts no web worker from a file, and the page says so when it is opened as one.
 
+On macOS or Linux, without Docker, with a checkout of Miser that is built at the pinned commit:
+
+```bash
+MISER=<checkout of egao1980/miser> ./build.sh
+```
+
 `build.ps1` needs Docker, `cl-repo`, Node 20, Edge or Chrome and `ffmpeg`. It uses the toolchain container and the server of the neighbour [`wasm-worker/`](../wasm-worker/), and does it all: builds the VM at a pinned commit of Miser, loads the application through ASDF on the wasm VM and saves the world stripped to level 3 ([`web/build-site.sh`](web/build-site.sh)), tests the site's files under Node.js ([`web/node-test.js`](web/node-test.js)), drives the page in a headless browser ([`web/measure.js`](web/measure.js)) and makes the video from its frames.
 
 What the page shows: a call to Lisp (`greet`, with the greeting from the page's configuration), Lisp calling JavaScript (`title`), a timer whose result is a later message (`remind`), a condition as an answer (`order`), and the log records, which also go to the worker's console.
 
-| Measured in headless Edge 159 | |
+**Operations that wait** ([cl-stack-web-worker#8](https://github.com/egao1980/cl-stack-web-worker/issues/8)). The VM has no threads; each operation runs in a fiber.
+
+- `price` waits for a function of JavaScript that takes 0.6 s. Its answer is marked `later`. A `greet` sent right after it keeps its turn: operations do not overtake each other.
+- `stocktake` computes for two seconds and yields as it goes. It is declared `:independent`, so a `greet` sent after it is answered first.
+- `price` of something the page does not know (`saffron`) is a failure that comes later.
+- [`web/worker.js`](web/worker.js) posts nothing when the entry returns `""`, and gives `webWorkerHost.postAnswer` the late answers; the page finds the call by the id.
+
+| Measured in headless Chrome 160 on Apple silicon | |
 |---|---|
-| Download, first visit, brotli | 957 kB; of it the world 818 kB (4.9 MB unpacked), the VM 124 kB |
-| First answer after the page started | 143 ms; of it 22 ms to boot the world, 12 ms for `start-app` |
-| WebAssembly memory | 24.1 MiB |
+| Download, first visit, brotli | 989 kB; of it the world 849 kB (5.0 MB unpacked), the VM 124 kB |
+| First answer after the page started | 73 ms; of it 11 ms to boot the world, 7 ms for `start-app` |
+| WebAssembly memory | 35 MiB |
 | One call, page to Lisp and back (median of 50) | 0.3 ms |
-| One timer of 0 ms, from the page's message to the log record of its callback (median of 20) | 1 ms |
+| One call while `stocktake` computes (median of 20) | 0.4 ms |
+| One timer of 0 ms, from the page's message to the log record of its callback (median of 20) | 0.8 ms |
 
 Times vary from run to run by some tens of milliseconds; these are the committed run ([`measurements.json`](measurements.json)).
 
@@ -55,8 +69,9 @@ On Windows with Roswell, put `ros +Q run` in place of `sbcl`. `run-demos` return
 3. **Lisp calls JavaScript.** The operation `title` reads and sets the page's title with `js-call` and logs a record, which arrives as one `console.log` call.
 4. **A timer is a later message.** `remind` sets a timer with `event-protocol:sleep*` and answers at once. The callback runs when the page's `result` message for `timer.set` comes in.
 5. **Failures.** A failing operation, an unknown operation and text that is no message are each answered with the condition's name and report, and logged at `error`. On the Lisp side a JavaScript function the page lacks is `js-function-missing` with `use-value` and `retry`; no bridge is `no-js-bridge`.
-6. **One thread.** `run` with a timer outstanding signals `event-would-block` (restart `continue`); `register-io` and `submit` signal `unsupported-operation`, and `continue` on `submit` runs the thunk on the loop.
-7. **What may load.** `cl-stack-web-worker/load-policy`: the facade's own closure refuses nothing; `process-backend-uiop` is forbidden with feedback, permitted on a target that provides processes; `assert-loadable` on an application that names it signals `system-not-loadable` with the explanation of `policy-protocol`.
+6. **An operation that waits.** The same three as in the browser, `lisp =>` marks a late answer: `greet` keeps its turn behind `price`, passes `stocktake`, and a late failure carries the condition's name.
+7. **The event loop outside an operation.** `run` on the host's own stack with a timer outstanding signals `event-would-block` (restart `continue`); `register-io` signals `unsupported-operation`; `submit` runs its thunk in a thread and the callback on the loop.
+8. **What may load.** `cl-stack-web-worker/load-policy`: the facade's own closure refuses nothing; `process-backend-uiop` is forbidden with feedback, permitted on a target that provides processes; `assert-loadable` on an application that names it signals `system-not-loadable` with the explanation of `policy-protocol`.
 
 ## Notes
 
