@@ -9,8 +9,8 @@
                     (#:worker #:cl-stack-web-worker))
   (:export
    ;; what the worker calls
-   #:start #:entry
+   #:start #:entry #:save
    ;; the evaluator
-   #:start-evaluator #:stop-evaluator #:ask
+   #:start-evaluator #:stop-evaluator #:ask #:evaluator-idle-p #:evaluator-session
    ;; the program
    #:repl-program))

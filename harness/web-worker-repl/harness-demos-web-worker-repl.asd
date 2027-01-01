@@ -14,7 +14,8 @@
   ;; cl-repo bundle --target emscripten/wasm32: what the worker calls by name. Level 1 is the
   ;; most that Miser strips and keeps EVAL.
   :properties (:cl-repo (:bundle (:name "app"
-                                  :keep-functions ("web-worker-repl:start" "web-worker-repl:entry")
+                                  :keep-functions ("web-worker-repl:start" "web-worker-repl:entry"
+                                                   "web-worker-repl:save")
                                   :strip-level 1
                                   :after-load "web/js-modules.lisp")))
   :serial t

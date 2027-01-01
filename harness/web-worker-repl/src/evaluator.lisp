@@ -21,9 +21,13 @@
 
 (defclass evaluator ()
   ((report :initarg :report :reader evaluator-report)
+   (session :initarg :session :accessor evaluator-session
+            :documentation "The values that *SESSION-VARIABLES* had at the last prompt.")
    (lock :initform (conc:make-lock :name "repl requests") :reader evaluator-lock)
    (arrived :initform (conc:make-semaphore :name "repl requests") :reader evaluator-arrived)
    (requests :initform '() :accessor evaluator-requests)
+   (working :initform nil :accessor evaluator-working-p
+            :documentation "True from a request to evaluate until the prompt is reached again.")
    (thread :accessor evaluator-thread)))
 
 (defvar *level* 0 "How many stops the evaluator's thread is in.")
@@ -32,8 +36,22 @@
 
 (defparameter *text-limit* 20000 "The most characters of one output or value that are shown.")
 
+;;; What a REPL binds for itself. A thread ends with its image, so a saved image keeps these
+;;; values beside the global ones, for the thread of the next one.
+(defparameter *session-variables*
+  '(*package* *readtable* *print-circle* *print-length* - + ++ +++ * ** *** / // ///))
+
+(defun new-session ()
+  (list* (find-package '#:common-lisp-user)
+         (copy-readtable nil)
+         t                              ; a circular list would print for ever
+         1000
+         (make-list (- (length *session-variables*) 4) :initial-element nil)))
+
 (defun ask (evaluator &rest request)
   (conc:with-lock ((evaluator-lock evaluator))
+    (when (eq (first request) :evaluate)
+      (setf (evaluator-working-p evaluator) t))
     (setf (evaluator-requests evaluator)
           (append (evaluator-requests evaluator) (list request))))
   (conc:signal-semaphore (evaluator-arrived evaluator)))
@@ -42,6 +60,18 @@
   (conc:wait-on-semaphore (evaluator-arrived evaluator))
   (conc:with-lock ((evaluator-lock evaluator))
     (pop (evaluator-requests evaluator))))
+
+(defun at-prompt (evaluator)
+  "Keep the session. Nothing is evaluated any more, unless more was asked for."
+  (setf (evaluator-session evaluator) (mapcar #'symbol-value *session-variables*))
+  (conc:with-lock ((evaluator-lock evaluator))
+    (when (null (evaluator-requests evaluator))
+      (setf (evaluator-working-p evaluator) nil))))
+
+(defun evaluator-idle-p (evaluator)
+  "True when EVALUATOR is at its prompt: no form is being evaluated or waits in a stop."
+  (conc:with-lock ((evaluator-lock evaluator))
+    (not (evaluator-working-p evaluator))))
 
 (defun report (evaluator &rest event)
   (funcall (evaluator-report evaluator) event))
@@ -178,22 +208,20 @@ that failed and was given up."
 
 (defun serve-requests (evaluator)
   (let ((*outer-restarts* (compute-restarts))
-        (*package* (find-package '#:common-lisp-user))
-        (*readtable* (copy-readtable nil))
-        (*level* 0)
-        (*print-circle* t)              ; a circular list would print for ever
-        (*print-length* 1000)
-        - + ++ +++ * ** *** / // ///)
-    (loop
-      (destructuring-bind (kind &rest arguments) (next-request evaluator)
-        (ecase kind
-          (:evaluate (apply #'evaluate evaluator arguments))
-          (:restart)                    ; too late
-          (:quit (return)))))))
+        (*level* 0))
+    (progv *session-variables* (evaluator-session evaluator)
+      (loop
+        (destructuring-bind (kind &rest arguments) (next-request evaluator)
+          (ecase kind
+            (:evaluate (apply #'evaluate evaluator arguments)
+                       (at-prompt evaluator))
+            (:restart)                  ; too late
+            (:quit (return))))))))
 
-(defun start-evaluator (report)
-  "An evaluator that says what happens to the function REPORT."
-  (let ((evaluator (make-instance 'evaluator :report report)))
+(defun start-evaluator (report &optional (session (new-session)))
+  "An evaluator that says what happens to the function REPORT. With the EVALUATOR-SESSION of
+an earlier one it continues that one: its package, its *, and so on."
+  (let ((evaluator (make-instance 'evaluator :report report :session session)))
     (setf (evaluator-thread evaluator)
           (conc:make-thread (lambda () (serve-requests evaluator)) :name "repl"))
     evaluator))

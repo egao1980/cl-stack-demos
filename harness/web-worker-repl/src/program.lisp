@@ -7,7 +7,8 @@
 ;;; Model, a plist:
 ;;;   :entries    newest first, each (:id :prompt :text :results :state): RESULTS, newest
 ;;;               first, are (:output text), (:values texts), (:stopped level type report) and
-;;;               (:chose text); STATE is :running, :done or :aborted
+;;;               (:chose text); STATE is :running, :done, :aborted or :lost, and then :NOTE
+;;;               says what became of its world
 ;;;   :stops      the debugger, innermost first, each (:level :condition :report :restarts)
 ;;;   :busy       true while the evaluator works
 ;;;   :input      what is in the field; :value the same for the value of a restart
@@ -15,12 +16,19 @@
 ;;;   :history    texts, newest first; :recalled which of them is in the field, or NIL;
 ;;;               :draft what was there before
 ;;;   :prompt     the package; :next-id; :dropped how many entries are not kept
+;;;   :image      the saved image, as the page told it, a plist (:state :saved-at :bytes
+;;;               :problem); :saving true while one is being saved; :refusal why the last
+;;;               one was not, or NIL. The states are in IMAGE-TEXT.
 
 (defclass repl-program ()
   ((ask :initarg :ask :reader program-ask)
-   (keep :initarg :keep :initform (constantly nil) :reader program-keep))
+   (keep :initarg :keep :initform (constantly nil) :reader program-keep)
+   (image :initarg :image :initform (constantly nil) :reader program-image)
+   (model :initarg :model :initform nil :reader program-model))
   (:documentation "ASK: a function that takes a request for the evaluator. KEEP: a function
-that takes the history, a list of texts, when it has changed."))
+that takes the history, a list of texts, when it has changed. IMAGE: a function that takes
+what to do with the saved image, :SAVE, :FORGET, :RESTORE or :FRESH; the last two start
+another world. MODEL: that of the run to go on with, from a saved image."))
 
 (defparameter *kept-entries* 40 "How many evaluations the transcript shows.")
 (defparameter *kept-history* 200)
@@ -40,8 +48,11 @@ that takes the history, a list of texts, when it has changed."))
                   append (list key value))))
 
 (defmethod ui:ui-init ((program repl-program))
-  (list :entries '() :stops '() :busy nil :input "" :value "" :unfinished nil
-        :history '() :recalled nil :draft "" :prompt "CL-USER" :next-id 1 :dropped 0))
+  (if (program-model program)
+      (with (program-model program) :saving nil :refusal nil)
+      (list :entries '() :stops '() :busy nil :input "" :value "" :unfinished nil
+            :history '() :recalled nil :draft "" :prompt "CL-USER" :next-id 1 :dropped 0
+            :image '(:state :none) :saving nil :refusal nil)))
 
 ;;; Messages
 
@@ -136,31 +147,42 @@ that takes the history, a list of texts, when it has changed."))
 
 (defmethod ui:ui-update ((program repl-program) model message)
   (destructuring-bind (kind &rest arguments) message
-    (ecase kind
-      (:typed (with model :input (first arguments)))
-      (:submit (submit program model (if arguments (first arguments) (getf model :input))))
-      (:evaluate (submit program model (getf model :input)))
-      (:older (recall model 1))
-      (:newer (recall model -1))
-      (:example (with model :input (first arguments) :recalled nil))
-      (:forget (with model :unfinished nil))
-      (:value (with model :value (first arguments)))
-      (:restart
-       (destructuring-bind (level index) arguments
-         (let ((value (getf model :value)))
-           (values (with model :busy t)
-                   (ui:effect (lambda ()
-                                (funcall (program-ask program) :restart level index value)
-                                nil))))))
-      (:report (take-report model arguments))
-      ;; From the page, at the start: what was typed on earlier visits, and the text whose
-      ;; evaluation was stopped with its world, or NIL.
-      (:earlier-world
-       (destructuring-bind (history stopped) arguments
-         (let ((model (with model :history history)))
-           (if stopped
-               (add-entry model :text stopped :results '() :state :lost)
-               model)))))))
+    (flet ((page (request)
+             (ui:effect (lambda () (funcall (program-image program) request) nil))))
+      (ecase kind
+        (:typed (with model :input (first arguments)))
+        (:submit (submit program model (if arguments (first arguments) (getf model :input))))
+        (:evaluate (submit program model (getf model :input)))
+        (:older (recall model 1))
+        (:newer (recall model -1))
+        (:example (with model :input (first arguments) :recalled nil))
+        (:forget (with model :unfinished nil))
+        (:value (with model :value (first arguments)))
+        (:restart
+         (destructuring-bind (level index) arguments
+           (let ((value (getf model :value)))
+             (values (with model :busy t)
+                     (ui:effect (lambda ()
+                                  (funcall (program-ask program) :restart level index value)
+                                  nil))))))
+        (:report (take-report model arguments))
+        (:save-image (values (with model :saving t :refusal nil) (page :save)))
+        ((:forget-image :restore :fresh)
+         (values model (page (if (eq kind :forget-image) :forget kind))))
+        ;; From the page: what there is of a saved image, and why one was not saved.
+        (:image
+         (destructuring-bind (image &optional refusal) arguments
+           (with model :saving nil :refusal refusal :image (or image (getf model :image)))))
+        ;; From the page, at the start: what was typed on earlier visits, the text whose
+        ;; evaluation was stopped with its world, or NIL, and the saved image.
+        (:earlier-world
+         (destructuring-bind (history stopped image) arguments
+           (let ((model (with model :image image
+                                    :history (or history (getf model :history)))))
+             (if stopped
+                 (add-entry model :text stopped :results '() :state :lost
+                                  :note (lost-text image))
+                 model))))))))
 
 ;;; The view
 
@@ -189,8 +211,7 @@ that takes the history, a list of texts, when it has changed."))
           collect (result-node result index))
     (case (getf entry :state)
       (:aborted (list (ui:text "given up" :key "state")))
-      (:lost (list (ui:text "This evaluation was stopped together with its world. This is a new world: what was defined in the old one is gone. The history is still there."
-                            :key "lost")))))
+      (:lost (list (ui:text (getf entry :note) :key "lost")))))
    :key (key :entry (getf entry :id)) :gap :s))
 
 (defun restart-button (stop restart index value busy)
@@ -224,6 +245,57 @@ that takes the history, a list of texts, when it has changed."))
           ((getf model :unfinished) "The form does not end yet. The next line continues it.")
           (t "Ready."))))
 
+(defun image-description (image)
+  (format nil "image saved ~a (~,1f MB)" (getf image :saved-at) (/ (getf image :bytes) 1000000)))
+
+(defun image-text (image)
+  "What the person reads about IMAGE, the :IMAGE of a model."
+  (flet ((say (control)
+           (format nil control (image-description image))))
+    (ecase (getf image :state)
+      (:none "No image is saved. A reload starts a new world.")
+      (:saved (say "A reload starts from the ~a."))
+      (:started (say "This world started from the ~a. Save again to keep what you define from now on."))
+      (:kept (say "This is a new world. The ~a is still there."))
+      (:other-build (say "The ~a belongs to another version of this page and cannot be used. This is a new world."))
+      (:broken (format nil "The saved image could not be started~@[ (~a)~]. This is a new world."
+                       (getf image :problem)))
+      (:in-use "Another tab has the saved image. This tab has a new world and cannot save it.")
+      (:unavailable "This browser window does not let the page keep files, so no image can be saved."))))
+
+(defun lost-text (image)
+  "What became of a world that was stopped. IMAGE tells what this one started from."
+  (if (eq (getf image :state) :started)
+      (format nil "This evaluation was stopped together with its world. This one started from the ~a: what was defined after that is gone."
+              (image-description image))
+      "This evaluation was stopped together with its world. This is a new world: what was defined in the old one is gone. The history is still there."))
+
+(defun image-node (model)
+  (let* ((image (getf model :image))
+         (state (getf image :state))
+         (stopped (and (getf model :stops) t)))
+    (flet ((button (label key message states &optional (enabled t))
+             (ui:button label :key key :on-click message :enabled enabled
+                              :visible (and (member state states) t))))
+      (ui:stack
+       (list (ui:text (if (getf model :saving) "Saving the image…" (image-text image))
+                      :key "about")
+             (ui:text (format nil "The image was not saved: ~a" (getf model :refusal))
+                      :key "refusal" :visible (and (getf model :refusal) t))
+             (ui:text "No image can be saved while the debugger is open: the form that waits there would be lost."
+                      :key "stopped" :visible stopped)
+             (ui:stack
+              (list (button "Save the image" "save" '(:save-image)
+                            '(:none :saved :started :kept :other-build :broken)
+                            (not (or (getf model :saving) (getf model :busy) stopped)))
+                    (button "Use the saved image" "restore" '(:restore) '(:kept))
+                    (button "Start a new world" "fresh" '(:fresh) '(:started :saved))
+                    (button "Forget the saved image" "forget" '(:forget-image)
+                            '(:saved :started :kept :other-build :broken)
+                            (not (getf model :saving))))
+              :key "buttons" :direction :horizontal :gap :s))
+       :key "image" :gap :s))))
+
 (defmethod ui:ui-view ((program repl-program) model)
   (let ((stop (first (getf model :stops)))
         (unfinished (getf model :unfinished))
@@ -254,5 +326,6 @@ that takes the history, a list of texts, when it has changed."))
                       for index from 0
                       collect (ui:button label :key (key :example index)
                                                :on-click (list :example text)))
-                :key "examples" :direction :horizontal :gap :s))
+                :key "examples" :direction :horizontal :gap :s)
+      (image-node model))
      :key "main" :title "Common Lisp")))

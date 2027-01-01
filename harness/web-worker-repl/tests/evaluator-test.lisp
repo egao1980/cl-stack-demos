@@ -65,6 +65,31 @@
                    (:values 1 ("TEA"))
                    (:done 1 "REPL-TEST-SHOP")))))))
 
+(deftest the-session-for-another-image
+  (let (session)
+    (with-evaluator ()
+      (evaluated "(setf *print-length* 7) (defpackage :repl-test-saved (:use :cl)) (in-package :repl-test-saved) (list 1 2)")
+      (loop until (evaluator-idle-p *evaluator*) do (conc:thread-yield))
+      (setf session (evaluator-session *evaluator*)))
+    (multiple-value-bind (report *next-event*) (event-queue)
+      (let ((*evaluator* (start-evaluator report session)))
+        (unwind-protect
+             (ok (equal (evaluated "(list (package-name *package*) *print-length* * (first +))")
+                        '((:values 1 ("(\"REPL-TEST-SAVED\" 7 (1 2) LIST)"))
+                          (:done 1 "REPL-TEST-SAVED"))))
+          (stop-evaluator *evaluator*))))))
+
+(deftest idle-only-at-the-prompt
+  (with-evaluator ()
+    (ok (evaluator-idle-p *evaluator*))
+    (stopped "(error \"x\")")
+    (ng (evaluator-idle-p *evaluator*))
+    (evaluated "1" 2)
+    (ng (evaluator-idle-p *evaluator*) "a form during the stop does not end it")
+    (chosen 1 "ABORT")
+    (loop repeat 1000 until (evaluator-idle-p *evaluator*) do (conc:thread-sleep 1/100))
+    (ok (evaluator-idle-p *evaluator*))))
+
 (deftest a-form-over-several-lines
   (with-evaluator ()
     (ok (equal (evaluated "1 (list 1") '((:values 1 ("1")) (:unfinished 1 "(list 1"))))

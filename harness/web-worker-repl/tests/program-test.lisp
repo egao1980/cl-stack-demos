@@ -6,10 +6,12 @@
 (defvar *run*)
 (defvar *asked*)
 
-(defmacro with-program (() &body body)
+(defmacro with-program ((&rest initargs) &body body)
   `(let* ((*asked* '())
           (*run* (headless:make-headless-ui
-                  (make-instance 'repl-program :ask (lambda (&rest request) (push request *asked*))))))
+                  (make-instance 'repl-program :ask (lambda (&rest request) (push request *asked*))
+                                               :image (lambda (request) (push request *asked*))
+                                 ,@initargs))))
      (unwind-protect (progn ,@body)
        (ui:ui-stop *run*))))
 
@@ -109,11 +111,84 @@
 
 (deftest a-world-after-a-stopped-one
   (with-program ()
-    (ui:ui-send '(:earlier-world ("(loop)" "(f)") "(loop)") *run*)
+    (ui:ui-send '(:earlier-world ("(loop)" "(f)") "(loop)" (:state :none)) *run*)
     (headless:ui-step *run*)
     (ok (search "new world" (prop :string "transcript" "entry-1" "lost")))
     (clicked "input" "older")
     (ok (equal (field) "(loop)"))))
+
+(defparameter *image* '(:state :started :saved-at "on 1 Jan at 12:30" :bytes 10300000))
+
+(defun told (&rest message)
+  (ui:ui-send message *run*)
+  (headless:ui-step *run*))
+
+(defun shown-buttons ()
+  (loop for name in '("save" "restore" "fresh" "forget")
+        when (prop :visible "image" "buttons" name) collect name))
+
+(deftest saving-the-image
+  (with-program ()
+    (ok (equal (shown-buttons) '("save")))
+    (clicked "image" "buttons" "save")
+    (ok (equal *asked* '(:save)))
+    (ok (equal (prop :string "image" "about") "Saving the image…"))
+    (ng (prop :enabled "image" "buttons" "save"))
+    (told :image (list* :state :saved (cddr *image*)))
+    (ok (equal (prop :string "image" "about")
+               "A reload starts from the image saved on 1 Jan at 12:30 (10.3 MB)."))
+    (ok (equal (shown-buttons) '("save" "fresh" "forget")))
+    (testing "a save that fails leaves the old image"
+      (clicked "image" "buttons" "save")
+      (told :image nil "the disk is full.")
+      (ok (equal (prop :string "image" "refusal") "The image was not saved: the disk is full."))
+      (ok (search "12:30" (prop :string "image" "about"))))
+    (clicked "image" "buttons" "forget")
+    (ok (eq (first *asked*) :forget))))
+
+(deftest no-image-of-the-debugger
+  (with-program ()
+    (entered "(f)")
+    (ng (prop :enabled "image" "buttons" "save") "while it is evaluated")
+    (reported '(:begin 1) '(:stopped 1 1 "ERROR" "No." (("ABORT" "Give up." nil))))
+    (ng (prop :enabled "image" "buttons" "save"))
+    (ok (prop :visible "image" "stopped"))
+    (reported '(:resumed 1 0) '(:left 1) '(:aborted 1 "CL-USER"))
+    (ok (prop :enabled "image" "buttons" "save"))
+    (ng (prop :visible "image" "stopped"))))
+
+(deftest a-world-from-an-image
+  (let (model)
+    (with-program ()
+      (entered "(f)")
+      (reported '(:begin 1) '(:values 1 ("F")) '(:done 1 "SHOP"))
+      (clicked "image" "buttons" "save")
+      (setf model (ui:ui-model *run*)))
+    (with-program (:model model)
+      (told :earlier-world '() "(loop)" *image*)
+      (ok (equal (prop :string "image" "about")
+                 "This world started from the image saved on 1 Jan at 12:30 (10.3 MB). Save again to keep what you define from now on."))
+      (ok (prop :enabled "image" "buttons" "save"))
+      (testing "its transcript, prompt and history are those of the image"
+        (ok (equal (prop :text "transcript" "entry-1" "values-0") "=> F"))
+        (ok (equal (prop :label "input" "form") "SHOP>"))
+        (clicked "input" "older")
+        (ok (equal (field) "(f)")))
+      (ok (search "started from the image saved on 1 Jan" (prop :string "transcript" "entry-2" "lost")))
+      (clicked "image" "buttons" "fresh")
+      (ok (eq (first *asked*) :fresh)))))
+
+(deftest images-that-cannot-be-used
+  (loop for (state text buttons)
+          in '((:kept "The image saved on 1 Jan at 12:30 (10.3 MB) is still there" ("save" "restore" "forget"))
+               (:other-build "another version of this page" ("save" "forget"))
+               (:broken "could not be started (bad)" ("save" "forget"))
+               (:in-use "Another tab" ())
+               (:unavailable "does not let the page keep files" ()))
+        do (with-program ()
+             (told :image (list* :state state :problem "bad" (cddr *image*)))
+             (ok (search text (prop :string "image" "about")))
+             (ok (equal (shown-buttons) buttons)))))
 
 (deftest a-long-transcript
   (with-program ()

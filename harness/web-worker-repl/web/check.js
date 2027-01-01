@@ -1,6 +1,6 @@
 // Use the packaged REPL in a headless browser as a person would: type, press Enter and the
 // arrow keys, choose restarts, end an evaluation that does not end, start with the server
-// stopped. Check what the page shows, measure, take the frames of the video.
+// stopped, save the image and start from it. Check what the page shows, measure, take the frames of the video.
 //   node web/check.js PACKAGE_DIR OUT_DIR
 // The browser is $BROWSER, with a new profile. The server answers as GitHub Pages does, below
 // /site/. Exit 1 when a check fails.
@@ -73,6 +73,37 @@ let frame = 0;
         await settledAs(then);
       }
       return then ? last() : null;
+    };
+    const imageText = () => q("document.querySelector('.ui-body > .ui-stack:last-child > .ui-text').textContent");
+    const imageSays = (part) => until(`the page to say: ${part}`, async () => (await imageText()).includes(part));
+    const save = async () => {
+      await press('Save the image');
+      await imageSays('A reload starts from the image saved');
+      return q('window.results.saveMs');
+    };
+    // What the page ended up with after PRESSED, a button that starts another world.
+    const another = async (pressed) => { await q('window.leaving = true'); await press(pressed); await started(); };
+    // Change the files of the saved image from a page without the application: WORK gets the
+    // files a and b.
+    const tamper = async (work) => {
+      await q('window.leaving = true');
+      await tab.send('Page.navigate', { url: `${url}icons/icon-192.png` });
+      await tab.settled('a page without Lisp', "location.pathname.endsWith('icons/icon-192.png') && document.readyState === 'complete'");
+      await q(`(async () => {
+        let directory = await navigator.storage.getDirectory();
+        for (const part of ['saved-worlds', encodeURIComponent('${BASE}')]) directory = await directory.getDirectoryHandle(part);
+        const files = [];
+        for (const name of ['a', 'b']) {
+          const handle = await directory.getFileHandle(name);
+          const bytes = new Uint8Array(await (await handle.getFile()).arrayBuffer());
+          files.push({ bytes, write: async (contents) => { const out = await handle.createWritable(); await out.write(contents); await out.close(); } });
+        }
+        const head = ({ bytes }) => JSON.parse(new TextDecoder().decode(bytes.subarray(0, 4096)).replace(/\\0+$/, ''));
+        const withHead = (value, body) => { const all = new Uint8Array(4096 + body.length); all.set(new TextEncoder().encode(JSON.stringify(value))); all.set(body, 4096); return all; };
+        const used = files.find(({ bytes }) => bytes.length > 0), free = files.find(({ bytes }) => bytes.length === 0);
+        await (${work})({ used, free, head, withHead });
+      })()`);
+      return go('Page.navigate', { url });
     };
     const buttons = () => q("[...document.querySelectorAll('.ui-stack:has(> .ui-heading) .ui-button')].map((b) => b.textContent)");
     const press = (start) => q(`[...document.querySelectorAll('button')].find((b) => b.textContent.startsWith(${JSON.stringify(start)})).click()`);
@@ -180,7 +211,103 @@ let frame = 0;
     }
     console.log(`  median ${median(costs.slice(0, 10)).toFixed(0)} ms for the first 10 forms, ${median(costs.slice(-10)).toFixed(0)} ms for the last 10 of 40`);
 
-    console.log('7. on a telephone');
+    console.log('7. the saved image, with the server stopped');
+    const keep = 'The image is saved in the browser: everything the world has';
+    await go('Page.reload'); // the transcript is full
+    check('at first', await imageText(), 'No image is saved. A reload starts a new world.');
+    await enter('(defpackage :shop (:use :cl))', null);
+    await enter('(in-package :shop)', null);
+    check('a definition', (await enter('(defun price (item) (if (eq item :tea) 3 (error "No price for ~a." item)))', keep)).at(-1), '=> PRICE');
+    await shoot(4, keep);
+    const saveMs = [await save()];
+    const savedText = await imageText();
+    console.log(`  ${savedText}`);
+    await shoot(12, keep);
+    const back = 'After a reload it is all there, the transcript too';
+    await go('Page.reload');
+    check('its buttons are on the screen', await q("(() => { const b = [...document.querySelectorAll('.ui-body > .ui-stack:last-child .ui-button')].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect()), body = document.querySelector('.ui-body').getBoundingClientRect(); return [b.length, b.every((r) => r.bottom <= body.bottom && r.right <= body.right)]; })()"), [3, true]);
+    check('after a reload the page says so', await imageText(), savedText.replace('A reload starts from', 'This world started from').replace(/$/, ' Save again to keep what you define from now on.'));
+    check('the package and the definition', await enter('(price :tea)', back), ['SHOP> (price :tea)', '=> 3']);
+    await shoot(14, back);
+    const loopText = 'With a saved image, (loop) costs only what came after it';
+    await enter('(defun later () 1)', null);
+    await enter('(loop)', loopText, null);
+    await tab.settled('the bar', "!document.getElementById('busy').hidden");
+    console.log(`  (loop): ${await q("document.querySelector('#busy').innerText.replace(/\\s+/g, ' ')")}`);
+    await shoot(10, loopText);
+    const stopAt = Date.now();
+    await another('Stop it');
+    console.log(`  the saved world ${Date.now() - stopAt} ms after the button was pressed`);
+    check('the entry of the stopped form', (await last())[1].startsWith('This evaluation was stopped together with its world. This one started from the image saved'), true);
+    check('the definition is back', (await enter('(price :tea)', loopText)).at(-1), '=> 3');
+    await shoot(14, loopText);
+    check('what came after the image is not', (await enter('(later)', null, 'Stopped at level 1'))[1], 'UNDEFINED-FUNCTION, debugger level 1');
+    check('no image while the debugger is open', await q("[[...document.querySelectorAll('button')].find((b) => b.textContent === 'Save the image').disabled, [...document.querySelectorAll('.ui-body > .ui-stack:last-child > .ui-text')].filter((t) => t.offsetParent).at(-1).textContent]"),
+      [true, 'No image can be saved while the debugger is open: the form that waits there would be lost.']);
+    check('asked past the button, it is refused too', await q('lisp.saveWorld().then(() => null, (error) => error.message)'), 'a form is being evaluated or waits in the debugger.');
+    await press('ABORT');
+    await settledAs('Ready.');
+    for (let i = 0; i < 4; i++) saveMs.push(await save());
+    times['from the saved image, server stopped'] = await starts();
+    console.log(`  saved 5 times, median ${median(saveMs).toFixed(0)} ms from the button to the file; memory after a restore ${(await tab.results()).memoryMiB.toFixed(1)} MiB`);
+
+    await another('Start a new world');
+    check('a new world, the image is kept', (await imageText()).startsWith('This is a new world. The image saved'), true);
+    check('without its definitions', (await enter('(price :tea)', null, 'Stopped at level 1'))[1], 'UNDEFINED-FUNCTION, debugger level 1');
+    await another('Use the saved image');
+    check('and back', (await enter('(price :tea)', null)).at(-1), '=> 3');
+
+    console.log('8. images that cannot be used');
+    const isNew = async () => (await enter('(package-name *package*)', null)).at(-1) === '=> "COMMON-LISP-USER"';
+    const two = await openTab(cdp);
+    await two.send('Page.navigate', { url });
+    await two.settled('the second tab', 'window.results?.treeMs');
+    check('another tab', await two.evaluate("[document.querySelector('.ui-body > .ui-stack:last-child > .ui-text').textContent, [...document.querySelectorAll('.ui-body > .ui-stack:last-child .ui-button')].filter((b) => b.offsetParent).length]"),
+      ['Another tab has the saved image. This tab has a new world and cannot save it.', 0]);
+    await two.close();
+    await tab.send('Page.bringToFront');
+    await tab.send('Storage.overrideQuotaForOrigin', { origin: server.origin, quotaSize: 1000000 });
+    await press('Save the image');
+    await until('the refusal', () => q("document.querySelector('.ui-body > .ui-stack:last-child > .ui-text:nth-child(2)').offsetParent !== null"));
+    console.log(`  a full disk: ${await q("document.querySelector('.ui-body > .ui-stack:last-child > .ui-text:nth-child(2)').textContent")}`);
+    await tab.send('Storage.overrideQuotaForOrigin', { origin: server.origin });
+    await go('Page.reload');
+    check('the old image is still good', (await enter('(price :tea)', null)).at(-1), '=> 3');
+
+    await tamper('async ({ used, free }) => { const part = used.bytes.slice(0, 5000000); part.fill(0, 0, 4096); await free.write(part); }');
+    check('a save that was cut off leaves the one before', (await enter('(price :tea)', null)).at(-1), '=> 3');
+    await save();
+    await tamper("async ({ used, head, withHead }) => used.write(withHead({ ...head(used), build: 'another' }, used.bytes.subarray(4096)))");
+    console.log(`  another build: ${await imageText()}`);
+    check('another build', [(await imageText()).includes('belongs to another version of this page'), await isNew()], [true, true]);
+    await save();
+    await tamper('async ({ used }) => { used.bytes.fill(7, 3000000, 3100000); await used.write(used.bytes); }');
+    console.log(`  damaged: ${await imageText()}`);
+    check('a damaged image', [(await imageText()).includes('could not be started'), await isNew()], [true, true]);
+    await save();
+    await tamper(`async ({ used, head, withHead }) => {
+      const body = new Uint8Array(await new Response(new Blob(['no world']).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+      await used.write(withHead({ ...head(used), bytes: body.length }, body));
+    }`);
+    console.log(`  no world: ${await imageText()}`);
+    check('whole, but no world', [(await imageText()).includes('could not be started'), await isNew()], [true, true]);
+    await press('Forget the saved image');
+    await imageSays('No image is saved');
+    await go('Page.reload');
+    check('forgotten', [await imageText(), await isNew()], ['No image is saved. A reload starts a new world.', true]);
+    // The files of the virtual machine are not in the image: it hangs where this one went on.
+    await enter('(progn (with-open-file (out "/here" :direction :output) (print 1 out)) (push (lambda () (unless (probe-file "/here") (loop))) miser-sys:*init-hooks*) 1)', null);
+    await save();
+    await q('window.leaving = true');
+    await tab.send('Page.reload');
+    await tab.settled('the bar', "!window.leaving && !document.getElementById('busy').hidden");
+    console.log(`  an image that hangs at its start: ${await q("document.querySelector('#busy').innerText.replace(/\\s+/g, ' ')")}`);
+    await another('Start a new world');
+    check('a way out of it', [(await imageText()).startsWith('This is a new world. The image saved'), await isNew()], [true, true]);
+    await press('Forget the saved image');
+    await imageSays('No image is saved');
+
+    console.log('9. on a telephone');
     await tab.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 664, deviceScaleFactor: 2, mobile: true });
     await go('Page.reload');
     await enter('(car 42)', null, 'Stopped at level 1');

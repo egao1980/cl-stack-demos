@@ -5,7 +5,7 @@
   :license "MIT"
   :depends-on ((:version "app-package-protocol" "0.3.0")
                "app-package-protocol/bundle"
-               (:version "app-package-backend-pwa" "0.1.0")
+               (:version "app-package-backend-pwa" "0.2.0")
                ;; codecs and the HTML parser of the checks: the application's choice
                (:version "compression-protocol" "0.18.0")
                (:version "compression-backend-chipz" "0.7.0")
