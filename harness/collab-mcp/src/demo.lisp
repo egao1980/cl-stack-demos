@@ -1,6 +1,6 @@
 (in-package #:harness-demos-collab-mcp)
 
-;;; collab-mcp 0.6.0 (collab-mcp#22, #12, #10, #8): one MCP tool, collab, with an op
+;;; collab-mcp 0.7.0 (collab-mcp#26, #22, #12, #10, #8): one MCP tool, collab, with an op
 ;;; argument, served over streamable HTTP with no token, on loopback and a
 ;;; second address. Two clients, mac (127.0.0.1) and win (through ::1 with
 ;;; Host mini-me.local, as a LAN machine reaches NAME.local), share lanes,
@@ -12,6 +12,7 @@
 ;;; Section 8 runs the command line as a launcher script would: serve --db on
 ;;; a SQLite file with --host and --allow-host, call OP key=value, SIGTERM,
 ;;; serve again on the same file; 8b deletes scratch records there.
+;;; Section 9 mounts the tool on another program's MCP server.
 
 (defvar *checks* '() "(claim . ok) of every CHECK, newest first.")
 (defvar *server* nil)
@@ -446,6 +447,48 @@ with call, the way a launcher script does it."
         (section-delete dir))
       (term-and-join thread))))
 
+;;; 9. The tool on another program's MCP server (collab-mcp 0.7.0)
+
+(defun section-mount ()
+  "collab-mcp/tool (collab-mcp#26): one tool definition, mounted on a server of
+another program, and the same call and readings with no server at all."
+  (banner "9. The collab tool on another program's MCP server: collab-mcp/tool")
+  (let* ((store (collab-protocol:make-memory-store :clock (constantly 1000)))
+         (server (make-instance 'mcp:mcp-server :name "notes" :version "1.0"))
+         (transport (rpc-backend-inprocess:make-inprocess-rpc-transport))
+         (client (make-instance 'mcp:mcp-client :transport transport :era :unknown
+                                                :name "demo-agent" :version "0")))
+    (mcp:register-tool
+     server
+     (mcp:make-mcp-tool "ping"
+                        :handler (lambda (arguments)
+                                   (declare (ignore arguments))
+                                   (mcp:tool-result (list (mcp:make-text-content "pong"))))))
+    (mcp:register-tool server (collab-mcp/tool:make-collab-tool store))
+    (mcp:serve-mcp server :transport transport)
+    (mcp:mcp-initialize client)
+    (let ((names (sort (map 'list #'mcp:mcp-tool-name (mcp:list-tools client)) #'string<)))
+      (say "server notes 1.0, in-process, tools: ~{~A~^, ~}" names)
+      (check "collab stands next to the server's own tool" (equal '("collab" "ping") names)))
+    (ok-call client "announce" "lane" "lane-n" "host" "mac" "repo" "demo")
+    (ok-call client "post" "topic" "lane:lane-n" "kind" "question" "text" "which port?"
+             "author" "lane-w" "host" "win")
+    (say "inbox lane-n mac, through the mounted tool:")
+    (check "a reading is the same text"
+           (search "question lane-w@win" (format nil "~{~A~%~}" (reading client "inbox" "lane" "lane-n"
+                                                                         "host" "mac" "peek" t))))
+    (multiple-value-bind (data error) (collab client "reserv")
+      (say "op reserv -> tool error ~S" (jget data "error"))
+      (check "a refused op is the same tool error" (and (eq t error) (equal "unknown-op" (jget data "error")))))
+    (let ((lane (jget (collab-mcp/tool:call-collab store (mcp:json-object "op" "list"))
+                      "structuredContent" "announcements" 0 "lane")))
+      (say "(call-collab store {op: list}), no server -> ~A" lane)
+      (check "call-collab answers from the same store" (equal "lane-n" lane)))
+    (check "inbox-text renders a protocol inbox"
+           (search "which port?" (collab-mcp/tool:inbox-text
+                                  (collab-protocol:read-inbox store "lane-n" "mac" :peek t)
+                                  "lane-n" "mac" (collab-protocol:store-now store))))))
+
 (defun run-demos ()
   "Run every section; T when every check passed."
   (setf *checks* '())
@@ -469,7 +512,7 @@ with call, the way a launcher script does it."
                (section-board mac win)
                (section-inbox mac win)
                (section-failures mac)))
-           (progn (section-cli) (section-serve-db))
+           (progn (section-cli) (section-serve-db) (section-mount))
            (setf stopped t))
       (when (and *server* (not stopped)) (cm:stop-server *server*))
       (uiop:delete-directory-tree *dir* :validate t :if-does-not-exist :ignore))
