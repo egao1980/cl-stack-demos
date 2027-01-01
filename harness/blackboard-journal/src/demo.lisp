@@ -216,7 +216,25 @@
         (check (whole-board replayed) (whole-board board) "replayed snapshot")
         (out "  replay of ~d events: ~,1f ms without a snapshot, ~,1f ms with one"
              events before after)
-        (check (< after before) t "replay from a snapshot is faster")))))
+        (check (< after before) t "replay from a snapshot is faster")
+        ;; Compaction: the events before a new snapshot leave the journal.
+        (multiple-value-bind (event removed)
+            (bbj:snapshot-blackboard board :compact t)
+          (declare (ignore event))
+          (bb:write-section board :owner "edsger")
+          (let ((compacted (replay-milliseconds journal "snapshot"))
+                (replayed (bbj:replay-blackboard journal :task-id "snapshot")))
+            (out "  :compact t removed ~d events; the journal has ~d: ~{~a~^, ~}"
+                 removed (length (board-steps board))
+                 (mapcar #'first (board-steps board)))
+            (out "  replay of the compacted journal: ~,2f ms, owner ~s"
+                 compacted (bb:read-section replayed :owner))
+            (check removed (+ events 5) "events removed by :compact")
+            (check (mapcar #'first (board-steps board))
+                   '("snapshot-blackboard" "write-section")
+                   "the compacted journal")
+            (check (whole-board replayed) (whole-board board)
+                   "replayed compacted board")))))))
 
 ;;; 6. A journal compacted by task-protocol, and a board with no journal
 
