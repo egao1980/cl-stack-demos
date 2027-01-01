@@ -29,6 +29,6 @@ No server and no network after the packages are installed. A run takes about a s
 ## Issues found
 
 - [blackboard-journal#5](https://github.com/egao1980/blackboard-journal/issues/5): no snapshots, and a replay after `task-protocol:compact-journal` gave an empty board. Fixed in 0.3.0 and 0.4.0 (sections 5 and 6).
-- [blackboard-journal#9](https://github.com/egao1980/blackboard-journal/issues/9): a workspace forked from another workspace's board replays as a child of the root; `discard-workspace` and `cancel-workspace` are not journaled.
+- [blackboard-journal#9](https://github.com/egao1980/blackboard-journal/issues/9): a workspace forked from another workspace's board replays as a child of the root; `discard-workspace` and `cancel-workspace` are not journaled. Fixed in 0.5.0; this demo runs 0.4.0.
 - [task-protocol#38](https://github.com/egao1980/task-protocol/issues/38): the in-memory journal's `append-event` slows down with the history and loses events when two threads append without a lock of their own.
 - [blackboard-protocol#37](https://github.com/egao1980/blackboard-protocol/issues/37): an interceptor added after the journal's can refuse an update that is already journaled; no way to complete a workspace without merging.
