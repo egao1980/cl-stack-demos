@@ -87,45 +87,43 @@
 
 ;;; 3. Dropping the events before a snapshot
 
-(defun demo-drop ()
-  (banner "3. delete-task-events-before drops what a snapshot replaces")
-  (let ((journal (task:make-in-memory-journal)))
-    (append-steps journal "job" 5 "k")
-    (append-steps journal "other" 2 "k")
-    (let* ((snapshot (task:append-event
-                      journal (step-event "job" "snapshot" "state-after-5")))
-           (at (task:event-seq snapshot)))
-      (out "  5 events, then the caller's own snapshot event: seqs ~s"
-           (check (seqs journal "job") '(1 2 3 4 5 6) "before"))
-      (out "  (delete-task-events-before journal \"job\" ~d) -> ~d removed"
-           at (check (task:delete-task-events-before journal "job" at) 5 "removed"))
-      (out "  left: seqs ~s, the first is ~s"
-           (check (seqs journal "job") '(6) "after")
-           (task:step-name (first (task:journal-events journal "job"))))
-      (out "  again: ~d removed; the other task still has seqs ~s"
-           (check (task:delete-task-events-before journal "job" at) 0 "idempotent")
-           (check (seqs journal "other") '(1 2) "other task"))
-      (append-steps journal "job" 2 "later")
-      (out "  two more events continue the numbering: seqs ~s"
-           (check (seqs journal "job") '(6 7 8) "numbering")))
-    ;; Beside appends: three threads append, one keeps dropping the older half.
-    (let ((busy (task:make-in-memory-journal))
-          (removed 0))
-      (run-threads 4 (lambda (i)
-                       (if (< i 3)
-                           (append-steps busy "job" 300 (format nil "w~d" i))
-                           (dotimes (k 200)
-                             (let ((now (seqs busy "job")))
-                               (when now
-                                 (incf removed
-                                       (task:delete-task-events-before
-                                        busy "job"
-                                        (nth (floor (length now) 2) now)))))))))
-      (let ((left (seqs busy "job")))
-        (out "  beside 3 x 300 appends: removed + left = ~d, left is the newest run up to 900: ~:[no~;yes~]"
-             (check (+ removed (length left)) 900 "removed + left")
-             (check (equal left (iota (length left) (- 901 (length left))))
-                    t "newest run"))))))
+(defun demo-drop (title journal busy)
+  (banner title)
+  (append-steps journal "job" 5 "k")
+  (append-steps journal "other" 2 "k")
+  (let* ((snapshot (task:append-event
+                    journal (step-event "job" "snapshot" "state-after-5")))
+         (at (task:event-seq snapshot)))
+    (out "  5 events, then the caller's own snapshot event: seqs ~s"
+         (check (seqs journal "job") '(1 2 3 4 5 6) "before"))
+    (out "  (delete-task-events-before journal \"job\" ~d) -> ~d removed"
+         at (check (task:delete-task-events-before journal "job" at) 5 "removed"))
+    (out "  left: seqs ~s, the first is ~s"
+         (check (seqs journal "job") '(6) "after")
+         (task:step-name (first (task:journal-events journal "job"))))
+    (out "  again: ~d removed; the other task still has seqs ~s"
+         (check (task:delete-task-events-before journal "job" at) 0 "idempotent")
+         (check (seqs journal "other") '(1 2) "other task"))
+    (append-steps journal "job" 2 "later")
+    (out "  two more events continue the numbering: seqs ~s"
+         (check (seqs journal "job") '(6 7 8) "numbering")))
+  ;; Beside appends: three threads append, one keeps dropping the older half.
+  (let ((removed 0))
+    (run-threads 4 (lambda (i)
+                     (if (< i 3)
+                         (append-steps busy "job" 300 (format nil "w~d" i))
+                         (dotimes (k 200)
+                           (let ((now (seqs busy "job")))
+                             (when now
+                               (incf removed
+                                     (task:delete-task-events-before
+                                      busy "job"
+                                      (nth (floor (length now) 2) now)))))))))
+    (let ((left (seqs busy "job")))
+      (out "  beside 3 x 300 appends: removed + left = ~d, left is the newest run up to 900: ~:[no~;yes~]"
+           (check (+ removed (length left)) 900 "removed + left")
+           (check (equal left (iota (length left) (- 901 (length left))))
+                  t "newest run")))))
 
 ;;; 4. A wrong SEQ
 
@@ -163,7 +161,12 @@
        (lisp-implementation-type) (lisp-implementation-version))
   (demo-threads)
   (demo-cost)
-  (demo-drop)
+  (demo-drop "3. Snapshot and concurrent appends in memory"
+             (task:make-in-memory-journal) (task:make-in-memory-journal))
   (demo-wrong-seq)
+  (sql-protocol:with-connection (c :driver :sqlite3 :database-name ":memory:")
+    (demo-drop "5. Snapshot and concurrent appends on SQLite"
+               (task-backend-sql:make-sql-task-journal :connection c)
+               (task-backend-sql:make-sql-task-journal :connection c :table "busy")))
   (out "~%~d checks, ~d mismatches" *checks* *mismatches*)
   (zerop *mismatches*))
