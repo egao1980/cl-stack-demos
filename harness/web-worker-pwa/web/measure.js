@@ -102,8 +102,11 @@ function anotherBuild() {
     check('the board is not in it', result.cached.includes(`/${API}`), false);
     const { installabilityErrors } = await tab.send('Page.getInstallabilityErrors');
     check('what the browser has against installing it', installabilityErrors.map((e) => e.errorId), []);
-    await tab.refresh();
+    check('octets cross the bridge, says Lisp', (await tab.results()).octets, 'native');
+    const crossed = await tab.countedRefresh();
     check('Refresh', [await tab.edition(), await tab.failure()], ['Edition 2', null]);
+    const body = server.log.filter((r) => r.name === API).at(-1).bytes;
+    check(`octets of its body, ${body}, that Lisp took from the memory`, crossed, body);
     await tab.shoot(14, 'Refresh asks the server again');
 
     console.log('2. a reload');

@@ -28,7 +28,8 @@ async function start({ config, title: pageTitle }) {
   title = pageTitle;
   const [miser, world, settings] = await Promise.all([
     createMiser({ print: (line) => console.log(line), printErr: (line) => console.error(line),
-                  hostFunctions: jsBridge.hostFunctions }),
+                  hostFunctions: jsBridge.hostFunctions })
+      .then((vm) => jsBridge.attach(vm)), // octets go straight to and from the VM's memory
     bytes('app.mir'),
     bytes('app.toml'),
   ]);
@@ -36,9 +37,9 @@ async function start({ config, title: pageTitle }) {
   miser.FS.writeFile('/app.toml', settings);
   miser.boot(world);
   const booted = performance.now();
-  miser.call('web-worker-app:start', '/app.toml');
+  const octets = miser.call('web-worker-app:start', '/app.toml'); // native, or base64 without attach
   jsBridge.connect((text) => miser.call('web-worker-app:entry', text));
-  postMessage({ ready: { loadMs: loaded - began, bootMs: booted - loaded, startMs: performance.now() - booted } });
+  postMessage({ ready: { loadMs: loaded - began, bootMs: booted - loaded, startMs: performance.now() - booted, octets } });
   return miser;
 }
 

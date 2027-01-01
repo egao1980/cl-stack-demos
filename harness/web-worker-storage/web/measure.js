@@ -163,6 +163,7 @@ async function measure(cdp, url) {
     await tab.ready();
     check('no notes, and where they will be', [await tab.notes(), (await tab.text('stats')).split(' · ')[0]],
           [[], "0 notes in /notes/notes.txt, in the browser's origin private file system"]);
+    check('octets cross the bridge, says Lisp', await tab.evaluate('window.results.ready.octets'), 'native');
     check('requests that failed', log.filter((r) => r.status !== 200).map((r) => r.name), []);
     result.downloadBytes = [...new Map(log.map((r) => [r.name, r.bytes])).values()].reduce((sum, bytes) => sum + bytes, 0);
     await tab.shoot(10);

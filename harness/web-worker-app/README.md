@@ -1,6 +1,6 @@
 # web-worker-app demo: a Lisp application on the web-worker facade
 
-`harness-demos-web-worker-app` shows **cl-stack-web-worker 0.2.0**, **js-bridge-protocol 0.1.0** ([cl-stack#1478](https://github.com/egao1980/cl-stack/issues/1478)) and **js-bridge-backend-miser 0.1.0** ([cl-stack#1505](https://github.com/egao1980/cl-stack/issues/1505)) from GHCR: the facade for an application that runs as a Common Lisp image in a web worker, and the bridge between that image and JavaScript.
+`harness-demos-web-worker-app` shows **cl-stack-web-worker 0.4.2**, **js-bridge-protocol 0.2.0** ([cl-stack#1478](https://github.com/egao1980/cl-stack/issues/1478)) and **js-bridge-backend-miser 0.2.0** ([cl-stack#1505](https://github.com/egao1980/cl-stack/issues/1505)) from GHCR: the facade for an application that runs as a Common Lisp image in a web worker, and the bridge between that image and JavaScript.
 
 The application is [`src/app.lisp`](src/app.lisp): four operations the page can call, `main`, and `start` and `entry` for JavaScript. It names the facade and protocols only, no backend and no Lisp implementation. It runs in two places:
 
@@ -25,15 +25,17 @@ What the page shows: a call to Lisp (`greet`, with the greeting from the page's 
 
 | Measured in headless Edge 159 | |
 |---|---|
-| Download, first visit, brotli | 918 kB; of it the world 788 kB (4.7 MB unpacked), the VM 124 kB |
-| First answer after the page started | 115 ms; of it 26 ms to boot the world, 10 ms for `start-app` |
-| WebAssembly memory | 23.9 MiB |
+| Download, first visit, brotli | 957 kB; of it the world 818 kB (4.9 MB unpacked), the VM 124 kB |
+| First answer after the page started | 143 ms; of it 22 ms to boot the world, 12 ms for `start-app` |
+| WebAssembly memory | 24.1 MiB |
 | One call, page to Lisp and back (median of 50) | 0.3 ms |
 | One timer of 0 ms, from the page's message to the log record of its callback (median of 20) | 1 ms |
 
 Times vary from run to run by some tens of milliseconds; these are the committed run ([`measurements.json`](measurements.json)).
 
 **How the JavaScript gets there.** Each loaded Lisp system registers its script with `register-js-module`. `web/world.lisp` writes the list of `(js-modules)`, `build-site.sh` copies the files to `js/` and writes `js/modules.js`, which loads them, `js-bridge.js` first. [`web/worker.js`](web/worker.js) then registers the application's own two functions.
+
+**Octets.** `worker.js` calls `jsBridge.attach` with the VM, so octets cross the bridge through the VM's memory and not as base64. This application sends none; `start` returns what Lisp says of the bridge (`bridge-octets-p`), and both test runs check that it is `native`. [`http-fetch/`](../http-fetch/) moves real ones.
 
 ## On any Lisp
 

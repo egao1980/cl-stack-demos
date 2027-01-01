@@ -29,6 +29,7 @@
   "Why nothing is kept: the report of the STORAGE-ERROR at the start, or NIL.")
 
 (defun start (config-file)
+  "Return how octets cross the bridge: native when the worker's script called jsBridge.attach."
   (handler-bind ((storage:storage-error
                    (lambda (condition)
                      (setf *storage-problem* (princ-to-string condition))
@@ -37,7 +38,7 @@
   (setf *run* (headless:make-headless-ui (make-instance 'board))
         *channel* (wire:make-post-channel (lambda (text) (bridge:js-call "page.wire" text)))
         *connection* (wire:wire-accept (wire:make-wire-endpoint *run* :run-id "board") *channel*))
-  "")
+  (if (bridge:bridge-octets-p bridge:*js-bridge*) "native" "base64"))
 
 (defun entry (text)
   (worker:serve-message text))

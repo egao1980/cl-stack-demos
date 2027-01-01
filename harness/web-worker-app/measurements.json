@@ -1,6 +1,6 @@
 {
   "browser": "Edg/159.0.4402.78",
-  "downloadBytes": 918456,
+  "downloadBytes": 956957,
   "files": [
     {
       "name": "index.html",
@@ -9,8 +9,8 @@
     },
     {
       "name": "worker.js",
-      "raw": 2282,
-      "sent": 865
+      "raw": 2432,
+      "sent": 928
     },
     {
       "name": "miser-worker.js",
@@ -19,13 +19,18 @@
     },
     {
       "name": "js/modules.js",
-      "raw": 53,
-      "sent": 49
+      "raw": 99,
+      "sent": 65
     },
     {
       "name": "js/js-bridge.js",
-      "raw": 6180,
-      "sent": 1916
+      "raw": 11254,
+      "sent": 3379
+    },
+    {
+      "name": "js/http-fetch.js",
+      "raw": 5632,
+      "sent": 1844
     },
     {
       "name": "js/web-worker.js",
@@ -33,14 +38,19 @@
       "sent": 693
     },
     {
-      "name": "miser-worker.wasm",
-      "raw": 254518,
-      "sent": 100606
+      "name": "js/web-worker-storage.js",
+      "raw": 20906,
+      "sent": 5732
     },
     {
       "name": "app.mir",
-      "raw": 4727448,
-      "sent": 788399
+      "raw": 4884252,
+      "sent": 817782
+    },
+    {
+      "name": "miser-worker.wasm",
+      "raw": 254518,
+      "sent": 100606
     },
     {
       "name": "app.toml",
@@ -48,15 +58,15 @@
       "sent": 43
     }
   ],
-  "firstAnswerMs": 115,
+  "firstAnswerMs": 143,
   "ofIt": {
-    "loadMs": 31,
-    "bootMs": 26,
-    "startAppMs": 10
+    "loadMs": 39,
+    "bootMs": 22,
+    "startAppMs": 12
   },
-  "wasmMemoryMiB": 23.9,
+  "wasmMemoryMiB": 24.1,
   "callMedianMs": 0.3,
-  "callInLispMedianMs": 0.3,
+  "callInLispMedianMs": 0.2,
   "timerRoundTripMedianMs": 1,
   "frames": 116
 }

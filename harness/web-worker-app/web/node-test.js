@@ -35,19 +35,20 @@ async function load(world, config) {
   for (const method of ['debug', 'info', 'warn', 'error']) console[method] = () => {}; // the records are checked instead
   jsBridge.register('page.title', () => title);
   jsBridge.register('page.setTitle', (text) => { title = text; return null; });
-  const miser = await createMiser({ hostFunctions: jsBridge.hostFunctions });
+  const miser = jsBridge.attach(await createMiser({ hostFunctions: jsBridge.hostFunctions }));
   miser.FS.writeFile('/app.toml', fs.readFileSync(path.join(site, 'app.toml')));
   miser.boot(fs.readFileSync(world));
-  miser.call('web-worker-app:start', '/app.toml');
+  const octets = miser.call('web-worker-app:start', '/app.toml');
   const entry = (text) => miser.call('web-worker-app:entry', text);
   jsBridge.connect((text) => results.push([JSON.parse(text), JSON.parse(entry(text))]));
   const op = (name, args) => JSON.parse(entry(JSON.stringify({ kind: 'call', id: 1, op: name, args })));
-  return { miser, entry, op, records, results, title: () => title };
+  return { miser, octets, entry, op, records, results, title: () => title };
 }
 
 (async () => {
   console.log('the site under Node.js, app.mir');
-  const { op, entry, records, results, title } = await load(path.join(site, 'app.mir'), { greeting: 'Bonjour' });
+  const { octets, op, entry, records, results, title } = await load(path.join(site, 'app.mir'), { greeting: 'Bonjour' });
+  await check('octets cross the bridge through the memory of the VM', () => assert.equal(octets, 'native'));
   await check('greet: the page\'s configuration wins', () => {
     assert.deepEqual(op('greet', { name: 'Ada' }), { id: 1, ok: true, value: 'Bonjour, Ada!' });
   });

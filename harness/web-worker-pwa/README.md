@@ -4,8 +4,8 @@
 
 | Piece | Here it |
 |---|---|
-| `cl-stack-web-worker` 0.4.1, `js-bridge-backend-miser` 0.1.0 | starts the application and picks the backends |
-| `http-protocol` on `http-backend-fetch` 0.1.0 | fetches the board from the page's own origin |
+| `cl-stack-web-worker` 0.4.2, `js-bridge-backend-miser` 0.2.0 | starts the application and picks the backends |
+| `http-protocol` on `http-backend-fetch` 0.2.0 | fetches the board from the page's own origin |
 | `web-worker-storage` 0.1.1 | keeps it in a file, `/board/departures.json` |
 | `ui-protocol` 0.29.1, `ui-wire` 0.16.0 | are the program (model, update, view) and its wire to the page |
 | a manifest and a service worker, in [`web/`](web/) | make it installable and let it start offline |
@@ -53,7 +53,9 @@ ffmpeg -y -framerate 8 -i work/out/frames/f%04d.png -vf scale=900:-2 -c:v libx26
 
 [`src/run.lisp`](src/run.lisp) connects the program to the page. There is no thread: each message from JavaScript is one turn of the run, and a `ui-wire` post channel sends the page what changed.
 
-**The view is ui-wire, not DOM code of this demo.** `wire-view.js` and `dom-view.js` come from the `ui-wire` package; the page only starts the worker and passes messages. It fitted with no change. It has a price: the world is 1.8 MB (brotli), where that of [`web-worker-storage`](../web-worker-storage/), with a view in plain DOM, is 1.0 MB, and the first answer takes about three times as long. An application with one list and a button does not need it; one with a real interface does not want to write that by hand.
+**The view is ui-wire, not DOM code of this demo.** `wire-view.js` and `dom-view.js` come from the `ui-wire` package; the page only starts the worker and passes messages. It fitted with no change. It has a price: the world is 1.8 MB (brotli), where that of [`web-worker-storage`](../web-worker-storage/), with a view in plain DOM, is 1.0 MB, and the first answer takes more than twice as long. An application with one list and a button does not need it; one with a real interface does not want to write that by hand.
+
+**Bodies cross as octets.** [`web/worker.js`](web/worker.js) calls `jsBridge.attach`, so the document goes from the browser into a Lisp vector through the VM's memory, not as base64. The run checks it: Lisp says `native` (`bridge-octets-p`), and the octets Lisp took from the memory during a refresh are the length of the document. At 320 octets it makes no difference to the times; [`http-fetch/`](../http-fetch/) shows it with 8 MiB.
 
 ## The service worker
 
@@ -82,22 +84,23 @@ The browser can delete the cache and the stored files when the disk is full ([wh
 pwsh build.ps1 -Miser <checkout> -Publish <a static directory>     # writes <directory>/wasm-pwa
 node web/check-traces.js <a static directory>/wasm-pwa
 node --experimental-websocket web/check-static.js <built site> wasm-pwa/ <other pages>
+node --experimental-websocket web/check-update.js <old static directory> <new one> wasm-pwa/
 ```
 
 [`web/static-host.js`](web/static-host.js) copies the built site for a host like GitHub Pages. The world is packed as `app.mir.gz` and unpacked in the worker, because such a host sends a type it does not know uncompressed. `api/departures.json` is a file, so it is always edition 1, and the page says that. The service worker's list and build id are made again. [`web/check-traces.js`](web/check-traces.js) fails if a file names the build machine, its user or its directories; it looks into the packed world too.
 
-[`web/check-static.js`](web/check-static.js) takes a directory, which it serves below a path with GitHub Pages' headers, or the `https` address of the published site. It checks the first visit, a reload, that the service worker controls none of the other pages, and a start with no connection, with the condition after Refresh.
+[`web/check-static.js`](web/check-static.js) takes a directory, which it serves below a path with GitHub Pages' headers, or the `https` address of the published site. It checks the first visit, a reload, that the service worker controls none of the other pages, and a start with no connection, with the condition after Refresh. [`web/check-update.js`](web/check-update.js) serves an old and a new copy one after the other at the same address: the visitor is told, the new one starts after the last tab was closed, and the stored board is still there.
 
 ## Measured
-Headless Edge 159 on Windows x64, server on the same machine, medians of 9, from the committed run ([`measurements.json`](measurements.json)). They vary from run to run, by a hundred milliseconds when the machine has other work, as it had here.
+Headless Edge 159 on Windows x64, server on the same machine, medians of 9, from the committed run ([`measurements.json`](measurements.json)). They vary from run to run, by a hundred milliseconds and more when the machine has other work, as it had for the first committed run (413, 490 and 476 ms).
 
 | | First answer of Lisp | The board is on the page |
 |---|---|---|
-| First visit | 413 ms | 447 ms, with the request |
-| Reload, from the service worker's cache | 490 ms | 490 ms, from the file |
-| Server stopped | 476 ms | 476 ms, from the file |
+| First visit | 291 ms | 316 ms, with the request |
+| Reload, from the service worker's cache | 316 ms | 316 ms, from the file |
+| Server stopped | 307 ms | 307 ms, from the file |
 
-The first visit downloads 1.97 MB (brotli). On a real connection its time is that of the download; the other two rows do not depend on it. The WebAssembly memory is 32.75 MiB.
+The first visit downloads 1.98 MB (brotli). On a real connection its time is that of the download; the other two rows do not depend on it. The WebAssembly memory is 32.8 MiB.
 
 ## Limits
 

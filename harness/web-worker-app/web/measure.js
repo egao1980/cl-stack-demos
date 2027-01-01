@@ -124,6 +124,7 @@ async function connect(port) {
     const first = await evaluate('window.results');
     const downloaded = [...new Map(log.filter((r) => r.status === 200).map((r) => [r.name, r])).values()];
     check('greet, with the greeting from the page\'s configuration', first.answers[0].value, 'Bonjour, the page!');
+    check('octets cross the bridge, says Lisp', first.ready.octets, 'native');
     check('requests that failed', log.filter((r) => r.status !== 200).map((r) => r.name), []);
 
     const greeting = await use('greet', 'name', 'Ada');

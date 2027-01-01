@@ -5,41 +5,13 @@
 // OTHER_PATHs are pages the application's service worker must leave alone.
 'use strict';
 const fs = require('node:fs');
-const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
-const zlib = require('node:zlib');
-const { createHash } = require('node:crypto');
 const { EDGE, sleep, check, until, launch, openTab, failures } = require('./drive.js');
+const { BASE, serve } = require('./pages-host.js');
 
 const [root, app, ...others] = process.argv.slice(2);
 const live = /^https:/.test(root);
-const BASE = '/site/';
-
-// What GitHub Pages does (read off its answers, 2026-12-31): gzip for the types it knows,
-// ten minutes in the browser's cache, 304 for a known ETag, everything else as it is.
-const PACKED = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css',
-  '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json', '.json': 'application/json; charset=utf-8' };
-const PLAIN = { '.png': 'image/png', '.svg': 'image/svg+xml', '.gz': 'application/gzip' };
-function serve(directory) {
-  const log = [];
-  const server = http.createServer((request, response) => {
-    const name = decodeURIComponent(new URL(request.url, 'http://x').pathname);
-    let file = path.join(directory, name.slice(BASE.length));
-    if (name.endsWith('/')) file = path.join(file, 'index.html');
-    const answer = (status, headers, body = '') => { response.writeHead(status, headers).end(body); log.push({ name, status, bytes: body.length }); };
-    if (!name.startsWith(BASE) || !file.startsWith(directory) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return answer(404, {}, 'not found');
-    let body = fs.readFileSync(file);
-    const type = path.extname(file);
-    const headers = { 'Content-Type': PACKED[type] ?? PLAIN[type] ?? 'application/octet-stream', 'Cache-Control': 'max-age=600',
-      ETag: `"${createHash('sha256').update(body).digest('hex').slice(0, 16)}"` };
-    if (request.headers['if-none-match'] === headers.ETag) return answer(304, headers);
-    if (type in PACKED) { body = zlib.gzipSync(body); headers['Content-Encoding'] = 'gzip'; }
-    return answer(200, headers, body);
-  });
-  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve({ log, origin: `http://127.0.0.1:${server.address().port}`,
-    stop: () => new Promise((stopped) => { server.close(stopped); server.closeAllConnections(); }) })));
-}
 
 // The octets the site sends for the files of the first visit.
 async function download(url, names) {
@@ -83,8 +55,10 @@ async function download(url, names) {
       : log.reduce((sum, r) => sum + r.bytes, 0);
     if (server) check('requests that failed', server.log.filter((r) => r.status === 404).map((r) => r.name), []);
     console.log(`  the first visit: board on the page after ${Math.round(first.boardMs)} ms, ${octets} octets of files, WebAssembly memory ${first.memoryMiB} MiB`);
-    await tab.refresh();
+    const crossed = await tab.countedRefresh();
     check('Refresh', [await tab.edition(), await tab.origin(), await tab.failure()], ['Edition 1', FETCHED, null]);
+    check('octets cross the bridge, says Lisp', first.octets, 'native');
+    check(`octets of the document that Lisp took from the memory: ${crossed}`, crossed > 0, true);
 
     console.log('2. a reload');
     const before = server?.log.length;

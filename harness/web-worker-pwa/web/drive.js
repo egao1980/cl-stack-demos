@@ -28,9 +28,12 @@ async function connect(port) {
   const socket = new WebSocket(webSocketDebuggerUrl);
   await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
   const waiting = new Map();
+  const listeners = [];
   let next = 0;
   socket.onmessage = ({ data }) => {
-    const { id, result, error } = JSON.parse(data);
+    const message = JSON.parse(data);
+    const { id, result, error } = message;
+    if (!id) listeners.forEach((listener) => listener(message));
     if (!waiting.has(id)) return;
     const { resolve, reject } = waiting.get(id);
     waiting.delete(id);
@@ -38,6 +41,7 @@ async function connect(port) {
   };
   return {
     version: Browser,
+    on: (listener) => listeners.push(listener),
     close: () => socket.close(),
     send: (method, params = {}, sessionId = undefined) => new Promise((resolve, reject) => {
       waiting.set(++next, { resolve, reject });
@@ -92,6 +96,36 @@ async function openTab(cdp, url, context) {
       }).observe(button, { attributes: true });
       button.click();
     })`),
+    // Evaluate EXPRESSION in the web worker of the page.
+    inWorker: async (expression) => {
+      let worker = null;
+      cdp.on(({ method, params, sessionId: from }) => {
+        if (method === 'Target.attachedToTarget' && from === sessionId && params.targetInfo.type === 'worker') worker = params.sessionId;
+      });
+      const attach = (autoAttach) => send('Target.setAutoAttach', { autoAttach, waitForDebuggerOnStart: false, flatten: true });
+      await attach(true);
+      await until('the worker', () => worker);
+      const { result, exceptionDetails } = await cdp.send('Runtime.evaluate', { expression, returnByValue: true }, worker);
+      await attach(false);
+      if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
+      return result.value;
+    },
+    // Refresh, and count the octets that Lisp takes from the bridge into its vectors. What
+    // crosses as base64 is not counted.
+    countedRefresh: async () => {
+      await tab.inWorker(`(() => {
+        const functions = jsBridge.hostFunctions;
+        const take = functions['js-bridge-take'];
+        let taken = 0;
+        functions['js-bridge-take'] = (text) => { // "PARCEL ADDRESS LENGTH ..."
+          text.split(' ').forEach((number, i) => { if (i > 0 && i % 2 === 0) taken += Number(number); });
+          return take(text);
+        };
+        self.uncount = () => { functions['js-bridge-take'] = take; return taken; };
+      })()`);
+      await tab.refresh();
+      return tab.inWorker('uncount()');
+    },
     close: () => cdp.send('Target.closeTarget', { targetId }),
     edition: async () => (await text("document.querySelector('#app .ui-text')")).replace(/,.*/, ''),
     origin: () => text("document.querySelectorAll('#app .ui-body > .ui-text')[1]"),
