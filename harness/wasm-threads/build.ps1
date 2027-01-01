@@ -27,7 +27,7 @@ $out = Join-Path $work 'out'
 $image = 'cl-stack-demos-wasm-threads:1'
 $volume = 'cl-stack-demos-wasm-threads-build'
 # The commit of egao1980/miser, branch cl-stack, that the demo is built from.
-$commit = 'a7d6b02800139df70dda2667d2f4d5e9193b25aa'
+$commit = 'ef29d48bec350bbb506c1f23e728f398e8e57f4e'
 
 function Invoke-Checked([string]$what, [scriptblock]$command) {
   & $command

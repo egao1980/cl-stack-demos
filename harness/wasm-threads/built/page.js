@@ -95,7 +95,8 @@ async function runSuites(threads) {
 }
 
 // Fifteen seconds of the mixed work, in threads that start as soon as the image is ready,
-// or after a short call and a wait: V8 leaves a thread in the code it started in (miser#94).
+// or after a short call and a wait. The two are the same: a running thread moves on to
+// V8's optimized code by itself. Before miser#94 was fixed the first did a seventh.
 async function slowStart(warm) {
   const image = await startImage('miser-worker-threads.js');
   if (warm) {
