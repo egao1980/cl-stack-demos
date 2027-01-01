@@ -1,19 +1,24 @@
-# Build the chart demo for the browser, test and measure it in a headless browser, and make
-# the video. The toolchain (Emscripten 4.0.20, SBCL as Miser's bootstrap host) is the
-# container image of ../wasm-worker; nothing is installed.
+# Build the chart demo for the browser, test and measure it in a headless browser.
+# The toolchain (Emscripten 4.0.20, SBCL as Miser's bootstrap host) is the
+# container image of ../wasm-worker; nothing is installed. `cl-repo bundle --target` cannot
+# load the sources on Windows yet (cl-repository#672): cl-repo exports them here, and
+# web/bundle-in-container.sh builds the world.
 #
-#   pwsh build.ps1 -Miser <checkout of egao1980/miser> [-SkipBrowser]
+#   pwsh build.ps1 -Miser <checkout of egao1980/miser> [-SkipBrowser] [-Video]
 #
-# Needs: Docker, cl-repo, Node 20 or later, a Chromium browser (Edge or Chrome), ffmpeg.
+# -Video makes chart.mp4 again from the frames of the run (ffmpeg).
+# Needs: Docker, cl-repo, Node 20 or later, a Chromium browser (Edge or Chrome).
 # The Miser checkout is read only: the pinned commit is exported from it, whatever is
 # checked out (`git fetch` there if it is missing), and
 # build/libraries/miser-asdf/asdf.lisp is copied (`sbcl --script tools/libraries.lisp`
 # there makes it).
-# Output: work/out/site, and the committed demo-output.txt, measurements.json and chart.mp4.
+# Output: work/out/site, and the committed demo-output-windows.txt and
+# measurements-windows.json. demo-output.txt and measurements.json are those of build.sh.
 param(
   [Parameter(Mandatory = $true)][string]$Miser,
   [string]$Browser = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',
-  [switch]$SkipBrowser
+  [switch]$SkipBrowser,
+  [switch]$Video
 )
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
@@ -63,8 +68,9 @@ Invoke-InContainer '/toolchain/build-miser.sh' | Tee-Object "$out/build-miser.tx
 $traces = @($env:COMPUTERNAME, "$env:USERNAME[^0-9]", 'cl-workspace', 'C:.Users') -join '|'
 Invoke-InContainer '/app/web/bundle-in-container.sh' @("TRACES=$traces") | Tee-Object "$out/build-site.txt"
 
-# 4. The pages in a headless browser, and the video from its frames.
-$parts = @("Miser $commit, Emscripten 4.0.20, wasm32", '', '== the VMs', (Get-Content "$out/build-miser.txt"),
+# 4. The pages in a headless browser, and the video from its frames. Without the browser run
+# the committed files stay as they are.
+$parts = @("Miser $commit, Emscripten 4.0.20, wasm32; built on Windows x64, in Docker", '', '== the VMs', (Get-Content "$out/build-miser.txt"),
   '', '== the world and the site, and the site under Node.js', (Get-Content "$out/build-site.txt"))
 if (-not $SkipBrowser) {
   $run = node --experimental-websocket "$here/web/measure.js" "$out/site" $out $Browser 2>&1
@@ -72,12 +78,12 @@ if (-not $SkipBrowser) {
   $run
   if ($failed) { throw 'the browser run failed' }
   $parts += '', "== the pages in a headless browser ($(Split-Path $Browser -Leaf))", $run
-  Copy-Item "$out/measurements.json" "$here/measurements.json"
-  Invoke-Checked 'ffmpeg' {
+  Copy-Item "$out/measurements.json" "$here/measurements-windows.json"
+  if ($Video) { Invoke-Checked 'ffmpeg' {
     ffmpeg -y -loglevel error -framerate 8 -i "$out/frames/f%04d.png" -vf 'scale=900:-2' `
       -c:v libx264 -pix_fmt yuv420p -crf 30 -movflags +faststart "$here/chart.mp4"
-  }
+  } }
+  $parts | ForEach-Object { $_ } | Set-Content -Encoding utf8 "$here/demo-output-windows.txt"
+  "wrote $here/demo-output-windows.txt"
 }
-$parts | ForEach-Object { $_ } | Set-Content -Encoding utf8 "$here/demo-output.txt"
-"wrote $here/demo-output.txt"
 "To open the page: node web/serve.js work/out/site 8496   then http://127.0.0.1:8496/"
