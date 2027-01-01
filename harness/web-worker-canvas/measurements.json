@@ -1,24 +1,24 @@
 {
-  "browser": "Edg/159.0.4402.78",
-  "startMs": 166,
-  "bootMs": 42,
-  "memoryMiB": 25.875,
+  "browser": "Chrome/160.0.8195.44",
+  "startMs": 58,
+  "bootMs": 15,
+  "memoryMiB": 26.0625,
   "conformance": {
     "cases": 41,
     "passed": 41,
-    "seconds": 5.2
+    "seconds": 0.5
   },
   "textWidths": {
     "compared": 45,
     "worstDifference": 0
   },
   "wrappedLines": {
-    "lines": 68,
+    "lines": 72,
     "worstDifference": 0
   },
   "textInk": {
     "drawn": 30,
-    "worstPixels": 1.5
+    "worstPixels": 1.1
   },
   "scaledText": [
     {
@@ -26,8 +26,8 @@
       "text": "Hamburgefonstiv",
       "size": 16,
       "scale": 2,
-      "widthTimesScale": 223.375,
-      "widthAtDeviceSize": 223.375,
+      "widthTimesScale": 223.391,
+      "widthAtDeviceSize": 223.391,
       "inkScaled": 223,
       "inkAtDeviceSize": 223
     },
@@ -36,8 +36,8 @@
       "text": "Hamburgefonstiv",
       "size": 13,
       "scale": 1.5,
-      "widthTimesScale": 136.119,
-      "widthAtDeviceSize": 136.119,
+      "widthTimesScale": 136.129,
+      "widthAtDeviceSize": 136.129,
       "inkScaled": 136,
       "inkAtDeviceSize": 136
     },
@@ -46,8 +46,8 @@
       "text": "Hamburgefonstiv",
       "size": 11,
       "scale": 3,
-      "widthTimesScale": 230.355,
-      "widthAtDeviceSize": 230.355,
+      "widthTimesScale": 230.372,
+      "widthAtDeviceSize": 230.372,
       "inkScaled": 230,
       "inkAtDeviceSize": 230
     },
@@ -68,8 +68,8 @@
       "scale": 1.5,
       "widthTimesScale": 147.402,
       "widthAtDeviceSize": 147.402,
-      "inkScaled": 148,
-      "inkAtDeviceSize": 148
+      "inkScaled": 147,
+      "inkAtDeviceSize": 147
     },
     {
       "family": "sans-serif",
@@ -86,38 +86,38 @@
       "text": "Hamburgefonstiv",
       "size": 16,
       "scale": 2,
-      "widthTimesScale": 263.906,
-      "widthAtDeviceSize": 263.906,
-      "inkScaled": 263,
-      "inkAtDeviceSize": 263
+      "widthTimesScale": 288.984,
+      "widthAtDeviceSize": 288.984,
+      "inkScaled": 288,
+      "inkAtDeviceSize": 288
     },
     {
       "family": "monospace",
       "text": "Hamburgefonstiv",
       "size": 13,
       "scale": 1.5,
-      "widthTimesScale": 160.818,
-      "widthAtDeviceSize": 160.818,
-      "inkScaled": 160,
-      "inkAtDeviceSize": 160
+      "widthTimesScale": 176.1,
+      "widthAtDeviceSize": 176.1,
+      "inkScaled": 175,
+      "inkAtDeviceSize": 175
     },
     {
       "family": "monospace",
       "text": "Hamburgefonstiv",
       "size": 11,
       "scale": 3,
-      "widthTimesScale": 272.153,
-      "widthAtDeviceSize": 272.153,
-      "inkScaled": 271,
-      "inkAtDeviceSize": 271
+      "widthTimesScale": 298.015,
+      "widthAtDeviceSize": 298.015,
+      "inkScaled": 297,
+      "inkAtDeviceSize": 297
     },
     {
       "family": "sans-serif",
       "text": "AVATAR Wave To.",
       "size": 16,
       "scale": 2,
-      "widthTimesScale": 259.609,
-      "widthAtDeviceSize": 259.609,
+      "widthTimesScale": 259.688,
+      "widthAtDeviceSize": 259.688,
       "inkScaled": 257,
       "inkAtDeviceSize": 257
     },
@@ -126,8 +126,8 @@
       "text": "AVATAR Wave To.",
       "size": 13,
       "scale": 1.5,
-      "widthTimesScale": 158.199,
-      "widthAtDeviceSize": 158.199,
+      "widthTimesScale": 158.247,
+      "widthAtDeviceSize": 158.247,
       "inkScaled": 157,
       "inkAtDeviceSize": 157
     },
@@ -136,51 +136,55 @@
       "text": "AVATAR Wave To.",
       "size": 11,
       "scale": 3,
-      "widthTimesScale": 267.722,
-      "widthAtDeviceSize": 267.722,
+      "widthTimesScale": 267.803,
+      "widthAtDeviceSize": 267.803,
       "inkScaled": 265,
       "inkAtDeviceSize": 265
     }
   ],
   "stages": {
-    "build": 31,
-    "encode": 47.7,
-    "json": 53.5,
-    "draw": 56
+    "build": 18.3,
+    "encode": 30.2,
+    "json": 35.5,
+    "draw": 36
   },
   "operations": 112,
   "inWorker": {
-    "totalMs": 70.3,
-    "lispMs": 70
+    "totalMs": 36.2,
+    "lispMs": 36.1
   },
   "inWorkerAt2": {
-    "totalMs": 84,
-    "lispMs": 83.7
+    "totalMs": 36.2,
+    "lispMs": 36.1
   },
   "inPage": {
-    "totalMs": 77.4,
-    "lispMs": 77
+    "totalMs": 36.2,
+    "lispMs": 36
   },
-  "interpreterMs": 0.167,
-  "batchBytes": 10954,
-  "callMs": 0.2008,
+  "interpreterMs": 0.052,
+  "batchBytes": 10952,
+  "callMs": 0.1002,
   "pagePixelsDifferent": 0,
+  "pixels": {
+    "readBack640x360Ms": 1.2,
+    "image256x256Ms": 20.9
+  },
   "animation": {
-    "frames": 27,
-    "framesPerSecond": 13.1
+    "frames": 52,
+    "framesPerSecond": 25.8
   },
   "conformanceFailures": [],
   "pageAnimation": {
-    "framesPerSecond": 6
+    "framesPerSecond": 12
   },
   "firstVisit": {
-    "firstPictureMs": 307,
-    "bootMs": 34,
-    "pictureMs": 193.9
+    "firstPictureMs": 123,
+    "bootMs": 15,
+    "pictureMs": 78.2
   },
   "download": {
     "files": 13,
-    "bytes": 1260729,
+    "bytes": 1276403,
     "names": [
       "index.html",
       "page.js",

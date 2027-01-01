@@ -77,6 +77,7 @@ async function run() {
     bench: document.getElementById('bench').transferControlToOffscreen(),
     bench2: document.getElementById('bench2').transferControlToOffscreen(),
     probe: new OffscreenCanvas(64, 64),
+    photo: new OffscreenCanvas(640, 360),
   };
   const started = performance.now();
   const ready = await lisp.start({
@@ -172,18 +173,26 @@ async function run() {
           const { value } = await lisp.call('layout', { text, ...font });
           // The browser's box of the ink, asked at the size the device draws: at the unit
           // size it is rounded outwards by up to a unit, which is SCALE pixels.
+          page.measure.font = value.font;
+          let metrics = page.measure.measureText(text);
+          let by = scale; // what makes pixels of the box
+          const atUnits = metrics.width * scale;
           page.measure.font = value.font.replace(/([\d.]+)px/, (all, size) => `${size * scale}px`);
-          const metrics = page.measure.measureText(text);
+          const atDevice = page.measure.measureText(text);
+          // The system font of macOS is spaced by its size: twice 12.5px is not 25px. Then the
+          // box at the unit size is the one to ask for, with its coarser edge.
+          const spacedBySize = Math.abs(atDevice.width - atUnits) > 1;
+          if (!spacedBySize) { metrics = atDevice; by = 1; }
           const want = {
-            left: at.x * scale - metrics.actualBoundingBoxLeft,
-            right: at.x * scale + metrics.actualBoundingBoxRight,
-            top: (at.y + value.baseline) * scale - metrics.actualBoundingBoxAscent,
-            bottom: (at.y + value.baseline) * scale + metrics.actualBoundingBoxDescent,
+            left: at.x * scale - metrics.actualBoundingBoxLeft * by,
+            right: at.x * scale + metrics.actualBoundingBoxRight * by,
+            top: (at.y + value.baseline) * scale - metrics.actualBoundingBoxAscent * by,
+            bottom: (at.y + value.baseline) * scale + metrics.actualBoundingBoxDescent * by,
           };
           drawn++;
           if (!box) { check(`ink of ${text}`, false, 'nothing was drawn'); continue; }
           for (const side of ['left', 'right', 'top', 'bottom']) {
-            const off = Math.abs(box[side] - want[side]);
+            const off = Math.max(0, Math.abs(box[side] - want[side]) - (spacedBySize ? scale : 0));
             if (off > worst) { worst = off; worstOf = `${side} of "${text}" in ${value.font} at ${scale}: ${box[side]}, the browser's box says ${want[side].toFixed(2)}`; }
           }
           // and inside the box Lisp laid out, but for what a glyph hangs over its advance
@@ -278,6 +287,36 @@ async function run() {
     say(`  chart of ${m.operations} operations, a batch of ${m.batchBytes} bytes: in the worker ${m.inWorker.totalMs} ms (Lisp ${m.inWorker.lispMs}), `
         + `at 2x ${m.inWorkerAt2.totalMs} ms, posted to the page ${m.inPage.totalMs} ms; stages ${JSON.stringify(m.stages)}; `
         + `one call of JavaScript ${m.callMs} ms, the interpreter ${m.interpreterMs} ms a picture`);
+  }
+
+  // ---- pixels: an image from Lisp, a canvas read back by Lisp
+  {
+    await lisp.call('picture', { width: 256, height: 256 });
+    const { value: same } = await lisp.call('photo', { canvas: 'photo', width: 640, height: 360 });
+    check('an image of 256 x 256 that Lisp drew comes back to Lisp as it was', same === true);
+    const bytes = new Uint8Array((await lisp.pixels('photo')).data);
+    let wrong = 0;
+    for (let y = 0; y < 256; y++) {
+      for (let x = 0; x < 256; x++) {
+        const i = 4 * (640 * y + x);
+        if (bytes[i] !== x || bytes[i + 1] !== y || bytes[i + 2] !== (x ^ y) || bytes[i + 3] !== 255) wrong++;
+      }
+    }
+    check('and the browser has the same pixels', wrong === 0, `${wrong} of 65536 differ`);
+    const inLisp = async (op, args, want) => {
+      const all = [];
+      for (let i = 0; i < 9; i++) {
+        const { value, ms } = await lisp.call(op, args);
+        if (value !== want) throw new Error(`${op}: ${value}`);
+        all.push(ms);
+      }
+      return round(median(all));
+    };
+    m.pixels = {
+      readBack640x360Ms: await inLisp('read-back', { canvas: 'photo' }, 640 * 360 * 4),
+      image256x256Ms: await inLisp('image', { name: 'picture' }, 'picture'),
+    };
+    say(`  pixels (medians of 9): ${JSON.stringify(m.pixels)}`);
   }
 
   // ---- frames, refusals, fonts
