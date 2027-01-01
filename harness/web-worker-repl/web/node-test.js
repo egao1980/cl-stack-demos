@@ -1,13 +1,17 @@
 // The packaged application under Node.js, before a browser sees it: the VM for a web worker,
 // the world, the JavaScript of the systems, and ui-wire's view end as the page.
-//   node web/node-test.js PACKAGE_DIR
+//   node web/node-test.js PACKAGE_DIR [IMAGE]
+// With IMAGE, a world that the first run saved, only that one is checked. The first run does it.
 'use strict';
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 const zlib = require('node:zlib');
 const { check, until, failures } = require('../../web-worker-pwa/web/drive.js');
 
 const site = path.resolve(process.argv[2]);
+const image = process.argv[3];
 const createMiser = require(path.join(site, 'miser-worker.js'));
 const WireView = require(path.join(site, 'js/wire-view.js'));
 globalThis.importScripts = (...files) => files.forEach((file) => require(path.join(site, file)));
@@ -31,12 +35,12 @@ globalThis.importScripts = (...files) => files.forEach((file) => require(path.jo
   webWorkerHost.config = {};
   webWorkerHost.postAnswer = (text) => { if (!JSON.parse(text).ok) failed.push(text); };
   const miser = jsBridge.attach(await createMiser({ hostFunctions: jsBridge.hostFunctions, print: console.log, printErr: console.error }));
-  miser.boot(zlib.gunzipSync(fs.readFileSync(path.join(site, 'app.mir.gz'))));
+  miser.boot(image ? fs.readFileSync(image) : zlib.gunzipSync(fs.readFileSync(path.join(site, 'app.mir.gz'))));
   console.log(`  ${miser.call('web-worker-repl:start', '')}`);
   entry = (text) => miser.call('web-worker-repl:entry', text);
   jsBridge.connect(entry);
 
-  call('earlier-world', { history: ['(old)'], stopped: null });
+  call('earlier-world', { history: ['(old)'], stopped: null, image: image ? { state: 'started', savedAt: 'now', bytes: 8300000 } : { state: 'none' } });
   view.connect(channel);
   const at = (...keys) => view.nodeAt(['main', ...keys]);
   const prop = (name, ...keys) => at(...keys)?.props.get(name);
@@ -58,6 +62,31 @@ globalThis.importScripts = (...files) => files.forEach((file) => require(path.jo
     await settled(name, done);
     return results();
   };
+
+  const saveImage = (to) => {
+    const began = performance.now();
+    const refusal = miser.call('web-worker-repl:save', '/saved.mir');
+    if (refusal === '') {
+      fs.writeFileSync(to, miser.FS.readFile('/saved.mir'));
+      console.log(`  ${fs.statSync(to).size} bytes written in ${(performance.now() - began).toFixed(0)} ms; memory ${(miser.HEAPU8.length / 1048576).toFixed(1)} MiB`);
+    }
+    return refusal;
+  };
+  const again = `${image}.2`;
+  if (image) {
+    check('the page reads', prop('string', 'image', 'about'), 'This world started from the image saved now (8.3 MB). Save again to keep what you define from now on.');
+    check('the transcript is there', at('transcript').children.length > 5, true);
+    check('the package, *, a function, an instance and its method',
+      await evaluate('(list (package-name *package*) * (twice 21) (cost *tea*))'), ['=> ("SHOP" :LAST 42 3)']);
+    check('it compiles', await evaluate('(defun thrice (x) (* 3 x)) (funcall (compile nil (lambda () (thrice 14))))'), ['=> THRICE', '=> 42']);
+    check('it stops', (await evaluate('(car 1)', stopped(1)))[0].startsWith('TYPE-ERROR'), true);
+    await restart('ABORT');
+    check('a wait ends, so timers run', await evaluate('(progn (stack-concurrency:thread-sleep 1/20) :slept)'), ['=> :SLEPT']);
+    check('it can be saved again', saveImage(again), '');
+    fs.rmSync(again, { force: true });
+    check('operations that failed', failed, []);
+    process.exit(failures() ? 1 : 0);
+  }
 
   check('a form', await evaluate('(+ 1 2)'), ['=> 3']);
   check('a definition is kept', [await evaluate('(defun twice (x) (* 2 x))'), await evaluate('(twice 21)')], [['=> TWICE'], ['=> 42']]);
@@ -93,6 +122,20 @@ globalThis.importScripts = (...files) => files.forEach((file) => require(path.jo
   for (let i = 0; i < 40; i++) { const t = performance.now(); view.fire(['main', 'input', 'form'], 'change', ['x'.repeat(i)]); view.pump(); times.push(performance.now() - t); }
   times.sort((a, b) => a - b);
   console.log(`  median ${times[20].toFixed(1)} ms, most ${times.at(-1).toFixed(1)} ms; memory ${(miser.HEAPU8.length / 1048576).toFixed(1)} MiB`);
+
+  console.log('the saved image');
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'web-worker-repl-'));
+  const saved = path.join(directory, 'saved.mir');
+  await evaluate('(error "x")', stopped(1));
+  check('not while a form waits', saveImage(saved), 'a form is being evaluated or waits in the debugger.');
+  await restart('ABORT');
+  await evaluate('(defpackage :shop (:use :cl)) (in-package :shop) (defun twice (x) (* 2 x)) (defclass tea () ((price :initform 3))) (defgeneric cost (item) (:method ((item tea)) (slot-value item \'price))) (defvar *tea* (make-instance \'tea)) :last');
+  check('saved', saveImage(saved), '');
+  check('this world goes on', await evaluate('(twice 4)'), ['=> 8']);
+  const other = spawnSync(process.execPath, [__filename, site, saved], { encoding: 'utf8' });
+  console.log(`another process starts it\n${other.stdout}${other.stderr}`.trimEnd());
+  check('its checks', other.status, 0);
+  fs.rmSync(directory, { recursive: true, force: true });
   check('operations that failed', failed, []);
   console.log(failures() ? `${failures()} FAILED` : 'all passed');
   process.exit(failures() ? 1 : 0);

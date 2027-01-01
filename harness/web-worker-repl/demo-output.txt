@@ -1,7 +1,7 @@
 == the evaluator and the program on SBCL: cl-repo test
-TOTAL 17 tests: 17 passed, 0 failed, 0 skipped
+TOTAL 23 tests: 23 passed, 0 failed, 0 skipped
 == the world, and the package
-    10297500  app.mir.gz
+    10303691  app.mir.gz
         3393  favicon.ico
         7161  icons/icon-192.png
        16059  icons/icon-512.png
@@ -18,12 +18,12 @@ TOTAL 17 tests: 17 passed, 0 failed, 0 skipped
          710  manifest.webmanifest
        99436  miser-worker.js
       254526  miser-worker.wasm
-        5145  page.js
-        4717  pwa.js
-        3064  style.css
+        7377  page.js
+        7028  pwa.js
+        3659  style.css
         2412  sw.js
-        2996  worker.js
-the world unpacked: 36310182 bytes
+       10000  worker.js
+the world unpacked: 36330988 bytes
 no trace of the build machine in 22 files
 == the package under Node.js
   Miser dev
@@ -40,20 +40,37 @@ the debugger
   ok   USE-VALUE with a value: "=> 14"
   an undefined function: ["Debugger, level 1: UNDEFINED-FUNCTION","The function NO-SUCH-FUNCTION is undefined.",["ABORT: Give up, return to the prompt."]]
   an unbound variable: ["Debugger, level 1: UNBOUND-VARIABLE","The variable NO-SUCH-VARIABLE is unbound.",["CONTINUE: Retry using NO-SUCH-VARIABLE.","USE-VALUE: Use a value of NO-SUCH-VARIABLE this time.","STORE-VALUE: Set NO-SUCH-VARIABLE to a value and use it.","ABORT: Give up, return to the prompt."]]
-  a syntax error: ["Debugger, level 1: SIMPLE-READER-ERROR","Exactly one object must follow a dot.\n  Stream: #<MISER-INTERNAL/STREAMS/STRING::STRING-INPUT-STREAM 699914>, file position 6",["ABORT: Give up, return to the prompt."]]
+  a syntax error: ["Debugger, level 1: SIMPLE-READER-ERROR","Exactly one object must follow a dot.\n  Stream: #<MISER-INTERNAL/STREAMS/STRING::STRING-INPUT-STREAM 6958CF>, file position 6",["ABORT: Give up, return to the prompt."]]
   break: ["Debugger, level 1: SIMPLE-CONDITION","here",["CONTINUE: Return from BREAK.","ABORT: Give up, return to the prompt."]]
   too deep a recursion: ["Debugger, level 1: CONTROL-STACK-EXHAUSTED","The control stack is exhausted.",["ABORT: Give up, return to the prompt."]]
   ok   SIGNAL of an error that nobody handles is a stop: true
   ok   an error that the form handles: ["=> \"x\""]
 the cost of a key press
-  median 13.3 ms, most 14.8 ms; memory 71.8 MiB
+  median 11.6 ms, most 12.2 ms; memory 71.9 MiB
+the saved image
+  ok   not while a form waits: "a form is being evaluated or waits in the debugger."
+  36603563 bytes written in 142 ms; memory 124.3 MiB
+  ok   saved: ""
+  ok   this world goes on: ["=> 8"]
+another process starts it
+  Miser dev
+  ok   the page reads: "This world started from the image saved now (8.3 MB). Save again to keep what you define from now on."
+  ok   the transcript is there: true
+  ok   the package, *, a function, an instance and its method: ["=> (\"SHOP\" :LAST 42 3)"]
+  ok   it compiles: ["=> THRICE","=> 42"]
+  ok   it stops: true
+  ok   a wait ends, so timers run: ["=> :SLEPT"]
+  36610127 bytes written in 150 ms; memory 125.1 MiB
+  ok   it can be saved again: ""
+  ok   operations that failed: []
+  ok   its checks: 0
   ok   operations that failed: []
 all passed
 == the package in a headless browser
 1. the first visit, Chrome/160.0.8195.44, a new profile
-  Miser dev, 71.8 MiB of WebAssembly memory
+  Miser dev, 71.9 MiB of WebAssembly memory
   ok   requests that failed: []
-  sent: 23 files, 10527789 bytes
+  sent: 23 files, 10536432 bytes
   ok   what the browser has against installing it: []
 2. forms, and the history
   ok   a definition: ["CL-USER> (defun fib (n) (if (< n 2) n (+ (fib (- n 1)) (fib (- n 2)))))","=> FIB"]
@@ -67,8 +84,8 @@ all passed
   ok   3 times 14: ["restart USE-VALUE","=> 42"]
   an undefined function: ["ABORT: Give up, return to the prompt."]
 4. a form that does not end
-  after 1092 ms the page says: Lisp has been evaluating for 1 s and cannot be interrupted. A new world has the history, and nothing you defined.
-  a new world 1124 ms after the button was pressed
+  after 1227 ms the page says: Lisp has been evaluating for 1 s and cannot be interrupted. A new world has the history, and nothing you defined.
+  a new world 2216 ms after the button was pressed
   ok   it says so: true
   ok   the history is still there: true
   ok   the definitions are not: ["UNDEFINED-FUNCTION, debugger level 1"]
@@ -76,13 +93,46 @@ all passed
   ok   from the cache: true
   ok   it evaluates: ["CL-USER> (lisp-implementation-type)","=> \"Miser\""]
 6. the time from Enter to the drawn value
-  median 34 ms for the first 10 forms, 45 ms for the last 10 of 40
-7. on a telephone
+  median 39 ms for the first 10 forms, 41 ms for the last 10 of 40
+7. the saved image, with the server stopped
+  ok   at first: "No image is saved. A reload starts a new world."
+  ok   a definition: "=> PRICE"
+  A reload starts from the image saved 1 Jan 2027, 13:03 (8.2 MB).
+  ok   its buttons are on the screen: [3,true]
+  ok   after a reload the page says so: "This world started from the image saved 1 Jan 2027, 13:03 (8.2 MB). Save again to keep what you define from now on."
+  ok   the package and the definition: ["SHOP> (price :tea)","=> 3"]
+  (loop): Lisp has been evaluating for 1 s and cannot be interrupted. The saved image has what you defined until you saved it. A new world has nothing of it. Stop it and start from the saved image Start a new world
+  the saved world 2186 ms after the button was pressed
+  ok   the entry of the stopped form: true
+  ok   the definition is back: "=> 3"
+  ok   what came after the image is not: "UNDEFINED-FUNCTION, debugger level 1"
+  ok   no image while the debugger is open: [true,"No image can be saved while the debugger is open: the form that waits there would be lost."]
+  ok   asked past the button, it is refused too: "a form is being evaluated or waits in the debugger."
+  saved 5 times, median 586 ms from the button to the file; memory after a restore 72.4 MiB
+  ok   a new world, the image is kept: true
+  ok   without its definitions: "UNDEFINED-FUNCTION, debugger level 1"
+  ok   and back: "=> 3"
+8. images that cannot be used
+  ok   another tab: ["Another tab has the saved image. This tab has a new world and cannot save it.",0]
+  a full disk: The image was not saved: the browser gives this site no room for 8.2 MB more.
+  ok   the old image is still good: "=> 3"
+  ok   a save that was cut off leaves the one before: "=> 3"
+  another build: The image saved 1 Jan 2027, 13:03 (8.2 MB) belongs to another version of this page and cannot be used. This is a new world.
+  ok   another build: [true,true]
+  damaged: The saved image could not be started (the file is damaged). This is a new world.
+  ok   a damaged image: [true,true]
+  no world: The saved image could not be started (the world cannot be loaded). This is a new world.
+  ok   whole, but no world: [true,true]
+  ok   forgotten: ["No image is saved. A reload starts a new world.",true]
+  an image that hangs at its start: The saved image has started, but shows nothing yet. The saved image has what you defined until you saved it. A new world has nothing of it. Start again from the saved image Start a new world
+  ok   a way out of it: [true,true]
+9. on a telephone
   ok   nothing is wider than the screen: true
   ok   the field is on the screen: true
   ok   no field for a value that no restart takes: true
 start times, ms from the navigation (median of 9, but one first visit)
-  first visit: Lisp ready 259, drawn 317
-  from the cache: Lisp ready 164, drawn 212
-  server stopped: Lisp ready 156, drawn 203
+  first visit: Lisp ready 222, drawn 279
+  from the cache: Lisp ready 166, drawn 214
+  server stopped: Lisp ready 158, drawn 205
+  from the saved image, server stopped: Lisp ready 147, drawn 188
 all passed
