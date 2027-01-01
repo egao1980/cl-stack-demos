@@ -1,0 +1,46 @@
+{
+  "browser": "Chrome/160.0.8195.44",
+  "latency": {
+    "counter": {
+      "medianMs": 47.7,
+      "worstMs": 58.4,
+      "frames": 30
+    },
+    "form": {
+      "medianMs": 39.4,
+      "worstMs": 40.8,
+      "frames": 30
+    },
+    "vocabulary": {
+      "medianMs": 34.2,
+      "worstMs": 55.4,
+      "frames": 30
+    }
+  },
+  "memoryMiB": 48.625,
+  "firstVisit": {
+    "firstFrameMs": 566,
+    "bootMs": 19
+  },
+  "download": {
+    "files": 15,
+    "bytes": 2057371,
+    "names": [
+      "index.html",
+      "js/rendered-ui.js",
+      "page.js",
+      "worker.js",
+      "miser-worker.js",
+      "js/modules.js",
+      "js/js-bridge.js",
+      "js/html-canvas.js",
+      "js/http-fetch.js",
+      "js/late-answers.js",
+      "js/web-worker.js",
+      "js/web-worker-storage.js",
+      "miser-worker.wasm",
+      "app.mir",
+      "app.toml"
+    ]
+  }
+}
