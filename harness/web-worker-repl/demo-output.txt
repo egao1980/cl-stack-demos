@@ -1,0 +1,88 @@
+== the evaluator and the program on SBCL: cl-repo test
+TOTAL 17 tests: 17 passed, 0 failed, 0 skipped
+== the world, and the package
+    10297500  app.mir.gz
+        3393  favicon.ico
+        7161  icons/icon-192.png
+       16059  icons/icon-512.png
+       24107  icons/maskable-512.png
+         706  index.html
+       15171  js/dom-view.js
+        5828  js/http-fetch.js
+       11254  js/js-bridge.js
+         729  js/late-answers.js
+         120  js/modules.js
+       20906  js/web-worker-storage.js
+        1654  js/web-worker.js
+       27785  js/wire-view.js
+         710  manifest.webmanifest
+       99436  miser-worker.js
+      254526  miser-worker.wasm
+        5145  page.js
+        4717  pwa.js
+        3064  style.css
+        2412  sw.js
+        2996  worker.js
+the world unpacked: 36310182 bytes
+no trace of the build machine in 22 files
+== the package under Node.js
+  Miser dev
+  ok   a form: ["=> 3"]
+  ok   a definition is kept: [["=> TWICE"],["=> 42"]]
+  ok   output and two values: ["hi\n","=> 3\n=> 1"]
+  ok   a compiled function: ["=> T"]
+  ok   standard output is where it was, a macro and a class: "=> 6"
+the debugger
+  ok   the condition: ":TEA has no price."
+  restarts: ["USE-VALUE: Use another price.","ABORT: Give up, return to the prompt."]
+  ok   a form while it is stopped: ["=> 4"]
+  ok   a stop in the stop, left: "given up"
+  ok   USE-VALUE with a value: "=> 14"
+  an undefined function: ["Debugger, level 1: UNDEFINED-FUNCTION","The function NO-SUCH-FUNCTION is undefined.",["ABORT: Give up, return to the prompt."]]
+  an unbound variable: ["Debugger, level 1: UNBOUND-VARIABLE","The variable NO-SUCH-VARIABLE is unbound.",["CONTINUE: Retry using NO-SUCH-VARIABLE.","USE-VALUE: Use a value of NO-SUCH-VARIABLE this time.","STORE-VALUE: Set NO-SUCH-VARIABLE to a value and use it.","ABORT: Give up, return to the prompt."]]
+  a syntax error: ["Debugger, level 1: SIMPLE-READER-ERROR","Exactly one object must follow a dot.\n  Stream: #<MISER-INTERNAL/STREAMS/STRING::STRING-INPUT-STREAM 699914>, file position 6",["ABORT: Give up, return to the prompt."]]
+  break: ["Debugger, level 1: SIMPLE-CONDITION","here",["CONTINUE: Return from BREAK.","ABORT: Give up, return to the prompt."]]
+  too deep a recursion: ["Debugger, level 1: CONTROL-STACK-EXHAUSTED","The control stack is exhausted.",["ABORT: Give up, return to the prompt."]]
+  ok   SIGNAL of an error that nobody handles is a stop: true
+  ok   an error that the form handles: ["=> \"x\""]
+the cost of a key press
+  median 13.3 ms, most 14.8 ms; memory 71.8 MiB
+  ok   operations that failed: []
+all passed
+== the package in a headless browser
+1. the first visit, Chrome/160.0.8195.44, a new profile
+  Miser dev, 71.8 MiB of WebAssembly memory
+  ok   requests that failed: []
+  sent: 23 files, 10527789 bytes
+  ok   what the browser has against installing it: []
+2. forms, and the history
+  ok   a definition: ["CL-USER> (defun fib (n) (if (< n 2) n (+ (fib (- n 1)) (fib (- n 2)))))","=> FIB"]
+  ok   it is there in the next form: ["CL-USER> (fib 15)","=> 610"]
+  ok   printed output: ["0 squared is 0","1 squared is 1","2 squared is 4","=> NIL"]
+  ok   a form over two lines: ["CL-USER> (list :a",":b)","=> (:A :B)"]
+3. an error, and its restarts
+  the buttons: ["USE-VALUE: Use this price.","ABORT: Give up, return to the prompt."]
+  ok   the entry: ["SIMPLE-ERROR, debugger level 1","No price for TEA."]
+  ok   a form in the meantime: "=> 55"
+  ok   3 times 14: ["restart USE-VALUE","=> 42"]
+  an undefined function: ["ABORT: Give up, return to the prompt."]
+4. a form that does not end
+  after 1092 ms the page says: Lisp has been evaluating for 1 s and cannot be interrupted. A new world has the history, and nothing you defined.
+  a new world 1124 ms after the button was pressed
+  ok   it says so: true
+  ok   the history is still there: true
+  ok   the definitions are not: ["UNDEFINED-FUNCTION, debugger level 1"]
+5. starts from the cache, and with the server stopped
+  ok   from the cache: true
+  ok   it evaluates: ["CL-USER> (lisp-implementation-type)","=> \"Miser\""]
+6. the time from Enter to the drawn value
+  median 34 ms for the first 10 forms, 45 ms for the last 10 of 40
+7. on a telephone
+  ok   nothing is wider than the screen: true
+  ok   the field is on the screen: true
+  ok   no field for a value that no restart takes: true
+start times, ms from the navigation (median of 9, but one first visit)
+  first visit: Lisp ready 259, drawn 317
+  from the cache: Lisp ready 164, drawn 212
+  server stopped: Lisp ready 156, drawn 203
+all passed
