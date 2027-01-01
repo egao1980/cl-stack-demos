@@ -42,7 +42,7 @@ async function load(world, config) {
     if (item !== 'tea') throw new RangeError(`no price for ${item}`);
     return '3.50';
   });
-  const miser = jsBridge.attach(await createMiser({ hostFunctions: jsBridge.hostFunctions }));
+  const miser = await createMiser(jsBridge.vmOptions());
   miser.FS.writeFile('/app.toml', fs.readFileSync(path.join(site, 'app.toml')));
   miser.boot(fs.readFileSync(world));
   const octets = miser.call('web-worker-app:start', '/app.toml');

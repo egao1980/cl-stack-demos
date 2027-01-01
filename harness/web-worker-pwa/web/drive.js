@@ -105,7 +105,7 @@ async function openTab(cdp, url, context) {
       const attach = (autoAttach) => send('Target.setAutoAttach', { autoAttach, waitForDebuggerOnStart: false, flatten: true });
       await attach(true);
       await until('the worker', () => worker);
-      const { result, exceptionDetails } = await cdp.send('Runtime.evaluate', { expression, returnByValue: true }, worker);
+      const { result, exceptionDetails } = await cdp.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, worker);
       await attach(false);
       if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
       return result.value;
@@ -113,8 +113,8 @@ async function openTab(cdp, url, context) {
     // Refresh, and count the octets that Lisp takes from the bridge into its vectors. What
     // crosses as base64 is not counted.
     countedRefresh: async () => {
-      await tab.inWorker(`(() => {
-        const functions = jsBridge.hostFunctions;
+      await tab.inWorker(`(async () => {
+        const functions = (await lisp).hostFunctions; // the VM's own: vmOptions makes a table
         const take = functions['js-bridge-take'];
         let taken = 0;
         functions['js-bridge-take'] = (text) => { // "PARCEL ADDRESS LENGTH ..."

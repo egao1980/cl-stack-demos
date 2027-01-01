@@ -20,11 +20,10 @@ async function bytes(name) {
 async function start(config) {
   webWorkerHost.config = config;
   const [miser, world, settings] = await Promise.all([
-    createMiser({
+    createMiser(jsBridge.vmOptions({
       print: (line) => console.log(line),
       printErr: (line) => console.error(line),
-      hostFunctions: jsBridge.hostFunctions,
-    }).then((vm) => jsBridge.attach(vm)), // bodies go straight to and from the VM's memory
+    })), // with vmOptions bodies go straight to and from the VM's memory
     bytes(WORLD),
     bytes('app.toml'),
     webWorkerStorage.prepare(),
@@ -32,7 +31,7 @@ async function start(config) {
   webWorkerStorage.attach(miser.FS);
   miser.FS.writeFile('/app.toml', settings);
   miser.boot(world);
-  // Mounts the storage. Returns how octets cross the bridge: native, or base64 without attach.
+  // Mounts the storage. Returns how octets cross the bridge: native, or base64 without vmOptions.
   const octets = miser.call('web-worker-board:start', '/app.toml');
   jsBridge.connect((text) => miser.call('web-worker-board:entry', text));
   postMessage({ ready: { octets, memoryMiB: miser.HEAPU8 ? miser.HEAPU8.length / 1048576 : null } });

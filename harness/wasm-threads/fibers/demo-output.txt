@@ -1,28 +1,29 @@
+Miser 68c2d430c2e15cb854f2d1e29b315b1c681229f9, Emscripten 4.0.20, wasm32; cl-repo 0.59.0; built on Darwin arm64
 features: (:locks :fibers :semaphores :fibers :condition-variables :tokens :joins :tokens :kernel :fibers :parallelism nil :preemption nil :interrupts :at-switch :host-bindings :visible :unhandled-signal :fails)
 
 == futures: a pool of three workers, timers by setTimeout
-   136 ms  a worker slept 0.1 s
-   203 ms  a worker slept 0.2 s
+   102 ms  a worker slept 0.1 s
+   204 ms  a worker slept 0.2 s
    303 ms  a worker slept 0.3 s
    303 ms  the values, in the order of the calls: (0.3 0.1 0.2)
   statuses: waiting, idle
 
 == promises: a thread waits for what JavaScript answers later
      0 ms  the thread asks
-    62 ms  JavaScript answered "Ada"; it asks again
-   123 ms  and the second answer is "3"
+    63 ms  JavaScript answered "Ada"; it asks again
+   127 ms  and the second answer is "3"
   statuses: parked, idle
 
 == a thread that computes and yields, with a time limit of 10 ms
-   501 ms  computed, in more than one slice: T
+   500 ms  computed, in more than one slice: T
   statuses: runnable, idle
   other timers of the page ran meanwhile: true
 
 == failures: waits outside a thread
-     0 ms  concurrency-protocol: nothing in this image can end the wait for #<CONCURRENCY-PROTOCOL:SEMAPHORE "gate" 2EFC28>
-     2 ms  again, and the handler signals it, then invokes RETRY
-     2 ms  the wait returned T
-     3 ms  concurrency-protocol: the kernel :THREADS is not available: this Lisp, or the machine it runs on, does not support it
+     0 ms  concurrency-protocol: nothing in this image can end the wait for #<CONCURRENCY-PROTOCOL:SEMAPHORE "gate" 2C1C28>
+     1 ms  again, and the handler signals it, then invokes RETRY
+     1 ms  the wait returned T
+     1 ms  concurrency-protocol: the kernel :THREADS is not available: this Lisp, or the machine it runs on, does not support it
   statuses: idle
 
 == failures: a deadlock is a status, and the page goes on

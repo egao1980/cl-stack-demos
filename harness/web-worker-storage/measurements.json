@@ -1,49 +1,49 @@
 {
-  "browser": "Edg/159.0.4402.78",
-  "downloadBytes": 1106114,
+  "browser": "Chrome/160.0.8195.44",
+  "downloadBytes": 1129590,
   "stores": [
     {
       "kind": "opfs",
       "startEmpty": {
-        "prepareMs": 15.3,
-        "startMs": 11.4,
-        "firstAnswerMs": 121.7
+        "prepareMs": 3.5,
+        "startMs": 4.5,
+        "firstAnswerMs": 47.2
       },
       "flushMs": {
-        "100 bytes": 2,
-        "1 MB": 7.3
+        "100 bytes": 0.7,
+        "1 MB": 5.1
       },
       "startWith1MB": {
-        "prepareMs": 23,
-        "startMs": 12,
-        "firstAnswerMs": 123.1
+        "prepareMs": 10,
+        "startMs": 4.6,
+        "firstAnswerMs": 48.8
       },
       "startWith11MB": {
-        "prepareMs": 45.4,
-        "startMs": 16,
-        "firstAnswerMs": 146.5
+        "prepareMs": 29.6,
+        "startMs": 6.3,
+        "firstAnswerMs": 68.6
       }
     },
     {
       "kind": "idbfs",
       "startEmpty": {
-        "prepareMs": 1.7,
-        "startMs": 11.4,
-        "firstAnswerMs": 123.8
+        "prepareMs": 1,
+        "startMs": 4.5,
+        "firstAnswerMs": 46.5
       },
       "flushMs": {
-        "100 bytes": 0.6,
-        "1 MB": 0.4
+        "100 bytes": 0.3,
+        "1 MB": 0.2
       },
       "startWith1MB": {
-        "prepareMs": 4.3,
-        "startMs": 12.6,
-        "firstAnswerMs": 121.3
+        "prepareMs": 2.8,
+        "startMs": 4.8,
+        "firstAnswerMs": 47.3
       },
       "startWith11MB": {
-        "prepareMs": 26.5,
-        "startMs": 16.8,
-        "firstAnswerMs": 128.7
+        "prepareMs": 9.6,
+        "startMs": 6.7,
+        "firstAnswerMs": 49.4
       }
     }
   ],

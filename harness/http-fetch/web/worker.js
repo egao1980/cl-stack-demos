@@ -16,11 +16,10 @@ async function bytes(name) {
 async function start(config) {
   webWorkerHost.config = config;
   const [miser, world, settings] = await Promise.all([
-    createMiser({
+    createMiser(jsBridge.vmOptions({
       print: (line) => console.log(line),
       printErr: (line) => console.error(line),
-      hostFunctions: jsBridge.hostFunctions,
-    }).then((vm) => jsBridge.attach(vm)), // bodies go straight to and from the VM's memory
+    })), // with vmOptions bodies go straight to and from the VM's memory
     bytes('app.mir'),
     bytes('app.toml'),
   ]);

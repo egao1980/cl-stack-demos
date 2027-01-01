@@ -1,15 +1,15 @@
 {
-  "browser": "Edg/159.0.4402.78",
+  "browser": "Chrome/160.0.8195.44",
   "plain server": {
     "crossOriginIsolated": false,
     "withThreads": {
       "error": "Miser with threads needs a cross-origin isolated page: serve the page over HTTPS, or from localhost, with the headers Cross-Origin-Opener-Policy: same-origin and Cross-Origin-Embedder-Policy: require-corp, and its workers' scripts with the latter. Without them, use the VM without threads, miser-worker.js."
     },
     "withoutThreads": {
-      "startMs": 46,
-      "memoryMiB": 23.2
+      "startMs": 19.8,
+      "memoryMiB": 23.8
     },
-    "hardwareConcurrency": 32
+    "hardwareConcurrency": 10
   },
   "server that isolates the page": {
     "crossOriginIsolated": true,
@@ -40,66 +40,66 @@
       },
       "costs": {
         "0 threads ready": {
-          "startMs": 41.8,
-          "memoryMiB": 23.2
+          "startMs": 27.2,
+          "memoryMiB": 23.8
         },
         "4 threads ready": {
-          "startMs": 47,
-          "memoryMiB": 23.2
+          "startMs": 19,
+          "memoryMiB": 23.8
         },
         "8 threads ready": {
-          "startMs": 75,
-          "memoryMiB": 23.2
+          "startMs": 59,
+          "memoryMiB": 23.8
         },
         "16 threads ready": {
-          "startMs": 98,
-          "memoryMiB": 23.2
+          "startMs": 61.8,
+          "memoryMiB": 23.8
         }
       }
     },
     "withoutThreads": {
-      "startMs": 45.8,
-      "memoryMiB": 23.2
+      "startMs": 21.4,
+      "memoryMiB": 23.8
     },
     "sameWorkMs": {
       "spin": {
-        "VM without threads": 2274.6,
-        "VM with threads, none made": 2220.4,
-        "shared by 1": 2504.1,
-        "shared by 2": 1267.8,
-        "shared by 4": 868.8,
-        "shared by 8": 477.6
+        "VM without threads": 1309.5,
+        "VM with threads, none made": 1282.4,
+        "shared by 1": 1286,
+        "shared by 2": 645.4,
+        "shared by 4": 366,
+        "shared by 8": 261.1
       },
       "allocate": {
-        "VM without threads": 2364.1,
-        "VM with threads, none made": 2393.4,
-        "shared by 1": 2432.8,
-        "shared by 2": 2122.9,
-        "shared by 4": 1263.9,
-        "shared by 8": 1055.6
+        "VM without threads": 1468.9,
+        "VM with threads, none made": 1483.3,
+        "shared by 1": 1482.3,
+        "shared by 2": 809.6,
+        "shared by 4": 491.4,
+        "shared by 8": 569.7
       }
     },
-    "hardwareConcurrency": 32
+    "hardwareConcurrency": 10
   },
   "our suites, 16 threads ready": {
     "concurrency-protocol/conformance": {
       "answer": "passed",
-      "seconds": 16.6,
+      "seconds": 8.1,
       "tests": "✓ 98 tests completed All 98 tests passed."
     },
     "concurrency-protocol/tests": {
       "answer": "passed",
-      "seconds": 0.3,
+      "seconds": 0.2,
       "tests": "✓ 31 tests completed All 31 tests passed."
     },
     "cl-stack-executors/tests": {
       "answer": "passed",
-      "seconds": 1.5,
+      "seconds": 0.8,
       "tests": "✓ 65 tests completed All 65 tests passed."
     },
     "cl-stack-executors/promises/tests": {
       "answer": "passed",
-      "seconds": 0.1,
+      "seconds": 0,
       "tests": "✓ 4 tests completed All 4 tests passed."
     }
   },
@@ -108,89 +108,89 @@
     "samples": [
       {
         "s": 10,
-        "rounds": "2633 2654 2594 2625, 0 errors",
+        "rounds": "5652 5649 5649 5645, 0 errors",
         "callMs": 0.2,
-        "memoryMiB": 710.5
+        "memoryMiB": 917.2
       },
       {
         "s": 20,
-        "rounds": "5229 5220 5170 5162, 0 errors",
-        "callMs": 0.1,
-        "memoryMiB": 710.5
+        "rounds": "11194 11186 11190 11171, 0 errors",
+        "callMs": 0.2,
+        "memoryMiB": 917.2
       },
       {
         "s": 30,
-        "rounds": "7747 7729 7664 7663, 0 errors",
+        "rounds": "16781 16776 16779 16744, 0 errors",
         "callMs": 0.2,
-        "memoryMiB": 905.5
+        "memoryMiB": 917.2
       },
       {
         "s": 60,
-        "rounds": "15384 15354 15343 15320, 0 errors",
+        "rounds": "32852 32831 32832 32802, 0 errors",
         "callMs": 0.2,
-        "memoryMiB": 905.5
+        "memoryMiB": 917.2
       },
       {
         "s": 120,
-        "rounds": "30775 30786 30782 30724, 0 errors",
+        "rounds": "65403 65439 65463 65422, 0 errors",
         "callMs": 0.2,
-        "memoryMiB": 905.5
+        "memoryMiB": 917.2
       },
       {
         "s": 180,
-        "rounds": "46379 46321 46204 46098, 0 errors",
+        "rounds": "98439 98421 98491 98459, 0 errors",
         "callMs": 0.2,
-        "memoryMiB": 905.5
+        "memoryMiB": 917.2
       },
       {
         "s": 240,
-        "rounds": "61544 61504 61364 61256, 0 errors",
-        "callMs": 0.2,
-        "memoryMiB": 905.5
+        "rounds": "131421 131389 131472 131447, 0 errors",
+        "callMs": 0.1,
+        "memoryMiB": 917.2
       },
       {
         "s": 300,
-        "rounds": "76839 76848 76724 76526, 0 errors",
-        "callMs": 0.2,
-        "memoryMiB": 905.5
+        "rounds": "164834 164835 164914 164891, 0 errors",
+        "callMs": 5.5,
+        "memoryMiB": 917.2
       },
       {
         "s": 360,
-        "rounds": "92435 92399 92136 91893, 0 errors",
-        "callMs": 0.1,
-        "memoryMiB": 905.5
+        "rounds": "198567 198575 198648 198682, 0 errors",
+        "callMs": 96.4,
+        "memoryMiB": 917.2
       },
       {
         "s": 420,
-        "rounds": "107706 107713 107389 107097, 0 errors",
-        "callMs": 0.3,
-        "memoryMiB": 905.5
+        "rounds": "232456 232501 232535 232579, 0 errors",
+        "callMs": 0.5,
+        "memoryMiB": 917.2
       },
       {
         "s": 480,
-        "rounds": "123321 123186 122814 122375, 0 errors",
-        "callMs": 11,
-        "memoryMiB": 905.5
+        "rounds": "266126 266159 266232 266287, 0 errors",
+        "callMs": 0.2,
+        "memoryMiB": 917.2
       },
       {
-        "s": 541,
-        "rounds": "139209 138941 138701 137993, 0 errors",
+        "s": 540,
+        "rounds": "300129 300154 300232 300320, 0 errors",
         "callMs": 0.2,
-        "memoryMiB": 905.5
+        "memoryMiB": 917.2
       },
       {
-        "s": 601,
-        "rounds": "154773 154494 154039 153370, 0 errors",
-        "callMs": 0.2,
-        "memoryMiB": 905.5
+        "s": 600,
+        "rounds": "333918 333888 334004 334077, 0 errors",
+        "callMs": 0.1,
+        "memoryMiB": 917.2
       }
     ],
-    "last": "154774 154495 154040 153371, 0 errors",
-    "slowestCallMs": 23.9,
-    "mostMemoryMiB": 905.5
+    "last": "333919 333889 334005 334078, 0 errors",
+    "slowestCallMs": 96.4,
+    "mostMemoryMiB": 917.2
   },
   "rounds in 15 s": {
-    "threads started at once": "3857 3803 3864 3813, 0 errors",
-    "after a short call": "3954 3878 3885 3879, 0 errors"
+    "threads started at once": "8414 8417 8421 8418, 0 errors",
+    "after a short call": "8327 8310 8329 8314, 0 errors"
   }
 }

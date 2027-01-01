@@ -1,5 +1,5 @@
 // Smoke test under Node of the files the browser worker loads: boot each page's
-// world from the in-memory file system and make the calls the page would.
+// world and make the calls the page would.
 //   node node-smoke.js SITE_DIR
 // The to-do page is driven through the JavaScript view end itself (wire-view.js):
 // hello, the tree, events, their results and frames. Exits 1 when an answer is
@@ -11,17 +11,14 @@ const site = process.argv[2];
 
 async function boot(app, world) {
   const t0 = performance.now();
-  const createMiser = require(path.join(site, app, 'miser.js'));
+  const createMiser = require(path.join(site, app, 'miser-worker.js'));
   const M = await createMiser({ print: (s) => console.log('  [lisp out]', s), printErr: (s) => console.log('  [lisp err]', s) });
-  M.FS.writeFile('/app.mir', zlib.gunzipSync(fs.readFileSync(path.join(site, app, world))));
-  const status = M.ccall('miser_boot', 'number', ['string'], ['/app.mir']);
-  console.log(`${app}/${world}: boot status ${status} in ${(performance.now() - t0).toFixed(1)} ms`);
-  if (status !== 0) throw new Error('boot failed');
+  M.boot(zlib.gunzipSync(fs.readFileSync(path.join(site, app, world))));
+  console.log(`${app}/${world}: booted in ${(performance.now() - t0).toFixed(1)} ms`);
   return (request) => {
     const a = performance.now();
-    M.FS.writeFile('/req', request);
-    M.ccall('miser_run', 'number', [], []);
-    return { response: M.FS.readFile('/resp', { encoding: 'utf8' }), ms: performance.now() - a, memoryMiB: M.HEAPU8.length / 1048576 };
+    const response = M.call(app === 'repl' ? 'wasm-hello:serve' : 'wasm-todo:serve', request);
+    return { response, ms: performance.now() - a, memoryMiB: M.HEAPU8.length / 1048576 };
   };
 }
 

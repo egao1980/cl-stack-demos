@@ -1,6 +1,6 @@
 # web-worker-app demo: a Lisp application on the web-worker facade
 
-`harness-demos-web-worker-app` shows **cl-stack-web-worker 0.5.0**, **js-bridge-protocol 0.2.0** ([cl-stack#1478](https://github.com/egao1980/cl-stack/issues/1478)) and **js-bridge-backend-miser 0.2.0** ([cl-stack#1505](https://github.com/egao1980/cl-stack/issues/1505)) from GHCR: the facade for an application that runs as a Common Lisp image in a web worker, and the bridge between that image and JavaScript.
+`harness-demos-web-worker-app` shows **cl-stack-web-worker 0.5.1**, **js-bridge-protocol 0.2.0** ([cl-stack#1478](https://github.com/egao1980/cl-stack/issues/1478)) and **js-bridge-backend-miser 0.3.0** ([cl-stack#1505](https://github.com/egao1980/cl-stack/issues/1505)) from GHCR: the facade for an application that runs as a Common Lisp image in a web worker, and the bridge between that image and JavaScript.
 
 The application is [`src/app.lisp`](src/app.lisp): six operations the page can call, `main`, and `start` and `entry` for JavaScript. It names the facade and protocols only, no backend and no Lisp implementation. It runs in two places:
 
@@ -11,21 +11,19 @@ The application is [`src/app.lisp`](src/app.lisp): six operations the page can c
 
 ## In a browser
 
-```powershell
+On macOS or Linux, on a built checkout of Miser ([`../wasm-worker/bundle.sh`](../wasm-worker/bundle.sh) says what it needs):
+
+```sh
 cd harness/web-worker-app
-pwsh build.ps1 -Miser <checkout of egao1980/miser>      # two minutes, once
+MISER=<checkout of egao1980/miser> ./build.sh      # VIDEO=1 makes the video too
 node ../wasm-worker/hello/serve.js work/out/site 8480
 ```
 
 Then open <http://127.0.0.1:8480/>. The page has to come over HTTP: a browser starts no web worker from a file, and the page says so when it is opened as one.
 
-On macOS or Linux, without Docker, with a checkout of Miser that is built at the pinned commit:
+[`cl-repo bundle --target emscripten/wasm32`](https://github.com/egao1980/cl-repository/blob/main/docs/reference.md#build-for-another-platform) loads the application on the WebAssembly VM and saves its world; the `.asd` says which functions JavaScript calls and which file copies the JavaScript of the loaded systems ([`web/js-modules.lisp`](web/js-modules.lisp)). `build.sh` puts the page beside it ([`web/build-site.sh`](web/build-site.sh)), tests the site's files under Node.js ([`web/node-test.js`](web/node-test.js)) and drives the page in a headless browser ([`web/measure.js`](web/measure.js)).
 
-```bash
-MISER=<checkout of egao1980/miser> ./build.sh
-```
-
-`build.ps1` needs Docker, `cl-repo`, Node 20, Edge or Chrome and `ffmpeg`. It uses the toolchain container and the server of the neighbour [`wasm-worker/`](../wasm-worker/), and does it all: builds the VM at a pinned commit of Miser, loads the application through ASDF on the wasm VM and saves the world stripped to level 3 ([`web/build-site.sh`](web/build-site.sh)), tests the site's files under Node.js ([`web/node-test.js`](web/node-test.js)), drives the page in a headless browser ([`web/measure.js`](web/measure.js)) and makes the video from its frames.
+On Windows, `pwsh build.ps1 -Miser <checkout>` does it with Docker, `cl-repo`, Node 20 or later, and Edge or Chrome, in the toolchain container of the neighbour [`wasm-worker/`](../wasm-worker/). `bundle --target` fails there ([cl-repository#672](https://github.com/egao1980/cl-repository/issues/672)), so `cl-repo` only exports the sources and the container builds the world. It writes `browser-output-windows.txt` and `measurements-windows.json`. It was changed with `build.sh` and has not been run since.
 
 What the page shows: a call to Lisp (`greet`, with the greeting from the page's configuration), Lisp calling JavaScript (`title`), a timer whose result is a later message (`remind`), a condition as an answer (`order`), and the log records, which also go to the worker's console.
 
@@ -38,18 +36,18 @@ What the page shows: a call to Lisp (`greet`, with the greeting from the page's 
 
 | Measured in headless Chrome 160 on Apple silicon | |
 |---|---|
-| Download, first visit, brotli | 989 kB; of it the world 849 kB (5.0 MB unpacked), the VM 124 kB |
-| First answer after the page started | 73 ms; of it 11 ms to boot the world, 7 ms for `start-app` |
-| WebAssembly memory | 35 MiB |
+| Download, first visit, brotli | 988 kB; of it the world 849 kB (5.0 MB unpacked), the VM 123 kB |
+| First answer after the page started | 74 ms; of it 12 ms to boot the world, 4 ms for `start-app` |
+| WebAssembly memory | 29 MiB (35 with the VM before [miser#100](https://github.com/egao1980/miser/pull/100)) |
 | One call, page to Lisp and back (median of 50) | 0.3 ms |
 | One call while `stocktake` computes (median of 20) | 0.4 ms |
-| One timer of 0 ms, from the page's message to the log record of its callback (median of 20) | 0.8 ms |
+| One timer of 0 ms, from the page's message to the log record of its callback (median of 20) | 0.9 ms |
 
 Times vary from run to run by some tens of milliseconds; these are the committed run ([`measurements.json`](measurements.json)).
 
-**How the JavaScript gets there.** Each loaded Lisp system registers its script with `register-js-module`. `web/world.lisp` writes the list of `(js-modules)`, `build-site.sh` copies the files to `js/` and writes `js/modules.js`, which loads them, `js-bridge.js` first. [`web/worker.js`](web/worker.js) then registers the application's own two functions.
+**How the JavaScript gets there.** Each loaded Lisp system registers its script with `register-js-module`. [`web/js-modules.lisp`](web/js-modules.lisp) copies the files of `(js-modules)` to `js/` in the bundle and writes `js/modules.js`, which loads them, `js-bridge.js` first. [`web/worker.js`](web/worker.js) then registers the application's own two functions.
 
-**Octets.** `worker.js` calls `jsBridge.attach` with the VM, so octets cross the bridge through the VM's memory and not as base64. This application sends none; `start` returns what Lisp says of the bridge (`bridge-octets-p`), and both test runs check that it is `native`. [`http-fetch/`](../http-fetch/) moves real ones.
+**Octets.** `worker.js` makes the VM with `createMiser(jsBridge.vmOptions({…}))`, so octets cross the bridge through the VM's memory and not as base64. This application sends none; `start` returns what Lisp says of the bridge (`bridge-octets-p`), and both test runs check that it is `native`. [`http-fetch/`](../http-fetch/) moves real ones.
 
 ## On any Lisp
 
@@ -77,4 +75,4 @@ On Windows with Roswell, put `ros +Q run` in place of `sbcl`. `run-demos` return
 
 - `cl-stack-config:load-config` takes an empty `:environ` as not given ([cl-stack-config#22](https://github.com/egao1980/cl-stack-config/issues/22)). SBCL then reads the process environment; the world in the worker signals `config-error`. The facade passes `:env nil` as well.
 - A timer whose bridge came from the `use-value` restart of `no-js-bridge` is not canceled in JavaScript ([js-bridge-protocol#2](https://github.com/egao1980/js-bridge-protocol/issues/2)): it runs out, its message arrives, the callback does not run. `web/node-test.js` shows both.
-- The facade depends on `js-bridge-backend-miser` on Miser only, and cl-repo resolves for the Lisp it runs on, so the `.asd` here names it ([cl-repository#657](https://github.com/egao1980/cl-repository/issues/657)).
+- The facade depends on `js-bridge-backend-miser` on Miser only. `cl-repo bundle --target` resolves for the browser's Lisp, so the `.asd` here does not name it.

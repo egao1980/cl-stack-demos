@@ -1,144 +1,122 @@
-Miser b4d2ae81dcebe2c09fc45023288d1570086a9a60, Emscripten 4.0.20, wasm32; ui-protocol 0.29.1, ui-wire 0.16.0
+Miser 68c2d430c2e15cb854f2d1e29b315b1c681229f9, Emscripten 4.0.20, wasm32; cl-repo 0.59.0; built on Darwin arm64
 
-== build: native Miser and the stock wasm VM under Node
-native release: 13 s
--rwxr-xr-x 1 root root 4111784 Dec 31 18:35 build/miser
--rwxr-xr-x 1 root root  281864 Dec 31 18:35 build/miser-vm
--rw-r--r-- 1 root root 3781911 Dec 31 18:35 build/miser.mir
-Miser spike X86-64
+== the two worlds, with cl-repo
+$ cl-repo bundle harness-demos-wasm-pages/repl --target emscripten/wasm32 --miser <miser>
+loaded on the wasm VM and saved in 6 s
+$ cl-repo bundle harness-demos-wasm-pages/todo --target emscripten/wasm32 --miser <miser>
+loaded on the wasm VM and saved in 188 s
+ui-protocol 0.29.1
+ui-wire 0.16.0
 
-42 
-make wasm: 6 s
--rw-r--r-- 1 root root 105506 Dec 31 18:35 build/miser.js
--rwxr-xr-x 1 root root 259719 Dec 31 18:35 build/miser.wasm
-v22.16.0
-Miser spike WASM32 (:WASM32 :EMSCRIPTEN :UNIX)
-
-42 
-
-== build: the VM for a web worker, the two worlds, the two sites, and the Node smoke test of each
-VM linked for a web worker
-repl world saved by the native Miser, not stripped
-loaded ui-protocol 0.29.1 in 139.5 s
-loaded ui-protocol/headless NIL in 11.5 s
-loaded ui-wire 0.16.0 in 15.0 s
-libraries and the app loaded and the base world saved on the wasm VM in 169 s
-to-do world by stripping level (raw, gzip -9, brotli -q 11):
-  todo-l0.mir   34741701   7763067   5369246
-  todo-l1.mir   31738257   6937021   4781947
-  todo-l2.mir   28654924   6200500   4230850
-  todo-l3.mir    9626260   2135766   1461422
-the page uses level 3
+== the two sites, and the Node smoke test of each
+no trace of the build machine in the sites and the worlds
 repl: what the browser downloads (raw, gzip -9, brotli -q 11)
   icon.svg                     245       214       172
   index.html                  6541      2748      2177
   manifest.webmanifest         439       303       231
-  miser.js                   98061     26231     23406
-  miser.wasm                255159    117582    100876
-  repl.mir.gz              1044267   1044267   1044267
-  sw.js                       1459       696       576
-  worker.js                   2512      1184       993
-  total                    1408683   1193225   1172698
+  miser-worker.js            99436     26826     23831
+  miser-worker.wasm         253687    115269     99455
+  repl.mir.gz              1138336   1138336   1138336
+  sw.js                       1487       699       583
+  worker.js                   2240      1059       890
+  total                    1502411   1285454   1265675
 todo: what the browser downloads (raw, gzip -9, brotli -q 11)
   dom-view.js                15171      3796      3239
   icon.svg                     246       216       174
   index.html                  8661      3581      2891
   manifest.webmanifest         449       307       234
-  miser.js                   98061     26231     23406
-  miser.wasm                255159    117582    100876
-  sw.js                       1517       709       562
-  todo.mir.gz              2135754   2135754   2135754
+  miser-worker.js            99436     26826     23831
+  miser-worker.wasm         253687    115269     99455
+  sw.js                       1545       712       571
+  todo.mir.gz              2171436   2171436   2171436
   wire-view.js               27785      8083      7091
-  worker.js                   2512      1184       993
-  total                    2545315   2297443   2275220
-repl/repl.mir.gz: boot status 0 in 69.8 ms
-     12.39 ms  (hello "node")
-            => ok "Hello, node, from Miser spike on WASM32 (call 1, 2^100 = 1267650600228229401496703205376)"
-     87.64 ms  (reduce #'+ (loop for i below 100000 collect i))
+  worker.js                   2240      1059       890
+  total                    2580656   2331285   2309812
+repl/repl.mir.gz: booted in 19.9 ms
+      0.63 ms  (hello "node")
+            => ok "Hello, node, from Miser dev on WASM32 (call 1, 2^100 = 1267650600228229401496703205376)"
+     49.34 ms  (reduce #'+ (loop for i below 100000 collect i))
             => ok 4999950000
-      2.10 ms  (defun fact (n) (if (< n 2) 1 (* n (fact (1- n)))))
+      0.72 ms  (defun fact (n) (if (< n 2) 1 (* n (fact (1- n)))))
             => ok FACT
-      0.70 ms  (fact 30)
+      0.10 ms  (fact 30)
             => ok 265252859812191058636308480000000
-      1.47 ms  (defvar *seen* (list 1 2))
+      0.48 ms  (defvar *seen* (list 1 2))
             => ok *SEEN*
-      1.21 ms  (push 0 *seen*)
+      0.31 ms  (push 0 *seen*)
             => ok (0 1 2)
-      2.25 ms  (defmacro twice (form) `(progn ,form ,form))
+      0.95 ms  (defmacro twice (form) `(progn ,form ,form))
             => ok TWICE
-      0.68 ms  (twice (princ "hi "))
+      0.09 ms  (twice (princ "hi "))
             => ok hi hi "hi "
-      6.99 ms  (defclass point () ((x :initarg :x :reader x)))
+      1.54 ms  (defclass point () ((x :initarg :x :reader x)))
             => ok #<STANDARD-CLASS>
-      4.23 ms  (defmethod norm ((p point)) (abs (x p)))
+      1.87 ms  (defmethod norm ((p point)) (abs (x p)))
             => ok #<STANDARD-METHOD>
-      2.79 ms  (norm (make-instance (quote point) :x -3))
+      1.32 ms  (norm (make-instance (quote point) :x -3))
             => ok 3
-      0.70 ms  (format t "~r~%" 1234567)
+      0.16 ms  (format t "~r~%" 1234567)
             => ok one million two hundred thirty-four thousand five hundred sixty-seven
                NIL
-      0.53 ms  (floor 17 5)
+      0.07 ms  (floor 17 5)
             => ok 3
                2
-      0.96 ms  (car 1)
+      0.31 ms  (car 1)
             => error TYPE-ERROR: The value 1 is not of type LIST.
-      0.74 ms  (hello "node again")
-            => ok "Hello, node again, from Miser spike on WASM32 (call 15, 2^100 = 1267650600228229401496703205376)"
-  wasm memory 66.2 MiB
-todo/todo.mir.gz: boot status 0 in 178.4 ms
-    101.98 ms  hello: hello => welcome, frame
-      2.25 ms  hello: ack => (nothing)
+      0.20 ms  (hello "node again")
+            => ok "Hello, node again, from Miser dev on WASM32 (call 15, 2^100 = 1267650600228229401496703205376)"
+  wasm memory 23.6 MiB
+todo/todo.mir.gz: booted in 18.7 ms
+     65.87 ms  hello: hello => welcome, frame
+      0.67 ms  hello: ack => (nothing)
             tree: [x] Load a Lisp image in a web worker | [ ] Add an item of your own | 1 of 2 done
-            Rendered from a tree computed by Miser spike on WASM32.
-     18.70 ms  type a title: events => results, frame
-      1.19 ms  type a title: ack => (nothing)
-     17.72 ms  click Add: events => results, frame
-      1.16 ms  click Add: ack => (nothing)
-     16.26 ms  tick item 2: events => results, frame
-      0.99 ms  tick item 2: ack => (nothing)
-     15.66 ms  remove item 1: events => results, frame
-      1.22 ms  remove item 1: ack => (nothing)
-      8.30 ms  click the heading: events => results
-      1.03 ms  click the heading: ack => (nothing)
+            Rendered from a tree computed by Miser dev on WASM32.
+     10.20 ms  type a title: events => results, frame
+      0.47 ms  type a title: ack => (nothing)
+     11.38 ms  click Add: events => results, frame
+      0.47 ms  click Add: ack => (nothing)
+      9.84 ms  tick item 2: events => results, frame
+      0.47 ms  tick item 2: ack => (nothing)
+      9.99 ms  remove item 1: events => results, frame
+      0.47 ms  remove item 1: ack => (nothing)
+      5.04 ms  click the heading: events => results
+      0.47 ms  click the heading: ack => (nothing)
             refused: {"id":5,"status":"refused","reason":"no-handler","text":"no-handler: main/title has no :click handler"}
-     14.62 ms  click Clear done: events => results, frame
-      0.98 ms  click Clear done: ack => (nothing)
+      9.61 ms  click Clear done: events => results, frame
+      0.47 ms  click Clear done: ack => (nothing)
             tree: [ ] Publish the post | 0 of 1 done; commit 6, 6 results, every event answered up to 6
-  wasm memory 72.7 MiB
+  wasm memory 35.9 MiB
 
-== privacy
-checked 18 site files and 5 worlds (unpacked) for the host name, the user name and the paths of the build machine: none found
-
-== browser: the repl page (headless msedge.exe)
-cold: first answer 120 ms after page start; 17 requests, 2347169 bytes from the server; service worker in control: false; WebAssembly memory 66.2 MiB
-  (hello "page") => ok "Hello, page, from Miser spike on WASM32 (call 1, 2^100 = 1267650600228229401496703205376)"
-  files: 8, 1172698 bytes sent once
+== browser: the repl page (headless Google Chrome)
+cold: first answer 54 ms after page start; 17 requests, 2533116 bytes from the server; service worker in control: false; WebAssembly memory 23.6 MiB
+  (hello "page") => ok "Hello, page, from Miser dev on WASM32 (call 1, 2^100 = 1267650600228229401496703205376)"
+  files: 8, 1265675 bytes sent once
 call: (expt 2 200)
-  => ok 1606938044258990275541962092341162602522202993782792835301376  (1.90 ms in Lisp, 2.10 ms round trip)
+  => ok 1606938044258990275541962092341162602522202993782792835301376  (0.20 ms in Lisp, 0.30 ms round trip)
 call: (defun fact (n) (if (< n 2) 1 (* n (fact (1- n)))))
-  => ok FACT  (2.50 ms in Lisp, 2.80 ms round trip)
+  => ok FACT  (0.70 ms in Lisp, 0.70 ms round trip)
 call: (fact 30)
-  => ok 265252859812191058636308480000000  (1.00 ms in Lisp, 1.10 ms round trip)
+  => ok 265252859812191058636308480000000  (0.20 ms in Lisp, 0.20 ms round trip)
 call: (format t "~r~%" 1234567)
   => ok one million two hundred thirty-four thousand five hundred sixty-seven
-     NIL  (0.90 ms in Lisp, 1.20 ms round trip)
+     NIL  (0.20 ms in Lisp, 0.30 ms round trip)
 call: (reduce #'+ (loop for i below 100000 collect i))
-  => ok 4999950000  (45.60 ms in Lisp, 45.90 ms round trip)
+  => ok 4999950000  (22.50 ms in Lisp, 22.60 ms round trip)
 call: (car 1)
-  => error TYPE-ERROR: The value 1 is not of type LIST.  (2.50 ms in Lisp, 2.70 ms round trip)
+  => error TYPE-ERROR: The value 1 is not of type LIST.  (0.60 ms in Lisp, 0.80 ms round trip)
 call: (hello "the same image")
-  => ok "Hello, the same image, from Miser spike on WASM32 (call 8, 2^100 = 1267650600228229401496703205376)"  (1.00 ms in Lisp, 1.20 ms round trip)
-50 calls of (+ 1 2): median 0.300 ms, max 1.000 ms round trip
-WebAssembly memory after use 66.2 MiB
-warm: first answer 89 ms after page start; 0 requests, 0 bytes from the server; service worker in control: true; WebAssembly memory 66.2 MiB
-  (hello "page") => ok "Hello, page, from Miser spike on WASM32 (call 1, 2^100 = 1267650600228229401496703205376)"
-offline: first answer 84 ms after page start; 0 requests, 0 bytes from the server; service worker in control: true; WebAssembly memory 66.2 MiB
-  (hello "page") => ok "Hello, page, from Miser spike on WASM32 (call 1, 2^100 = 1267650600228229401496703205376)"
+  => ok "Hello, the same image, from Miser dev on WASM32 (call 8, 2^100 = 1267650600228229401496703205376)"  (0.30 ms in Lisp, 0.30 ms round trip)
+50 calls of (+ 1 2): median 0.100 ms, max 0.300 ms round trip
+WebAssembly memory after use 23.6 MiB
+warm: first answer 27 ms after page start; 0 requests, 0 bytes from the server; service worker in control: true; WebAssembly memory 23.6 MiB
+  (hello "page") => ok "Hello, page, from Miser dev on WASM32 (call 1, 2^100 = 1267650600228229401496703205376)"
+offline: first answer 28 ms after page start; 0 requests, 0 bytes from the server; service worker in control: true; WebAssembly memory 23.6 MiB
+  (hello "page") => ok "Hello, page, from Miser dev on WASM32 (call 1, 2^100 = 1267650600228229401496703205376)"
 
-== browser: the todo page (headless msedge.exe)
-cold: first tree 484 ms after page start; 21 requests, 4552943 bytes from the server; service worker in control: false; WebAssembly memory 72.7 MiB
+== browser: the todo page (headless Google Chrome)
+cold: first tree 157 ms after page start; 21 requests, 4622118 bytes from the server; service worker in control: false; WebAssembly memory 29.9 MiB
   tree at commit 1: [x] Load a Lisp image in a web worker | [ ] Add an item of your own | 1 of 2 done
-  files: 10, 2275220 bytes sent once
+  files: 10, 2309812 bytes sent once
 typed "Publish the post" (one event for each three characters), then clicked Add:
   commit 3: [x] Load a Lisp image in a web worker | [ ] Add an item of your own | [ ] Publish the post | 1 of 3 done
 ticked the second item:
@@ -149,10 +127,10 @@ clicked Remove on the first item:
   commit 7: [x] Add an item of your own | [ ] Publish the post | [ ] Read it offline | 1 of 3 done
 clicked Clear done:
   commit 8: [ ] Publish the post | [ ] Read it offline | 0 of 2 done
-16 events: median 20.5 ms in Lisp (max 36), median 21 ms from the event to the redrawn tree (max 44.2)
+16 events: median 7.5 ms in Lisp (max 16.5), median 7.5 ms from the event to the redrawn tree (max 16.7)
 59 messages on the wire
-WebAssembly memory after use 72.7 MiB
-warm: first tree 389 ms after page start; 0 requests, 0 bytes from the server; service worker in control: true; WebAssembly memory 72.7 MiB
+WebAssembly memory after use 35.9 MiB
+warm: first tree 145 ms after page start; 0 requests, 0 bytes from the server; service worker in control: true; WebAssembly memory 29.9 MiB
   tree at commit 1: [x] Load a Lisp image in a web worker | [ ] Add an item of your own | 1 of 2 done
-offline: first tree 410 ms after page start; 0 requests, 0 bytes from the server; service worker in control: true; WebAssembly memory 72.7 MiB
+offline: first tree 141 ms after page start; 0 requests, 0 bytes from the server; service worker in control: true; WebAssembly memory 29.9 MiB
   tree at commit 1: [x] Load a Lisp image in a web worker | [ ] Add an item of your own | 1 of 2 done

@@ -1,4 +1,4 @@
-http-backend-fetch 0.3.0, http-protocol 0.17.0, cl-stack-web-worker 0.4.2, SBCL 2.6.11
+http-backend-fetch 0.3.0, http-protocol 0.17.0, cl-stack-web-worker 0.5.1, SBCL 2.6.11
 The loopback bridge plays the browser; the application is src/app.lisp.
   ok   start-app chose the HTTP backend: "fetch"
 1. A JSON document, with a blocking request

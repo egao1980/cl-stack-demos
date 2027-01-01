@@ -4,7 +4,7 @@
 
 | Piece | Here it |
 |---|---|
-| `cl-stack-web-worker` 0.4.2, `js-bridge-backend-miser` 0.2.0 | starts the application and picks the backends |
+| `cl-stack-web-worker` 0.5.1, `js-bridge-backend-miser` 0.3.0 | starts the application and picks the backends |
 | `http-protocol` on `http-backend-fetch` 0.3.0 | fetches the board from the page's own origin |
 | `web-worker-storage` 0.1.1 | keeps it in a file, `/board/departures.json` |
 | `ui-protocol` 0.29.1, `ui-wire` 0.16.0 | are the program (model, update, view) and its wire to the page |
@@ -14,9 +14,11 @@
 
 ## Run it
 
-```powershell
+On macOS or Linux, on a built checkout of Miser ([`../wasm-worker/bundle.sh`](../wasm-worker/bundle.sh) says what it needs):
+
+```sh
 cd harness/web-worker-pwa
-pwsh build.ps1 -Miser <checkout of egao1980/miser>      # six minutes, once
+MISER=<checkout of egao1980/miser> ./build.sh      # VIDEO=1 makes the video too
 node web/serve.js work/out/site 8495
 ```
 
@@ -31,13 +33,9 @@ It is also on the blog, made for a host that only serves files: <https://egao198
 
 The browser offers to install it (in Edge, the icon in the address bar).
 
-On macOS or Linux, without Docker, [`build.sh`](build.sh) does the same with an Emscripten and a built Miser checkout that are already there; its first lines say how.
+[`cl-repo bundle --target emscripten/wasm32`](https://github.com/egao1980/cl-repository/blob/main/docs/reference.md#build-for-another-platform) loads the application on the WebAssembly VM and saves its world; the `.asd` says which functions JavaScript calls and which file copies the JavaScript of the loaded systems ([`web/js-modules.lisp`](web/js-modules.lisp)). `build.sh` puts the page beside it ([`web/build-site.sh`](web/build-site.sh)), then goes through the steps above in a headless browser with a new profile ([`web/measure.js`](web/measure.js)).
 
-`build.ps1` needs Docker, `cl-repo`, Node 20 or later, Edge or Chrome, and `ffmpeg`. It uses the toolchain container of the neighbour [`wasm-worker/`](../wasm-worker/), builds the VM from a pinned commit of Miser, loads the application on it and saves the stripped world ([`web/build-site.sh`](web/build-site.sh)). Then it goes through the steps above in a headless browser with a new profile, and makes the video from its frames ([`web/measure.js`](web/measure.js)):
-
-```powershell
-ffmpeg -y -framerate 8 -i work/out/frames/f%04d.png -vf scale=900:-2 -c:v libx264 -pix_fmt yuv420p -crf 30 -movflags +faststart departures.mp4
-```
+On Windows, `pwsh build.ps1 -Miser <checkout>` does it with Docker, `cl-repo`, Node 20 or later, and Edge or Chrome, in the toolchain container of the neighbour [`wasm-worker/`](../wasm-worker/). `bundle --target` fails there ([cl-repository#672](https://github.com/egao1980/cl-repository/issues/672)), so `cl-repo` only exports the sources and the container builds the world. It writes `demo-output-windows.txt` and `measurements-windows.json`. It was changed with `build.sh` and has not been run since.
 
 ## The application
 
@@ -57,7 +55,7 @@ ffmpeg -y -framerate 8 -i work/out/frames/f%04d.png -vf scale=900:-2 -c:v libx26
 
 **The view is ui-wire, not DOM code of this demo.** `wire-view.js` and `dom-view.js` come from the `ui-wire` package; the page only starts the worker and passes messages. It fitted with no change. It has a price: the world is 1.8 MB (brotli), where that of [`web-worker-storage`](../web-worker-storage/), with a view in plain DOM, is 1.0 MB, and the first answer takes more than twice as long. An application with one list and a button does not need it; one with a real interface does not want to write that by hand.
 
-**Bodies cross as octets.** [`web/worker.js`](web/worker.js) calls `jsBridge.attach`, so the document goes from the browser into a Lisp vector through the VM's memory, not as base64. The run checks it: Lisp says `native` (`bridge-octets-p`), and the octets Lisp took from the memory during a refresh are the length of the document. At 320 octets it makes no difference to the times; [`http-fetch/`](../http-fetch/) shows it with 8 MiB.
+**Bodies cross as octets.** [`web/worker.js`](web/worker.js) makes the VM with `jsBridge.vmOptions`, so the document goes from the browser into a Lisp vector through the VM's memory, not as base64. The run checks it: Lisp says `native` (`bridge-octets-p`), and the octets Lisp took from the memory during a refresh are the length of the document. At 320 octets it makes no difference to the times; [`http-fetch/`](../http-fetch/) shows it with 8 MiB.
 
 ## Refresh and the browser's cache
 
@@ -93,8 +91,8 @@ The browser can delete the cache and the stored files when the disk is full ([wh
 
 ## On a static host
 
-```powershell
-pwsh build.ps1 -Miser <checkout> -Publish <a static directory>     # writes <directory>/wasm-pwa
+```sh
+node web/static-host.js work/out/site <a static directory>/wasm-pwa     # build.ps1 -Publish <a static directory> does it too
 node web/check-traces.js <a static directory>/wasm-pwa
 node --experimental-websocket web/check-static.js <built site> wasm-pwa/ <other pages>
 node --experimental-websocket web/check-update.js <old static directory> <new one> wasm-pwa/
@@ -109,14 +107,15 @@ Headless Chrome 160 on macOS arm64, server on the same machine, medians of 9, fr
 
 | | First answer of Lisp | The board is on the page |
 |---|---|---|
-| First visit | 170 ms | 186 ms, with the request |
-| Reload, from the service worker's cache | 162 ms | 162 ms, from the file |
-| Server stopped | 159 ms | 159 ms, from the file |
+| First visit | 156 ms | 173 ms, with the request |
+| Reload, from the service worker's cache | 144 ms | 144 ms, from the file |
+| Server stopped | 142 ms | 142 ms, from the file |
 
-The first visit downloads 1.99 MB (brotli). On a real connection its time is that of the download; the other two rows do not depend on it. The WebAssembly memory is 32.8 MiB.
+The first visit downloads 2.01 MB (brotli). On a real connection its time is that of the download; the other two rows do not depend on it. The WebAssembly memory is 33.2 MiB.
 
 ## Limits
 
+- With about 4 GB of free disk or less, Chrome on macOS did not put the 11.7 MB world into the service worker's cache, so the page does not start offline there, and does not say so ([cl-stack-demos#762](https://github.com/egao1980/cl-stack-demos/issues/762)).
 - Tested in Edge and Chrome, not in Firefox or Safari, and installing was not done: the run asks the browser what speaks against it, and the answer is nothing.
 - One tab at a time has the storage. A second one fetches its board on every start, does not keep it, and says so ([`web-worker-storage`](../web-worker-storage/)).
 - The packaging is by hand. [`pwa-packaging`](../pwa-packaging/) has the same program packaged by `app-package-backend-pwa` from a description.

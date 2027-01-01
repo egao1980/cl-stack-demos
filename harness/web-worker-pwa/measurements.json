@@ -1,8 +1,8 @@
 {
   "browser": "Chrome/160.0.8195.44",
   "download": {
-    "files": 18,
-    "bytes": 1985471
+    "files": 19,
+    "bytes": 2011130
   },
   "cached": [
     "/",
@@ -14,6 +14,7 @@
     "/index.html",
     "/js/http-fetch.js",
     "/js/js-bridge.js",
+    "/js/late-answers.js",
     "/js/modules.js",
     "/js/web-worker-storage.js",
     "/js/web-worker.js",
@@ -24,17 +25,17 @@
     "/worker.js"
   ],
   "firstVisit": {
-    "firstTreeMs": 170,
-    "boardMs": 186
+    "firstTreeMs": 156,
+    "boardMs": 173
   },
   "reload": {
-    "firstTreeMs": 162,
-    "boardMs": 162
+    "firstTreeMs": 144,
+    "boardMs": 144
   },
   "serverStopped": {
-    "firstTreeMs": 159,
-    "boardMs": 159
+    "firstTreeMs": 142,
+    "boardMs": 142
   },
-  "memoryMiB": 32.8125,
+  "memoryMiB": 33.1875,
   "frames": 120
 }

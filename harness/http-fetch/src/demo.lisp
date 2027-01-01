@@ -166,27 +166,28 @@
 
 (defun run-demos ()
   "Run every section; T when every check passed."
+  ;; Operations run in threads, which see global values only.
   (setf *ok* t
-        *shown* '())
-  (let ((bridge:*js-bridge* (make-browser))
-        (hp:*http-backend* nil)
-        (event-protocol:*event-backend* nil)
-        (event-protocol:*event-loop* nil)
-        (cl-stack-config:*config* nil)
-        (log-protocol:*log-backend* nil))
-    (format t "http-backend-fetch ~a, http-protocol ~a, cl-stack-web-worker ~a, ~a ~a~%"
-            (asdf:component-version (asdf:find-system "http-backend-fetch"))
-            (asdf:component-version (asdf:find-system "http-protocol"))
-            (asdf:component-version (asdf:find-system "cl-stack-web-worker"))
-            (lisp-implementation-type) (lisp-implementation-version))
-    (format t "The loopback bridge plays the browser; the application is src/app.lisp.~%")
-    (http-fetch-app:start (asdf:system-relative-pathname "harness-demos-http-fetch" "app.toml"))
-    (check (hp:backend-name hp:*http-backend*) "fetch" "start-app chose the HTTP backend")
-    (show-forecast)
-    (show-download)
-    (show-stream)
-    (show-cancel)
-    (show-refusals)
-    (show-cache-modes))
+        *shown* '()
+        bridge:*js-bridge* (make-browser)
+        hp:*http-backend* nil
+        event-protocol:*event-backend* nil
+        event-protocol:*event-loop* nil
+        cl-stack-config:*config* nil
+        log-protocol:*log-backend* nil)
+  (format t "http-backend-fetch ~a, http-protocol ~a, cl-stack-web-worker ~a, ~a ~a~%"
+          (asdf:component-version (asdf:find-system "http-backend-fetch"))
+          (asdf:component-version (asdf:find-system "http-protocol"))
+          (asdf:component-version (asdf:find-system "cl-stack-web-worker"))
+          (lisp-implementation-type) (lisp-implementation-version))
+  (format t "The loopback bridge plays the browser; the application is src/app.lisp.~%")
+  (http-fetch-app:start (asdf:system-relative-pathname "harness-demos-http-fetch" "app.toml"))
+  (check (hp:backend-name hp:*http-backend*) "fetch" "start-app chose the HTTP backend")
+  (show-forecast)
+  (show-download)
+  (show-stream)
+  (show-cancel)
+  (show-refusals)
+  (show-cache-modes)
   (format t "~:[SOME CHECKS FAILED~;All checks passed.~]~%" *ok*)
   *ok*)

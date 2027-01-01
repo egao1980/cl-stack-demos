@@ -23,9 +23,7 @@ async function start({ config }) {
   const times = {};
   webWorkerHost.config = config; // prepare reads storage.kind here
   const [miser, world, settings] = await Promise.all([
-    createMiser({ print: (line) => console.log(line), printErr: (line) => console.error(line),
-                  hostFunctions: jsBridge.hostFunctions })
-      .then((vm) => jsBridge.attach(vm)), // octets go straight to and from the VM's memory
+    createMiser(jsBridge.vmOptions({ print: (line) => console.log(line), printErr: (line) => console.error(line) })),
     bytes('app.mir'),
     bytes('app.toml'),
     timed(times, 'prepareMs', webWorkerStorage.prepare()),
@@ -36,7 +34,7 @@ async function start({ config }) {
   miser.boot(world);
   times.bootMs = performance.now() - began;
   began = performance.now();
-  // Mounts the storage. Returns how octets cross the bridge: native, or base64 without attach.
+  // Mounts the storage. Returns how octets cross the bridge: native, or base64 without vmOptions.
   times.octets = miser.call('web-worker-notes:start', '/app.toml');
   times.startMs = performance.now() - began;
   jsBridge.connect((text) => miser.call('web-worker-notes:entry', text));
