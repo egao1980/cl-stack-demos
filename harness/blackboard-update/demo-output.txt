@@ -1,0 +1,18 @@
+== Four workers take tasks from one queue ==
+tasks taken: 200, each once: T
+queue left: 0
+queue + running in every watcher context: 200
+== An update that fails changes nothing ==
+update refused by its own check: balance would be -50
+balance 100, ledger (:OPENED)
+== A gate sees every write before it commits ==
+interceptors: (:GATE :LOG)
+  owner commits: write :SPACE/MANIFEST
+  agent commits: write :AGENT/NOTES
+refused: Section write refused (:SPACE/MANIFEST): agent may not write the space's own sections
+refused: Section write refused (:SPACE/MANIFEST): agent may not write the space's own sections
+manifest "v1", notes "reading the manifest"
+== A workspace merges as one update ==
+  conflict: Workspace merge conflict on :PLAN (parent "draft, reviewed" vs child "final")
+review fired 1 time, with ((:PLAN . "draft, reviewed + final") (:RESULT . 42))
+plan "draft, reviewed + final", result 42, scratch bound: NIL, workspace completed
