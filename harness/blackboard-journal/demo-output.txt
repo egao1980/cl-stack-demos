@@ -1,0 +1,37 @@
+; cl-repo: dependencies from cl-repo.lock (16 packages)
+; compiling file "~/cl-stack-demos/harness/blackboard-journal/src/demo.lisp" (written 01 JAN 2027 01:20:28 PM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/D/work/cl-workspace/lane-cl-stack-demos-bb-journal-order-e5d3/harness/blackboard-journal/src/demo-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.016
+blackboard-journal 0.2.0 on blackboard-protocol 0.6.0, task-protocol 0.9.1 (SBCL 2.6.11)
+
+== 1. Eight threads add to one section; the journal has their order
+  in memory:          :count = 1600
+  journal events:     1601, values 0 to 1600 in order: yes
+  replayed:           :count = 1600
+
+== 2. A direct update-sections is one event
+  take one from stock, write the order, drop the reservation:
+    update-sections (:WORKSPACE NIL :CHANGES
+                     ((:WRITE :STOCK 4)
+                      (:WRITE :ORDER (:ITEM "lamp" :FOR "ada"))
+                      (:REMOVE :RESERVED-FOR)))
+  a read-only update adds no event: 3 events
+  replayed: ((:ORDER :ITEM "lamp" :FOR "ada") (:STOCK . 4))
+
+== 3. A merge conflict answered with use-parent replays as answered
+  conflict on :TITLE: parent "Final", child "Draft, edited in the workspace" -> use-parent
+  the merge in the journal:
+    write-section (:WORKSPACE NIL :KEY :SUMMARY :VALUE "added in the workspace")
+    merge-workspace (:NAME "edit" :STRATEGY :FAIL-ON-CONFLICT :COMMITTED T)
+  in memory: ((:SUMMARY . "added in the workspace") (:TITLE . "Final"))
+  replayed:  ((:SUMMARY . "added in the workspace") (:TITLE . "Final")), workspace :completed
+
+== 4. A write the journal cannot record is refused
+  writing a function: TASK-SERIALIZATION-ERROR
+  the section is unchanged: "none", 1 event
+  with use-value the write goes through; the journal has the stand-in:
+    write-section (:WORKSPACE NIL :KEY :HANDLER :VALUE "#<a function>")
+  memory has a function: T; replayed: "#<a function>"
+
+11 checks, 0 mismatches
