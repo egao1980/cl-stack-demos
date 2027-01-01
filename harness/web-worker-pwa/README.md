@@ -5,7 +5,7 @@
 | Piece | Here it |
 |---|---|
 | `cl-stack-web-worker` 0.4.2, `js-bridge-backend-miser` 0.2.0 | starts the application and picks the backends |
-| `http-protocol` on `http-backend-fetch` 0.2.0 | fetches the board from the page's own origin |
+| `http-protocol` on `http-backend-fetch` 0.3.0 | fetches the board from the page's own origin |
 | `web-worker-storage` 0.1.1 | keeps it in a file, `/board/departures.json` |
 | `ui-protocol` 0.29.1, `ui-wire` 0.16.0 | are the program (model, update, view) and its wire to the page |
 | a manifest and a service worker, in [`web/`](web/) | make it installable and let it start offline |
@@ -30,6 +30,8 @@ Then open <http://127.0.0.1:8495/>. The page has to come over HTTP, and says so 
 It is also on the blog, made for a host that only serves files: <https://egao1980.github.io/cl-blog/wasm-pwa/> ([below](#on-a-static-host)).
 
 The browser offers to install it (in Edge, the icon in the address bar).
+
+On macOS or Linux, without Docker, [`build.sh`](build.sh) does the same with an Emscripten and a built Miser checkout that are already there; its first lines say how.
 
 `build.ps1` needs Docker, `cl-repo`, Node 20 or later, Edge or Chrome, and `ffmpeg`. It uses the toolchain container of the neighbour [`wasm-worker/`](../wasm-worker/), builds the VM from a pinned commit of Miser, loads the application on it and saves the stripped world ([`web/build-site.sh`](web/build-site.sh)). Then it goes through the steps above in a headless browser with a new profile, and makes the video from its frames ([`web/measure.js`](web/measure.js)):
 
@@ -57,6 +59,17 @@ ffmpeg -y -framerate 8 -i work/out/frames/f%04d.png -vf scale=900:-2 -c:v libx26
 
 **Bodies cross as octets.** [`web/worker.js`](web/worker.js) calls `jsBridge.attach`, so the document goes from the browser into a Lisp vector through the VM's memory, not as base64. The run checks it: Lisp says `native` (`bridge-octets-p`), and the octets Lisp took from the memory during a refresh are the length of the document. At 320 octets it makes no difference to the times; [`http-fetch/`](../http-fetch/) shows it with 8 MiB.
 
+## Refresh and the browser's cache
+
+The server allows the browser to keep the board for ten minutes (`Cache-Control: max-age=600`), as GitHub Pages does for every file. In the browser's default cache mode Refresh would then show the kept answer again, and with the server stopped too: a 200 and no condition. So the request says that it wants the server ([http-backend-fetch, The browser's cache](https://github.com/egao1980/http-backend-fetch#the-browsers-cache)):
+
+```lisp
+(hp:make-http-request :method :get :url (config:get-string config:*config* "board.url")
+                      :extras '(:cache :no-cache))
+```
+
+The run checks both: with the server stopped Refresh ends in `HTTP-CONNECTION-ERROR`, and a plain `fetch` of the same address from the page still answers 200 with the last edition.
+
 ## The service worker
 
 [`web/sw.js`](web/sw.js) keeps the application's own files, and nothing else:
@@ -73,7 +86,7 @@ It is registered when the application has drawn itself, so its downloads do not 
 
 - **HTTPS.** Service workers and [installing](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable) need it; `localhost` and `127.0.0.1` are excepted.
 - Compression for `app.mir`: a host that does not know the type sends 11 MB instead of 1.8.
-- A document at `api/departures.json`, next to the page. It can be a file. All addresses are relative, so the application can be in any directory. The request for it has the header `Cache-Control: no-cache`: on a host that allows caching the browser would otherwise answer Refresh from its HTTP cache, with no network too ([http-backend-fetch#3](https://github.com/egao1980/http-backend-fetch/issues/3)).
+- A document at `api/departures.json`, next to the page. It can be a file. All addresses are relative, so the application can be in any directory. The request for it has the cache mode `:no-cache` ([below](#refresh-and-the-browsers-cache)).
 - No `id` in the manifest. It is [resolved against the origin](https://www.w3.org/TR/appmanifest/#id-member), so `"./"` names the root of the host; without it the application is known by its `start_url`.
 
 The browser can delete the cache and the stored files when the disk is full ([when](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)); this demo does not ask for `navigator.storage.persist()`.
@@ -92,18 +105,18 @@ node --experimental-websocket web/check-update.js <old static directory> <new on
 [`web/check-static.js`](web/check-static.js) takes a directory, which it serves below a path with GitHub Pages' headers, or the `https` address of the published site. It checks the first visit, a reload, that the service worker controls none of the other pages, and a start with no connection, with the condition after Refresh. [`web/check-update.js`](web/check-update.js) serves an old and a new copy one after the other at the same address: the visitor is told, the new one starts after the last tab was closed, and the stored board is still there.
 
 ## Measured
-Headless Edge 159 on Windows x64, server on the same machine, medians of 9, from the committed run ([`measurements.json`](measurements.json)). They vary from run to run, by a hundred milliseconds and more when the machine has other work, as it had for the first committed run (413, 490 and 476 ms).
+Headless Chrome 160 on macOS arm64, server on the same machine, medians of 9, from the committed run ([`measurements.json`](measurements.json)). They vary from run to run and by machine: headless Edge 159 on the Windows x64 workstation took 291, 316 and 307 ms to the first answer.
 
 | | First answer of Lisp | The board is on the page |
 |---|---|---|
-| First visit | 291 ms | 316 ms, with the request |
-| Reload, from the service worker's cache | 316 ms | 316 ms, from the file |
-| Server stopped | 307 ms | 307 ms, from the file |
+| First visit | 170 ms | 186 ms, with the request |
+| Reload, from the service worker's cache | 162 ms | 162 ms, from the file |
+| Server stopped | 159 ms | 159 ms, from the file |
 
-The first visit downloads 1.98 MB (brotli). On a real connection its time is that of the download; the other two rows do not depend on it. The WebAssembly memory is 32.8 MiB.
+The first visit downloads 1.99 MB (brotli). On a real connection its time is that of the download; the other two rows do not depend on it. The WebAssembly memory is 32.8 MiB.
 
 ## Limits
 
-- Tested in Edge only, not in Firefox or Safari, and installing was not done: the run asks the browser what speaks against it, and the answer is nothing.
+- Tested in Edge and Chrome, not in Firefox or Safari, and installing was not done: the run asks the browser what speaks against it, and the answer is nothing.
 - One tab at a time has the storage. A second one fetches its board on every start, does not keep it, and says so ([`web-worker-storage`](../web-worker-storage/)).
 - The packaging is by hand. `app-package-backend-pwa` ([cl-stack#1481](https://github.com/egao1980/cl-stack/issues/1481)) is to do it from an application's description.

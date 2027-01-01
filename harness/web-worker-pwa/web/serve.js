@@ -34,7 +34,9 @@ function start(site, port) {
       log.push({ name, status, bytes: body.length });
     };
     if (name === 'api/departures.json') {
-      answer(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, Buffer.from(departures()));
+      // As GitHub Pages does: the browser may answer the next request itself for ten minutes,
+      // unless the application asks otherwise.
+      answer(200, { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=600' }, Buffer.from(departures()));
       return;
     }
     const file = path.join(site, name);

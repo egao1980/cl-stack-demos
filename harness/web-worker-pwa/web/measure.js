@@ -132,6 +132,8 @@ function anotherBuild() {
     const failure = await tab.failure();
     console.log(`  Refresh: ${failure}`);
     check('the condition, and the board is still there', [failure.split(':')[0], await tab.edition(), await tab.rows()], ['HTTP-CONNECTION-ERROR', 'Edition 3', 5]);
+    check('a fetch in the default cache mode hides it: the last answer, from the HTTP cache',
+          await tab.evaluate(`fetch('${API}').then(async (r) => [r.status, (await r.json()).edition])`), [200, 3]);
     await tab.shoot(24, 'Refresh with the server stopped');
     const offline = [];
     for (let i = 0; i < RUNS; i++) { await tab.reload(); offline.push(await tab.results()); }

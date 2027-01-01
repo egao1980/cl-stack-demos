@@ -1,6 +1,7 @@
 (defpackage #:harness-demos-http-fetch
   (:use #:cl)
   (:local-nicknames (#:hp #:http-protocol)
+                    (#:fetch #:http-backend-fetch)
                     (#:bridge #:js-bridge-protocol)
                     (#:json #:json-protocol))
   (:export #:run-demos))
@@ -12,6 +13,8 @@
 (defvar *ok* t "NIL once any check fails.")
 (defvar *shown* '() "What the application showed on the page, newest first.")
 (defvar *emit* nil "What gives http.fetch its results.")
+
+(defvar *cache* nil "The cache mode of the last request to http.fetch.")
 
 (defun check (got want label)
   "Print LABEL and GOT; note a failure when GOT is not EQUAL to WANT."
@@ -73,7 +76,8 @@
       (define "http.fetch"
         (lambda (args emit)
           (format t "    [browser] ~a ~a~%" (gethash "method" args) (gethash "url" args))
-          (setf *emit* emit))
+          (setf *emit* emit
+                *cache* (gethash "cache" args)))
         :async t))
     browser))
 
@@ -139,6 +143,27 @@
          200
          "CONTINUE sends the request without the option"))
 
+(defun show-cache-modes ()
+  "The browser prints the cache mode that reaches it; web-worker-pwa shows what it does."
+  (format t "6. The browser's HTTP cache~%")
+  (flet ((mode (backend &rest extras)
+           (hp:send-async backend (hp:make-http-client backend)
+                          (hp:make-http-request :method :get :url "https://page.example/board"
+                                                :extras extras))
+           *cache*))
+    (let ((backend (fetch:make-fetch-backend)))
+      (check (mode backend) "default" "no mode: the browser may answer from its cache, offline too")
+      (check (mode backend :cache :no-cache) "no-cache" "a mode for one request"))
+    (let ((backend (fetch:make-fetch-backend :cache :no-store)))
+      (check (mode backend) "no-store" "a mode for the backend")
+      (check (mode backend :cache :default) "default" "the request goes before the backend"))
+    (handler-bind ((hp:unsupported-operation
+                     (lambda (condition)
+                       (format t "    ~a: ~a~%" (type-of condition) condition)
+                       (continue condition))))
+      (check (fetch:fetch-backend-cache (fetch:make-fetch-backend :cache :never)) :default
+             "no such mode, and CONTINUE: a backend with the browser's default"))))
+
 (defun run-demos ()
   "Run every section; T when every check passed."
   (setf *ok* t
@@ -161,6 +186,7 @@
     (show-download)
     (show-stream)
     (show-cancel)
-    (show-refusals))
+    (show-refusals)
+    (show-cache-modes))
   (format t "~:[SOME CHECKS FAILED~;All checks passed.~]~%" *ok*)
   *ok*)

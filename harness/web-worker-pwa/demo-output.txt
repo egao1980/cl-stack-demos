@@ -1,43 +1,25 @@
-Miser 123eb7f3566c41e65497ae508ed3b6feb8c19b43, Emscripten 4.0.20, wasm32
-
-== the VMs
-native release: 13 s
--rwxr-xr-x 1 root root 4121920 Jan  1 00:55 build/miser
--rwxr-xr-x 1 root root  285984 Jan  1 00:55 build/miser-vm
--rw-r--r-- 1 root root 3792042 Jan  1 00:55 build/miser.mir
-Miser spike X86-64
-
-42 
-make wasm: 5 s
--rw-r--r-- 1 root root 105506 Jan  1 00:55 build/miser.js
--rwxr-xr-x 1 root root 259766 Jan  1 00:55 build/miser.wasm
--rw-r--r-- 1 root root  98952 Jan  1 00:55 build/miser-worker.js
--rwxr-xr-x 1 root root 254518 Jan  1 00:55 build/miser-worker.wasm
-v22.16.0
-Miser spike WASM32 (:WASM32 :EMSCRIPTEN :UNIX)
-
-42 
+Miser b6f2b6a623334b4f220927f7c97e837f3e70043a, Emscripten 4.0.20, wasm32; built on Darwin arm64
 
 == the world and the site
-loaded on the wasm VM in 232 s:
+loaded on the wasm VM in 121 s:
 cl-stack-web-worker 0.4.2
-http-backend-fetch 0.2.0
+http-backend-fetch 0.3.0
 web-worker-storage 0.1.1
 js-bridge-backend-miser 0.2.0
 ui-protocol 0.29.1
 ui-wire 0.16.0
 importScripts('js/js-bridge.js','js/http-fetch.js','js/web-worker.js','js/web-worker-storage.js');
-const CACHE = `${PREFIX}2bcc5d1149c1`;
+const CACHE = `${PREFIX}8f478e12e454`;
 const FILES = ['./', 'app.mir','app.toml','dom-view.js','icon-192.png','icon-512.png','index.html','js/http-fetch.js','js/js-bridge.js','js/modules.js','js/web-worker-storage.js','js/web-worker.js','manifest.webmanifest','miser-worker.js','miser-worker.wasm','wire-view.js','worker.js'];
 no trace of the build machine in the site
-app.mir            raw  11502696  gzip   2594034  brotli   1801717
-miser-worker.wasm  raw    254518  gzip    117300  brotli    100606
+app.mir            raw  11508092  gzip   2587651  brotli   1806007
+miser-worker.wasm  raw    254518  gzip    116456  brotli    100606
 dom-view.js        raw     15171  gzip      3796  brotli      3239
-miser-worker.js    raw     98952  gzip     26499  brotli     23599
-sw.js              raw      1935  gzip       964  brotli       785
+miser-worker.js    raw     99436  gzip     26826  brotli     23831
+sw.js              raw      1935  gzip       965  brotli       783
 wire-view.js       raw     27785  gzip      8083  brotli      7091
 worker.js          raw      2281  gzip      1130  brotli       926
-js/http-fetch.js   raw      5632  gzip      2162  brotli      1844
+js/http-fetch.js   raw      5828  gzip      2252  brotli      1915
 js/js-bridge.js    raw     11254  gzip      3866  brotli      3379
 js/modules.js      raw        99  gzip       100  brotli        65
 js/web-worker-storage.js raw     20906  gzip      6583  brotli      5732
@@ -46,8 +28,8 @@ index.html         raw      5872  gzip      2547  brotli      2022
 manifest.webmanifest raw       520  gzip       320  brotli       245
 app.toml           raw        77  gzip        99  brotli        78
 
-== the page in a headless browser (msedge.exe)
-  Edg/159.0.4402.78, a new profile
+== the page in a headless browser (Google Chrome)
+  Chrome/160.0.8195.44, a new profile
 opened as a file
   ok   the page says what to do: [true,true]
 1. the first visit
@@ -67,8 +49,9 @@ opened as a file
   ok   Refresh: ["Edition 3","Fetched from the server and stored in this browser."]
 3. the browser is closed, the server is stopped, the browser starts again
   ok   the stored copy: ["Edition 3",5,"This is the copy stored in this browser."]
-  Refresh: HTTP-CONNECTION-ERROR: Failed to fetch The browser does not say why: no connection to http://127.0.0.1:61851, it broke, or too many redirects.
+  Refresh: HTTP-CONNECTION-ERROR: Failed to fetch. The browser does not say why: no connection to http://127.0.0.1:61091, it broke, or too many redirects.
   ok   the condition, and the board is still there: ["HTTP-CONNECTION-ERROR","Edition 3",5]
+  ok   a fetch in the default cache mode hides it: the last answer, from the HTTP cache: [200,3]
 4. the server is back
   ok   Refresh: ["Edition 4",null]
   ok   a second tab has no storage and says so: ["Edition 5","Fetched from the server, but not stored.","There is no persistent storage: another tab or worker has the storage open"]
@@ -78,8 +61,8 @@ opened as a file
   ok   closed and opened again: the new one, with the stored board: ["Departures, next build","Edition 4"]
   ok   caches: [true]
 measured (medians of 9, ms after the page started)
-  first visit: first answer of Lisp 291, the board 316
-  reload, server running: first answer of Lisp 316, the board 316
-  server stopped: first answer of Lisp 307, the board 307
-  download 1980880 bytes in 18 files, WebAssembly memory 32.8125 MiB
+  first visit: first answer of Lisp 170, the board 186
+  reload, server running: first answer of Lisp 162, the board 162
+  server stopped: first answer of Lisp 159, the board 159
+  download 1985471 bytes in 18 files, WebAssembly memory 32.8125 MiB
 all passed

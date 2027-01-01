@@ -38,9 +38,9 @@
           (hp:send-async hp:*http-backend* (hp:make-http-client hp:*http-backend*)
                          (hp:make-http-request
                           :method :get :url (config:get-string config:*config* "board.url")
-                          ;; Refresh asks the server. Without this the browser may answer
-                          ;; from its HTTP cache, with no network too.
-                          :headers '(("cache-control" . "no-cache")))
+                          ;; Refresh asks the server. In the default mode the browser may
+                          ;; answer from its HTTP cache, with no network too.
+                          :extras '(:cache :no-cache))
                          :callback (lambda (response)
                                      (tell (handler-case (take-response response)
                                              (error (condition) (failed condition)))))

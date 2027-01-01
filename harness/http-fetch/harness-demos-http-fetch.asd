@@ -1,10 +1,10 @@
 (defsystem "harness-demos-http-fetch"
   :version "0.2.0"
-  :description "Demo of http-backend-fetch 0.2.0: HTTP requests of a Lisp image in a web worker, in a browser (web/) and with the loopback bridge standing in for the browser: a JSON document, a binary download, a streamed response, a request the browser refuses and options it does not leave to a script, each as its condition"
+  :description "Demo of http-backend-fetch 0.3.0: HTTP requests of a Lisp image in a web worker, in a browser (web/) and with the loopback bridge standing in for the browser: a JSON document, a binary download, a streamed response, a request the browser refuses and options it does not leave to a script, each as its condition, and the browser's cache mode"
   :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ("harness-demos-http-fetch/app"
-               (:version "http-backend-fetch" "0.2.0")
+               (:version "http-backend-fetch" "0.3.0")
                ;; For the browser's world: the facade depends on it on Miser only, and
                ;; cl-repo resolves for the Lisp that runs it (cl-repository#657).
                (:version "js-bridge-backend-miser" "0.2.0"))

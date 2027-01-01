@@ -3,7 +3,7 @@
 'use strict';
 const { spawn, execFileSync } = require('node:child_process');
 
-const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
+const EDGE = process.env.BROWSER || 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 let failed = 0;
 
@@ -54,7 +54,7 @@ async function connect(port) {
 async function launch(browser, profile, options = []) {
   const debugPort = 9300 + Math.floor(Math.random() * 500);
   const child = spawn(browser, ['--headless=new', `--remote-debugging-port=${debugPort}`, `--user-data-dir=${profile}`,
-    '--no-first-run', '--no-default-browser-check', '--window-size=760,700', ...options, 'about:blank'], { stdio: 'ignore' });
+    '--no-first-run', '--no-default-browser-check', '--use-mock-keychain', '--window-size=760,700', ...options, 'about:blank'], { stdio: 'ignore' });
   const cdp = await connect(debugPort);
   // The launcher's children outlive it: stop the tree this script started.
   const kill = () => { try { execFileSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' }); } catch { child.kill(); } };
