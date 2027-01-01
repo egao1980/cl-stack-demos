@@ -12,8 +12,9 @@
 # CL_REPO  another cl-repo than the one on PATH
 # VIDEO=1  make drawn-ui.mp4 again from the frames of the run (ffmpeg)
 #
-# Needs: cl-repo 0.59.0, Node 22, brotli, perl. Output: work/out/site, and the committed
-# demo-output.txt and measurements.json.
+# Needs: cl-repo 0.59.0, SBCL, Node 22, brotli, perl. Output: work/out/site, the installable page
+# work/packages/drawn-ui-0.1.0-pwa (build.ps1 does not make it), and the committed demo-output.txt
+# and measurements.json.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 : "${MISER:?a built checkout of egao1980/miser}"
@@ -48,17 +49,31 @@ options=(--miser "$MISER" --work "$build/work")
 APP=$here BUNDLE=$build/bundle OUT=$out \
   TRACES="$(hostname -s)|$(id -un)|cl-workspace" bash "$here/web/build-site.sh" | tee "$out/build-site.txt"
 
+# The same world as an installable page for any static host (packaging/, web/app/).
+package=$here/work/packages/drawn-ui-0.1.0-pwa
+(cd "$here/packaging" && BUNDLE=$build/bundle "$repo" run -- sbcl --noinform --non-interactive --no-userinit \
+  --eval '(require "asdf")' --eval '(asdf:load-system "harness-demos-web-worker-drawn-ui-packaging")' \
+  --eval '(harness-demos-web-worker-drawn-ui-packaging:package-drawn-ui (uiop:getenv "BUNDLE") "../work/packages/")') \
+  > "$out/package.log" 2>&1 || { tail -40 "$out/package.log"; exit 1; }
+{
+  (cd "$package" && find . -type f | sort | while read -r file; do printf '%12d  %s\n' "$(wc -c < "$file")" "${file#./}"; done)
+  node "$here/../web-worker-pwa/web/check-traces.js" "$package"
+} | tee "$out/package.txt"
+
 [[ -n "${BROWSER:-}" ]] || exit 0
 node --experimental-websocket "$here/web/measure.js" "$out/site" "$out" "$BROWSER" 2>&1 | tee "$out/browser.txt"
+node --experimental-websocket "$here/web/check-app.js" "$package" "$out" "$BROWSER" 2>&1 | tee "$out/app.txt"
 cp "$out/measurements.json" "$here/measurements.json"
 {
   echo "Miser $commit, Emscripten 4.0.20, wasm32; built on $(uname -sm)"
   printf '\n== the world, with cl-repo\n'; cat "$out/bundle.txt"
   printf '\n== the site\n'; cat "$out/build-site.txt"
   printf '\n== the page in a headless browser (%s)\n' "$(basename "$BROWSER")"; cat "$out/browser.txt"
+  printf '\n== the installable page\n'; cat "$out/package.txt"
+  printf '\n== the installable page in the same browser\n'; cat "$out/app.txt"
 } > "$here/demo-output.txt"
 echo "wrote $here/demo-output.txt"
 if [[ -n "${VIDEO:-}" ]]; then
-  ffmpeg -y -loglevel error -framerate 8 -i "$out/frames/f%04d.png" -vf 'scale=900:-2' \
+  ffmpeg -y -loglevel error -framerate 8 -i "$out/frames/f%04d.png" -vf 'scale=900:720:force_original_aspect_ratio=decrease,pad=900:720:-1:-1:white' \
     -c:v libx264 -pix_fmt yuv420p -crf 30 -movflags +faststart "$here/drawn-ui.mp4"
 fi
