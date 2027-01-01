@@ -1,0 +1,109 @@
+Miser b6f2b6a623334b4f220927f7c97e837f3e70043a, Emscripten 4.0.20, wasm32; built on Windows x64, in Docker
+
+== the VMs
+native release: 15 s
+-rwxr-xr-x 1 root root 4122216 Jan  1 12:27 build/miser
+-rwxr-xr-x 1 root root  285984 Jan  1 12:27 build/miser-vm
+-rw-r--r-- 1 root root 3792344 Jan  1 12:27 build/miser.mir
+Miser spike X86-64
+
+42 
+make wasm: 5 s
+-rw-r--r-- 1 root root 105506 Jan  1 12:27 build/miser.js
+-rwxr-xr-x 1 root root 259766 Jan  1 12:27 build/miser.wasm
+-rw-r--r-- 1 root root  99436 Jan  1 12:27 build/miser-worker.js
+-rwxr-xr-x 1 root root 254518 Jan  1 12:27 build/miser-worker.wasm
+v22.16.0
+Miser spike WASM32 (:WASM32 :EMSCRIPTEN :UNIX)
+
+42 
+
+== the world and the site, and the site under Node.js
+loaded on the wasm VM and saved twice in 656 s:
+cl-stack-web-worker 0.5.0
+js-bridge-backend-miser 0.2.0
+js-bridge-protocol 0.2.0
+canvas-protocol 0.22.0
+canvas-backend-html 0.2.0
+theme-protocol 0.1.0
+importScripts('js/js-bridge.js','js/html-canvas.js','js/http-fetch.js','js/late-answers.js','js/web-worker.js','js/web-worker-storage.js');
+no trace of the build machine in the site
+app.mir                raw   6754212  gzip   1671744  brotli   1159487
+miser-worker.wasm      raw    254518  gzip    117300  brotli    100606
+miser-worker.js        raw     99436  gzip     26722  brotli     23831
+js/html-canvas.js      raw     13960  gzip      4625  brotli      4022
+js/http-fetch.js       raw      5828  gzip      2252  brotli      1915
+js/js-bridge.js        raw     11254  gzip      3866  brotli      3379
+js/late-answers.js     raw       729  gzip       421  brotli       328
+js/modules.js          raw       140  gzip       120  brotli        81
+js/web-worker-storage.js raw     20906  gzip      6583  brotli      5732
+js/web-worker.js       raw      1654  gzip       830  brotli       693
+worker.js              raw      3383  gzip      1466  brotli      1239
+page.js                raw      2575  gzip      1037  brotli       890
+index.html             raw      6334  gzip      2700  brotli      2168
+tests.html             raw     18326  gzip      6328  brotli      5412
+app.toml               raw        85  gzip       105  brotli        78
+total                  raw   7193340                  brotli   1309861
+the world with nothing stripped: 38253867 bytes
+the site under Node.js: app.mir, stripped
+  ok   canvas-protocol on the VM: a chart, its bounds, the recording renderer, a frozen page: 75 operations, bounds 9.5 8 620.5 348, a frozen page of 25329 characters
+  ok   canvas-protocol's fixed measurer: a width, or the condition: measures
+  ok   the chart: one batch, drawn by js/html-canvas.js: 76 operations, 473 calls of the context, 16 texts
+  ok   a text is laid out with the widths JavaScript measured
+  ok   a canvas that the page draws gets the batch
+  ok   a conformance case is drawn and judged on the VM: rect-fill: refused, as it must be with no pixels (3 probes)
+  ok   a text from right to left: the condition, and its restart: HTML-RENDERER cannot draw operation 1, :TEXT: no support for :TEXT
+  ok   pixels: an image goes out as octets, a read-back comes in: 8 x 4 out, 30 x 20 in
+  ok   no such canvas: the failure of JavaScript is a condition: The JavaScript function canvas.info failed: CanvasMissing: no canvas nowhere
+  ok   frames are later messages; the page hears of each: 3 frames in 200 ms, with setTimeout: Node.js has no requestAnimationFrame
+  ok   a font that cannot be loaded: the page is told: The JavaScript function canvas.loadFont failed: ReferenceError: FontFace is not defined
+the same with the whole world
+  ok   canvas-protocol on the VM: a chart, its bounds, the recording renderer, a frozen page: 75 operations, bounds 9.5 8 620.5 348, a frozen page of 25329 characters
+  ok   canvas-protocol's fixed measurer: a width, or the condition: measures
+  ok   the chart: one batch, drawn by js/html-canvas.js: 76 operations, 473 calls of the context, 16 texts
+  ok   a text is laid out with the widths JavaScript measured
+  ok   a canvas that the page draws gets the batch
+  ok   a conformance case is drawn and judged on the VM: rect-fill: refused, as it must be with no pixels (3 probes)
+  ok   a text from right to left: the condition, and its restart: HTML-RENDERER cannot draw operation 1, :TEXT: no support for :TEXT
+  ok   pixels: an image goes out as octets, a read-back comes in: 8 x 4 out, 30 x 20 in
+  ok   no such canvas: the failure of JavaScript is a condition: The JavaScript function canvas.info failed: CanvasMissing: no canvas nowhere
+  ok   frames are later messages; the page hears of each: 4 frames in 200 ms, with setTimeout: Node.js has no requestAnimationFrame
+  ok   a font that cannot be loaded: the page is told: The JavaScript function canvas.loadFont failed: ReferenceError: FontFace is not defined
+all 22 passed
+
+== the pages in a headless browser (msedge.exe)
+  Edg/159.0.4402.78, a new profile
+opened as a file
+  ok   the page says what to do
+tests.html: what Lisp draws, read back
+  ok   a worker has FontFace, its own font set and requestAnimationFrame: {"bootMs":42,"memoryMiB":37.8125,"fontFace":true,"animationFrame":true}
+  ok   canvas-protocol on the VM: a chart, its bounds, the recording renderer, a frozen page: 75 operations, a frozen page of 25329 characters, 295 ms
+  ok   canvas-protocol's fixed measurer: a width, or the condition: measures
+  ok   canvas-protocol's draw conformance, 41 cases as pixels: 41 cases, 1 s
+  ok   the width Lisp laid out is the width the page measures, 45 texts in 5 fonts: equal, bit for bit
+  ok   wrapped text: 68 lines, each as wide as the page measures it: worst difference 0 units
+  ok   the ink of 30 texts, at 1 and 2 pixels a unit, is where Lisp put it, to 2 pixels (the box is rounded outwards, the edge is antialiased): worst edge 1.50 pixels from the browser's own bounding box: left of "AVATAR Wave To." in 400 11px monospace at 1: 21, the browser's box says 19.50
+  ok   the worker and the page draw the same picture from the same batch: 0 of 230400 pixels differ by more than 2 in a channel
+  ok   a picture at two pixels a unit has four times the pixels
+  ok   an image of 256 x 256 that Lisp drew comes back to Lisp as it was
+  ok   and the browser has the same pixels: 0 of 65536 differ
+  ok   Lisp draws a frame for each requestAnimationFrame of the worker: 37 frames in 2 s
+  ok   and stops when the call is canceled
+  ok   a text from right to left is refused with the condition: HTML-RENDERER cannot draw operation 1, :TEXT: no support for :TEXT
+  ok   its restart leaves the text out and draws the rest
+  ok   a canvas that is not there is a condition: The JavaScript function canvas.info failed: CanvasMissing: no canvas nowhere
+  ok   a font file that is not there: the error callback, in a later message: The JavaScript function canvas.loadFont failed: NetworkError: A network error occurred.
+index.html: the chart
+  ok   the chart is drawn: 112 operations, 70.2 ms in Lisp
+  ok   requests that failed
+  ok   the canvas has the pixels of its box: {"width":832,"height":384,"cssWidth":832,"cssHeight":384,"ratio":1}
+  ok   more points: another picture
+  ok   a smaller box: Lisp lays the chart out again: 4 pictures
+  ok   a device pixel ratio of 2: twice the pixels each way: 960 x 576
+  ok   a dark scheme: another picture
+  ok   animated: 9 frames a second while the frames of the video are taken
+  ok   and stopped
+measured (medians of 7 first visits)
+  first picture 259 ms after the page started; the world boots in 35 ms; the first picture takes Lisp 148.3 ms
+  download 1304449 bytes in 14 files (brotli): index.html page.js worker.js miser-worker.js js/modules.js js/js-bridge.js js/html-canvas.js js/http-fetch.js js/late-answers.js js/web-worker.js js/web-worker-storage.js miser-worker.wasm app.mir app.toml
+all 27 passed

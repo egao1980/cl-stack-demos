@@ -8,13 +8,13 @@
 | `canvas-protocol` 0.22.0 | builds the chart as a draw list, and judges the conformance pictures |
 | `canvas-backend-html` 0.2.0 | sends the draw list as one batch, draws it on the `OffscreenCanvas`, measures text with the browser, carries pixels as octets |
 
-[Video](chart.mp4) (14 s): the chart, more points, the canvas resized, pixel ratio 2, the dark scheme, animation. Output: [`demo-output.txt`](demo-output.txt).
+[Video](chart.mp4) (14 s): the chart, more points, the canvas resized, pixel ratio 2, the dark scheme, animation. Output: [`demo-output.txt`](demo-output.txt) from macOS, [`demo-output-windows.txt`](demo-output-windows.txt) from Windows.
 
 ## Run it
 
 ```powershell
 cd harness/web-worker-canvas
-pwsh build.ps1 -Miser <checkout of egao1980/miser>      # six minutes, once
+pwsh build.ps1 -Miser <checkout of egao1980/miser>      # about 13 minutes
 node web/serve.js work/out/site 8496
 ```
 
@@ -25,7 +25,7 @@ Then open <http://127.0.0.1:8496/>. The page has to come over HTTP, and says so 
 - **Animate**: Lisp asks the browser for each frame (`requestAnimationFrame` in the worker) and tells the page when one is drawn.
 - Zoom the page, move the window to another screen, or switch the system to dark: the picture follows the pixel ratio and the colour scheme.
 
-`build.ps1` needs Docker, `cl-repo`, Node 20 or later, Edge or Chrome, and `ffmpeg`. It uses the toolchain container of the neighbour [`wasm-worker/`](../wasm-worker/), builds the VM from a pinned commit of Miser, loads the application on it, saves the world whole and stripped, and **fails if the site names the build machine** (its host name, the user name, a workspace path) ([`web/bundle-in-container.sh`](web/bundle-in-container.sh), [`web/build-site.sh`](web/build-site.sh)). Then it runs the site under Node.js and in a headless browser with a new profile, and makes the video from the browser's frames ([`web/measure.js`](web/measure.js)):
+`build.ps1` needs Docker, `cl-repo`, Node 20 or later, and Edge or Chrome. `cl-repo` exports the Lisp sources for the browser on Windows; its `bundle --target` cannot load them there yet ([cl-repository#672](https://github.com/egao1980/cl-repository/issues/672)), so the container does that step. The script uses the toolchain container of the neighbour [`wasm-worker/`](../wasm-worker/), builds the VM from a pinned commit of Miser, loads the application on it, saves the world whole and stripped, and **fails if the site names the build machine** (its host name, the user name, a workspace path) ([`web/bundle-in-container.sh`](web/bundle-in-container.sh), [`web/build-site.sh`](web/build-site.sh)). Then it runs the site under Node.js and in a headless browser with a new profile ([`web/measure.js`](web/measure.js)). With `-Video` it makes the video from the browser's frames (`VIDEO=1` for `build.sh`):
 
 ```powershell
 ffmpeg -y -framerate 8 -i work/out/frames/f%04d.png -vf scale=900:-2 -c:v libx264 -pix_fmt yuv420p -crf 30 -movflags +faststart chart.mp4
@@ -93,6 +93,8 @@ Headless Chrome 160 on macOS, Apple silicon, server on the same machine, from th
 | The 41 conformance cases | 0.5 s |
 | Download of a first visit, brotli | 1.28 MB in 13 files; the world is 1.13 MB |
 | WebAssembly memory | 26.0625 MiB |
+
+Headless Edge 159 on Windows x64, with other builds running ([`measurements-windows.json`](measurements-windows.json)): 259 ms to the first picture, of which Lisp 148.3 ms. That run has `cl-stack-web-worker` 0.5.0 and uses 37.8125 MiB ([cl-stack-web-worker#10](https://github.com/egao1980/cl-stack-web-worker/issues/10)).
 
 Pixels, medians of 9. The columns for 0.1.0 and for base64 are runs of the same application on the same machine and day, not the committed run; json-protocol is 0.22.1 in all:
 
