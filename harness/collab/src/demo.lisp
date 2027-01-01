@@ -236,7 +236,7 @@
   (demo-reservations)
   (demo-board)
   (demo-queue)
-  (progn (demo-sql-store) (demo-records))
+  (progn (demo-sql-store) (demo-records) (demo-bids))
   (banner "Summary")
   (out "  ~d checks, ~d mismatches, ~d failed sections~{ (~a)~}~%"
        *checks* *mismatches* (length *failed-sections*) (reverse *failed-sections*))
