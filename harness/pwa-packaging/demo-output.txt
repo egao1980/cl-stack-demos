@@ -1,0 +1,71 @@
+1. cl-repo bundle: the world for the browser
+
+2. The package
+  left out: autostart: only the user can make the browser start an application at login
+  25 files, 3,937,771 bytes
+       3,420,141  app.mir.gz
+              77  config/app.toml
+             366  data/departures.json
+           3,470  favicon.ico
+           8,362  icons/icon-192.png
+          24,634  icons/icon-512.png
+          28,955  icons/maskable-512.png
+             658  index.html
+          15,171  js/dom-view.js
+           5,828  js/http-fetch.js
+          11,254  js/js-bridge.js
+             729  js/late-answers.js
+             120  js/modules.js
+          20,906  js/web-worker-storage.js
+           1,654  js/web-worker.js
+          27,785  js/wire-view.js
+             699  manifest.webmanifest
+          99,436  miser-worker.js
+         254,526  miser-worker.wasm
+           1,207  page.js
+           4,717  pwa.js
+           1,373  style.css
+           2,441  sw.js
+             237  wire.js
+           3,025  worker.js
+
+3. The next build: another style, another board
+  left out: autostart: only the user can make the browser start an application at login
+  and again:
+  left out: autostart: only the user can make the browser start an application at login
+  package-exists, and its CONTINUE restart: replace it
+
+4. What is refused, with nothing written
+  missing-icons: a browser installs no application without icons
+  function-not-kept: the worker calls web-worker-board:turn, which is not in :keep-functions of the world's system
+  page-file: index.html loads data/departures.json, which the service worker does not keep
+
+Every step did what it should.
+no trace of the build machine in 51 files
+  ok   two builds: true
+1. the first visit, Chrome/160.0.8195.44, a new profile
+  ok   the board: ["Edition 1",5,"Fetched from the server and stored in this browser."]
+  ok   requests that failed: []
+  sent: 26 files, 3663549 bytes
+  ok   what the browser has against installing it: []
+  ok   errors in the manifest: []
+2. a reload
+  ok   from the cache, with the stored board: [true,"Edition 1","This is the copy stored in this browser."]
+  ok   files sent by the server: []
+3. the browser is closed, the server is stopped, the browser starts again
+  ok   the board: ["Edition 1",5,"This is the copy stored in this browser."]
+  ok   Refresh: the condition, and the board is still there: ["HTTP-CONNECTION-ERROR",5]
+4. the next build at the same address
+  the page says: A new version is ready. It starts when all tabs and windows of this application have been closed.
+  ok   the old one runs, both are kept: ["rgb(31, 58, 95)",2]
+  ok   also after a reload: "rgb(31, 58, 95)"
+5. its last tab is closed, and it is opened again
+  ok   the new build, from its cache: [true,"rgb(20, 83, 45)",null]
+  ok   the stored board is still there: ["Edition 1","This is the copy stored in this browser."]
+  ok   files sent by the server: []
+  ok   Refresh: the new board: ["Edition 2",null]
+start times, ms from the navigation (median of 9, but one first visit)
+  first visit: board 211, ready 151
+  from the cache: board 150, ready 109
+  server stopped: board 150, ready 109
+all passed

@@ -119,4 +119,4 @@ The first visit downloads 1.99 MB (brotli). On a real connection its time is tha
 
 - Tested in Edge and Chrome, not in Firefox or Safari, and installing was not done: the run asks the browser what speaks against it, and the answer is nothing.
 - One tab at a time has the storage. A second one fetches its board on every start, does not keep it, and says so ([`web-worker-storage`](../web-worker-storage/)).
-- The packaging is by hand. `app-package-backend-pwa` ([cl-stack#1481](https://github.com/egao1980/cl-stack/issues/1481)) is to do it from an application's description.
+- The packaging is by hand. [`pwa-packaging`](../pwa-packaging/) has the same program packaged by `app-package-backend-pwa` from a description.
