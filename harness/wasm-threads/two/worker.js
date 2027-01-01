@@ -18,11 +18,7 @@ const asks = new Map();   // ask number -> resolve
 const pings = new Map();
 const boot = {};
 
-function run(request) {
-  M.FS.writeFile('/req', request);
-  M.ccall('miser_run', 'number', [], []);
-  return M.FS.readFile('/resp', { encoding: 'utf8' });
-}
+const run = (request) => M.call('wasm-two:respond', request);
 
 function askPeer(form) {
   return new Promise((resolve) => {
@@ -62,15 +58,12 @@ async function init({ world, name, vm }, port) {
   boot.scriptMs = performance.now() - t0;
   const bytes = fetch(world).then((r) => r.arrayBuffer());
   M = await createMiser({
-    mainScriptUrlOrBlob: vm, // the pthreads build starts its thread workers from this script
+    threads: 4, // the VM without threads takes no notice
     print: (line) => postMessage({ log: name + ': ' + line }),
     printErr: (line) => postMessage({ log: name + ': ' + line }),
   });
   boot.runtimeMs = performance.now() - t0;
-  M.FS.writeFile('/app.mir', new Uint8Array(await bytes));
-  const status = M.ccall('miser_boot', 'number', ['string'], ['/app.mir']);
-  if (status !== 0) throw new Error('miser_boot returned ' + status);
-  M.FS.unlink('/app.mir');
+  M.boot(new Uint8Array(await bytes));
   boot.worldMs = performance.now() - t0;
   run('(:name ' + JSON.stringify(name) + ')');
   boot.readyMs = performance.now() - t0;
@@ -101,6 +94,6 @@ onmessage = async (event) => {
       postMessage({ id, ...answer, ms: performance.now() - t0, memoryMiB: M.HEAPU8.length / 1048576 });
     }
   } catch (error) {
-    postMessage({ id, error: String(error && error.stack || error) });
+    postMessage({ id, error: String(error) });
   }
 };

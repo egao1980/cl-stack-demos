@@ -1,70 +1,91 @@
 # wasm-threads: threads, fibers and several images for Lisp in WebAssembly
 
-The measured experiments of the research issue [cl-stack#1499](https://github.com/egao1980/cl-stack/issues/1499): how threads and processes can work for a Lisp image in WebAssembly in a browser. The answers and the recommendation are in [wasm-threads.md](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/wasm-threads.md). It follows [`wasm-worker/`](../wasm-worker/) and uses the same Lisp, [Miser](https://github.com/coalton-lang/miser) (the `egao1980/miser` fork at `b4d2ae8`), and the same worker entry shim. It is a study, not a library: nothing here is an API, and nothing in Miser was changed.
+Threads for a Lisp image in a web worker, built and measured: [Miser](https://github.com/coalton-lang/miser)'s VM with threads, which `make wasm-worker-threads` builds in the [`egao1980/miser`](https://github.com/egao1980/miser) fork, with our concurrency libraries' test suites running on it. Beside it, the two other ways from the research issue [cl-stack#1499](https://github.com/egao1980/cl-stack/issues/1499): fibers in one image, and several images that send each other messages. The conclusions are in [wasm-threads.md](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/wasm-threads.md).
 
 ## What it shows
 
 | Step | Where |
 |---|---|
-| Miser's fibers run on the stock, single-threaded wasm VM: a generator, three tasks that make blocking-style calls interleaved on one thread, the condition for a dead fiber, switch and creation cost | `probes/fibers.lisp`, `demo-output.txt` |
-| The stock wasm VM has no threads: `make-thread` signals | `probes/threads.lisp`, first run |
-| The same VM sources link with Emscripten pthreads once one warning is silenced, and Miser's native threads then work under Node: four threads, atomics, a mutex, semaphores, allocation in every thread, real parallel speed-up | `docker/build-miser.sh`, `probes/threads.lisp`, second run |
-| Two images in two web workers: start cost of the first and the second, WebAssembly memory of each, round trips page to image and image to image over a `MessageChannel` | `two/`, `measurements.json` |
-| A call that needs the other image, as a future resolved by a later message, and the same written as straight-line code on a fiber that stays parked between runs of the image | `two/app.lisp` (`split-sum`, `blocking-style-sum`) |
-| The failure path: the peer's `TYPE-ERROR` comes back as an error in the asking image, and both images go on | `peerError`, `afterError` in `measurements.json` |
-| The pthreads VM in the browser: it does not start from a plain static server (no `SharedArrayBuffer`), and runs four threads in one image when the server sends the two isolation headers | the three runs in `measurements.json` |
+| The VM with threads and its tests, built by two make targets | `docker/build-miser.sh` |
+| Threads under Node: atomics, a mutex, semaphores, allocation in every thread, an error handled in a thread. The VM without threads signals in `make-thread` | `probes/threads.lisp`, `built/probe.js` |
+| The suites of `concurrency-protocol` and `cl-stack-executors`, under Node and in the browser | `built/suites.lisp`, `built/suites.js` |
+| A page from a plain server: the VM with threads says at once which two headers are missing, and the page goes on with the VM without threads | `built/page.js`, "plain server" in `built-measurements.json` |
+| A page from a server that isolates it: how many threads at once, 100 in turn within one call, an unhandled error, a call of JavaScript from a thread, which browser functions refuse the shared memory | the same, "server that isolates the page" |
+| Start time and memory, and the same work on 1, 2, 4 and 8 threads | the same |
+| Ten minutes of mixed work in four threads, with the memory watched | the same, "mixed work in four threads" |
+| Octets that JavaScript changes in place in the shared memory, while four threads collect | `built/octets.lisp`, `built/octets.js` |
+| Fibers on one thread: a generator, three interleaved tasks, the condition for a dead fiber, the cost of a switch | `probes/fibers.lisp` |
+| Two images in two web workers: start, memory, round trips over a `MessageChannel`, a future resolved by a later message, the same on a fiber that stays parked between calls, the peer's error | `two/`, `measurements.json` |
 
-## Numbers (headless Edge 159, Windows workstation, 127.0.0.1)
+## Numbers
 
-| Measure | Stock VM, plain server | pthreads VM, COOP + COEP |
+Headless Edge 159 on a Windows workstation with 32 hardware threads, served from 127.0.0.1. The machine did other work too, so the times vary by some 20% between runs.
+
+| Measure | VM without threads | VM with threads |
 |---|---:|---:|
-| First image ready, from the page | 93 ms | 78 ms |
-| Second image ready, started after the first | 48 ms | 49 ms |
-| Four more images started together, all ready | 69 ms | 95 ms |
-| WebAssembly memory, each image | 66.4 MiB | 66.4 MiB |
-| Round trip page to worker, no Lisp | under 0.1 ms | 0.03 ms |
-| Round trip page to image, `(+ 1 2)` | 0.4 ms | 0.35 ms |
-| Round trip worker to worker, no Lisp | 0.1 ms | 0.03 ms |
-| Page to image A to image B and back (three runs of Lisp) | 0.8 ms | 0.73 ms |
-| The same in blocking style on a fiber, two waits on the peer (five runs of Lisp) | 1.3 ms | 1.2 ms |
-| CPU-bound work twice in one image / once in each of two images | 131 / 64 ms | 116 / 58 ms |
-| The same work once in each of six images | 69 ms | 63 ms |
-| Four threads in one image / the same work in one thread | signals / 250 ms | 96 / 245 ms |
+| Download, `.wasm` + `.js`, raw | 254,518 + 99,436 | 269,869 + 120,593 |
+| The same, brotli | 100,606 + 23,831 | 106,504 + 27,822 |
+| Image ready, from the page (median of 5) | 44 ms | 43 / 51 / 66 / 111 ms with 0 / 4 / 8 / 16 threads ready |
+| WebAssembly memory at the start | 23.2 MiB | 23.2 MiB; about 15 MiB more for each thread at once, reused by later ones |
 
-Without isolation the browser's timer is coarse (0.1 ms steps), so the small figures in the first column are rounded. Under Node on the stock VM: 100,000 fiber switches there and back take 331 ms (3.3 microseconds each); 1,000 fibers are made and parked in about 0.4 s. Under Node on the pthreads VM: 2,000 semaphore round trips between two threads take 105 ms.
+The same work, median of 5, in milliseconds:
 
-Sizes: the pthreads VM is 270,543 bytes of wasm and 117,916 of JavaScript against 255,159 and 98,061 for the stock one (brotli: 107 + 27 KB against 101 + 23 KB).
+| Work | VM without threads | With threads, none made | 1 thread | 2 | 4 | 8 |
+|---|---:|---:|---:|---:|---:|---:|
+| Arithmetic that allocates nothing | 2825 | 3040 | 3005 | 1713 | 877 | 471 |
+| Lists, 960,000 of 100 conses | 2571 | 3086 | 2821 | 2113 | 1245 | 1036 |
 
-## How it is put together
+So four threads are 3.4 times as fast as one at arithmetic and 2.3 times at allocation, where each collection stops them all. One thread pays 8% and 20% for the threaded build in this run; in two others between -2% and 13%.
 
-- `docker/`: the toolchain image (Emscripten 4.0.20, SBCL as Miser's bootstrap host) and the build of Miser: native, the stock `make wasm`, and `make wasm` with `-pthread`.
-- `probes/`: Lisp run under Node on those VMs.
-- `two/worker_main.c`: the entry shim of `wasm-worker` (load a world, call its toplevel again), unchanged. `two/build.sh` links it twice, stock and with `-pthread -sPTHREAD_POOL_SIZE=4`.
-- `two/app.lisp`: the world both workers load. Lisp cannot call JavaScript and cannot block, so a call that needs the peer ends its run with `ask ID FORM`; `two/worker.js` carries the form over the port and runs Lisp again with the value.
-- `two/index.html`: starts the images and measures. `two/measure.js` runs it in a headless browser against three servers and writes `measurements.json`.
-- `two/serve.js`: the static server, plain or with the isolation headers.
+| Long run, 10 minutes, 4 threads | |
+|---|---:|
+| Rounds of arithmetic, allocation, a shared table under a mutex, calls of JavaScript, threads within threads | 605,614, no error |
+| Memory, from the first look at 10 s to the end | 710.5 MiB, unchanged (the table alone holds 125 MiB) |
+| Slowest answer to a call from the page meanwhile | 29 ms |
+| Rounds in 15 s with threads started at once / after a short call | 2,168 / 15,249 |
 
-No `.asd` and no `cl-repo` step: the world holds no stack library.
+| Suite, tests passed | Native | Node 22 | Edge, 16 threads ready |
+|---|---:|---:|---:|
+| `concurrency-protocol/conformance` | 91 of 91 | 91 of 91 | 91 of 91 |
+| `concurrency-protocol/tests` | 22 of 22 | 22 of 22 | 22 of 22 |
+| `cl-stack-executors/tests` | 65 of 65 | 65 of 65 | 65 of 65 |
+| `cl-stack-executors/promises/tests` | 4 of 4 | 4 of 4 | 4 of 4 |
+
+`concurrency-protocol` runs on its own Miser backend there, on `miser-thread`.
+
+Two images, without threads and with them: the second image is ready in 64 and 73 ms, a round trip page to image takes 0.3 ms on both, page to image to image and back 0.6 ms on both. Under Node, 100,000 fiber switches there and back take 340 ms.
+
+In the probe under Node one thread takes 855 ms for what four do in 105 ms. That is not the speed-up: the main thread there has been busy since the VM started (see Found, the first point).
 
 ## Run it
 
-Needs Docker, Node 22 or later, Edge or Chrome, and a checkout of `egao1980/miser` that has commit `b4d2ae8`. Nothing is installed on the machine.
+Needs Docker, `cl-repo`, Node 20 or later, Edge or Chrome, and a checkout of `egao1980/miser` that has the commit named in `build.ps1` and the ASDF port (`sbcl --script tools/libraries.lisp` there makes it). Nothing is installed on the machine.
 
 ```powershell
-pwsh build.ps1 -Miser D:\path\to\miser          # about two minutes
+pwsh build.ps1 -Miser D:\path\to\miser               # about a quarter of an hour, ten minutes of it the long run
+pwsh build.ps1 -Miser D:\path\to\miser -Minutes 0.5  # a short one
 ```
 
-It writes `demo-output.txt` and `measurements.json`. To see the page yourself afterwards (it must be served; opened as a file it says so):
+It writes `demo-output.txt`, `built-measurements.json` and `measurements.json`. To see the pages yourself afterwards (they must be served; opened as a file they do not work):
 
 ```powershell
-node two/serve.js work/out/site                 # http://127.0.0.1:8474/  the stock VM, as on a plain static host
-node two/serve.js work/out/site --isolate       # http://127.0.0.1:8475/?vm=miser-pthread.js  threads in one image
+node two/serve.js work/out/built                # http://127.0.0.1:8474/  a plain static host: the error, then the VM without threads
+node two/serve.js work/out/built --isolate      # http://127.0.0.1:8475/  threads in one image
+node two/serve.js work/out/two                  # two images in two workers
 ```
 
-There is no video: the page is a measurement that prints its results as JSON, not a user interface.
+There is no video: the pages print their results as JSON and have no user interface.
+
+## How it is put together
+
+- `docker/`: the toolchain image (Emscripten 4.0.20, SBCL as Miser's bootstrap host) and the build of Miser.
+- `built/`: the world of the page (`work.lisp`), the world of the suites (`suites.lisp`, loaded through ASDF from the closure that `cl-repo sync` resolves for `harness-demos-wasm-threads.asd`), the page, its worker, and `measure.js`, which drives a headless browser. `build.sh` makes the worlds and the sites.
+- `two/`: the two images. A call that needs the peer returns `ask ID FORM`; `worker.js` carries the form over the port and calls Lisp again with the value. `serve.js` is the static server, plain or with the isolation headers.
+- `browser.js`: a headless browser with a fresh profile, over its DevTools port.
 
 ## Found
 
-- **Miser, wasm with pthreads**: `make wasm CFLAGS="-O2 -pthread" LDFLAGS="-pthread …"` stops at `-Wpthreads-mem-growth` because the Makefile builds with `-Werror` and `-sALLOW_MEMORY_GROWTH`. With `-Wno-pthreads-mem-growth` it links and the thread probes pass. Filed with the build target it needs: [miser#84](https://github.com/egao1980/miser/issues/84).
-- **The pthreads VM on a page that is not cross-origin isolated** does not fail with a condition: the module never becomes ready. The page reports it after ten seconds. A loader has to check `crossOriginIsolated` first and pick the stock VM.
-- **An unhandled error in a Miser thread** ends the whole process under Node (the first version of the thread probe did that); in a worker that would take the image down.
+- **A thread that starts right after the image is ready runs 8 times slower than one that starts later**, for as long as it runs, because V8 leaves it in the code of its first, quick compilation. A short call that computes, and a second's wait, avoid it: [miser#94](https://github.com/egao1980/miser/issues/94).
+- **`atomic-protocol` takes a lock per cell on Miser**, so an interrupt that uses the cell its target is reading fails. That was one failure in 15 runs of the conformance suite: [atomic-protocol#9](https://github.com/egao1980/atomic-protocol/issues/9).
+- **A browser has only the threads that were started with the VM**: 8, or as many as the option `threads` of `createMiser` says. One more signals an error. `concurrency-protocol`'s conformance suite needs more than 8 and `cl-stack-executors`' one case with twelve, so the page starts 16 for them. Node.js has no such limit.
+- **A view of the shared memory is refused** by `TextDecoder`, `Blob`, `WebSocket.send` and others; a copy (`slice`) works. The rule for the bridge: [js-bridge-protocol#4](https://github.com/egao1980/js-bridge-protocol/issues/4#issuecomment-8267819255).

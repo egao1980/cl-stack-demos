@@ -1,15 +1,14 @@
 ;;;; app.lisp -- the Lisp side of the two-image experiment (cl-stack#1499).
 ;;;;
-;;;; One world, loaded by two web workers. As in harness/wasm-worker, a call is
-;;;; a request in /req, one run of the toplevel and a response in /resp. Lisp
-;;;; cannot call JavaScript and cannot block on the other image, so a call that
-;;;; needs the peer ends its run with "ask ID FORM" and keeps a continuation;
-;;;; the worker's JavaScript carries FORM to the peer and calls this image again
-;;;; with (:resume ID VALUE). That is a future resolved by a later message.
+;;;; One world, loaded by two web workers, which call RESPOND with a request. Lisp
+;;;; cannot block on the other image, so a call that needs the peer returns
+;;;; "ask ID FORM" and keeps a continuation; the worker's JavaScript carries FORM
+;;;; to the peer and calls this image again with (:resume ID VALUE). That is a
+;;;; future resolved by a later message.
 
 (defpackage #:wasm-two
   (:use #:cl)
-  (:export #:serve-one))
+  (:export #:respond))
 
 (in-package #:wasm-two)
 
@@ -106,22 +105,11 @@ the stock VM the first MAKE-THREAD signals."
        (error "The peer answered: ~A" (second arguments))))))
 
 (defun respond (text)
+  "Answer the request TEXT with a string."
+  (incf *calls*)
   (let ((*package* (find-package '#:wasm-two))
         (*read-eval* nil))
     (catch 'response
       (handler-case (format nil "ok ~S" (evaluate (read-from-string text)))
         (error (condition)
           (format nil "error ~A: ~A" (type-of condition) condition))))))
-
-(defun slurp (path)
-  (with-open-file (in path :external-format :utf-8)
-    (let ((text (make-string (file-length in))))
-      (subseq text 0 (read-sequence text in)))))
-
-(defun serve-one ()
-  "Toplevel: answer the request in /req into /resp."
-  (incf *calls*)
-  (let ((response (respond (slurp "/req"))))
-    (with-open-file (out "/resp" :direction :output :if-exists :supersede
-                                 :external-format :utf-8)
-      (write-string response out))))

@@ -1,6 +1,6 @@
-;;;; threads.lisp -- Miser's native threads on a WebAssembly VM linked with
-;;;; Emscripten pthreads (cl-stack#1499). Run under Node. On the stock VM the
-;;;; first probe answers with the condition and the rest are skipped.
+;;;; threads.lisp -- Miser's native threads on a WebAssembly VM (cl-stack#1499). Run
+;;;; under Node, on the VM without threads, where the first probe answers with the
+;;;; condition and the rest are skipped, and on the one of `make wasm-worker-threads`.
 
 (in-package #:cl-user)
 

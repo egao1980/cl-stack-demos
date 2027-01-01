@@ -10,15 +10,15 @@
 </head>
 <body>
 <h1>Two Lisp images in two web workers</h1>
-<p>Each worker holds its own Miser image (WebAssembly). The page calls them; they call each other over a MessageChannel. <code>?vm=miser-pthread.js</code> uses the VM linked with pthreads, which needs a cross-origin isolated page.</p>
+<p>Each worker holds its own Miser image (WebAssembly). The page calls them; they call each other over a MessageChannel. <code>?vm=miser-worker-threads.js</code> uses the VM with threads, which needs a cross-origin isolated page.</p>
 <pre id="out">running…</pre>
 <script>
 // A page opened as a file has no base URL for its worker and nothing to fetch.
 if (!/^https?:$/.test(location.protocol)) {
-  document.getElementById('out').textContent = 'This page must be served over HTTP from the built site. Run: pwsh build.ps1 -Miser <miser checkout>, then node two/serve.js work/out/site, and open the URL it prints.';
+  document.getElementById('out').textContent = 'This page must be served over HTTP from the built site. Run: pwsh build.ps1 -Miser <miser checkout>, then node two/serve.js work/out/two, and open the URL it prints.';
   throw new Error('not served over http');
 }
-const vm = new URLSearchParams(location.search).get('vm') || 'miser.js';
+const vm = new URLSearchParams(location.search).get('vm') || 'miser-worker.js';
 const logLines = [];
 
 function startImage(name, port) {

@@ -1,0 +1,196 @@
+{
+  "browser": "Edg/159.0.4402.78",
+  "plain server": {
+    "crossOriginIsolated": false,
+    "withThreads": {
+      "error": "Miser with threads needs a cross-origin isolated page: serve the page over HTTPS, or from localhost, with the headers Cross-Origin-Opener-Policy: same-origin and Cross-Origin-Embedder-Policy: require-corp, and its workers' scripts with the latter. Without them, use the VM without threads, miser-worker.js."
+    },
+    "withoutThreads": {
+      "startMs": 68.2,
+      "memoryMiB": 23.2
+    },
+    "hardwareConcurrency": 32
+  },
+  "server that isolates the page": {
+    "crossOriginIsolated": true,
+    "withThreads": {
+      "threadsAtOnce": "8, then SIMPLE-ERROR: A thread cannot be made: Resource temporarily unavailable",
+      "threadsInTurnInOneCall": "100",
+      "unhandledErrorInAThread": "JOIN-THREAD-ERROR",
+      "reported": [
+        "Unhandled SIMPLE-ERROR: thread 0 fails"
+      ],
+      "hostCallInAThread": "from a thread, on the worker of the VM",
+      "sharedMemory": {
+        "id": 7,
+        "shared": true,
+        "taken": {
+          "TextDecoder.decode": "TypeError",
+          "TextEncoder.encodeInto": "TypeError",
+          "crypto.getRandomValues": "TypeError",
+          "new Blob": "TypeError",
+          "new Response": "taken",
+          "new Request, body": "taken",
+          "new ImageData": "TypeError",
+          "WebSocket.send": "TypeError",
+          "postMessage": "taken",
+          "slice, then TextDecoder": "taken",
+          "crypto.subtle.digest": "TypeError"
+        }
+      },
+      "costs": {
+        "0 threads ready": {
+          "startMs": 43.3,
+          "memoryMiB": 23.2
+        },
+        "4 threads ready": {
+          "startMs": 50.5,
+          "memoryMiB": 23.2
+        },
+        "8 threads ready": {
+          "startMs": 66.4,
+          "memoryMiB": 23.2
+        },
+        "16 threads ready": {
+          "startMs": 110.5,
+          "memoryMiB": 23.2
+        }
+      }
+    },
+    "withoutThreads": {
+      "startMs": 43.5,
+      "memoryMiB": 23.2
+    },
+    "sameWorkMs": {
+      "spin": {
+        "VM without threads": 2824.7,
+        "VM with threads, none made": 3039.8,
+        "shared by 1": 3005.1,
+        "shared by 2": 1713.3,
+        "shared by 4": 877.4,
+        "shared by 8": 471
+      },
+      "allocate": {
+        "VM without threads": 2571.3,
+        "VM with threads, none made": 3085.8,
+        "shared by 1": 2820.6,
+        "shared by 2": 2112.8,
+        "shared by 4": 1245.4,
+        "shared by 8": 1036
+      }
+    },
+    "hardwareConcurrency": 32
+  },
+  "our suites, 16 threads ready": {
+    "concurrency-protocol/conformance": {
+      "answer": "passed",
+      "seconds": 15.4,
+      "tests": "✓ 91 tests completed All 91 tests passed."
+    },
+    "concurrency-protocol/tests": {
+      "answer": "passed",
+      "seconds": 0.2,
+      "tests": "✓ 22 tests completed All 22 tests passed."
+    },
+    "cl-stack-executors/tests": {
+      "answer": "passed",
+      "seconds": 1.5,
+      "tests": "✓ 65 tests completed All 65 tests passed."
+    },
+    "cl-stack-executors/promises/tests": {
+      "answer": "passed",
+      "seconds": 0.1,
+      "tests": "✓ 4 tests completed All 4 tests passed."
+    }
+  },
+  "mixed work in four threads": {
+    "minutes": 10,
+    "samples": [
+      {
+        "s": 10,
+        "rounds": "2514 2505 2493 2480, 0 errors",
+        "callMs": 0.3,
+        "memoryMiB": 710.5
+      },
+      {
+        "s": 20,
+        "rounds": "5071 5055 5055 5028, 0 errors",
+        "callMs": 0.3,
+        "memoryMiB": 710.5
+      },
+      {
+        "s": 30,
+        "rounds": "7568 7552 7542 7539, 0 errors",
+        "callMs": 0.3,
+        "memoryMiB": 710.5
+      },
+      {
+        "s": 60,
+        "rounds": "14962 14973 14904 14922, 0 errors",
+        "callMs": 0.2,
+        "memoryMiB": 710.5
+      },
+      {
+        "s": 120,
+        "rounds": "30334 30417 30093 30058, 0 errors",
+        "callMs": 0.2,
+        "memoryMiB": 710.5
+      },
+      {
+        "s": 180,
+        "rounds": "45643 45789 45281 45128, 0 errors",
+        "callMs": 23.9,
+        "memoryMiB": 710.5
+      },
+      {
+        "s": 240,
+        "rounds": "61013 61266 60660 60425, 0 errors",
+        "callMs": 0.2,
+        "memoryMiB": 710.5
+      },
+      {
+        "s": 300,
+        "rounds": "76189 76350 75851 75304, 0 errors",
+        "callMs": 20.1,
+        "memoryMiB": 710.5
+      },
+      {
+        "s": 360,
+        "rounds": "91201 91320 90746 90220, 0 errors",
+        "callMs": 0.1,
+        "memoryMiB": 710.5
+      },
+      {
+        "s": 420,
+        "rounds": "106000 106107 105521 104991, 0 errors",
+        "callMs": 0.2,
+        "memoryMiB": 710.5
+      },
+      {
+        "s": 481,
+        "rounds": "120972 121115 120459 119863, 0 errors",
+        "callMs": 0.2,
+        "memoryMiB": 710.5
+      },
+      {
+        "s": 541,
+        "rounds": "136601 136807 135994 135475, 0 errors",
+        "callMs": 29,
+        "memoryMiB": 710.5
+      },
+      {
+        "s": 601,
+        "rounds": "151812 151968 151209 150621, 0 errors",
+        "callMs": 0.2,
+        "memoryMiB": 710.5
+      }
+    ],
+    "last": "151813 151969 151210 150622, 0 errors",
+    "slowestCallMs": 29,
+    "mostMemoryMiB": 710.5
+  },
+  "rounds in 15 s": {
+    "threads started at once": "557 551 516 544, 0 errors",
+    "after a short call": "3816 3809 3812 3812, 0 errors"
+  }
+}
