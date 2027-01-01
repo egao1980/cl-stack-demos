@@ -9,21 +9,21 @@
         "crossOriginIsolated": false,
         "sharedArrayBuffer": false,
         "firstImage": {
-          "pageMs": 195.9,
+          "pageMs": 139.5,
           "inWorker": {
-            "scriptMs": 69.7,
-            "runtimeMs": 99.1,
-            "worldMs": 141.9,
-            "readyMs": 142.9
+            "scriptMs": 18.9,
+            "runtimeMs": 64.2,
+            "worldMs": 104,
+            "readyMs": 104.8
           }
         },
         "secondImage": {
-          "pageMs": 63.7,
+          "pageMs": 131.4,
           "inWorker": {
-            "scriptMs": 8.7,
-            "runtimeMs": 24.4,
-            "worldMs": 51.2,
-            "readyMs": 51.6
+            "scriptMs": 23.3,
+            "runtimeMs": 71.3,
+            "worldMs": 101.7,
+            "readyMs": 102.1
           }
         },
         "whoami": [
@@ -35,15 +35,15 @@
           "B": 23.1875
         },
         "roundTripMs": {
-          "pageToWorkerNoLisp": 0.1,
-          "pageToImage": 0.3,
+          "pageToWorkerNoLisp": 0,
+          "pageToImage": 0.2,
           "workerToWorkerNoLisp": 0.1,
           "pageToImageToImage": 0.6
         },
         "peerName": {
           "value": "ok \"A heard from B (call 203)\"",
           "hops": 1,
-          "msInWorker": 0.4
+          "msInWorker": 0.6
         },
         "splitSum": "ok 499500",
         "peerError": "error SIMPLE-ERROR: The peer answered: error TYPE-ERROR: The value 1 is not of type LIST.",
@@ -51,25 +51,25 @@
         "blockingStyle": {
           "value": "ok (499500 :UPPER-HALF-BY \"B (call 208)\")",
           "hops": 2,
-          "medianMs": 0.8
+          "medianMs": 1
         },
         "spin": {
-          "oneImageTwice": 152.4,
-          "twoImagesOnceEach": 73.2,
-          "sixImagesOnceEach": 116.3
+          "oneImageTwice": 211.9,
+          "twoImagesOnceEach": 102.1,
+          "sixImagesOnceEach": 120.4
         },
         "threadsInOneImage": {
           "fourThreads": "error SIMPLE-ERROR: A thread cannot be made: Resource temporarily unavailable",
-          "fourThreadsMs": 3.9,
-          "sameWorkOneThreadMs": 307.4
+          "fourThreadsMs": 3.7,
+          "sameWorkOneThreadMs": 275.5
         },
         "fourMoreImages": {
-          "allReadyMs": 68.9,
+          "allReadyMs": 71.5,
           "eachReadyInWorkerMs": [
-            56.1,
-            55.4,
-            55,
-            52.6
+            59.9,
+            57.2,
+            56.2,
+            55.7
           ],
           "wasmMemoryMiB": [
             23.1875,
@@ -90,21 +90,21 @@
         "crossOriginIsolated": true,
         "sharedArrayBuffer": true,
         "firstImage": {
-          "pageMs": 189.8,
+          "pageMs": 86.1,
           "inWorker": {
-            "scriptMs": 78,
-            "runtimeMs": 125.3,
-            "worldMs": 158.8,
-            "readyMs": 159.6
+            "scriptMs": 6.9,
+            "runtimeMs": 38,
+            "worldMs": 63.1,
+            "readyMs": 63.8
           }
         },
         "secondImage": {
-          "pageMs": 72.9,
+          "pageMs": 73.3,
           "inWorker": {
-            "scriptMs": 8.7,
-            "runtimeMs": 48,
-            "worldMs": 60.9,
-            "readyMs": 61.7
+            "scriptMs": 6.7,
+            "runtimeMs": 38.6,
+            "worldMs": 48.4,
+            "readyMs": 48.9
           }
         },
         "whoami": [
@@ -116,15 +116,15 @@
           "B": 23.1875
         },
         "roundTripMs": {
-          "pageToWorkerNoLisp": 0.07,
-          "pageToImage": 0.31,
-          "workerToWorkerNoLisp": 0.065,
+          "pageToWorkerNoLisp": 0.04,
+          "pageToImage": 0.27,
+          "workerToWorkerNoLisp": 0.06,
           "pageToImageToImage": 0.64
         },
         "peerName": {
           "value": "ok \"A heard from B (call 203)\"",
           "hops": 1,
-          "msInWorker": 0.755
+          "msInWorker": 0.92
         },
         "splitSum": "ok 499500",
         "peerError": "error SIMPLE-ERROR: The peer answered: error TYPE-ERROR: The value 1 is not of type LIST.",
@@ -132,25 +132,25 @@
         "blockingStyle": {
           "value": "ok (499500 :UPPER-HALF-BY \"B (call 208)\")",
           "hops": 2,
-          "medianMs": 0.985
+          "medianMs": 1.01
         },
         "spin": {
-          "oneImageTwice": 160.2,
-          "twoImagesOnceEach": 122,
-          "sixImagesOnceEach": 121.1
+          "oneImageTwice": 141.6,
+          "twoImagesOnceEach": 121.5,
+          "sixImagesOnceEach": 122.7
         },
         "threadsInOneImage": {
           "fourThreads": "ok (1744528 1744528 1744528 1744528)",
-          "fourThreadsMs": 131.8,
-          "sameWorkOneThreadMs": 273.8
+          "fourThreadsMs": 129.8,
+          "sameWorkOneThreadMs": 345.3
         },
         "fourMoreImages": {
-          "allReadyMs": 109.2,
+          "allReadyMs": 97.3,
           "eachReadyInWorkerMs": [
-            75.3,
-            78.1,
-            93.9,
-            94.1
+            77.5,
+            79.9,
+            81.9,
+            83.2
           ],
           "wasmMemoryMiB": [
             23.1875,
