@@ -1,6 +1,6 @@
 # web-worker-storage demo: notes that survive a reload
 
-`harness-demos-web-worker-storage` shows **web-worker-storage 0.1.1** and **cl-stack-web-worker 0.4.1** ([cl-stack#1480](https://github.com/egao1980/cl-stack/issues/1480)) from GHCR. A small notes application runs as a Common Lisp image (Miser in WebAssembly) in a web worker and keeps its notes in a file. Reload the page or restart the browser, and they are there. No server has them.
+`harness-demos-web-worker-storage` shows **web-worker-storage 0.1.1** and **cl-stack-web-worker 0.4.2** ([cl-stack#1480](https://github.com/egao1980/cl-stack/issues/1480)) from GHCR. A small notes application runs as a Common Lisp image (Miser in WebAssembly) in a web worker and keeps its notes in a file. Reload the page or restart the browser, and they are there. No server has them.
 
 [Video](notes.mp4) (14 s): two notes, a reload, a third note, the page in another tab, "Forget everything", a reload. Output: [`demo-output.txt`](demo-output.txt).
 
@@ -35,7 +35,7 @@ Then open <http://127.0.0.1:8481/>. The page has to come over HTTP, and says so 
 
 What can go wrong is a `storage-error` with restarts. The application takes `continue` and shows the condition's text on the page: with a second tab (`storage-in-use`) the files are in memory, with a full quota (`storage-full`) the last change is not saved.
 
-[`web/worker.js`](web/worker.js) prepares the storage before Lisp starts: `webWorkerStorage.prepare()`, then `webWorkerStorage.attach(miser.FS)`.
+[`web/worker.js`](web/worker.js) prepares the storage before Lisp starts: `webWorkerStorage.prepare()`, then `webWorkerStorage.attach(miser.FS)`. Its `jsBridge.attach` is another matter: with it octets cross the bridge through the VM's memory and not as base64. The notes do not use that, their files are in the VM already; the run checks that Lisp finds it (`bridge-octets-p`).
 
 ## Measured
 
@@ -43,13 +43,13 @@ Headless Edge 159 on Windows x64, medians, from the committed run ([`measurement
 
 | | OPFS | IndexedDB |
 |---|---|---|
-| `(flush)` after writing 100 bytes | 1.9 ms | 0.6 ms |
-| `(flush)` after writing 1 MB | 6.7 ms | 0.4 ms |
-| Open and read the store at the start: empty | 15.8 ms | 1.6 ms |
-| with 1 MB of files | 23.3 ms | 4.7 ms |
-| with 11 MB of files | 46.9 ms | 27.6 ms |
-| First answer after the page started: empty store | 118.6 ms | 118 ms |
-| with 11 MB of files | 148.9 ms | 134.7 ms |
+| `(flush)` after writing 100 bytes | 2 ms | 0.6 ms |
+| `(flush)` after writing 1 MB | 7.3 ms | 0.4 ms |
+| Open and read the store at the start: empty | 15.3 ms | 1.7 ms |
+| with 1 MB of files | 23 ms | 4.3 ms |
+| with 11 MB of files | 45.4 ms | 26.5 ms |
+| First answer after the page started: empty store | 121.7 ms | 123.8 ms |
+| with 11 MB of files | 146.5 ms | 128.7 ms |
 
 The first visit downloads 1.1 MB (brotli).
 

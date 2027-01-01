@@ -37,9 +37,10 @@
   (worker:start-app config-file :page-log page-log))
 
 (defun start (config-file)
-  "MAIN for JavaScript, which calls functions of one string that return a string."
+  "MAIN for JavaScript, which calls functions of one string that return a string. Return how
+octets cross the bridge: native when the worker's script called jsBridge.attach."
   (main config-file :page-log t)
-  "started")
+  (if (bridge:bridge-octets-p bridge:*js-bridge*) "native" "base64"))
 
 (defun entry (text)
   "What JavaScript calls for each message of the page: text in, text out."

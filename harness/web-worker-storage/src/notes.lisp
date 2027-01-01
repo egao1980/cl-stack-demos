@@ -78,8 +78,9 @@ files in memory when nothing could be mounted, with an unsaved change when a flu
 ;;; What the worker's script calls: text in, text out.
 
 (defun start (config-file)
+  "Return how octets cross the bridge: native when the worker's script called jsBridge.attach."
   (noting-problems (worker:start-app config-file :storage t))
-  "")
+  (if (bridge:bridge-octets-p bridge:*js-bridge*) "native" "base64"))
 
 (defun entry (text)
   (worker:serve-message text))

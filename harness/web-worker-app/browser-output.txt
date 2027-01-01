@@ -2,39 +2,42 @@ Miser 123eb7f3566c41e65497ae508ed3b6feb8c19b43, Emscripten 4.0.20, wasm32
 
 == the VMs
 native release: 13 s
--rwxr-xr-x 1 root root 4121920 Dec 31 20:22 build/miser
--rwxr-xr-x 1 root root  285984 Dec 31 20:22 build/miser-vm
--rw-r--r-- 1 root root 3792042 Dec 31 20:22 build/miser.mir
+-rwxr-xr-x 1 root root 4121920 Jan  1 00:48 build/miser
+-rwxr-xr-x 1 root root  285984 Jan  1 00:48 build/miser-vm
+-rw-r--r-- 1 root root 3792042 Jan  1 00:48 build/miser.mir
 Miser spike X86-64
 
 42 
 make wasm: 6 s
--rw-r--r-- 1 root root 105506 Dec 31 20:22 build/miser.js
--rwxr-xr-x 1 root root 259766 Dec 31 20:22 build/miser.wasm
--rw-r--r-- 1 root root  98952 Dec 31 20:22 build/miser-worker.js
--rwxr-xr-x 1 root root 254518 Dec 31 20:22 build/miser-worker.wasm
+-rw-r--r-- 1 root root 105506 Jan  1 00:48 build/miser.js
+-rwxr-xr-x 1 root root 259766 Jan  1 00:48 build/miser.wasm
+-rw-r--r-- 1 root root  98952 Jan  1 00:48 build/miser-worker.js
+-rwxr-xr-x 1 root root 254518 Jan  1 00:48 build/miser-worker.wasm
 v22.16.0
 Miser spike WASM32 (:WASM32 :EMSCRIPTEN :UNIX)
 
 42 
 
 == the world and the site, and the site under Node.js
-loaded on the wasm VM in 55 s:
-cl-stack-web-worker 0.2.0
-js-bridge-backend-miser 0.1.0
-js-bridge-protocol 0.1.0
-importScripts('js/js-bridge.js','js/web-worker.js');
+loaded on the wasm VM in 110 s:
+cl-stack-web-worker 0.4.2
+js-bridge-backend-miser 0.2.0
+js-bridge-protocol 0.2.0
+importScripts('js/js-bridge.js','js/http-fetch.js','js/web-worker.js','js/web-worker-storage.js');
 no trace of the build machine in the site
-app.mir            raw   4727448  gzip   1154909  brotli    788399
+app.mir            raw   4884252  gzip   1196955  brotli    817782
 miser-worker.wasm  raw    254518  gzip    117300  brotli    100606
 miser-worker.js    raw     98952  gzip     26499  brotli     23599
-js/js-bridge.js    raw      6180  gzip      2226  brotli      1916
-js/modules.js      raw        53  gzip        79  brotli        49
+js/http-fetch.js   raw      5632  gzip      2162  brotli      1844
+js/js-bridge.js    raw     11254  gzip      3866  brotli      3379
+js/modules.js      raw        99  gzip       100  brotli        65
+js/web-worker-storage.js raw     20906  gzip      6583  brotli      5732
 js/web-worker.js   raw      1654  gzip       830  brotli       693
-worker.js          raw      2282  gzip      1028  brotli       865
+worker.js          raw      2432  gzip      1112  brotli       928
 index.html         raw      6885  gzip      2848  brotli      2286
 app.toml           raw        38  gzip        66  brotli        43
 the site under Node.js, app.mir
+  ok   octets cross the bridge through the memory of the VM
   ok   greet: the page's configuration wins
   ok   title: Lisp calls JavaScript, and logs
   ok   remind: answered at once, the timer is a later message
@@ -52,6 +55,7 @@ opened as a file
   ok   the page says what to do: [true,true]
 opened over HTTP
   ok   greet, with the greeting from the page's configuration: "Bonjour, the page!"
+  ok   octets cross the bridge, says Lisp: "native"
   ok   requests that failed: []
   ok   greet: "Bonjour, Ada!"
   ok   title: Lisp asks JavaScript for the old one: "Shop"
@@ -64,8 +68,8 @@ opened over HTTP
   ok   the worker's console: [["info","shop: title changed"],["warning","shop: the tea is ready"],["error","cl-stack-web-worker: Operation failed: no stock for tea"],["error","cl-stack-web-worker: Operation failed: There is no operation named \"refund\""],["error","cl-stack-web-worker: Operation failed: Not a message: \"not json\""]]
   ok   the same records on the page: ["info","warn","error","error","error"]
 measured
-  download 918456 bytes in 9 files; first answer 115 ms (load 31, boot 26, start-app 10)
-  WebAssembly memory 23.9 MiB
-  one call 0.3 ms, 0.3 ms of it in Lisp (median of 50)
+  download 956957 bytes in 11 files; first answer 143 ms (load 39, boot 22, start-app 12)
+  WebAssembly memory 24.1 MiB
+  one call 0.3 ms, 0.2 ms of it in Lisp (median of 50)
   one timer of 0 ms, from the page's message to its log record: 1 ms (median of 20)
 all passed

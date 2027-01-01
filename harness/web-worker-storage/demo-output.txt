@@ -1,39 +1,39 @@
 Miser 123eb7f3566c41e65497ae508ed3b6feb8c19b43, Emscripten 4.0.20, wasm32
 
 == the VMs
-native release: 13 s
--rwxr-xr-x 1 root root 4121920 Dec 31 21:33 build/miser
--rwxr-xr-x 1 root root  285984 Dec 31 21:33 build/miser-vm
--rw-r--r-- 1 root root 3792042 Dec 31 21:33 build/miser.mir
+native release: 14 s
+-rwxr-xr-x 1 root root 4121920 Jan  1 00:51 build/miser
+-rwxr-xr-x 1 root root  285984 Jan  1 00:51 build/miser-vm
+-rw-r--r-- 1 root root 3792042 Jan  1 00:51 build/miser.mir
 Miser spike X86-64
 
 42 
-make wasm: 6 s
--rw-r--r-- 1 root root 105506 Dec 31 21:33 build/miser.js
--rwxr-xr-x 1 root root 259766 Dec 31 21:33 build/miser.wasm
--rw-r--r-- 1 root root  98952 Dec 31 21:34 build/miser-worker.js
--rwxr-xr-x 1 root root 254518 Dec 31 21:34 build/miser-worker.wasm
+make wasm: 5 s
+-rw-r--r-- 1 root root 105506 Jan  1 00:51 build/miser.js
+-rwxr-xr-x 1 root root 259766 Jan  1 00:51 build/miser.wasm
+-rw-r--r-- 1 root root  98952 Jan  1 00:51 build/miser-worker.js
+-rwxr-xr-x 1 root root 254518 Jan  1 00:51 build/miser-worker.wasm
 v22.16.0
 Miser spike WASM32 (:WASM32 :EMSCRIPTEN :UNIX)
 
 42 
 
 == the world and the site
-loaded on the wasm VM in 107 s:
-cl-stack-web-worker 0.4.1
+loaded on the wasm VM in 110 s:
+cl-stack-web-worker 0.4.2
 web-worker-storage 0.1.1
-js-bridge-backend-miser 0.1.0
+js-bridge-backend-miser 0.2.0
 importScripts('js/js-bridge.js','js/http-fetch.js','js/web-worker.js','js/web-worker-storage.js');
 no trace of the build machine in the site
-app.mir            raw   5653764  gzip   1389144  brotli    972305
+app.mir            raw   5664496  gzip   1388625  brotli    967409
 miser-worker.wasm  raw    254518  gzip    117300  brotli    100606
 miser-worker.js    raw     98952  gzip     26499  brotli     23599
-js/http-fetch.js   raw      6010  gzip      2298  brotli      1967
-js/js-bridge.js    raw      6180  gzip      2226  brotli      1916
+js/http-fetch.js   raw      5632  gzip      2162  brotli      1844
+js/js-bridge.js    raw     11254  gzip      3866  brotli      3379
 js/modules.js      raw        99  gzip       100  brotli        65
 js/web-worker-storage.js raw     20906  gzip      6583  brotli      5732
 js/web-worker.js   raw      1654  gzip       830  brotli       693
-worker.js          raw      2105  gzip       912  brotli       766
+worker.js          raw      2285  gzip      1012  brotli       842
 index.html         raw      5404  gzip      2441  brotli      1914
 app.toml           raw        26  gzip        55  brotli        31
 
@@ -43,6 +43,7 @@ opened as a file
   ok   the page says what to do: [true,true]
 the first visit
   ok   no notes, and where they will be: [[],"0 notes in /notes/notes.txt, in the browser's origin private file system"]
+  ok   octets cross the bridge, says Lisp: "native"
   ok   requests that failed: []
   ok   two notes, saved: [["buy tea","call Ada about the π bug"],true]
 the page is reloaded
@@ -58,13 +59,13 @@ the browser gives no more room (a quota of 1 MB)
   ok   storage-full, with the restart continue: true
   ok   what was saved before is there: ["kept"]
 measured (medians)
-  opfs: (flush) 1.9 ms for a file of 100 bytes, 6.7 ms for 1 MB
-  opfs, an empty store: open and read 15.8 ms, start-app with the mount 10.8 ms, first answer 118.6 ms after the page started
-  opfs, 1 MB: open and read 23.3 ms, start-app with the mount 11.2 ms, first answer 120.1 ms after the page started
-  opfs, 11 MB: open and read 46.9 ms, start-app with the mount 15.6 ms, first answer 148.9 ms after the page started
+  opfs: (flush) 2 ms for a file of 100 bytes, 7.3 ms for 1 MB
+  opfs, an empty store: open and read 15.3 ms, start-app with the mount 11.4 ms, first answer 121.7 ms after the page started
+  opfs, 1 MB: open and read 23 ms, start-app with the mount 12 ms, first answer 123.1 ms after the page started
+  opfs, 11 MB: open and read 45.4 ms, start-app with the mount 16 ms, first answer 146.5 ms after the page started
   idbfs: (flush) 0.6 ms for a file of 100 bytes, 0.4 ms for 1 MB (it only starts the work)
-  idbfs, an empty store: open and read 1.6 ms, start-app with the mount 10.3 ms, first answer 118 ms after the page started
-  idbfs, 1 MB: open and read 4.7 ms, start-app with the mount 11.4 ms, first answer 121.1 ms after the page started
-  idbfs, 11 MB: open and read 27.6 ms, start-app with the mount 17.6 ms, first answer 134.7 ms after the page started
-  download 1109594 bytes
+  idbfs, an empty store: open and read 1.7 ms, start-app with the mount 11.4 ms, first answer 123.8 ms after the page started
+  idbfs, 1 MB: open and read 4.3 ms, start-app with the mount 12.6 ms, first answer 121.3 ms after the page started
+  idbfs, 11 MB: open and read 26.5 ms, start-app with the mount 16.8 ms, first answer 128.7 ms after the page started
+  download 1106114 bytes
 all passed
