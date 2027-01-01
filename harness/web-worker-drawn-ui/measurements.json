@@ -2,29 +2,29 @@
   "browser": "Chrome/160.0.8195.44",
   "latency": {
     "counter": {
-      "medianMs": 47.7,
-      "worstMs": 58.4,
+      "medianMs": 47.8,
+      "worstMs": 59.4,
       "frames": 30
     },
     "form": {
-      "medianMs": 39.4,
-      "worstMs": 40.8,
+      "medianMs": 38.4,
+      "worstMs": 41.6,
       "frames": 30
     },
     "vocabulary": {
-      "medianMs": 34.2,
-      "worstMs": 55.4,
+      "medianMs": 36.3,
+      "worstMs": 53,
       "frames": 30
     }
   },
   "memoryMiB": 48.625,
   "firstVisit": {
-    "firstFrameMs": 566,
+    "firstFrameMs": 568,
     "bootMs": 19
   },
   "download": {
     "files": 15,
-    "bytes": 2057371,
+    "bytes": 2055982,
     "names": [
       "index.html",
       "js/rendered-ui.js",

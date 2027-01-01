@@ -3,14 +3,13 @@ Miser ef29d48, Emscripten 4.0.20, wasm32; built on Darwin arm64
 == the world, with cl-repo
 cl-repo 0.59.0
 $ cl-repo bundle --target emscripten/wasm32 --miser <miser> --work <work>/work --output <work>/bundle
-; cl-repo: ensure deps for local harness-demos-web-worker-drawn-ui → ui-backend-rendered-html
-; cl-repo: wrote cl-repo.lock (85 packages)
+; cl-repo: dependencies from cl-repo.lock (85 packages)
 ; cl-repo: exported 85 packages to <work>/work/systems/
 ; cl-repo: compiling ASDF on the wasm VM
 ; cl-repo: loading harness-demos-web-worker-drawn-ui on the wasm VM and saving its world
 Bundled harness-demos-web-worker-drawn-ui: <work>/bundle/app.mir
 <work>/bundle/
-in 250 s; what the VM said last:
+in 234 s; what the VM said last:
 concurrency-protocol 0.5.0
 ui-protocol 0.29.1
 ui-layout 0.7.2
@@ -34,7 +33,7 @@ canvas-backend-html 0.2.0
 == the site
 importScripts('js/js-bridge.js','js/html-canvas.js','js/http-fetch.js','js/late-answers.js','js/rendered-ui.js','js/web-worker.js','js/web-worker-storage.js');
 no trace of the build machine in the site
-app.mir                raw  11895176  gzip   2752765  brotli   1909563
+app.mir                raw  11895176  gzip   2752759  brotli   1908174
 miser-worker.wasm      raw    254526  gzip    116230  brotli    100386
 miser-worker.js        raw     99436  gzip     26826  brotli     23831
 js/html-canvas.js      raw     13960  gzip      4625  brotli      4022
@@ -49,7 +48,7 @@ worker.js              raw      2091  gzip      1020  brotli       859
 page.js                raw      3286  gzip      1419  brotli      1184
 index.html             raw      1427  gzip       799  brotli       547
 app.toml               raw        54  gzip        79  brotli        48
-total                  raw  12326871                  brotli   2057371
+total                  raw  12326871                  brotli   2055982
 
 == the page in a headless browser (Google Chrome)
   Chrome/160.0.8195.44, a new profile
@@ -59,7 +58,9 @@ the vocabulary of ui-protocol, drawn
   ok   Tab: another picture
 the counter: mouse and keys
   ok   Enter counts: 0 became 3
+  ok   a click on the other button counts down: 2
 the form: typing, an input method, copy and paste, Tab
+  ok   a click into a field gives it the focus: (NAME  AGE 7 NEWS NIL COLOR red SAVED NIL)
   ok   a text field has the focus: the page has one over the caret: {"tag":"TEXTAREA","id":"","type":"textarea","left":"85px","top":"24px"}
   ok   typed text
   ok   a composition is shown and not in the model
@@ -75,7 +76,7 @@ the page changes
 nothing is drawn when nothing happens
   ok   no frame in a second: 0 turns of the loop
 many moves of the mouse, fast
-  ok   moves are merged: 300 moves, 10 messages
+  ok   moves are merged: 300 moves, 11 messages
 every program of the gallery
   ok   all of them start and draw: counter form todo browser windows clock unlabelled catalog vocabulary selection
 refusals
@@ -84,14 +85,86 @@ refusals
     with CONTINUE the program goes on
   ok   a malformed event and what a browser cannot do are conditions
 times
-  counter: from the input to the frame 47.7 ms (median of 30), at worst 58.4 ms
-  form: from the input to the frame 39.4 ms (median of 30), at worst 40.8 ms
-  vocabulary: from the input to the frame 34.2 ms (median of 30), at worst 55.4 ms
+  counter: from the input to the frame 47.8 ms (median of 30), at worst 59.4 ms
+  form: from the input to the frame 38.4 ms (median of 30), at worst 41.6 ms
+  vocabulary: from the input to the frame 36.3 ms (median of 30), at worst 53 ms
   ok   no error in the page
-  first frame 566 ms after the page started (median of 7 first visits, the vocabulary); the world boots in 19 ms
-  download 2057371 bytes in 15 files (brotli): index.html js/rendered-ui.js page.js worker.js miser-worker.js js/modules.js js/js-bridge.js js/html-canvas.js js/http-fetch.js js/late-answers.js js/web-worker.js js/web-worker-storage.js miser-worker.wasm app.mir app.toml
+  first frame 568 ms after the page started (median of 7 first visits, the vocabulary); the world boots in 19 ms
+  download 2055982 bytes in 15 files (brotli): index.html js/rendered-ui.js page.js worker.js miser-worker.js js/modules.js js/js-bridge.js js/html-canvas.js js/http-fetch.js js/late-answers.js js/web-worker.js js/web-worker-storage.js miser-worker.wasm app.mir app.toml
   WebAssembly memory 48.625 MiB
 a screen with two pixels a unit
   ok   the canvas has all pixels: 2 1560 780
   ok   and in a smaller box: 2 900 450
-all 22 passed
+all 24 passed
+
+== the installable page
+     3528921  app.mir.gz
+          54  config/app.toml
+        4428  favicon.ico
+       11636  icons/icon-192.png
+       15072  icons/icon-512.png
+       31090  icons/maskable-512.png
+        2036  index.html
+       13960  js/html-canvas.js
+        5828  js/http-fetch.js
+       11254  js/js-bridge.js
+         729  js/late-answers.js
+         160  js/modules.js
+       16384  js/rendered-ui.js
+       20906  js/web-worker-storage.js
+        1654  js/web-worker.js
+         715  manifest.webmanifest
+       99436  miser-worker.js
+      254526  miser-worker.wasm
+        2817  page.js
+        7624  pwa.js
+        1612  style.css
+        2449  sw.js
+         337  worker-ui.js
+       10518  worker.js
+no trace of the build machine in 24 files
+
+== the installable page in the same browser
+the first visit, Chrome/160.0.8195.44, a new profile, below /site/
+  ok   it says that it loads, and then no more
+  ok   nothing moved while it loaded: [0,true]
+  ok   requests that failed: []
+  sent: 25 files, 3771362 bytes
+  ok   what the browser has against installing it: []
+every program
+  ok   all of them start and draw: ["counter","form","todo","browser","windows","clock","unlabelled","catalog","vocabulary","selection"]
+  ok   chosen from the list: "0"
+  ok   ?program=todo: "todo"
+keys
+  ok   typed text
+  ok   Tab leaves the box for the next link
+a program that ends
+  ok   starts again
+the dark scheme
+  ok   another picture
+a second tab
+  ok   draws too: []
+with the server stopped
+  ok   it starts from the cache
+  ok   and works
+  ok   errors in the page: []
+a telephone: 390 by 664, two pixels a unit, touch
+  ok   nothing is wider than the screen: [390,390]
+  ok   nothing moved while it loaded: 0
+  ok   the canvas has all pixels
+  ok   a tap into a field: the page has a field for the keyboard: "TEXTAREA"
+  ok   typing, an arrow, a check box, a dropdown: "(NAME Ad AGE 1 NEWS T COLOR green SAVED NIL)"
+  ok   a button
+  ok   a tab
+  ok   a list
+  a finger that drags the long list: (OFFSET 0 PICKED 3), and the page is at 205
+  ok   its scroll bar
+  ok   above the box a finger scrolls the page
+  ok   errors in the page: []
+a start that fails: the world is missing
+  the page: The Lisp image failed: Error: app.mir.gz: HTTP 404
+  ok   it says so, above and in the box
+  first frame, first visit: 346 ms after the page started
+  first frame, a second tab: 1258 ms after the page started
+  first frame, server stopped: 264 ms after the page started
+all 27 passed
