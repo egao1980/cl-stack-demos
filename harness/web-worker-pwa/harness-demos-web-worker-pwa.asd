@@ -16,6 +16,11 @@
                ;; (cl-repository#657).
                (:version "js-bridge-backend-miser" "0.2.0")
                "unicode-backend-cl-unicode")
+  ;; cl-repo bundle --target emscripten/wasm32, for ../pwa-packaging: what the worker calls
+  ;; by name, and the file that puts the JavaScript halves of the systems into the bundle.
+  :properties (:cl-repo (:bundle (:name "app"
+                                  :keep-functions ("web-worker-board:start" "web-worker-board:entry")
+                                  :after-load "web/js-modules.lisp")))
   :serial t
   :pathname "src"
   :components ((:file "package")

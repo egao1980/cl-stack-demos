@@ -1,0 +1,6 @@
+{"edition": 2, "issued": "12:30:00", "departures": [
+  {"time": "13:05", "to": "Lagos", "platform": "platform 1"},
+  {"time": "13:20", "to": "Aveiro", "platform": "platform 4"},
+  {"time": "13:35", "to": "Beja", "platform": "platform 7"},
+  {"time": "13:50", "to": "Porto", "platform": "platform 2"},
+  {"time": "14:05", "to": "Viseu", "platform": "platform 5"}]}
