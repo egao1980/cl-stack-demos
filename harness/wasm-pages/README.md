@@ -23,7 +23,7 @@ The pages follow the study [wasm-worker](../wasm-worker/) ([wasm-pwa.md](https:/
 | The failure path: an event on a node with no handler is refused with `no-handler` and its text; a Lisp error in the worker comes back as a line the page shows | `tools/node-smoke.js` |
 | The view end in JavaScript (`wire-view.js`) and its DOM drawer (`dom-view.js`), both from the ui-wire package | `todo/index.html` |
 
-Not shown: `wire-view.js` passes the 49 view scripts of ui-wire's conformance suite, which is checked in ui-wire's own CI. `dom-view.js` draws a part of the vocabulary (ui-wire's README lists it); tables, trees, menus, tabs, dialogs and layout rectangles are not drawn. The REPL as a `ui-protocol` program is not built; it stays on cl-stack#1483.
+Not shown: `wire-view.js` passes the 49 view scripts of ui-wire's conformance suite, which is checked in ui-wire's own CI. `dom-view.js` draws a part of the vocabulary (ui-wire's README lists it); tables, trees, menus, tabs, dialogs and layout rectangles are not drawn. The REPL as a `ui-protocol` program is [`web-worker-repl/`](../web-worker-repl/).
 
 ## What does not work
 
