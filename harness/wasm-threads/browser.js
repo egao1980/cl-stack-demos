@@ -48,7 +48,7 @@ async function withBrowser(exe, use) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'wasm-threads-'));
   const port = 9800 + Math.floor(Math.random() * 150);
   const child = spawn(exe || DEFAULT, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,
-    '--no-first-run', '--no-default-browser-check', 'about:blank'], { stdio: 'ignore' });
+    '--no-first-run', '--no-default-browser-check', '--use-mock-keychain', 'about:blank'], { stdio: 'ignore' });
   try {
     const cdp = await session(await devtools(port));
     await cdp.send('Page.enable');

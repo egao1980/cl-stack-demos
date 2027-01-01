@@ -14,12 +14,13 @@ Threads for a Lisp image in a web worker, built and measured: [Miser](https://gi
 | Start time and memory, and the same work on 1, 2, 4 and 8 threads | the same |
 | Ten minutes of mixed work in four threads, with the memory watched | the same, "mixed work in four threads" |
 | Octets that JavaScript changes in place in the shared memory, while four threads collect | `built/octets.lisp`, `built/octets.js` |
+| The fiber kernel of `concurrency-protocol` on the VM without threads: a thread pool, promises that JavaScript settles later, a thread that computes in slices, and what fails, all driven by `run-scheduler` and `setTimeout` | `fibers/`, `fibers/demo-output.txt` |
 | Fibers on one thread: a generator, three interleaved tasks, the condition for a dead fiber, the cost of a switch | `probes/fibers.lisp` |
 | Two images in two web workers: start, memory, round trips over a `MessageChannel`, a future resolved by a later message, the same on a fiber that stays parked between calls, the peer's error | `two/`, `measurements.json` |
 
 ## Numbers
 
-Headless Edge 159 on a Windows workstation with 32 hardware threads, served from 127.0.0.1. The machine did other work too, so the times vary by some 20% between runs.
+Headless Edge 159 on a Windows workstation with 32 hardware threads, served from 127.0.0.1. The machine did other work too, so the times vary by some 20% between runs. These numbers, `demo-output.txt` and the two JSON files are from Miser `a7d6b02`, before [miser#94](https://github.com/egao1980/miser/issues/94) was fixed; `build.ps1` now builds `ef29d48`, which has the fix.
 
 | Measure | VM without threads | VM with threads |
 |---|---:|---:|
@@ -42,7 +43,7 @@ So four threads are 3.4 times as fast as one at arithmetic and 2.3 times at allo
 | Rounds of arithmetic, allocation, a shared table under a mutex, calls of JavaScript, threads within threads | 605,614, no error |
 | Memory, from the first look at 10 s to the end | 710.5 MiB, unchanged (the table alone holds 125 MiB) |
 | Slowest answer to a call from the page meanwhile | 29 ms |
-| Rounds in 15 s with threads started at once / after a short call | 2,168 / 15,249 |
+| Rounds in 15 s with threads started at once / after a short call, before miser#94 was fixed | 2,168 / 15,249 |
 
 | Suite, tests passed | Native | Node 22 | Edge, 16 threads ready |
 |---|---:|---:|---:|
@@ -56,6 +57,13 @@ So four threads are 3.4 times as fast as one at arithmetic and 2.3 times at allo
 Two images, without threads and with them: the second image is ready in 64 and 73 ms, a round trip page to image takes 0.3 ms on both, page to image to image and back 0.6 ms on both. Under Node, 100,000 fiber switches there and back take 340 ms.
 
 In the probe under Node one thread takes 855 ms for what four do in 105 ms. That is not the speed-up: the main thread there has been busy since the VM started (see Found, the first point).
+
+Threads that start as soon as the image is ready, before and after the fix of miser#94 (`slowStart` in `built/page.js`; headless Chrome 160 on an Apple silicon Mac, one run each):
+
+| Rounds of mixed work in 15 s, four threads | Started at once | After a short call and 1.5 s |
+|---|---:|---:|
+| Miser `b6f2b6a`, before | 7,525 | 32,964 |
+| Miser `ef29d48`, after | 33,480 | 33,636 |
 
 ## Run it
 
@@ -74,18 +82,25 @@ node two/serve.js work/out/built --isolate      # http://127.0.0.1:8475/  thread
 node two/serve.js work/out/two                  # two images in two workers
 ```
 
+The fiber kernel alone, without Docker or a browser, on a built checkout of Miser (`make JIT=0 FFI=0 release`, `make wasm-worker`); it writes `fibers/demo-output.txt`:
+
+```sh
+MISER_BUILD=/path/to/miser/build MISER_ASDF=/path/to/asdf.lisp fibers/run.sh
+```
+
 There is no video: the pages print their results as JSON and have no user interface.
 
 ## How it is put together
 
 - `docker/`: the toolchain image (Emscripten 4.0.20, SBCL as Miser's bootstrap host) and the build of Miser.
 - `built/`: the world of the page (`work.lisp`), the world of the suites (`suites.lisp`, loaded through ASDF from the closure that `cl-repo sync` resolves for `harness-demos-wasm-threads.asd`), the page, its worker, and `measure.js`, which drives a headless browser. `build.sh` makes the worlds and the sites.
+- `fibers/`: an application of threads, futures and promises (`app.lisp`), and its host (`host.js`), which calls Lisp once for each message and sets a timer for what `run-scheduler` answers.
 - `two/`: the two images. A call that needs the peer returns `ask ID FORM`; `worker.js` carries the form over the port and calls Lisp again with the value. `serve.js` is the static server, plain or with the isolation headers.
 - `browser.js`: a headless browser with a fresh profile, over its DevTools port.
 
 ## Found
 
-- **A thread that starts right after the image is ready runs 8 times slower than one that starts later**, for as long as it runs, because V8 leaves it in the code of its first, quick compilation. A short call that computes, and a second's wait, avoid it: [miser#94](https://github.com/egao1980/miser/issues/94).
+- **A thread that started right after the image was ready ran 4 to 8 times slower than one that started later**, for as long as it ran, because V8 left it in the code of its first, quick compilation. Fixed in Miser `ef29d48` ([miser#94](https://github.com/egao1980/miser/issues/94)): no warm-up is needed any more.
 - **`atomic-protocol` takes a lock per cell on Miser**, so an interrupt that uses the cell its target is reading fails. That was one failure in 15 runs of the conformance suite: [atomic-protocol#9](https://github.com/egao1980/atomic-protocol/issues/9).
 - **A browser has only the threads that were started with the VM**: 8, or as many as the option `threads` of `createMiser` says. One more signals an error. `concurrency-protocol`'s conformance suite needs more than 8 and `cl-stack-executors`' one case with twelve, so the page starts 16 for them. Node.js has no such limit.
 - **A view of the shared memory is refused** by `TextDecoder`, `Blob`, `WebSocket.send` and others; a copy (`slice`) works. The rule for the bridge: [js-bridge-protocol#4](https://github.com/egao1980/js-bridge-protocol/issues/4#issuecomment-8267819255).
