@@ -2,7 +2,7 @@
 
 `harness-demos-task-journal` runs **task-protocol 0.10.0** from GHCR ([task-protocol#38](https://github.com/egao1980/task-protocol/issues/38)). The in-memory journal now takes its own lock, an append no longer copies the task's history, and `delete-task-events-before` drops the events a snapshot replaces.
 
-Every result with a known answer is checked (24 checks), and the last line reports the mismatches. Everything is in [`src/demo.lisp`](src/demo.lisp). [`demo-output.txt`](demo-output.txt) is the output of the last run, on macOS arm64 with SBCL 2.6.10 and a local build of task-backend-sql 0.4.0.
+Every result with a known answer is checked (24 checks), and the last line reports the mismatches. Everything is in [`src/demo.lisp`](src/demo.lisp). [`demo-output.txt`](demo-output.txt) is the output of the last run, on macOS arm64 with SBCL 2.6.10 and task-backend-sql 0.4.0 from GHCR.
 
 ## Run
 
