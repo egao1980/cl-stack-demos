@@ -19,7 +19,7 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 : "${MISER:?a built checkout of egao1980/miser}"
 repo=${CL_REPO:-cl-repo}
-commit=ef29d48
+commit=68c2d43
 out=$here/work/out
 mkdir -p "$out"
 # The world keeps the names of some directories: build where they do not name the user.

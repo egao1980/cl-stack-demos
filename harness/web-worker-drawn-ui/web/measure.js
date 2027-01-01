@@ -343,8 +343,14 @@ async function openTab(cdp, context) {
 
     console.log('times');
     result.latency = {};
-    for (const [program, act] of [['counter', () => key('Enter')], ['form', (i) => type('abcdefghij'[i % 10])],
-      ['vocabulary', (i) => key('Tab', { modifiers: i % 12 < 6 ? 0 : SHIFT })]]) {
+    const times = {
+      counter: ['counter', () => key('Enter')],
+      form: ['form', (i) => type('abcdefghij'[i % 10])],
+      vocabulary: ['vocabulary', (i) => key('Tab', { modifiers: i % 12 < 6 ? 0 : SHIFT })],
+      scheme: ['vocabulary', (i) => scheme(i % 2 ? [] : [{ name: 'prefers-color-scheme', value: 'dark' }])],
+      width: ['vocabulary', (i) => redrawn(() => tab.evaluate(`document.getElementById('stage').style.width = '${i % 2 ? '' : `${30 - i / 2}rem`}'`))],
+    };
+    for (const [name, [program, act]] of Object.entries(times)) {
       await show(program);
       await tab.evaluate("document.getElementById('stage').focus()");
       await quiet();
@@ -354,8 +360,8 @@ async function openTab(cdp, context) {
         if ((await focus()).id === 'after') { await tab.evaluate("document.getElementById('stage').focus()"); await quiet(); }
       }
       const { latencies } = await results();
-      result.latency[program] = { medianMs: Number(median(latencies).toFixed(1)), worstMs: Number(Math.max(...latencies).toFixed(1)), frames: latencies.length };
-      console.log(`  ${program}: from the input to the frame ${result.latency[program].medianMs} ms (median of ${latencies.length}), at worst ${result.latency[program].worstMs} ms`);
+      result.latency[name] = { medianMs: Number(median(latencies).toFixed(1)), worstMs: Number(Math.max(...latencies).toFixed(1)), frames: latencies.length };
+      console.log(`  ${name}: from the input to the frame ${result.latency[name].medianMs} ms (median of ${latencies.length}), at worst ${result.latency[name].worstMs} ms`);
     }
     await tab.evaluate('worker.postMessage({ memory: true })');
     result.memoryMiB = await tab.settled('the memory', 'window.results.memoryMiB');

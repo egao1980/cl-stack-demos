@@ -77,5 +77,6 @@ There `cl-repo` exports the Lisp sources and the container of [`wasm-worker/`](.
 
 ## Found
 
+- The service worker filled the cache of a new build from the browser's own copies, which GitHub Pages lets it keep for ten minutes. Who had just been on the page kept the old worker and world in the new cache ([#764](https://github.com/egao1980/cl-stack-demos/issues/764)). It asks the server now.
 - A world file is of no type a static host knows, so it is sent uncompressed. The build gzips it and the worker unpacks it with `DecompressionStream`; the cost is brotli's better ratio (1.46 MB against 2.14 MB for the to-do world).
 - A leaf widget that owns its inner elements must not have its children placed: the first draft of `dom-view.js` emptied every field. Fixed before the release; the Node smoke test does not see the DOM, the browser run does.
