@@ -13,7 +13,6 @@
 param(
   [Parameter(Mandatory = $true)][string]$Miser,
   [string]$Browser = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',
-  [string]$Store = (Join-Path $HOME '.local/share/cl-repository/systems'),
   [switch]$SkipBrowser
 )
 $ErrorActionPreference = 'Stop'
@@ -55,22 +54,14 @@ $asdf = Join-Path $Miser 'build/libraries/miser-asdf/asdf.lisp'
 if (-not (Test-Path $asdf)) { throw "no ${asdf}: run 'sbcl --script tools/libraries.lisp' in the Miser checkout first" }
 Copy-Item $asdf "$work/deps/miser-asdf/asdf.lisp"
 
-# 2. The Lisp sources: cl-repo resolves the closure, they are copied from its store.
-# cl-repo writes a lock of only what a sync installed when a lock is already there
-# (cl-repository#656): start without one, so the lock is the closure.
-Remove-Item (Join-Path $here 'cl-repo.lock') -ErrorAction SilentlyContinue
+# 2. The Lisp sources of the build, resolved for the browser (cl-repo 0.58.0 or later).
 Push-Location $here
-try { Invoke-Checked 'cl-repo sync' { cl-repo sync } } finally { Pop-Location }
-$lock = Get-Content (Join-Path $here 'cl-repo.lock') -Raw
-foreach ($system in [regex]::Matches($lock, ':system "([^"]+)" :version "([^"]+)"')) {
-  $name = $system.Groups[1].Value
-  Copy-Item (Join-Path $Store "$name/$($system.Groups[2].Value)") "$work/deps/systems/$name" -Recurse
-}
+try { Invoke-Checked 'cl-repo sync' { cl-repo sync --target emscripten/wasm32 --export "$work/deps/systems" } } finally { Pop-Location }
 
 # 3. The VMs, the world and the site. The build fails when the site names this machine.
 Invoke-InContainer '/toolchain/build-miser.sh' | Tee-Object "$out/build-miser.txt"
 $traces = @($env:COMPUTERNAME, "$env:USERNAME[^0-9]", 'cl-workspace', 'C:.Users') -join '|'
-Invoke-InContainer '/app/web/build-site.sh' @("TRACES=$traces") | Tee-Object "$out/build-site.txt"
+Invoke-InContainer '/app/web/bundle-in-container.sh' @("TRACES=$traces") | Tee-Object "$out/build-site.txt"
 
 # 4. The pages in a headless browser, and the video from its frames.
 $parts = @("Miser $commit, Emscripten 4.0.20, wasm32", '', '== the VMs', (Get-Content "$out/build-miser.txt"),

@@ -1,7 +1,7 @@
 {
   "browser": "Chrome/160.0.8195.44",
-  "startMs": 58,
-  "bootMs": 15,
+  "startMs": 54,
+  "bootMs": 14,
   "memoryMiB": 26.0625,
   "conformance": {
     "cases": 41,
@@ -143,48 +143,48 @@
     }
   ],
   "stages": {
-    "build": 18.3,
-    "encode": 30.2,
-    "json": 35.5,
-    "draw": 36
+    "build": 18.6,
+    "encode": 28.8,
+    "json": 34.5,
+    "draw": 34.9
   },
   "operations": 112,
   "inWorker": {
-    "totalMs": 36.2,
-    "lispMs": 36.1
+    "totalMs": 35.2,
+    "lispMs": 35
   },
   "inWorkerAt2": {
-    "totalMs": 36.2,
-    "lispMs": 36.1
+    "totalMs": 34.2,
+    "lispMs": 34.2
   },
   "inPage": {
-    "totalMs": 36.2,
-    "lispMs": 36
+    "totalMs": 33.9,
+    "lispMs": 33.7
   },
-  "interpreterMs": 0.052,
+  "interpreterMs": 0.051,
   "batchBytes": 10952,
-  "callMs": 0.1002,
+  "callMs": 0.0943,
   "pagePixelsDifferent": 0,
   "pixels": {
     "readBack640x360Ms": 1.2,
-    "image256x256Ms": 20.9
+    "image256x256Ms": 19.8
   },
   "animation": {
     "frames": 52,
-    "framesPerSecond": 25.8
+    "framesPerSecond": 25.9
   },
   "conformanceFailures": [],
   "pageAnimation": {
-    "framesPerSecond": 12
+    "framesPerSecond": 14
   },
   "firstVisit": {
-    "firstPictureMs": 123,
-    "bootMs": 15,
-    "pictureMs": 78.2
+    "firstPictureMs": 120,
+    "bootMs": 14,
+    "pictureMs": 77.1
   },
   "download": {
     "files": 13,
-    "bytes": 1276403,
+    "bytes": 1277833,
     "names": [
       "index.html",
       "page.js",
