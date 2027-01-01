@@ -20,50 +20,51 @@ Threads for a Lisp image in a web worker, built and measured: [Miser](https://gi
 
 ## Numbers
 
-Headless Edge 159 on a Windows workstation with 32 hardware threads, served from 127.0.0.1. The machine did other work too, so the times vary by some 20% between runs. These numbers, `demo-output.txt` and the two JSON files are from Miser `a7d6b02`, before [miser#94](https://github.com/egao1980/miser/issues/94) was fixed; `build.ps1` now builds `ef29d48`, which has the fix.
+Headless Edge 159 on a Windows workstation with 32 hardware threads, served from 127.0.0.1. Miser `ef29d48`, one cold run of `build.ps1`. The machine did other work too, so the times vary by some 20% between runs.
 
 | Measure | VM without threads | VM with threads |
 |---|---:|---:|
-| Download, `.wasm` + `.js`, raw | 254,518 + 99,436 | 269,869 + 120,593 |
-| The same, brotli | 100,606 + 23,831 | 106,504 + 27,822 |
-| Image ready, from the page (median of 5) | 44 ms | 43 / 51 / 66 / 111 ms with 0 / 4 / 8 / 16 threads ready |
-| WebAssembly memory at the start | 23.2 MiB | 23.2 MiB; about 15 MiB more for each thread at once, reused by later ones |
+| Download, `.wasm` + `.js`, raw | 254,526 + 99,436 | 269,861 + 120,593 |
+| The same, brotli | 100,386 + 23,831 | 106,378 + 27,822 |
+| Image ready, from the page (median of 5) | 46 ms | 42 / 47 / 75 / 98 ms with 0 / 4 / 8 / 16 threads ready |
+| WebAssembly memory at the start | 23.2 MiB | 23.2 MiB; about 15 MiB more for each thread at once, reused by later ones (this from Miser `a7d6b02`; `build.ps1` does not measure it) |
 
 The same work, median of 5, in milliseconds:
 
 | Work | VM without threads | With threads, none made | 1 thread | 2 | 4 | 8 |
 |---|---:|---:|---:|---:|---:|---:|
-| Arithmetic that allocates nothing | 2825 | 3040 | 3005 | 1713 | 877 | 471 |
-| Lists, 960,000 of 100 conses | 2571 | 3086 | 2821 | 2113 | 1245 | 1036 |
+| Arithmetic that allocates nothing | 2275 | 2220 | 2504 | 1268 | 869 | 478 |
+| Lists, 960,000 of 100 conses | 2364 | 2393 | 2433 | 2123 | 1264 | 1056 |
 
-So four threads are 3.4 times as fast as one at arithmetic and 2.3 times at allocation, where each collection stops them all. One thread pays 8% and 20% for the threaded build in this run; in two others between -2% and 13%.
+So four threads are 2.9 times as fast as one at arithmetic and 1.9 times at allocation, where each collection stops them all. Code that makes no thread pays -2% and 1% for the threaded build in this run; in three earlier ones, on Miser `a7d6b02`, between -2% and 20%.
 
 | Long run, 10 minutes, 4 threads | |
 |---|---:|
-| Rounds of arithmetic, allocation, a shared table under a mutex, calls of JavaScript, threads within threads | 605,614, no error |
-| Memory, from the first look at 10 s to the end | 710.5 MiB, unchanged (the table alone holds 125 MiB) |
-| Slowest answer to a call from the page meanwhile | 29 ms |
-| Rounds in 15 s with threads started at once / after a short call, before miser#94 was fixed | 2,168 / 15,249 |
+| Rounds of arithmetic, allocation, a shared table under a mutex, calls of JavaScript, threads within threads | 616,680, no error |
+| Memory | 710.5 MiB at 10 and 20 s, 905.5 MiB from 30 s to the end (the table alone holds 125 MiB) |
+| Slowest answer to a call from the page meanwhile | 24 ms |
 
 | Suite, tests passed | Native | Node 22 | Edge, 16 threads ready |
 |---|---:|---:|---:|
-| `concurrency-protocol/conformance` | 91 of 91 | 91 of 91 | 91 of 91 |
-| `concurrency-protocol/tests` | 22 of 22 | 22 of 22 | 22 of 22 |
+| `concurrency-protocol/conformance` | 98 of 98 | 98 of 98 | 98 of 98 |
+| `concurrency-protocol/tests` | 31 of 31 | 31 of 31 | 31 of 31 |
 | `cl-stack-executors/tests` | 65 of 65 | 65 of 65 | 65 of 65 |
 | `cl-stack-executors/promises/tests` | 4 of 4 | 4 of 4 | 4 of 4 |
 
-`concurrency-protocol` runs on its own Miser backend there, on `miser-thread`.
+`concurrency-protocol` (0.5.0) runs on its own Miser backend there, on `miser-thread`. The native column is the same world on the native VM of the same build, run by hand: `build.ps1` runs the other two.
 
-Two images, without threads and with them: the second image is ready in 64 and 73 ms, a round trip page to image takes 0.3 ms on both, page to image to image and back 0.6 ms on both. Under Node, 100,000 fiber switches there and back take 340 ms.
+Two images, without threads and with them: the second image is ready in 131 and 73 ms, a round trip page to image takes 0.2 and 0.3 ms, page to image to image and back 0.6 ms on both. Under Node, 100,000 fiber switches there and back take 487 ms.
 
-In the probe under Node one thread takes 855 ms for what four do in 105 ms. That is not the speed-up: the main thread there has been busy since the VM started (see Found, the first point).
+In the probe under Node one thread takes 392 ms for what four do in 107 ms. Before the fix of miser#94 it took 855 ms: the main thread there has been busy since the VM started (see Found, the first point).
 
-Threads that start as soon as the image is ready, before and after the fix of miser#94 (`slowStart` in `built/page.js`; headless Chrome 160 on an Apple silicon Mac, one run each):
+Threads that start as soon as the image is ready, before and after the fix of miser#94 (`slowStart` in `built/page.js`; one run each):
 
 | Rounds of mixed work in 15 s, four threads | Started at once | After a short call and 1.5 s |
 |---|---:|---:|
-| Miser `b6f2b6a`, before | 7,525 | 32,964 |
-| Miser `ef29d48`, after | 33,480 | 33,636 |
+| This workstation, Edge: Miser `a7d6b02`, before | 2,168 | 15,249 |
+| The same, Miser `ef29d48`, after | 15,337 | 15,596 |
+| Apple silicon Mac, headless Chrome 160: Miser `b6f2b6a`, before | 7,525 | 32,964 |
+| The same, Miser `ef29d48`, after | 33,480 | 33,636 |
 
 ## Run it
 
