@@ -35,6 +35,8 @@
 <form data-op="title"><label for="title">Page title</label><span><input id="title" name="title" value="Shop (1)"></span><button disabled>title</button></form>
 <form data-op="remind"><label for="text">Remind me</label><span><input id="text" name="text" value="tea is ready"><input name="seconds" type="number" min="0" step="0.5" value="1" aria-label="Seconds"></span><button disabled>remind</button></form>
 <form data-op="order"><label for="item">Order</label><span><input id="item" name="item" value="tea"></span><button disabled>order</button></form>
+<form data-op="price"><label for="priced">Ask the price</label><span><input id="priced" name="item" value="tea"></span><button disabled>price</button></form>
+<form data-op="stocktake"><label for="duration">Count the stock</label><span><input id="duration" name="seconds" type="number" min="0" step="0.5" value="2" aria-label="Seconds"></span><button disabled>stocktake</button></form>
 <p id="stats">starting the Lisp image…</p>
 <ul id="log" aria-live="polite"></ul>
 <script>
@@ -69,28 +71,33 @@ const ARGUMENTS = {
   title: ({ title }) => title,
   remind: ({ text, seconds }) => ({ text, seconds: Number(seconds) }),
   order: ({ item }) => ({ item }),
+  price: ({ item }) => item,
+  stocktake: ({ seconds }) => Number(seconds),
 };
 
 function startWorker() {
   const worker = new Worker('worker.js');
-  const waiting = []; // the worker answers in order
+  const waiting = new Map(); // by the id of the message: a late answer comes after others
   let nextId = 1;
 
-  // Post a message for Lisp; the promise is its answer.
-  window.send = (text) => new Promise((resolve) => {
-    waiting.push({ sent: performance.now(), resolve });
+  // Post a message for Lisp; the promise is its answer. ID is null for a text that is no message.
+  window.send = (text, id = null) => new Promise((resolve) => {
+    waiting.set(id, { sent: performance.now(), resolve });
     worker.postMessage(text);
   });
-  window.call = (op, args) => window.send(JSON.stringify({ kind: 'call', id: nextId++, op, args }));
+  const callText = (id, op, args) => JSON.stringify({ kind: 'call', id, op, args });
+  window.call = (op, args) => { const id = nextId++; return window.send(callText(id, op, args), id); };
 
   const handlers = {
     ready(ready) {
       window.results.ready = ready;
       for (const button of document.querySelectorAll('button')) button.disabled = false;
     },
-    answer(text, { ms, memoryMiB }) {
-      const { sent, resolve } = waiting.shift();
-      const answer = { ...JSON.parse(text), text, lispMs: ms, roundTripMs: performance.now() - sent };
+    answer(text, { ms, late = false, memoryMiB }) {
+      const parsed = JSON.parse(text);
+      const { sent, resolve } = waiting.get(parsed.id ?? null);
+      waiting.delete(parsed.id ?? null);
+      const answer = { ...parsed, text, late, lispMs: ms, roundTripMs: performance.now() - sent };
       window.results.memoryMiB = memoryMiB;
       if (window.results.firstAnswerMs === null) window.results.firstAnswerMs = performance.now() - pageStart;
       resolve(answer);
@@ -111,11 +118,13 @@ function startWorker() {
   worker.onerror = (event) => notice('The worker did not load: ', code(event.message || 'worker.js or a file it loads is missing'));
 
   async function perform(op, args) {
-    const text = JSON.stringify({ kind: 'call', id: nextId++, op, args });
+    const id = nextId++;
+    const text = callText(id, op, args);
     show('request', 'page →', text);
-    const answer = await window.send(text);
+    const answer = await window.send(text, id);
     window.results.answers.push(answer);
-    show(answer.ok ? 'answer' : 'failure', 'lisp →', answer.text, answer.roundTripMs.toFixed(1) + ' ms');
+    show(answer.ok ? 'answer' : 'failure', 'lisp →', answer.text,
+         (answer.late ? 'later, ' : '') + answer.roundTripMs.toFixed(1) + ' ms');
     byId('stats').textContent = `first answer ${window.results.firstAnswerMs.toFixed(0)} ms after the page started · ` +
       `WebAssembly memory ${window.results.memoryMiB.toFixed(1)} MiB`;
     return answer;

@@ -4,6 +4,7 @@
   (:local-nicknames (#:worker #:cl-stack-web-worker)
                     (#:rules #:cl-stack-web-worker/load-policy)
                     (#:bridge #:js-bridge-protocol)
+                    (#:threads #:stack-concurrency)
                     (#:json #:json-protocol)
                     (#:event #:event-protocol)
                     (#:config #:cl-stack-config)

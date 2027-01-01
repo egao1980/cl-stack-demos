@@ -29,25 +29,33 @@ async function load(world, config) {
   importScripts('js/modules.js');
   const records = [];
   const results = []; // the messages with later results, and Lisp's answers
+  const late = []; // the answers of operations that waited
   let title = 'Shop';
   webWorkerHost.config = config;
+  webWorkerHost.postAnswer = (text) => late.push(JSON.parse(text));
   webWorkerHost.postRecord = (record) => records.push(record);
   for (const method of ['debug', 'info', 'warn', 'error']) console[method] = () => {}; // the records are checked instead
   jsBridge.register('page.title', () => title);
   jsBridge.register('page.setTitle', (text) => { title = text; return null; });
+  jsBridge.register('shop.price', async (item) => {
+    await sleep(40);
+    if (item !== 'tea') throw new RangeError(`no price for ${item}`);
+    return '3.50';
+  });
   const miser = jsBridge.attach(await createMiser({ hostFunctions: jsBridge.hostFunctions }));
   miser.FS.writeFile('/app.toml', fs.readFileSync(path.join(site, 'app.toml')));
   miser.boot(fs.readFileSync(world));
   const octets = miser.call('web-worker-app:start', '/app.toml');
   const entry = (text) => miser.call('web-worker-app:entry', text);
   jsBridge.connect((text) => results.push([JSON.parse(text), JSON.parse(entry(text))]));
-  const op = (name, args) => JSON.parse(entry(JSON.stringify({ kind: 'call', id: 1, op: name, args })));
-  return { miser, octets, entry, op, records, results, title: () => title };
+  const post = (id, name, args) => entry(JSON.stringify({ kind: 'call', id, op: name, args }));
+  const op = (name, args) => JSON.parse(post(1, name, args));
+  return { miser, octets, entry, post, op, records, results, late, title: () => title };
 }
 
 (async () => {
   console.log('the site under Node.js, app.mir');
-  const { octets, op, entry, records, results, title } = await load(path.join(site, 'app.mir'), { greeting: 'Bonjour' });
+  const { octets, op, post, entry, records, results, late, title } = await load(path.join(site, 'app.mir'), { greeting: 'Bonjour' });
   await check('octets cross the bridge through the memory of the VM', () => assert.equal(octets, 'native'));
   await check('greet: the page\'s configuration wins', () => {
     assert.deepEqual(op('greet', { name: 'Ada' }), { id: 1, ok: true, value: 'Bonjour, Ada!' });
@@ -69,6 +77,24 @@ async function load(world, config) {
     assert.deepEqual(op('order', { item: 'tea' }).error, { name: 'SIMPLE-ERROR', message: 'no stock for tea' });
     assert.equal(op('refund').error.name, 'UNKNOWN-OPERATION');
     assert.equal(JSON.parse(entry('not json')).error.name, 'BAD-MESSAGE');
+  });
+  const answered = async (count) => {
+    for (let i = 0; late.length < count && i < 400; i++) await sleep(5);
+    return late.splice(0);
+  };
+  await check('price waits for JavaScript, greet after it keeps its turn', async () => {
+    assert.deepEqual([post(1, 'price', 'tea'), post(2, 'greet', { name: 'Ada' })], ['', '']);
+    assert.deepEqual(await answered(2), [{ id: 1, ok: true, value: 'tea costs 3.50' }, { id: 2, ok: true, value: 'Bonjour, Ada!' }]);
+  });
+  await check('stocktake is independent: greet passes it', async () => {
+    assert.equal(post(1, 'stocktake', 0.3), '');
+    assert.equal(JSON.parse(post(2, 'greet', { name: 'Ada' })).id, 2);
+    assert.deepEqual(await answered(1), [{ id: 1, ok: true, value: 'all counted' }]);
+  });
+  await check('a failure can be late too', async () => {
+    assert.equal(post(1, 'price', 'saffron'), '');
+    assert.equal((await answered(1))[0].error.name, 'JS-CALL-ERROR');
+    assert.deepEqual(jsBridge.openCalls(), []);
   });
 
   console.log('without a configuration from the page');

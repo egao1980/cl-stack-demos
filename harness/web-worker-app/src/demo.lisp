@@ -24,6 +24,9 @@
 (defvar *title* "Shop"
   "The page's title.")
 
+(defvar *late-answers* '()
+  "The texts that answer.post got, newest first.")
+
 (defun make-page ()
   "A loopback bridge with the JavaScript functions the facade and the
 application call."
@@ -46,6 +49,11 @@ application call."
                                 (obj "greeting" "Bonjour"
                                      "api" (obj "url" "https://page.example/api")
                                      "tags" (vector "a" "b"))))
+    (bridge:loopback-register page "answer.post"
+                              (lambda (text) (push text *late-answers*) :null))
+    (bridge:loopback-register page "shop.price" ; the demo sends the result by hand
+                              (lambda (args emit) (declare (ignore args emit)) :null)
+                              :async t)
     ;; What the application calls.
     (bridge:loopback-register page "page.title"
                               (lambda (args) (declare (ignore args)) *title*))
@@ -54,11 +62,16 @@ application call."
     page))
 
 (defun send (text)
-  "The page posts TEXT to the worker; print both and return the decoded reply."
+  "The page posts TEXT to the worker; print both and return the decoded answer, NIL when it
+comes later."
   (format t "    page -> ~a~%" text)
   (let ((reply (entry text)))
-    (format t "    lisp -> ~a~%" reply)
-    (json:decode reply)))
+    (cond ((string= reply "")
+           (format t "    lisp -> (later)~%")
+           nil)
+          (t
+           (format t "    lisp -> ~a~%" reply)
+           (json:decode reply)))))
 
 (defun config-file ()
   (asdf:system-relative-pathname "harness-demos-web-worker-app" "app.toml"))
@@ -99,7 +112,7 @@ application call."
     (check (list (gethash "id" reply) (gethash "ok" reply) (gethash "value" reply))
            '(1 t "Bonjour, Ada!")
            "id, ok, value"))
-  (check (bridge:operation-names) '("greet" "order" "remind" "title") "the operations"))
+  (check (bridge:operation-names) '("greet" "order" "price" "remind" "stocktake" "title") "the operations"))
 
 ;;; 3. Lisp calls JavaScript ------------------------------------------------
 
@@ -164,8 +177,49 @@ application call."
 
 ;;; 6. One thread -----------------------------------------------------------
 
-(defun show-one-thread ()
-  (format t "6. One thread: what would wait or need a thread signals~%")
+(defun call-text (id op args)
+  (json:encode (obj "kind" "call" "id" id "op" op "args" args)))
+
+(defun send-price (ok &rest fields)
+  "The page's function shop.price answers the call that waits for it."
+  (let ((waiting (find "shop.price" (bridge:pending-calls)
+                       :key #'bridge:pending-call-function :test #'string=)))
+    (send (json:encode (apply #'obj "kind" "result" "id" (bridge:pending-call-id waiting)
+                              "ok" ok fields)))))
+
+(defun take-late-answers (count)
+  "Wait for COUNT late answers, print them and return them decoded, in the order of arrival."
+  (loop repeat 1000
+        until (>= (length *late-answers*) count)
+        do (threads:thread-sleep 1/100))
+  (loop for text in (reverse (shiftf *late-answers* '()))
+        do (format t "    lisp => ~a~%" text)
+        collect (json:decode text)))
+
+(defun field-of (name answers)
+  (mapcar (lambda (answer) (gethash name answer)) answers))
+
+(defun show-waiting ()
+  (format t "6. An operation that waits is answered later~%")
+  (check (send (call-text 10 "price" "tea")) nil "price waits for the page's function")
+  (check (send (call-text 11 "greet" (obj "name" "Ada"))) nil "greet was called after it and waits its turn")
+  (send-price t "value" "3.50")
+  (let ((answers (take-late-answers 2)))
+    (check (field-of "id" answers) '(10 11) "both answers, in the order of the calls")
+    (check (field-of "value" answers) '("tea costs 3.50" "Bonjour, Ada!") "and their values"))
+  (check (send (call-text 12 "stocktake" 1)) nil "stocktake computes, and is :independent")
+  (let ((reply (send (call-text 13 "greet" (obj "name" "Bo")))))
+    (check (and reply (gethash "value" reply)) "Bonjour, Bo!" "greet passes it"))
+  (check (field-of "id" (take-late-answers 1)) '(12) "stocktake is answered when it is done")
+  (send (call-text 14 "price" "saffron"))
+  (send-price nil "error" (obj "name" "RangeError" "message" "no price for saffron"))
+  (let ((answer (first (take-late-answers 1))))
+    (check (list (gethash "ok" answer) (gethash "name" (gethash "error" answer)))
+           '(nil "JS-CALL-ERROR")
+           "a failure can be late too: the condition of JavaScript's error")))
+
+(defun show-event-loop ()
+  (format t "7. The event loop outside an operation, on the host's own stack~%")
   (let ((eb event:*event-backend*)
         (el event:*event-loop*)
         (ran '()))
@@ -188,15 +242,10 @@ application call."
              (event:unsupported-operation () :unsupported-operation))
            :unsupported-operation
            "register-io: no descriptors")
-    (check (handler-case (event:submit eb el (lambda () 42) :executor #'funcall)
-             (event:unsupported-operation () :unsupported-operation))
-           :unsupported-operation
-           "submit: no thread to hop to")
     (let ((values '()))
-      (handler-bind ((event:unsupported-operation (lambda (c) (continue c))))
-        (event:submit eb el (lambda () 42) :callback (lambda (&rest got) (setf values got))))
+      (event:submit eb el (lambda () 42) :callback (lambda (&rest got) (setf values got)))
       (event:run eb el)
-      (check values '(42) "continue runs the thunk on the loop"))))
+      (check values '(42) "submit: the thunk ran in a thread, its callback on the loop"))))
 
 ;;; 7. What may load --------------------------------------------------------
 
@@ -205,7 +254,7 @@ application call."
   :components ())
 
 (defun show-load-rules ()
-  (format t "7. What may load in a worker: policy-protocol rules, checked at build time~%")
+  (format t "8. What may load in a worker: policy-protocol rules, checked at build time~%")
   (check (rules:check-closure "cl-stack-web-worker") '() "the facade's own closure: nothing refused")
   (check (list (rules:system-needs "process-backend-uiop")
                (rules:system-needs "json-protocol"))
@@ -233,17 +282,19 @@ application call."
 
 (defun run-demos ()
   "Run every section; T when every check passed."
-  (setf *ok* t
-        *title* "Shop"
-        *reminders* '())
-  (let* ((page (make-page))
-         (bridge:*js-bridge* page)
-         (event:*event-backend* nil)
-         (event:*event-loop* nil)
-         (config:*config* nil)
-         (log-protocol:*log-backend* nil)
-         (log-protocol:*log-level* :info)
-         (log-protocol:*log-async* nil))
+  (let ((page (make-page)))
+    ;; Operations run in threads, which see global values only.
+    (setf *ok* t
+          *title* "Shop"
+          *reminders* '()
+          *late-answers* '()
+          bridge:*js-bridge* page
+          event:*event-backend* nil
+          event:*event-loop* nil
+          config:*config* nil
+          log-protocol:*log-backend* nil
+          log-protocol:*log-level* :info
+          log-protocol:*log-async* nil)
     (format t "cl-stack-web-worker ~a, js-bridge-protocol ~a, ~a ~a~%"
             (asdf:component-version (asdf:find-system "cl-stack-web-worker"))
             (asdf:component-version (asdf:find-system "js-bridge-protocol"))
@@ -254,7 +305,8 @@ application call."
     (show-lisp-calls-js page)
     (show-timer page)
     (show-failures)
-    (show-one-thread)
+    (show-waiting)
+    (show-event-loop)
     (show-load-rules))
   (format t "~:[SOME CHECKS FAILED~;All checks passed.~]~%" *ok*)
   *ok*)

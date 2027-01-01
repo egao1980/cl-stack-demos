@@ -1,4 +1,4 @@
-cl-stack-web-worker 0.4.2, js-bridge-protocol 0.2.0, SBCL 2.6.11
+cl-stack-web-worker 0.5.0, js-bridge-protocol 0.2.0, SBCL 2.6.11
 The page is the loopback bridge; the application is src/app.lisp.
 1. Start: the facade fills the backends, the page configures
   ok   bridge, event backend, log backend: (T "web-worker"
@@ -15,7 +15,7 @@ The page is the loopback bridge; the application is src/app.lisp.
     page -> {"kind":"call","id":1,"op":"greet","args":{"name":"Ada"}}
     lisp -> {"id":1,"ok":true,"value":"Bonjour, Ada!"}
   ok   id, ok, value: (1 T "Bonjour, Ada!")
-  ok   the operations: ("greet" "order" "remind" "title")
+  ok   the operations: ("greet" "order" "price" "remind" "stocktake" "title")
 3. Lisp calls JavaScript, and logs to the console
     page -> {"kind":"call","id":2,"op":"title","args":"Shop (1)"}
     [console.info] shop: title changed {"from":"Shop","to":"Shop (1)"}
@@ -55,15 +55,43 @@ The page is the loopback bridge; the application is src/app.lisp.
                                                                           T T)
   ok   use-value answers in its place: "not printed"
   ok   no bridge at all: :NO-JS-BRIDGE
-6. One thread: what would wait or need a thread signals
+6. An operation that waits is answered later
+    page -> {"args":"tea","id":10,"kind":"call","op":"price"}
+    lisp -> (later)
+  ok   price waits for the page's function: NIL
+    page -> {"args":{"name":"Ada"},"id":11,"kind":"call","op":"greet"}
+    lisp -> (later)
+  ok   greet was called after it and waits its turn: NIL
+    page -> {"id":2,"kind":"result","ok":true,"value":"3.50"}
+    lisp -> {"ok":true}
+    lisp => {"id":10,"ok":true,"value":"tea costs 3.50"}
+    lisp => {"id":11,"ok":true,"value":"Bonjour, Ada!"}
+  ok   both answers, in the order of the calls: (10 11)
+  ok   and their values: ("tea costs 3.50" "Bonjour, Ada!")
+    page -> {"args":1,"id":12,"kind":"call","op":"stocktake"}
+    lisp -> (later)
+  ok   stocktake computes, and is :independent: NIL
+    page -> {"args":{"name":"Bo"},"id":13,"kind":"call","op":"greet"}
+    lisp -> {"id":13,"ok":true,"value":"Bonjour, Bo!"}
+  ok   greet passes it: "Bonjour, Bo!"
+    lisp => {"id":12,"ok":true,"value":"all counted"}
+  ok   stocktake is answered when it is done: (12)
+    page -> {"args":"saffron","id":14,"kind":"call","op":"price"}
+    lisp -> (later)
+    page -> {"error":{"message":"no price for saffron","name":"RangeError"},"id":3,"kind":"result","ok":false}
+    lisp -> {"ok":true}
+    [console.error] cl-stack-web-worker: Operation failed: The JavaScript function shop.price failed: RangeError: no price for saffron {"condition":"JS-CALL-ERROR"}
+    lisp => {"error":{"message":"The JavaScript function shop.price failed: RangeError: no price for saffron","name":"JS-CALL-ERROR"},"id":14,"ok":false}
+  ok   a failure can be late too: the condition of JavaScript's error: (NIL
+                                                                        "JS-CALL-ERROR")
+7. The event loop outside an operation, on the host's own stack
   ok   run with a timer outstanding, and its continue restart: (:EVENT-WOULD-BLOCK
                                                                 T)
   ok   what was ready ran first: (:DEFERRED)
   ok   the timer is canceled on the page too: NIL
   ok   register-io: no descriptors: :UNSUPPORTED-OPERATION
-  ok   submit: no thread to hop to: :UNSUPPORTED-OPERATION
-  ok   continue runs the thunk on the loop: (42)
-7. What may load in a worker: policy-protocol rules, checked at build time
+  ok   submit: the thunk ran in a thread, its callback on the loop: (42)
+8. What may load in a worker: policy-protocol rules, checked at build time
   ok   the facade's own closure: nothing refused: NIL
   ok   needs of process-backend-uiop and json-protocol: ((:PROCESSES) NIL)
   ok   process-backend-uiop: :FORBID

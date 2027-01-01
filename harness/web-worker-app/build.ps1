@@ -26,7 +26,7 @@ $toolchain = Join-Path $here '../wasm-worker/docker'
 $image = 'cl-stack-demos-wasm-worker:1'
 $volume = 'cl-stack-demos-web-worker-app-build'
 # The commit of egao1980/miser, branch cl-stack, that the demo is built from.
-$commit = '123eb7f3566c41e65497ae508ed3b6feb8c19b43'
+$commit = 'ef29d48bec350bbb506c1f23e728f398e8e57f4e'
 
 function Invoke-Checked([string]$what, [scriptblock]$command) {
   & $command
