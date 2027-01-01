@@ -353,6 +353,7 @@ These pick the model for the live steps. Details are in [LIVE-MODELS.md](LIVE-MO
 | [`locale/`](locale/) | Canonical locale tags, OS locale discovery, Accept-Language negotiation, formatting arguments that default from the locale, text encoding and line end from the OS codeset, weeks and weekly rules that start on the locale's first day. | [README](locale/README.md) |
 | [`datetime-rfc3339/`](datetime-rfc3339/) | Gregorian date validation and recovery, strict internet timestamps, time zone suffixes, durations, and dates a time zone left out. | [README](datetime-rfc3339/README.md) |
 | [`cme-settlement/`](cme-settlement/) | CME trades booked for a trade date that has no settlement. | [README](cme-settlement/README.md) |
+| [`blackboard-update/`](blackboard-update/) | A board several writers share (blackboard-protocol 0.6.0): `update-sections` over several sections, a gate that refuses a write before it commits, a workspace merged as one update with a conflict answered by `use-value`. | [README](blackboard-update/README.md) |
 
 ## More
 
