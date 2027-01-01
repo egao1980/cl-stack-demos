@@ -54,7 +54,8 @@
                            (check (c:board-cursor b) 1 "cursor after reopen"))
                       (out "  schema version ~d (ensure-schema again => ~d)~%"
                            (s:schema-version (s:sql-store-connection b))
-                           (check (s:ensure-schema (s:sql-store-connection b)) 1 "ensure-schema"))
+                           (check (s:ensure-schema (s:sql-store-connection b)) s:+schema-version+
+                                  "ensure-schema"))
                       ;; Store C is the Linux box on the same file.
                       (let ((task (c:take-task c "lane-l" :host "linux")))
                         (out "  store C (linux) takes #~d; store B sees it ~(~a~) by ~a~%"

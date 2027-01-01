@@ -55,16 +55,29 @@
 ==============================================================================
   store A writes two hosts, lane-a, a reservation, a task and a message, then closes
   store B opens the file: lanes lane-a, reservations 0.5.0, open tasks #1, cursor 1
-  schema version 1 (ensure-schema again => 1)
+  schema version 4 (ensure-schema again => 4)
   store C (linux) takes #1; store B sees it taken by lane-l
   lane-l on C asks for 0.5.0: version-held: Version 0.5.0 of json-protocol is held by lane "lane-a".
   ... with take-next-version => 0.6.0
   lane-a's waiter on B wakes for C's report: ((:EVENT :TASK-DONE :TASK 1
                                                :OUTCOME :PASS))
   ... well inside its 10 s timeout: T
-  a file with schema 99: schema-version-mismatch: The database has collab schema version 99; this collab-backend-sql knows up to 1.
+  a file with schema 99: schema-version-mismatch: The database has collab schema version 99; this collab-backend-sql knows up to 4.
+
+==============================================================================
+== 6. Records as plain data: out of SQLite, into a store with a log
+==============================================================================
+  the file holds 8 rows, for example
+    (:PUBLISHED ("json-protocol" "0.5.0") 3)
+  lane-a has read the question there; here it gets ("main moved")
+  the next message is #4
+  that answer is one entry of the log: :counter :MESSAGE, :message 1, :message 4
+  mark-published, the log has no room: log-full: the log is full
+  ... 0.6.0 published: NIL, cursor 4
+  ... with the restart make-room => #5 "json-protocol 0.6.0 is published."
+  a store made from the rows and the log has the same records: T
 
 ==============================================================================
 == Summary
 ==============================================================================
-  36 checks, 0 mismatches, 0 failed sections
+  44 checks, 0 mismatches, 0 failed sections
