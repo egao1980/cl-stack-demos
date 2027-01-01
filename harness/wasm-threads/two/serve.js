@@ -2,8 +2,8 @@
 //   node serve.js SITE_DIR [PORT] [--isolate]
 // --isolate sends the two headers that make a page cross-origin isolated
 // (Cross-Origin-Opener-Policy: same-origin, Cross-Origin-Embedder-Policy:
-// require-corp), which the pthreads VM needs. Without it the server behaves
-// like a plain static host such as GitHub Pages. measure.js requires this file.
+// require-corp), which the VM with threads needs. Without it the server behaves
+// like a plain static host such as GitHub Pages. The measure.js files require this one.
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -27,13 +27,13 @@ module.exports = { start };
 if (require.main === module) {
   const args = process.argv.slice(2).filter((a) => a !== '--isolate');
   const isolate = process.argv.includes('--isolate');
-  const site = path.resolve(args[0] || 'work/out/site');
-  if (!fs.existsSync(path.join(site, 'miser.wasm'))) {
+  const site = path.resolve(args[0] || 'work/out/built');
+  if (!fs.existsSync(path.join(site, 'miser-worker-threads.wasm'))) {
     console.error(`${site} has no built site: run build.ps1 first`);
     process.exit(1);
   }
   start(site, Number(args[1] || (isolate ? 8475 : 8474)), isolate).then((server) => {
     const base = `http://127.0.0.1:${server.address().port}/`;
-    console.log(`serving ${site} at ${base}` + (isolate ? ` (cross-origin isolated); the pthreads VM: ${base}?vm=miser-pthread.js` : ' (plain static host)'));
+    console.log(`serving ${site} at ${base}` + (isolate ? ` (cross-origin isolated)` : ' (plain static host)'));
   });
 }

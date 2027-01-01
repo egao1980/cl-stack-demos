@@ -1,32 +1,32 @@
-Miser b4d2ae81dcebe2c09fc45023288d1570086a9a60, Emscripten 4.0.20, wasm32
+Miser a7d6b02800139df70dda2667d2f4d5e9193b25aa, Emscripten 4.0.20, wasm32
 
-== build: native Miser, the stock wasm VM and the wasm VM with pthreads
+== build: Miser, and its wasm VMs with their tests
 native release (VM, world, modules): 14 s
-miser-concurrency.tape miser-deflate.tape miser-ffi.tape miser-fiber.tape miser-gray.tape miser-prof.tape miser-socket.tape miser-term.tape miser-thread.tape
-make wasm (stock, single-threaded): 5 s, 259719 bytes wasm, 105506 bytes js
-make wasm with -pthread, as is: fails, first error:
-  emcc: error: -pthread + ALLOW_MEMORY_GROWTH may run non-wasm code slowly, see https://github.com/WebAssembly/design/issues/1271 [-Wpthreads-mem-growth] [-Werror]
-make wasm with -pthread -Wno-pthreads-mem-growth: links, 6 s, 276025 bytes wasm, 126669 bytes js
+make wasm, for Node: 6 s
+make test-wasm-worker: 8 s
+0 of 34 tests failed.
+make test-wasm-worker-threads: 37 s
+0 of 56 tests failed.
 v22.16.0
 emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 4.0.20 (6913738ec5371a88c4af5a80db0ab42bad3de681)
 
-== fibers on the stock wasm VM under Node (probes/fibers.lisp)
+== fibers on the wasm VM for Node (probes/fibers.lisp)
 features: (:WASM32 :EMSCRIPTEN)
 generator: (0 1 4 :DONE), then :DEAD
 three tasks, two blocking-style calls each, interleaved on one thread:
   ("a" "body of /a/1" "body of /a/2")
   ("b" "body of /b/1" "body of /b/2")
   ("c" "body of /c/1" "body of /c/2")
-resume a dead fiber: FIBER-STATE-ERROR: #<MISER-FIBER:FIBER dead 721D6A> is dead, but must be runnable or new.
+resume a dead fiber: FIBER-STATE-ERROR: #<MISER-FIBER:FIBER dead 71F6C0> is dead, but must be runnable or new.
 error handled inside a fiber: (:HANDLED TYPE-ERROR)
-100000 resume/yield round trips: 331.1 ms, 3.31 microseconds each
-1000 fibers made and parked: 393.1 ms; all alive: T
+100000 resume/yield round trips: 340.2 ms, 3.40 microseconds each
+1000 fibers made and parked: 332.7 ms; all alive: T
 all finish when resumed: T
 
-== threads on the stock wasm VM under Node (probes/threads.lisp)
+== threads on the wasm VM for Node, which has none (probes/threads.lisp)
 make-thread: SIMPLE-ERROR: A thread cannot be made: Resource temporarily unavailable
 
-== threads on the wasm VM linked with -pthread, under Node (probes/threads.lisp)
+== threads on the VM of make wasm-worker-threads, under Node (probes/threads.lisp)
 make-thread and join-thread: 3
 (LENGTH (MISER-THREAD:LIST-ALL-THREADS))
   => (1)
@@ -37,43 +37,253 @@ make-thread and join-thread: 3
 (LET ((MUTEX (MISER-THREAD:MAKE-MUTEX)) (COUNT 0)) (IN-THREADS 4 (LAMBDA (I) (DECLARE (IGNORE I)) (DOTIMES (K 20000) (MISER-THREAD:WITH-MUTEX (MUTEX) (INCF COUNT))))) COUNT)
   => (80000)
 (LET ((PING (MISER-THREAD:MAKE-SEMAPHORE)) (PONG (MISER-THREAD:MAKE-SEMAPHORE)) (ROUNDS 2000)) (LET* ((ECHO (MISER-THREAD:MAKE-THREAD (LAMBDA NIL (DOTIMES (K ROUNDS) (MISER-THREAD:WAIT-ON-SEMAPHORE PING) (MISER-THREAD:SIGNAL-SEMAPHORE PONG))))) (MS (MILLISECONDS (LAMBDA NIL (DOTIMES (K ROUNDS) (MISER-THREAD:SIGNAL-SEMAPHORE PING) (MISER-THREAD:WAIT-ON-SEMAPHORE PONG)))))) (MISER-THREAD:JOIN-THREAD ECHO) (LIST :SEMAPHORE-ROUND-TRIPS ROUNDS :MS MS)))
-  => ((:SEMAPHORE-ROUND-TRIPS 2000 :MS 105))
+  => ((:SEMAPHORE-ROUND-TRIPS 2000 :MS 113))
 (IN-THREADS 4 (LAMBDA (I) (LET ((KEPT (QUOTE NIL))) (DOTIMES (K 200) (SETF KEPT (LOOP FOR J BELOW 1000 COLLECT (+ I J K)))) (LENGTH KEPT))))
   => ((1000 1000 1000 1000))
 (LET* ((N 2000000) (ONE (PROGN (SPIN N) (MILLISECONDS (LAMBDA NIL (DOTIMES (K 4) (SPIN N)))))) (FOUR (MILLISECONDS (LAMBDA NIL (IN-THREADS 4 (LAMBDA (I) (DECLARE (IGNORE I)) (SPIN N))))))) (LIST :ONE-THREAD-MS ONE :FOUR-THREADS-MS FOUR))
-  => ((:ONE-THREAD-MS 779 :FOUR-THREADS-MS 115))
+  => ((:ONE-THREAD-MS 855 :FOUR-THREADS-MS 105))
 (MISER-THREAD:JOIN-THREAD (MISER-THREAD:MAKE-THREAD (LAMBDA NIL (HANDLER-CASE (CAR 1) (TYPE-ERROR (CONDITION) (LIST :FAILED-IN-THREAD (TYPE-OF CONDITION)))))))
   => ((:FAILED-IN-THREAD TYPE-ERROR))
 
-== site: sizes
-miser.js             raw     98061  gzip     26231  brotli     23406
-miser.wasm           raw    255159  gzip    117582  brotli    100876
-miser-pthread.js     raw    117916  gzip     30582  brotli     27057
-miser-pthread.wasm   raw    270543  gzip    124001  brotli    106846
-app.mir              raw   3974014  gzip   1098888  brotli    826038
+== octets over miser.HEAPU8, under Node (built/octets.lisp)
+400 vectors passed from four threads, each changed in place and checked, in 5476 ms; the memory had 2 sizes meanwhile
+
+== our libraries' suites on the VM with threads, under Node (built/suites.js)
+Miser demo, features :miser :wasm32 :emscripten
+concurrency-protocol/conformance: passed in 10.4 s. ✓ 91 tests completed All 91 tests passed.
+concurrency-protocol/tests: passed in 0.3 s. ✓ 22 tests completed All 22 tests passed.
+cl-stack-executors/tests: passed in 2.5 s. ✓ 65 tests completed All 65 tests passed.
+cl-stack-executors/promises/tests: passed in 0.0 s. ✓ 4 tests completed All 4 tests passed.
+
+== sizes
+miser-worker.js            raw     99436  gzip     26722  brotli     23831
+miser-worker.wasm          raw    254518  gzip    117300  brotli    100606
+miser-worker-threads.js    raw    120593  gzip     31501  brotli     27822
+miser-worker-threads.wasm  raw    269869  gzip    124196  brotli    106504
+work.mir                   raw   3989370  gzip   1103181  brotli    829210
+
+== browser: threads in one image (headless msedge.exe)
+-- plain server
+{
+  "crossOriginIsolated": false,
+  "withThreads": {
+    "error": "Miser with threads needs a cross-origin isolated page: serve the page over HTTPS, or from localhost, with the headers Cross-Origin-Opener-Policy: same-origin and Cross-Origin-Embedder-Policy: require-corp, and its workers' scripts with the latter. Without them, use the VM without threads, miser-worker.js."
+  },
+  "withoutThreads": {
+    "startMs": 68.2,
+    "memoryMiB": 23.2
+  },
+  "hardwareConcurrency": 32
+}
+-- server that isolates the page
+{
+  "crossOriginIsolated": true,
+  "withThreads": {
+    "threadsAtOnce": "8, then SIMPLE-ERROR: A thread cannot be made: Resource temporarily unavailable",
+    "threadsInTurnInOneCall": "100",
+    "unhandledErrorInAThread": "JOIN-THREAD-ERROR",
+    "reported": [
+      "Unhandled SIMPLE-ERROR: thread 0 fails"
+    ],
+    "hostCallInAThread": "from a thread, on the worker of the VM",
+    "sharedMemory": {
+      "id": 7,
+      "shared": true,
+      "taken": {
+        "TextDecoder.decode": "TypeError",
+        "TextEncoder.encodeInto": "TypeError",
+        "crypto.getRandomValues": "TypeError",
+        "new Blob": "TypeError",
+        "new Response": "taken",
+        "new Request, body": "taken",
+        "new ImageData": "TypeError",
+        "WebSocket.send": "TypeError",
+        "postMessage": "taken",
+        "slice, then TextDecoder": "taken",
+        "crypto.subtle.digest": "TypeError"
+      }
+    },
+    "costs": {
+      "0 threads ready": {
+        "startMs": 43.3,
+        "memoryMiB": 23.2
+      },
+      "4 threads ready": {
+        "startMs": 50.5,
+        "memoryMiB": 23.2
+      },
+      "8 threads ready": {
+        "startMs": 66.4,
+        "memoryMiB": 23.2
+      },
+      "16 threads ready": {
+        "startMs": 110.5,
+        "memoryMiB": 23.2
+      }
+    }
+  },
+  "withoutThreads": {
+    "startMs": 43.5,
+    "memoryMiB": 23.2
+  },
+  "sameWorkMs": {
+    "spin": {
+      "VM without threads": 2824.7,
+      "VM with threads, none made": 3039.8,
+      "shared by 1": 3005.1,
+      "shared by 2": 1713.3,
+      "shared by 4": 877.4,
+      "shared by 8": 471
+    },
+    "allocate": {
+      "VM without threads": 2571.3,
+      "VM with threads, none made": 3085.8,
+      "shared by 1": 2820.6,
+      "shared by 2": 2112.8,
+      "shared by 4": 1245.4,
+      "shared by 8": 1036
+    }
+  },
+  "hardwareConcurrency": 32
+}
+-- our suites, 16 threads ready
+{
+  "concurrency-protocol/conformance": {
+    "answer": "passed",
+    "seconds": 15.4,
+    "tests": "✓ 91 tests completed All 91 tests passed."
+  },
+  "concurrency-protocol/tests": {
+    "answer": "passed",
+    "seconds": 0.2,
+    "tests": "✓ 22 tests completed All 22 tests passed."
+  },
+  "cl-stack-executors/tests": {
+    "answer": "passed",
+    "seconds": 1.5,
+    "tests": "✓ 65 tests completed All 65 tests passed."
+  },
+  "cl-stack-executors/promises/tests": {
+    "answer": "passed",
+    "seconds": 0.1,
+    "tests": "✓ 4 tests completed All 4 tests passed."
+  }
+}
+-- mixed work in four threads
+{
+  "minutes": 10,
+  "samples": [
+    {
+      "s": 10,
+      "rounds": "2514 2505 2493 2480, 0 errors",
+      "callMs": 0.3,
+      "memoryMiB": 710.5
+    },
+    {
+      "s": 20,
+      "rounds": "5071 5055 5055 5028, 0 errors",
+      "callMs": 0.3,
+      "memoryMiB": 710.5
+    },
+    {
+      "s": 30,
+      "rounds": "7568 7552 7542 7539, 0 errors",
+      "callMs": 0.3,
+      "memoryMiB": 710.5
+    },
+    {
+      "s": 60,
+      "rounds": "14962 14973 14904 14922, 0 errors",
+      "callMs": 0.2,
+      "memoryMiB": 710.5
+    },
+    {
+      "s": 120,
+      "rounds": "30334 30417 30093 30058, 0 errors",
+      "callMs": 0.2,
+      "memoryMiB": 710.5
+    },
+    {
+      "s": 180,
+      "rounds": "45643 45789 45281 45128, 0 errors",
+      "callMs": 23.9,
+      "memoryMiB": 710.5
+    },
+    {
+      "s": 240,
+      "rounds": "61013 61266 60660 60425, 0 errors",
+      "callMs": 0.2,
+      "memoryMiB": 710.5
+    },
+    {
+      "s": 300,
+      "rounds": "76189 76350 75851 75304, 0 errors",
+      "callMs": 20.1,
+      "memoryMiB": 710.5
+    },
+    {
+      "s": 360,
+      "rounds": "91201 91320 90746 90220, 0 errors",
+      "callMs": 0.1,
+      "memoryMiB": 710.5
+    },
+    {
+      "s": 420,
+      "rounds": "106000 106107 105521 104991, 0 errors",
+      "callMs": 0.2,
+      "memoryMiB": 710.5
+    },
+    {
+      "s": 481,
+      "rounds": "120972 121115 120459 119863, 0 errors",
+      "callMs": 0.2,
+      "memoryMiB": 710.5
+    },
+    {
+      "s": 541,
+      "rounds": "136601 136807 135994 135475, 0 errors",
+      "callMs": 29,
+      "memoryMiB": 710.5
+    },
+    {
+      "s": 601,
+      "rounds": "151812 151968 151209 150621, 0 errors",
+      "callMs": 0.2,
+      "memoryMiB": 710.5
+    }
+  ],
+  "last": "151813 151969 151210 150622, 0 errors",
+  "slowestCallMs": 29,
+  "mostMemoryMiB": 710.5
+}
+-- rounds in 15 s
+{
+  "threads started at once": "557 551 516 544, 0 errors",
+  "after a short call": "3816 3809 3812 3812, 0 errors"
+}
 
 == browser: two images in two web workers (headless msedge.exe)
--- stock VM, plain static server
+-- VM without threads, plain static server
 {
-  "vm": "miser.js",
+  "vm": "miser-worker.js",
   "crossOriginIsolated": false,
   "sharedArrayBuffer": false,
   "firstImage": {
-    "pageMs": 93.4,
+    "pageMs": 195.9,
     "inWorker": {
-      "scriptMs": 13,
-      "runtimeMs": 24.4,
-      "worldMs": 52,
-      "readyMs": 63.1
+      "scriptMs": 69.7,
+      "runtimeMs": 99.1,
+      "worldMs": 141.9,
+      "readyMs": 142.9
     }
   },
   "secondImage": {
-    "pageMs": 47.7,
+    "pageMs": 63.7,
     "inWorker": {
-      "scriptMs": 5.7,
-      "runtimeMs": 14.4,
-      "worldMs": 39.1,
-      "readyMs": 40.1
+      "scriptMs": 8.7,
+      "runtimeMs": 24.4,
+      "worldMs": 51.2,
+      "readyMs": 51.6
     }
   },
   "whoami": [
@@ -81,19 +291,19 @@ app.mir              raw   3974014  gzip   1098888  brotli    826038
     "ok \"B (call 2)\""
   ],
   "wasmMemoryMiB": {
-    "A": 66.375,
-    "B": 66.375
+    "A": 23.1875,
+    "B": 23.1875
   },
   "roundTripMs": {
-    "pageToWorkerNoLisp": 0,
-    "pageToImage": 0.4,
+    "pageToWorkerNoLisp": 0.1,
+    "pageToImage": 0.3,
     "workerToWorkerNoLisp": 0.1,
-    "pageToImageToImage": 0.8
+    "pageToImageToImage": 0.6
   },
   "peerName": {
     "value": "ok \"A heard from B (call 203)\"",
     "hops": 1,
-    "msInWorker": 0.7
+    "msInWorker": 0.4
   },
   "splitSum": "ok 499500",
   "peerError": "error SIMPLE-ERROR: The peer answered: error TYPE-ERROR: The value 1 is not of type LIST.",
@@ -101,64 +311,57 @@ app.mir              raw   3974014  gzip   1098888  brotli    826038
   "blockingStyle": {
     "value": "ok (499500 :UPPER-HALF-BY \"B (call 208)\")",
     "hops": 2,
-    "medianMs": 1.3
+    "medianMs": 0.8
   },
   "spin": {
-    "oneImageTwice": 130.7,
-    "twoImagesOnceEach": 64.1,
-    "sixImagesOnceEach": 69
+    "oneImageTwice": 152.4,
+    "twoImagesOnceEach": 73.2,
+    "sixImagesOnceEach": 116.3
   },
   "threadsInOneImage": {
     "fourThreads": "error SIMPLE-ERROR: A thread cannot be made: Resource temporarily unavailable",
-    "fourThreadsMs": 9.3,
-    "sameWorkOneThreadMs": 250.3
+    "fourThreadsMs": 3.9,
+    "sameWorkOneThreadMs": 307.4
   },
   "fourMoreImages": {
-    "allReadyMs": 68.8,
+    "allReadyMs": 68.9,
     "eachReadyInWorkerMs": [
-      60,
-      60.1,
-      58.2,
-      56.8
+      56.1,
+      55.4,
+      55,
+      52.6
     ],
     "wasmMemoryMiB": [
-      66.375,
-      66.375,
-      66.375,
-      66.375
+      23.1875,
+      23.1875,
+      23.1875,
+      23.1875
     ]
   },
   "hardwareConcurrency": 32,
   "log": []
 }
--- pthreads VM, plain static server
+-- VM with threads, server sends COOP and COEP
 {
-  "vm": "miser-pthread.js",
-  "crossOriginIsolated": false,
-  "sharedArrayBuffer": false,
-  "startError": "the image did not start within 10 s"
-}
--- pthreads VM, server sends COOP and COEP
-{
-  "vm": "miser-pthread.js",
+  "vm": "miser-worker-threads.js",
   "crossOriginIsolated": true,
   "sharedArrayBuffer": true,
   "firstImage": {
-    "pageMs": 77.7,
+    "pageMs": 189.8,
     "inWorker": {
-      "scriptMs": 5.4,
-      "runtimeMs": 27.9,
-      "worldMs": 45.7,
-      "readyMs": 55.7
+      "scriptMs": 78,
+      "runtimeMs": 125.3,
+      "worldMs": 158.8,
+      "readyMs": 159.6
     }
   },
   "secondImage": {
-    "pageMs": 48.8,
+    "pageMs": 72.9,
     "inWorker": {
-      "scriptMs": 5,
-      "runtimeMs": 26.3,
-      "worldMs": 41.4,
-      "readyMs": 42.3
+      "scriptMs": 8.7,
+      "runtimeMs": 48,
+      "worldMs": 60.9,
+      "readyMs": 61.7
     }
   },
   "whoami": [
@@ -166,19 +369,19 @@ app.mir              raw   3974014  gzip   1098888  brotli    826038
     "ok \"B (call 2)\""
   ],
   "wasmMemoryMiB": {
-    "A": 66.375,
-    "B": 66.375
+    "A": 23.1875,
+    "B": 23.1875
   },
   "roundTripMs": {
-    "pageToWorkerNoLisp": 0.025,
-    "pageToImage": 0.345,
-    "workerToWorkerNoLisp": 0.025,
-    "pageToImageToImage": 0.725
+    "pageToWorkerNoLisp": 0.07,
+    "pageToImage": 0.31,
+    "workerToWorkerNoLisp": 0.065,
+    "pageToImageToImage": 0.64
   },
   "peerName": {
     "value": "ok \"A heard from B (call 203)\"",
     "hops": 1,
-    "msInWorker": 0.68
+    "msInWorker": 0.755
   },
   "splitSum": "ok 499500",
   "peerError": "error SIMPLE-ERROR: The peer answered: error TYPE-ERROR: The value 1 is not of type LIST.",
@@ -186,31 +389,31 @@ app.mir              raw   3974014  gzip   1098888  brotli    826038
   "blockingStyle": {
     "value": "ok (499500 :UPPER-HALF-BY \"B (call 208)\")",
     "hops": 2,
-    "medianMs": 1.195
+    "medianMs": 0.985
   },
   "spin": {
-    "oneImageTwice": 116.1,
-    "twoImagesOnceEach": 57.7,
-    "sixImagesOnceEach": 63.4
+    "oneImageTwice": 160.2,
+    "twoImagesOnceEach": 122,
+    "sixImagesOnceEach": 121.1
   },
   "threadsInOneImage": {
     "fourThreads": "ok (1744528 1744528 1744528 1744528)",
-    "fourThreadsMs": 95.6,
-    "sameWorkOneThreadMs": 245.3
+    "fourThreadsMs": 131.8,
+    "sameWorkOneThreadMs": 273.8
   },
   "fourMoreImages": {
-    "allReadyMs": 95.1,
+    "allReadyMs": 109.2,
     "eachReadyInWorkerMs": [
-      81.5,
-      84,
-      84.8,
-      85.4
+      75.3,
+      78.1,
+      93.9,
+      94.1
     ],
     "wasmMemoryMiB": [
-      66.375,
-      66.375,
-      66.375,
-      66.375
+      23.1875,
+      23.1875,
+      23.1875,
+      23.1875
     ]
   },
   "hardwareConcurrency": 32,

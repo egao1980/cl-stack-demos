@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lisp threads in one web worker's image</title>
+<style>
+  body { font: 15px/1.45 system-ui, sans-serif; margin: 2rem auto; max-width: 52rem; padding: 0 1rem; }
+  pre { font: 13px ui-monospace, Consolas, monospace; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>Lisp threads in one web worker's image</h1>
+<p>This page is <b id="isolated"></b>. It starts the Miser VM with threads, which needs a cross-origin isolated page. If that fails, it says why and starts the VM without threads.</p>
+<pre id="out">running…</pre>
+<script src="page.js"></script>
+</body>
+</html>
