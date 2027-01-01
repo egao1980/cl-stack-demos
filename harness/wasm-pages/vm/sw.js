@@ -10,7 +10,8 @@ const CACHE = PREFIX + 'BUILD_ID';
 const FILES = ['./', APP_FILES];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)));
+  // no-cache: ask the server; the browser's own copy may be of the last build
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES.map((file) => new Request(file, { cache: 'no-cache' })))));
 });
 
 self.addEventListener('activate', (event) => {
