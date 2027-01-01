@@ -61,11 +61,11 @@ async function connect(port) {
 
 async function launch(profile) {
   const debugPort = 9300 + Math.floor(Math.random() * 500);
-  const child = spawn(browser, ['--headless=new', `--remote-debugging-port=${debugPort}`, `--user-data-dir=${profile}`,
+  const child = spawn(browser, ['--headless=new', '--use-mock-keychain', `--remote-debugging-port=${debugPort}`, `--user-data-dir=${profile}`,
     '--no-first-run', '--no-default-browser-check', '--window-size=900,720', 'about:blank'], { stdio: 'ignore' });
   const cdp = await connect(debugPort);
   // The launcher's children outlive it: stop the tree this script started.
-  const kill = () => { try { execFileSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' }); } catch { child.kill(); } };
+  const kill = () => { if (process.platform !== 'win32') return child.kill(); try { execFileSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' }); } catch { child.kill(); } };
   const quit = async () => {
     const gone = new Promise((resolve) => { child.on('exit', resolve); });
     await cdp.send('Browser.close').catch(() => {});
@@ -153,7 +153,9 @@ async function openTab(cdp, context) {
     let page = await tab.results();
     check('the chart is drawn', page.operations > 30 && page.pictures >= 1, `${page.operations} operations, ${page.lastMs.toFixed(1)} ms in Lisp`);
     check('requests that failed', server.log.slice(before).filter((r) => r.status >= 400).length === 0);
-    // The canvas on the screen: not blank, and as many pixels as the device has.
+    // The canvas on the screen: not blank, and as many pixels as the device has. The element
+    // has its new size once the worker's picture is on the page.
+    await tab.settled('the picture on the page', "document.getElementById('main').width === Math.round(document.getElementById('main').getBoundingClientRect().width * devicePixelRatio)", 5000).catch(() => {});
     const look = await tab.evaluate(`(async () => {
       const canvas = document.getElementById('main');
       const box = canvas.getBoundingClientRect();

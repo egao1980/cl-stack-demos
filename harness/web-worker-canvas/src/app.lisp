@@ -217,6 +217,41 @@
       (html:canvas-info name))
     t))
 
+;; Pixels both ways. "picture" makes one in Lisp, "image" gives it to JavaScript, "photo"
+;; draws it, "read-back" gets the pixels of a canvas. Each is a message of its own, so the
+;; page can time the crossing alone.
+(defvar *picture* nil "(width height pixels), a pixel being (red green blue alpha).")
+
+(bridge:define-operation "picture" (arguments)
+  (let ((width (gethash "width" arguments))
+        (height (gethash "height" arguments)))
+    (setf *picture*
+          (list width height
+                (coerce (loop for y below height
+                              nconc (loop for x below width
+                                          collect (list (mod x 256) (mod y 256) (mod (logxor x y) 256) 255)))
+                        'vector)))
+    t))
+
+(bridge:define-operation "image" (arguments)
+  (destructuring-bind (width height pixels) *picture*
+    (html:html-image-name (html:make-html-image (gethash "name" arguments) width height pixels))))
+
+(bridge:define-operation "photo" (arguments)
+  (destructuring-bind (width height pixels) *picture*
+    (let ((name (gethash "canvas" arguments))
+          (image (html:make-html-image "photo" width height pixels)))
+      (html:resize-canvas name (gethash "width" arguments) (gethash "height" arguments))
+      (canvas:render-draw-list (renderer) (canvas:make-draw-list (canvas:draw-image image 0 0 width height)) name)
+      (html:release-html-image image)
+      ;; what comes back is what went out
+      (let ((octets (html:canvas-pixels name :width width :height height))
+            (at -1))
+        (every (lambda (pixel) (every (lambda (channel) (= channel (aref octets (incf at)))) pixel)) pixels)))))
+
+(bridge:define-operation "read-back" (arguments)
+  (length (html:canvas-pixels (gethash "canvas" arguments))))
+
 ;; A font file as a family; the page hears in a later message whether it came.
 (bridge:define-operation "font" (arguments)
   (html:load-font (gethash "family" arguments) (gethash "url" arguments)

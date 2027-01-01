@@ -73,7 +73,7 @@ async function load(world) {
   const main = fakeCanvas(300, 150);
   htmlCanvas.attach('main', main, { pixelRatio: 2 });
   htmlCanvas.attachRemote('remote', (batch) => batches.push(batch), { width: 640, height: 360, pixelRatio: 1 });
-  const miser = await createMiser({ hostFunctions: jsBridge.hostFunctions });
+  const miser = jsBridge.attach(await createMiser({ hostFunctions: jsBridge.hostFunctions }));
   miser.FS.writeFile('/app.toml', fs.readFileSync(path.join(site, 'app.toml')));
   miser.boot(fs.readFileSync(world));
   assert.equal(miser.call('web-worker-canvas:start', '/app.toml'), 'started');
@@ -156,6 +156,20 @@ async function tests(name, world) {
     assert.equal(op('refused', { canvas: 'main', restart: true }), 1, 'the rectangle, without the text');
     assert.equal(called('fillText').length, before);
     return refused.error.message;
+  });
+
+  await check('pixels: an image goes out as octets, a read-back comes in', () => {
+    op('picture', { width: 8, height: 4 });
+    const made = [];
+    const real = globalThis.ImageData;
+    globalThis.ImageData = class { constructor(data) { made.push(...data); } };
+    try { assert.equal(op('image', { name: 'small' }), 'small'); } finally { globalThis.ImageData = real; }
+    assert.equal(made.length, 128);
+    assert.deepEqual(made.slice(4 * 11, 4 * 12), [3, 1, 2, 255]);
+    main.width = 30; main.height = 20;
+    assert.equal(op('read-back', { canvas: 'main' }), 4 * 30 * 20);
+    assert.equal(jsBridge.keptOctets(), 0);
+    return '8 x 4 out, 30 x 20 in';
   });
 
   await check('no such canvas: the failure of JavaScript is a condition', () => {

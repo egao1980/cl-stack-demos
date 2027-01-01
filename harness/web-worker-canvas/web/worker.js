@@ -34,7 +34,7 @@ async function start({ config = {}, canvases = {}, pixelRatio = 1, remote = {} }
       print: (line) => console.log(line),
       printErr: (line) => console.error(line),
       hostFunctions: jsBridge.hostFunctions,
-    }),
+    }).then((vm) => jsBridge.attach(vm)), // pixels go straight to and from the VM's memory
     bytes('app.mir'),
     bytes('app.toml'),
   ]);
