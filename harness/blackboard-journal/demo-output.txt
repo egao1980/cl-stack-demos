@@ -1,9 +1,21 @@
 ; cl-repo: dependencies from cl-repo.lock (16 packages)
-; compiling file "~/cl-stack-demos/harness/blackboard-journal/src/demo.lisp" (written 01 JAN 2027 01:20:28 PM):
+; compiling file "~/.local/share/cl-repository/systems/blackboard-journal/0.3.0/src/package.lisp" (written 01 JAN 2027 02:12:04 PM):
 
-; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/D/work/cl-workspace/lane-cl-stack-demos-bb-journal-order-e5d3/harness/blackboard-journal/src/demo-tmpGHU3ALSV.fasl
-; compilation finished in 0:00:00.016
-blackboard-journal 0.2.0 on blackboard-protocol 0.6.0, task-protocol 0.9.1 (SBCL 2.6.11)
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/blackboard-journal/0.3.0/src/package-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.002
+; compiling file "~/.local/share/cl-repository/systems/blackboard-journal/0.3.0/src/protocol.lisp" (written 01 JAN 2027 02:12:04 PM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/blackboard-journal/0.3.0/src/protocol-tmpAAURSO1.fasl
+; compilation finished in 0:00:00.084
+; compiling file "~/cl-stack-demos/harness/blackboard-journal/src/package.lisp" (written 01 JAN 2027 02:10:38 PM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/D/work/cl-workspace/lane-cl-stack-demos-bb-journal-snapshots-9c14/harness/blackboard-journal/src/package-tmp5GEXGEG5.fasl
+; compilation finished in 0:00:00.001
+; compiling file "~/cl-stack-demos/harness/blackboard-journal/src/demo.lisp" (written 01 JAN 2027 02:11:05 PM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/D/work/cl-workspace/lane-cl-stack-demos-bb-journal-snapshots-9c14/harness/blackboard-journal/src/demo-tmpAR3FSGEY.fasl
+; compilation finished in 0:00:00.038
+blackboard-journal 0.3.0 on blackboard-protocol 0.6.0, task-protocol 0.10.0 (SBCL 2.6.11)
 
 == 1. Eight threads add to one section; the journal has their order
   in memory:          :count = 1600
@@ -34,4 +46,32 @@ blackboard-journal 0.2.0 on blackboard-protocol 0.6.0, task-protocol 0.9.1 (SBCL
     write-section (:WORKSPACE NIL :KEY :HANDLER :VALUE "#<a function>")
   memory has a function: T; replayed: "#<a function>"
 
-11 checks, 0 mismatches
+== 5. A snapshot is one event; replay starts from the newest one
+  50006 events, then the snapshot:
+    snapshot-blackboard (:SECTIONS
+                         ((:TITLE "Plan") (:OWNER "ada") (:COUNT 49999)) :STEPS
+                         (("fork-workspace"
+                           (:NAME "draft" :PARENT NIL :MAX-STEPS NIL))
+                          ("write-section"
+                           (:WORKSPACE "draft" :KEY :TITLE :VALUE
+                            "Plan, second draft"))
+                          ("remove-section" (:WORKSPACE "draft" :KEY :OWNER))
+                          ("enqueue-ksar"
+                           (:ID "review-1" :WATCHER-ID
+                            HARNESS-DEMOS-BLACKBOARD-JOURNAL::REVIEW :WORKSPACE
+                            NIL :TRIGGERED-KEY :TITLE :PRIORITY 0 :STATUS
+                            :PENDING :STEP 0))))
+  replayed from the snapshot and 3 events after it:
+    root      ((:COUNT . 49999) (:OWNER . "grace") (:TITLE . "Plan"))
+    workspace (("draft" :ACTIVE
+                ((:COUNT . 49999) (:NOTE . "after the snapshot")
+                 (:TITLE . "Plan, second draft"))))
+    agenda    2 KSARs
+  replay of 50006 events: 29.5 ms without a snapshot, 3.1 ms with one
+
+== 6. compact-journal keeps the board; no journal, no snapshot
+  after task-protocol:compact-journal the journal has 2 events
+  replayed: ((:A . 1) (:B . 2) (:C . 3))
+  a board with no journal: BLACKBOARD-ERROR, a snapshot of a board that has no journal
+
+16 checks, 0 mismatches
