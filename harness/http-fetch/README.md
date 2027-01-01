@@ -1,13 +1,13 @@
 # http-fetch demo: HTTP requests from Lisp in a web worker
 
-`harness-demos-http-fetch` shows **http-backend-fetch 0.2.0** ([cl-stack#1479](https://github.com/egao1980/cl-stack/issues/1479)) from GHCR: the `http-protocol` client backend for a Common Lisp image in a web worker. The browser makes the requests, through `XMLHttpRequest` for blocking ones and `fetch` for the others.
+`harness-demos-http-fetch` shows **http-backend-fetch 0.3.0** ([cl-stack#1479](https://github.com/egao1980/cl-stack/issues/1479)) from GHCR: the `http-protocol` client backend for a Common Lisp image in a web worker. The browser makes the requests, through `XMLHttpRequest` for blocking ones and `fetch` for the others.
 
 The application is [`src/app.lisp`](src/app.lisp). It calls `http:get` and `send-async` as on any other target, and names no backend: `cl-stack-web-worker` 0.4.2 sets it. It runs in two places:
 
 | | The browser is | Output |
 |---|---|---|
-| **In a browser** | Edge or Chrome; the Lisp image is Miser in WebAssembly, in a web worker | [`browser-output.txt`](browser-output.txt), [video](http-fetch.mp4) |
-| **On any Lisp** | the loopback bridge of `js-bridge-protocol`; the tour is [`src/demo.lisp`](src/demo.lisp) | [`demo-output.txt`](demo-output.txt), SBCL on Windows x64 |
+| **In a browser** | Edge or Chrome; the Lisp image is Miser in WebAssembly, in a web worker | [`browser-output.txt`](browser-output.txt), [video](http-fetch.mp4), both made with 0.2.0 |
+| **On any Lisp** | the loopback bridge of `js-bridge-protocol`; the tour is [`src/demo.lisp`](src/demo.lisp) | [`demo-output.txt`](demo-output.txt), SBCL on macOS arm64 |
 
 ## In a browser
 
@@ -49,7 +49,7 @@ cl-repo run -- sbcl --non-interactive --no-userinit --eval '(require :asdf)' \
   --eval '(uiop:quit (if (harness-demos-http-fetch:run-demos) 0 1))'
 ```
 
-On Windows with Roswell, put `ros +Q run` in place of `sbcl`. `run-demos` returns NIL if any check fails. The run shows the same five steps, and in the last one also `:proxy`, `:max-redirects`, `:cookies` and `:want-stream` refused, and the restart `continue`, which sends the request without the option.
+On Windows with Roswell, put `ros +Q run` in place of `sbcl`. `run-demos` returns NIL if any check fails. The run shows the same five steps, and in the last one also `:proxy`, `:max-redirects`, `:cookies` and `:want-stream` refused, and the restart `continue`, which sends the request without the option. A sixth step shows the cache mode of a request and of a backend, as it reaches the browser, and the refusal of a mode that does not exist; [`web-worker-pwa/`](../web-worker-pwa/) shows what a mode does.
 
 ## Notes
 

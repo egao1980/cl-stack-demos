@@ -4,7 +4,7 @@
   :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ((:version "cl-stack-web-worker" "0.4.2")
-               (:version "http-backend-fetch" "0.2.0")
+               (:version "http-backend-fetch" "0.3.0")
                (:version "web-worker-storage" "0.1.1")
                (:version "js-bridge-protocol" "0.2.0")
                (:version "cl-stack-pathlib" "0.30.1")

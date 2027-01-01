@@ -1,4 +1,4 @@
-http-backend-fetch 0.2.0, http-protocol 0.17.0, cl-stack-web-worker 0.4.2, SBCL 2.6.11
+http-backend-fetch 0.3.0, http-protocol 0.17.0, cl-stack-web-worker 0.4.2, SBCL 2.6.11
 The loopback bridge plays the browser; the application is src/app.lisp.
   ok   start-app chose the HTTP backend: "fetch"
 1. A JSON document, with a blocking request
@@ -36,4 +36,15 @@ The loopback bridge plays the browser; the application is src/app.lisp.
   ok   :want-stream in a blocking request: :WANT-STREAM
     [browser] GET https://page.example/
   ok   CONTINUE sends the request without the option: 200
+6. The browser's HTTP cache
+    [browser] GET https://page.example/board
+  ok   no mode: the browser may answer from its cache, offline too: "default"
+    [browser] GET https://page.example/board
+  ok   a mode for one request: "no-cache"
+    [browser] GET https://page.example/board
+  ok   a mode for the backend: "no-store"
+    [browser] GET https://page.example/board
+  ok   the request goes before the backend: "default"
+    UNSUPPORTED-OPERATION: Unsupported HTTP operation :CACHE — :NEVER is not a cache mode: :default, :no-store, :no-cache, :reload or :force-cache
+  ok   no such mode, and CONTINUE: a backend with the browser's default: :DEFAULT
 All checks passed.
