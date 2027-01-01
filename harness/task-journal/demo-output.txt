@@ -1,0 +1,72 @@
+; cl-repo: dependencies from cl-repo.lock (11 packages)
+; compiling file "~/.local/share/cl-repository/systems/task-protocol/0.10.0/src/package.lisp" (written 01 JAN 2027 02:11:53 PM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/task-protocol/0.10.0/src/package-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.004
+; compiling file "~/.local/share/cl-repository/systems/task-protocol/0.10.0/src/conditions.lisp" (written 01 JAN 2027 02:11:53 PM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/task-protocol/0.10.0/src/conditions-tmpAAURSO1.fasl
+; compilation finished in 0:00:00.028
+; compiling file "~/.local/share/cl-repository/systems/task-protocol/0.10.0/src/events.lisp" (written 01 JAN 2027 02:11:53 PM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/task-protocol/0.10.0/src/events-tmp5GEXGEG5.fasl
+; compilation finished in 0:00:00.121
+; compiling file "~/.local/share/cl-repository/systems/task-protocol/0.10.0/src/codec.lisp" (written 01 JAN 2027 02:11:53 PM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/task-protocol/0.10.0/src/codec-tmpAR3FSGEY.fasl
+; compilation finished in 0:00:00.060
+; compiling file "~/.local/share/cl-repository/systems/task-protocol/0.10.0/src/protocol.lisp" (written 01 JAN 2027 02:11:53 PM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/task-protocol/0.10.0/src/protocol-tmpJAIDFZTC.fasl
+; compilation finished in 0:00:00.170
+; compiling file "~/.local/share/cl-repository/systems/task-protocol/0.10.0/src/journal.lisp" (written 01 JAN 2027 02:11:53 PM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/task-protocol/0.10.0/src/journal-tmp8V3J6PE9.fasl
+; compilation finished in 0:00:00.158
+; compiling file "~/.local/share/cl-repository/systems/task-protocol/0.10.0/src/lock.lisp" (written 01 JAN 2027 02:11:53 PM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/task-protocol/0.10.0/src/lock-tmp9V47YWQF.fasl
+; compilation finished in 0:00:00.005
+; compiling file "~/.local/share/cl-repository/systems/task-protocol/0.10.0/src/jobs.lisp" (written 01 JAN 2027 02:11:53 PM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/task-protocol/0.10.0/src/jobs-tmp9BN22RMA.fasl
+; compilation finished in 0:00:00.020
+; compiling file "~/.local/share/cl-repository/systems/task-protocol/0.10.0/src/queue-memory.lisp" (written 01 JAN 2027 02:11:53 PM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/C/Users/egao1/.local/share/cl-repository/systems/task-protocol/0.10.0/src/queue-memory-tmp1CXFJSK9.fasl
+; compilation finished in 0:00:00.183
+; compiling file "~/cl-stack-demos/harness/task-journal/src/package.lisp" (written 01 JAN 2027 02:11:30 PM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/D/work/cl-workspace/lane-cl-stack-demos-task-journal-append-2f8a/harness/task-journal/src/package-tmpX4BRKI0R.fasl
+; compilation finished in 0:00:00.001
+; compiling file "~/cl-stack-demos/harness/task-journal/src/demo.lisp" (written 01 JAN 2027 02:11:30 PM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/D/work/cl-workspace/lane-cl-stack-demos-task-journal-append-2f8a/harness/task-journal/src/demo-tmpQ371UGST.fasl
+; compilation finished in 0:00:00.024
+task-protocol 0.10.0 (SBCL 2.6.11)
+
+== 1. Four threads append to one journal; every event is there
+  appended 4 x 300, in the journal: 1200 events, 1200 distinct keys
+  numbered 1 to 1200 in journal order: yes
+  (task-protocol 0.9.1 kept 543 to 744 of the 1200, with no error)
+
+== 2. An append costs the same on a long history
+  20000 appends and 200000 appends to one task, best of 3 each
+  ten times the events in under 40 times the time: yes
+  (measured on Windows x64, SBCL 2.6.11: 8 ms and 104 ms;
+   task-protocol 0.9.1: 1089 ms for the 20000)
+
+== 3. delete-task-events-before drops what a snapshot replaces
+  5 events, then the caller's own snapshot event: seqs (1 2 3 4 5 6)
+  (delete-task-events-before journal "job" 6) -> 5 removed
+  left: seqs (6), the first is "snapshot"
+  again: 0 removed; the other task still has seqs (1 2)
+  two more events continue the numbering: seqs (6 7 8)
+  beside 3 x 300 appends: removed + left = 900, left is the newest run up to 900: yes
+
+== 4. A SEQ that is not an integer is refused (failure path)
+  seq "3": SIMPLE-TYPE-ERROR, datum "3", expected INTEGER
+  nothing was removed: seqs (1 2 3 4)
+  answered with store-value 3: 2 removed, seqs (3 4)
+
+16 checks, 0 mismatches
