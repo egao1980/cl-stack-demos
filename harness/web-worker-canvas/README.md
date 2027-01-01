@@ -25,7 +25,7 @@ Then open <http://127.0.0.1:8496/>. The page has to come over HTTP, and says so 
 - **Animate**: Lisp asks the browser for each frame (`requestAnimationFrame` in the worker) and tells the page when one is drawn.
 - Zoom the page, move the window to another screen, or switch the system to dark: the picture follows the pixel ratio and the colour scheme.
 
-`build.ps1` needs Docker, `cl-repo`, Node 20 or later, Edge or Chrome, and `ffmpeg`. It uses the toolchain container of the neighbour [`wasm-worker/`](../wasm-worker/), builds the VM from a pinned commit of Miser, loads the application on it, saves the world whole and stripped, and **fails if the site names the build machine** (its host name, the user name, a workspace path) ([`web/build-site.sh`](web/build-site.sh)). Then it runs the site under Node.js and in a headless browser with a new profile, and makes the video from the browser's frames ([`web/measure.js`](web/measure.js)):
+`build.ps1` needs Docker, `cl-repo`, Node 20 or later, Edge or Chrome, and `ffmpeg`. It uses the toolchain container of the neighbour [`wasm-worker/`](../wasm-worker/), builds the VM from a pinned commit of Miser, loads the application on it, saves the world whole and stripped, and **fails if the site names the build machine** (its host name, the user name, a workspace path) ([`web/bundle-in-container.sh`](web/bundle-in-container.sh), [`web/build-site.sh`](web/build-site.sh)). Then it runs the site under Node.js and in a headless browser with a new profile, and makes the video from the browser's frames ([`web/measure.js`](web/measure.js)):
 
 ```powershell
 ffmpeg -y -framerate 8 -i work/out/frames/f%04d.png -vf scale=900:-2 -c:v libx264 -pix_fmt yuv420p -crf 30 -movflags +faststart chart.mp4
@@ -36,6 +36,16 @@ On macOS or Linux, without Docker, on a built Miser checkout ([`build.sh`](build
 ```sh
 MISER=<checkout> BROWSER='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' ./build.sh
 ```
+
+There `cl-repo` 0.59.0 builds the world in one command, and `build.sh` only adds the page to it ([Build for another platform](https://github.com/egao1980/cl-repository/blob/main/docs/reference.md#build-for-another-platform)):
+
+```sh
+cl-repo bundle --target emscripten/wasm32 --miser <checkout> --output <dir>
+```
+
+- The dependencies are resolved for Miser in the browser. The `.asd` names the facades only; `js-bridge-backend-miser` and `unicode-backend-cl-unicode` come through their `(:feature …)` dependencies.
+- The sources are loaded on the WebAssembly VM under Node.js. `:cl-repo (:bundle …)` in the `.asd` names the functions that `worker.js` calls and [`web/js-modules.lisp`](web/js-modules.lisp), which puts the JavaScript halves of the loaded systems into the bundle.
+- A library with natives and no build for the browser is refused. `demo-output.txt` starts with that: a project on `cl-stack-ssl`. The Lisp condition is `target-natives-missing`; its `continue` restart goes on with the Lisp sources.
 
 ## The application
 
@@ -73,13 +83,13 @@ Headless Chrome 160 on macOS, Apple silicon, server on the same machine, from th
 
 | | |
 |---|---|
-| First picture after the page started, median of 7 first visits | 123 ms (the world boots in 15 ms, Lisp draws for 78.2 ms) |
-| A later picture, median of 30 | 36.2 ms, of which Lisp 36.1 ms |
-| …of that: building the chart's draw list / resolving and encoding / JSON | 18 / 12 / 5 ms |
-| JavaScript drawing the batch | 0.052 ms |
-| One call of JavaScript from Lisp | 0.1 ms |
-| The same batch posted to the page and drawn there | 36.2 ms |
-| Animation | 25.8 frames a second |
+| First picture after the page started, median of 7 first visits | 120 ms (the world boots in 14 ms, Lisp draws for 77.1 ms) |
+| A later picture, median of 30 | 35.2 ms, of which Lisp 35 ms |
+| …of that: building the chart's draw list / resolving and encoding / JSON | 19 / 10 / 6 ms |
+| JavaScript drawing the batch | 0.051 ms |
+| One call of JavaScript from Lisp | 0.09 ms |
+| The same batch posted to the page and drawn there | 33.9 ms |
+| Animation | 25.9 frames a second |
 | The 41 conformance cases | 0.5 s |
 | Download of a first visit, brotli | 1.28 MB in 13 files; the world is 1.13 MB |
 | WebAssembly memory | 26.0625 MiB |
@@ -89,7 +99,7 @@ Pixels, medians of 9. The columns for 0.1.0 and for base64 are runs of the same 
 | | canvas-backend-html 0.1.0, JSON numbers | 0.2.0 | 0.2.0 without `jsBridge.attach`, base64 |
 |---|---|---|---|
 | Lisp reads back 640 × 360 pixels | 2336 ms | 1.2 ms | 678 ms |
-| Lisp makes an image of 256 × 256 pixels | 672 ms | 20.9 ms | 253 ms |
+| Lisp makes an image of 256 × 256 pixels | 672 ms | 19.8 ms | 253 ms |
 
 Nearly all of the image's time is Lisp packing one list a pixel (18 ms without the JavaScript part, under Node.js). The first version of this demo, in headless Edge 159 on Windows x64, needed 70.3 ms a picture and 307 ms to the first one; that is another machine, browser and Miser.
 

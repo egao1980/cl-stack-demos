@@ -1,16 +1,50 @@
 Miser b6f2b6a623334b4f220927f7c97e837f3e70043a, Emscripten 4.0.20, wasm32; built on Darwin arm64
 
-== the world and the site, and the site under Node.js
-loaded on the wasm VM in 116 s:
+== the world, with cl-repo
+cl-repo 0.59.0
+$ cl-repo sync --target emscripten/wasm32      # a project on cl-stack-ssl
+Error: cl-repo: 1 package of this build has native parts and none for emscripten/wasm32:
+  cl-stack-ssl 3.5.9.32: it has overlays for darwin/amd64, darwin/arm64, linux/amd64, linux/arm64, windows/amd64
+Leave such a dependency out with (:feature ...), or publish an overlay for emscripten/wasm32
+$ cl-repo bundle --target emscripten/wasm32 --miser <miser> --work <work>/work --output <work>/bundle
+; cl-repo: dependencies from cl-repo.lock (78 packages)
+; cl-repo: exported 78 packages to <work>/work/systems/
+; cl-repo: compiling ASDF on the wasm VM
+; cl-repo: loading harness-demos-web-worker-canvas on the wasm VM and saving its world
+Bundled harness-demos-web-worker-canvas: <work>/bundle/app.mir
+<work>/bundle/
+in 373 s; what the VM said last:
 cl-stack-web-worker 0.4.2
 js-bridge-backend-miser 0.2.0
 js-bridge-protocol 0.2.0
 canvas-protocol 0.22.0
 canvas-backend-html 0.2.0
 theme-protocol 0.1.0
+(:BUNDLE-FORMAT 1
+ :NAME "app"
+ :SYSTEM "harness-demos-web-worker-canvas"
+ :VERSION "0.1.0"
+ :EXECUTABLE NIL
+ :WORLD "app.mir"
+ :ENTRY-POINT NIL
+ :KEEP-FUNCTIONS ("web-worker-canvas:start" "web-worker-canvas:entry")
+ :OS "emscripten"
+ :ARCH "wasm32"
+ :LISP (:TYPE "Miser")
+ :VM ("miser-worker.js" "miser-worker.wasm")
+ :DATA ("js/html-canvas.js" "js/http-fetch.js" "js/js-bridge.js" "js/modules.js" "js/web-worker-storage.js" "js/web-worker.js")
+$ cl-repo bundle … --strip-level 0 --output <work>/whole
+; cl-repo: dependencies from cl-repo.lock (78 packages)
+; cl-repo: <work>/work/systems/ has these 78 packages
+; cl-repo: loading harness-demos-web-worker-canvas on the wasm VM and saving its world
+Bundled harness-demos-web-worker-canvas: <work>/whole/app.mir
+<work>/whole/
+in 14 s, with the compiled files of the first
+
+== the site, and the site under Node.js
 importScripts('js/js-bridge.js','js/html-canvas.js','js/http-fetch.js','js/web-worker.js','js/web-worker-storage.js');
 no trace of the build machine in the site
-app.mir                raw   6608900  gzip   1624556  brotli   1131775
+app.mir                raw   6609592  gzip   1624490  brotli   1133205
 miser-worker.wasm      raw    254518  gzip    116456  brotli    100606
 miser-worker.js        raw     99436  gzip     26826  brotli     23831
 js/html-canvas.js      raw     13960  gzip      4625  brotli      4022
@@ -24,8 +58,8 @@ page.js                raw      2575  gzip      1037  brotli       890
 index.html             raw      6334  gzip      2700  brotli      2168
 tests.html             raw     18326  gzip      6305  brotli      5412
 app.toml               raw        85  gzip       105  brotli        78
-total                  raw   7047278                  brotli   1281815
-the world with nothing stripped: 38964474 bytes
+total                  raw   7047970                  brotli   1283245
+the world with nothing stripped: 38348473 bytes
 the site under Node.js: app.mir, stripped
   ok   canvas-protocol on the VM: a chart, its bounds, the recording renderer, a frozen page: 75 operations, bounds 9.5 8 620.5 348, a frozen page of 25329 characters
   ok   canvas-protocol's fixed measurer: a width, or the condition: measures
@@ -57,8 +91,8 @@ all 22 passed
 opened as a file
   ok   the page says what to do
 tests.html: what Lisp draws, read back
-  ok   a worker has FontFace, its own font set and requestAnimationFrame: {"bootMs":15,"memoryMiB":26.0625,"fontFace":true,"animationFrame":true}
-  ok   canvas-protocol on the VM: a chart, its bounds, the recording renderer, a frozen page: 75 operations, a frozen page of 25329 characters, 166 ms
+  ok   a worker has FontFace, its own font set and requestAnimationFrame: {"bootMs":14.400000095367432,"memoryMiB":26.0625,"fontFace":true,"animationFrame":true}
+  ok   canvas-protocol on the VM: a chart, its bounds, the recording renderer, a frozen page: 75 operations, a frozen page of 25329 characters, 160 ms
   ok   canvas-protocol's fixed measurer: a width, or the condition: measures
   ok   canvas-protocol's draw conformance, 41 cases as pixels: 41 cases, 0.5 s
   ok   the width Lisp laid out is the width the page measures, 45 texts in 5 fonts: equal, bit for bit
@@ -75,16 +109,16 @@ tests.html: what Lisp draws, read back
   ok   a canvas that is not there is a condition: The JavaScript function canvas.info failed: CanvasMissing: no canvas nowhere
   ok   a font file that is not there: the error callback, in a later message: The JavaScript function canvas.loadFont failed: NetworkError: A network error occurred.
 index.html: the chart
-  ok   the chart is drawn: 112 operations, 45.0 ms in Lisp
+  ok   the chart is drawn: 112 operations, 43.2 ms in Lisp
   ok   requests that failed
   ok   the canvas has the pixels of its box: {"width":866,"height":384,"cssWidth":866,"cssHeight":384,"ratio":1}
   ok   more points: another picture
   ok   a smaller box: Lisp lays the chart out again: 4 pictures
   ok   a device pixel ratio of 2: twice the pixels each way: 960 x 576
   ok   a dark scheme: another picture
-  ok   animated: 12 frames a second while the frames of the video are taken
+  ok   animated: 14 frames a second while the frames of the video are taken
   ok   and stopped
 measured (medians of 7 first visits)
-  first picture 123 ms after the page started; the world boots in 15 ms; the first picture takes Lisp 78.2 ms
-  download 1276403 bytes in 13 files (brotli): index.html page.js worker.js miser-worker.js js/modules.js js/js-bridge.js js/html-canvas.js js/http-fetch.js js/web-worker.js js/web-worker-storage.js miser-worker.wasm app.mir app.toml
+  first picture 120 ms after the page started; the world boots in 14 ms; the first picture takes Lisp 77.1 ms
+  download 1277833 bytes in 13 files (brotli): index.html page.js worker.js miser-worker.js js/modules.js js/js-bridge.js js/html-canvas.js js/http-fetch.js js/web-worker.js js/web-worker-storage.js miser-worker.wasm app.mir app.toml
 all 27 passed

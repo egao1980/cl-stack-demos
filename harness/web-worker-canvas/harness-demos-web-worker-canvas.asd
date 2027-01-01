@@ -7,12 +7,12 @@
                (:version "js-bridge-protocol" "0.2.0")
                (:version "canvas-protocol" "0.22.0")
                (:version "canvas-backend-html" "0.2.0")
-               (:version "json-protocol" "0.22.1")
-               ;; For the browser's world: the facade and cl-stack-unicode depend on these on
-               ;; Miser only, and cl-repo resolves for the Lisp that runs it
-               ;; (cl-repository#657).
-               (:version "js-bridge-backend-miser" "0.2.0")
-               "unicode-backend-cl-unicode")
+               (:version "json-protocol" "0.22.1"))
+  ;; cl-repo bundle --target emscripten/wasm32: what worker.js calls by name, and the file
+  ;; that puts the JavaScript halves of the loaded systems into the bundle.
+  :properties (:cl-repo (:bundle (:name "app"
+                                  :keep-functions ("web-worker-canvas:start" "web-worker-canvas:entry")
+                                  :after-load "web/js-modules.lisp")))
   :serial t
   :pathname "src"
   :components ((:file "package")
