@@ -1,21 +1,332 @@
 ; cl-repo: dependencies from cl-repo.lock (16 packages)
-; compiling file "~/.local/share/cl-repository/systems/blackboard-journal/0.3.0/src/package.lisp" (written 01 JAN 2027 02:12:04 PM):
+; compiling file "~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/package.lisp" (written 27 DEC 2026 10:26:39 AM):
 
-; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/blackboard-journal/0.3.0/src/package-tmpGHU3ALSV.fasl
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/package-tmpGHU3ALSV.fasl
+; compilation finished in 0:00:00.003
+; compiling file "~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/conditions.lisp" (written 27 DEC 2026 10:26:39 AM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/conditions-tmpAAURSO1.fasl
+; compilation finished in 0:00:00.029
+; compiling file "~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/octets.lisp" (written 27 DEC 2026 10:26:39 AM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/octets-tmp5GEXGEG5.fasl
+; compilation finished in 0:00:00.026
+; compiling file "~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/babel-adapter.lisp" (written 27 DEC 2026 10:26:39 AM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/babel-adapter-tmpAR3FSGEY.fasl
+; compilation finished in 0:00:00.054
+; compiling file "~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/host-text.lisp" (written 27 DEC 2026 10:26:39 AM):
+
+; file: ~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/host-text.lisp
+; in: DEFUN CODE-POINT-STRING
+;     (>= ENCODING-PROTOCOL::CODE 65536)
+; 
+; note: deleting unreachable code
+
+;     (LET ((STRING (MAKE-STRING 2)) (ENCODING-PROTOCOL::I 0))
+;       (ENCODING-PROTOCOL::%WITH-CODE-POINT-UNITS (ENCODING-PROTOCOL::UNIT
+;                                                   ENCODING-PROTOCOL::CODE)
+;         (SETF (CHAR STRING ENCODING-PROTOCOL::I)
+;                 (CODE-CHAR ENCODING-PROTOCOL::UNIT))
+;         (INCF ENCODING-PROTOCOL::I))
+;       STRING)
+; 
+; note: deleting unreachable code
+
+; in: DEFUN STRING-CODE-POINTS
+;     (ENCODING-PROTOCOL::%HIGH-SURROGATE-P ENCODING-PROTOCOL::CODE)
+; 
+; note: deleting unreachable code
+
+;     (< ENCODING-PROTOCOL::I ENCODING-PROTOCOL::END)
+; 
+; note: deleting unreachable code
+
+;     (CHAR STRING ENCODING-PROTOCOL::I)
+; 
+; note: deleting unreachable code
+
+;     (PROG1
+;         (ENCODING-PROTOCOL::%COMBINE-SURROGATES ENCODING-PROTOCOL::CODE
+;          (CHAR-CODE (CHAR STRING ENCODING-PROTOCOL::I)))
+;       (INCF ENCODING-PROTOCOL::I))
+; 
+; note: deleting unreachable code
+
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/host-text-tmpJAIDFZTC.fasl
+; compilation finished in 0:00:00.023
+; compiling file "~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/codec.lisp" (written 27 DEC 2026 10:26:39 AM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/codec-tmp8V3J6PE9.fasl
+; compilation finished in 0:00:00.108
+; compiling file "~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/rle.lisp" (written 27 DEC 2026 10:26:39 AM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/rle-tmp9V47YWQF.fasl
+; compilation finished in 0:00:00.020
+; compiling file "~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/quoted-printable.lisp" (written 27 DEC 2026 10:26:39 AM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/quoted-printable-tmp9BN22RMA.fasl
+; compilation finished in 0:00:00.034
+; compiling file "~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/utf-8.lisp" (written 27 DEC 2026 10:26:39 AM):
+
+; file: ~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/utf-8.lisp
+; in: DEFUN %UTF-8-DECODE-INTO
+;     (CODE-CHAR ENCODING-PROTOCOL::UNIT)
+; 
+; note: deleting unreachable code
+; 
+; note: deleting unreachable code
+
+; in: DEFUN DECODE-UTF-8-STRICT
+;     (WRITE-CHAR (CODE-CHAR ENCODING-PROTOCOL::UNIT) ENCODING-PROTOCOL::OUT)
+; 
+; note: deleting unreachable code
+; 
+; note: deleting unreachable code
+
+; in: DEFUN %STRING-CODE-AT
+;     (ENCODING-PROTOCOL::%HIGH-SURROGATE-P ENCODING-PROTOCOL::C)
+; 
+; note: deleting unreachable code
+
+;     (1+ ENCODING-PROTOCOL::I)
+; 
+; note: deleting unreachable code
+
+;     (CHAR STRING (1+ ENCODING-PROTOCOL::I))
+; 
+; note: deleting unreachable code
+; 
+; note: deleting unreachable code
+
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/utf-8-tmp1CXFJSK9.fasl
+; compilation finished in 0:00:00.165
+; compiling file "~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/percent.lisp" (written 27 DEC 2026 10:26:39 AM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/percent-tmpX4BRKI0R.fasl
+; compilation finished in 0:00:00.022
+; compiling file "~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/prefix-integer.lisp" (written 27 DEC 2026 10:26:39 AM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/prefix-integer-tmpQ371UGST.fasl
+; compilation finished in 0:00:00.017
+; compiling file "~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/leb128.lisp" (written 27 DEC 2026 10:26:39 AM):
+
+; file: ~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/leb128.lisp
+; in: DEFUN %ENCODE-LEB128
+;     (ENCODING-PROTOCOL::%LEB128-EMIT ENCODING-PROTOCOL::V ENCODING-PROTOCOL::OUT
+;                                      T)
+; --> LOOP BLOCK TAGBODY PROGN LET IF RETURN RETURN-FROM 
+; ==>
+;   (VECTOR-PUSH-EXTEND ENCODING-PROTOCOL::GROUP ENCODING-PROTOCOL::OUT)
+; 
+; note: unable to
+;   optimize
+; because:
+;   Upgraded element type of array is not known at compile time.
+
+; --> LOOP BLOCK TAGBODY PROGN LET IF 
+; ==>
+;   (VECTOR-PUSH-EXTEND (LOGIOR 128 ENCODING-PROTOCOL::GROUP)
+;                       ENCODING-PROTOCOL::OUT)
+; 
+; note: unable to
+;   optimize
+; because:
+;   Upgraded element type of array is not known at compile time.
+
+;     (ENCODING-PROTOCOL::%LEB128-EMIT ENCODING-PROTOCOL::V ENCODING-PROTOCOL::OUT
+;                                      NIL)
+; --> LOOP BLOCK TAGBODY PROGN LET IF RETURN RETURN-FROM 
+; ==>
+;   (VECTOR-PUSH-EXTEND ENCODING-PROTOCOL::GROUP ENCODING-PROTOCOL::OUT)
+; 
+; note: unable to
+;   optimize
+; because:
+;   Upgraded element type of array is not known at compile time.
+
+; --> LOOP BLOCK TAGBODY PROGN LET IF 
+; ==>
+;   (VECTOR-PUSH-EXTEND (LOGIOR 128 ENCODING-PROTOCOL::GROUP)
+;                       ENCODING-PROTOCOL::OUT)
+; 
+; note: unable to
+;   optimize
+; because:
+;   Upgraded element type of array is not known at compile time.
+
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/leb128-tmp2OWI3Q7U.fasl
+; compilation finished in 0:00:00.108
+; compiling file "~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/hpack-tables.lisp" (written 27 DEC 2026 10:26:39 AM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/hpack-tables-tmp9KKTJMYV.fasl
+; compilation finished in 0:00:00.003
+; compiling file "~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/hpack-huffman.lisp" (written 27 DEC 2026 10:26:39 AM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/hpack-huffman-tmpJU0JWO19.fasl
+; compilation finished in 0:00:00.048
+; compiling file "~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/html-entities.lisp" (written 27 DEC 2026 10:26:39 AM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/html-entities-tmpZX2WN8N4.fasl
+; compilation finished in 0:00:00.227
+; compiling file "~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/html.lisp" (written 27 DEC 2026 10:26:39 AM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/html-tmpOU81XRV0.fasl
+; compilation finished in 0:00:00.065
+; compiling file "~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/protocol.lisp" (written 27 DEC 2026 10:26:39 AM):
+
+; file: ~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/protocol.lisp
+; in: DEFUN %LONE-SURROGATE-INDEX
+;     (ENCODING-PROTOCOL::%HIGH-SURROGATE-P ENCODING-PROTOCOL::CODE)
+; 
+; note: deleting unreachable code
+
+;     (1+ ENCODING-PROTOCOL::I)
+; 
+; note: deleting unreachable code
+
+;     (CHAR STRING (1+ ENCODING-PROTOCOL::I))
+; 
+; note: deleting unreachable code
+
+;     (INCF ENCODING-PROTOCOL::I 2)
+; 
+; note: deleting unreachable code
+
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/protocol-tmpY2ML9CFA.fasl
+; compilation finished in 0:00:00.079
+; compiling file "~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/charset-loading.lisp" (written 27 DEC 2026 10:26:39 AM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/charset-loading-tmpX2JYJDQE.fasl
+; compilation finished in 0:00:00.016
+; compiling file "~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/charset-engine.lisp" (written 27 DEC 2026 10:26:39 AM):
+
+; file: ~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/charset-engine.lisp
+; in: DEFUN MULTIBYTE-ENCODE
+;     (ENCODING-PROTOCOL::%HIGH-SURROGATE-P ENCODING-PROTOCOL::CODE)
+; 
+; note: deleting unreachable code
+
+;     (< ENCODING-PROTOCOL::NEXT ENCODING-PROTOCOL::END)
+; 
+; note: deleting unreachable code
+
+;     (FUNCALL GET ENCODING-PROTOCOL::NEXT)
+; 
+; note: deleting unreachable code
+
+;     (SETF ENCODING-PROTOCOL::CODE
+;             (ENCODING-PROTOCOL::%COMBINE-SURROGATES ENCODING-PROTOCOL::CODE
+;                                                     (FUNCALL GET
+;                                                              ENCODING-PROTOCOL::NEXT))
+;           ENCODING-PROTOCOL::NEXT (1+ ENCODING-PROTOCOL::NEXT))
+; 
+; note: deleting unreachable code
+
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/charset-engine-tmpOPCILR65.fasl
+; compilation finished in 0:00:00.114
+; compiling file "~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/single-byte-tables.lisp" (written 27 DEC 2026 10:26:39 AM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/single-byte-tables-tmpRV9F8A9A.fasl
+; compilation finished in 0:00:00.003
+; compiling file "~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/single-byte-charsets.lisp" (written 27 DEC 2026 10:26:39 AM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/single-byte-charsets-tmpK2ZAJT4I.fasl
+; compilation finished in 0:00:00.283
+; compiling file "~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/incomplete.lisp" (written 27 DEC 2026 10:26:39 AM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/incomplete-tmpUX5S4ADN.fasl
+; compilation finished in 0:00:00.015
+; compiling file "~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/replace.lisp" (written 27 DEC 2026 10:26:39 AM):
+
+; file: ~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/replace.lisp
+; in: DEFUN %DECODE-UNITS
+;     (WRITE-CHAR (CODE-CHAR ENCODING-PROTOCOL::UNIT) ENCODING-PROTOCOL::OUT)
+; 
+; note: deleting unreachable code
+; 
+; note: deleting unreachable code
+
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/encoding-protocol/0.26.1/src/replace-tmp10401X32.fasl
+; compilation finished in 0:00:00.075
+; compiling file "~/.local/share/cl-repository/systems/serdes-protocol/0.7.0/src/package.lisp" (written 26 DEC 2026 03:04:52 AM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/serdes-protocol/0.7.0/src/package-tmpZ7CBRM0G.fasl
 ; compilation finished in 0:00:00.002
-; compiling file "~/.local/share/cl-repository/systems/blackboard-journal/0.3.0/src/protocol.lisp" (written 01 JAN 2027 02:12:04 PM):
+; compiling file "~/.local/share/cl-repository/systems/serdes-protocol/0.7.0/src/conditions.lisp" (written 26 DEC 2026 03:04:52 AM):
 
-; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/blackboard-journal/0.3.0/src/protocol-tmpAAURSO1.fasl
-; compilation finished in 0:00:00.084
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/serdes-protocol/0.7.0/src/conditions-tmp9OZEQ0G2.fasl
+; compilation finished in 0:00:00.009
+; compiling file "~/.local/share/cl-repository/systems/serdes-protocol/0.7.0/src/protocol.lisp" (written 26 DEC 2026 03:04:52 AM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/serdes-protocol/0.7.0/src/protocol-tmpB2JTL1W9.fasl
+; compilation finished in 0:00:00.043
+; compiling file "~/.local/share/cl-repository/systems/serdes-protocol/0.7.0/src/streams.lisp" (written 26 DEC 2026 03:04:52 AM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/serdes-protocol/0.7.0/src/streams-tmpP3BI68WQ.fasl
+; compilation finished in 0:00:00.071
+; compiling file "~/.local/share/cl-repository/systems/task-protocol/0.10.0/src/package.lisp" (written 01 JAN 2027 02:11:53 PM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/task-protocol/0.10.0/src/package-tmpQDARA81Z.fasl
+; compilation finished in 0:00:00.005
+; compiling file "~/.local/share/cl-repository/systems/task-protocol/0.10.0/src/conditions.lisp" (written 01 JAN 2027 02:11:53 PM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/task-protocol/0.10.0/src/conditions-tmpYEMMM7SE.fasl
+; compilation finished in 0:00:00.032
+; compiling file "~/.local/share/cl-repository/systems/task-protocol/0.10.0/src/events.lisp" (written 01 JAN 2027 02:11:53 PM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/task-protocol/0.10.0/src/events-tmp73HU0RPK.fasl
+; compilation finished in 0:00:00.089
+; compiling file "~/.local/share/cl-repository/systems/task-protocol/0.10.0/src/codec.lisp" (written 01 JAN 2027 02:11:53 PM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/task-protocol/0.10.0/src/codec-tmpIO5N7K88.fasl
+; compilation finished in 0:00:00.065
+; compiling file "~/.local/share/cl-repository/systems/task-protocol/0.10.0/src/protocol.lisp" (written 01 JAN 2027 02:11:53 PM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/task-protocol/0.10.0/src/protocol-tmpCM21U60Z.fasl
+; compilation finished in 0:00:00.132
+; compiling file "~/.local/share/cl-repository/systems/task-protocol/0.10.0/src/journal.lisp" (written 01 JAN 2027 02:11:53 PM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/task-protocol/0.10.0/src/journal-tmp9DT7SEFG.fasl
+; compilation finished in 0:00:00.093
+; compiling file "~/.local/share/cl-repository/systems/task-protocol/0.10.0/src/lock.lisp" (written 01 JAN 2027 02:11:53 PM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/task-protocol/0.10.0/src/lock-tmp8065ESJT.fasl
+; compilation finished in 0:00:00.004
+; compiling file "~/.local/share/cl-repository/systems/task-protocol/0.10.0/src/jobs.lisp" (written 01 JAN 2027 02:11:53 PM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/task-protocol/0.10.0/src/jobs-tmp7S8Z6FGF.fasl
+; compilation finished in 0:00:00.015
+; compiling file "~/.local/share/cl-repository/systems/task-protocol/0.10.0/src/queue-memory.lisp" (written 01 JAN 2027 02:11:53 PM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/task-protocol/0.10.0/src/queue-memory-tmpSIT3QPKP.fasl
+; compilation finished in 0:00:00.165
+; compiling file "~/.local/share/cl-repository/systems/blackboard-journal/0.4.0/src/package.lisp" (written 01 JAN 2027 02:22:13 PM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/blackboard-journal/0.4.0/src/package-tmpE0PA0714.fasl
+; compilation finished in 0:00:00.002
+; compiling file "~/.local/share/cl-repository/systems/blackboard-journal/0.4.0/src/protocol.lisp" (written 01 JAN 2027 02:22:13 PM):
+
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/~/.local/share/cl-repository/systems/blackboard-journal/0.4.0/src/protocol-tmpJRWHHVG0.fasl
+; compilation finished in 0:00:00.083
 ; compiling file "~/cl-stack-demos/harness/blackboard-journal/src/package.lisp" (written 01 JAN 2027 02:10:38 PM):
 
-; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/D/work/cl-workspace/lane-cl-stack-demos-bb-journal-snapshots-9c14/harness/blackboard-journal/src/package-tmp5GEXGEG5.fasl
-; compilation finished in 0:00:00.001
-; compiling file "~/cl-stack-demos/harness/blackboard-journal/src/demo.lisp" (written 01 JAN 2027 02:11:05 PM):
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/D/work/cl-workspace/lane-cl-stack-demos-bb-journal-snapshots-9c14/harness/blackboard-journal/src/package-tmp4WZVROCX.fasl
+; compilation finished in 0:00:00.002
+; compiling file "~/cl-stack-demos/harness/blackboard-journal/src/demo.lisp" (written 01 JAN 2027 02:18:32 PM):
 
-; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/D/work/cl-workspace/lane-cl-stack-demos-bb-journal-snapshots-9c14/harness/blackboard-journal/src/demo-tmpAR3FSGEY.fasl
-; compilation finished in 0:00:00.038
-blackboard-journal 0.3.0 on blackboard-protocol 0.6.0, task-protocol 0.10.0 (SBCL 2.6.11)
+; wrote ~/AppData/Local/cache/common-lisp/cl-repo/sbcl-2.6.11-win-x64/D/work/cl-workspace/lane-cl-stack-demos-bb-journal-snapshots-9c14/harness/blackboard-journal/src/demo-tmpA0I3UKX8.fasl
+; compilation finished in 0:00:00.070
+; 
+; compilation unit finished
+;   printed 28 notes
+blackboard-journal 0.4.0 on blackboard-protocol 0.6.0, task-protocol 0.10.0 (SBCL 2.6.11)
 
 == 1. Eight threads add to one section; the journal has their order
   in memory:          :count = 1600
@@ -67,11 +378,13 @@ blackboard-journal 0.3.0 on blackboard-protocol 0.6.0, task-protocol 0.10.0 (SBC
                 ((:COUNT . 49999) (:NOTE . "after the snapshot")
                  (:TITLE . "Plan, second draft"))))
     agenda    2 KSARs
-  replay of 50006 events: 29.5 ms without a snapshot, 3.1 ms with one
+  replay of 50006 events: 29.4 ms without a snapshot, 3.4 ms with one
+  :compact t removed 50011 events; the journal has 2: snapshot-blackboard, write-section
+  replay of the compacted journal: 0.05 ms, owner "edsger"
 
 == 6. compact-journal keeps the board; no journal, no snapshot
   after task-protocol:compact-journal the journal has 2 events
   replayed: ((:A . 1) (:B . 2) (:C . 3))
   a board with no journal: BLACKBOARD-ERROR, a snapshot of a board that has no journal
 
-16 checks, 0 mismatches
+19 checks, 0 mismatches
