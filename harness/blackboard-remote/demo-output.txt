@@ -1,0 +1,45 @@
+; cl-repo: dependencies from cl-repo.lock (46 packages)
+;;; Computing Hangul syllable names
+
+== 1. Two processes, one board
+   [ok] the board's owner is another process
+   sections: :SPACE/OWNER :TASKS
+   ADD-TASK on a local board:  ("read the brief" "write the demo")
+   ADD-TASK on the remote one: ("read the brief" "write the demo")
+   [ok] the same function gives the same result on both
+
+== 2. An expert in the owner's process answers a write from here
+   :review has 5 words
+   [ok] the review was written by the owner's process
+
+== 3. The owner decides each request
+   [ok] the list does not show :secret/token
+   refused: read :SECRET/TOKEN
+   refused: read :SECRET/NOTHING
+   [ok] a bound and an unbound secret are refused alike (USE-VALUE goes on)
+   Section write refused (:SPACE/OWNER): by the process that owns the board
+   [ok] the refused change is named
+   [ok] nothing of the refused update was written
+   Section write refused (:PLAN): by the process that owns the board
+   [ok] the board's own gate holds for a remote write too
+
+== 4. What a remote board cannot do
+   BLACKBOARD-PROTOCOL:UPDATE-SECTIONS does not work on a remote board: with a function; give it a list of (:write key value) and (:remove key)
+   [ok] a function is not sent
+   BLACKBOARD-PROTOCOL:WATCH does not work on a remote board
+   [ok] no watcher on a board elsewhere
+
+== 5. The same tool for any MCP client
+   list
+      member/last member/state plan review space/owner tasks
+   read tasks
+      ("read the brief" "write the demo")
+   write plan "from a plain client"
+      ok
+   write plan #.(uiop:quit)
+      error: blackboard-wire error: the text of a section value is not one S-expression of numbers, characters, strings, keywords, T, NIL, lists and vectors
+   [ok] text is read, never evaluated
+   read secret/token
+      error: refused: read secret/token
+
+11 checks, 0 failed
