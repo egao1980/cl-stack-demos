@@ -202,6 +202,44 @@
            (u:idna-name-to-ascii "a_b.com" :options '(:std3)))
          "a_b.com"))
 
+(defun pieces (text kind)
+  "TEXT cut at the breaks of KIND; restart USE-WHOLE-TEXT answers it uncut."
+  (restart-case
+      (let ((pieces nil))
+        (u:map-breaks (lambda (start end) (push (subseq text start end) pieces))
+                      text :kind kind)
+        (nreverse pieces))
+    (use-whole-text ()
+      :report "Leave the text in one piece."
+      (list text))))
+
+(defun demo-breaks ()
+  (section "9. Breaks: grapheme clusters and words (0.8.0, UAX #29)")
+  (check "kinds of the backend"
+         (u:backend-break-kinds (u:default-unicode-backend :breaks)) '(:grapheme :word))
+  (flet ((lengths (kind &rest parts)
+           ;; PARTS are the expected pieces; the text is all of them together.
+           (let ((pieces (pieces (apply #'concatenate 'string parts) kind)))
+             (values (mapcar #'cps pieces) (mapcar #'cps parts)))))
+    (loop for (label kind . parts)
+            in `(("e + combining acute, then x" :grapheme ,(s #x65 #x301) "x")
+                 ("family emoji (ZWJ sequence), one cluster" :grapheme
+                  ,(s #x1F468 #x200D #x1F469 #x200D #x1F467))
+                 ("two flags, a cut between the pairs" :grapheme
+                  ,(s #x1F1E9 #x1F1EA) ,(s #x1F1EB #x1F1F7))
+                 ("Devanagari conjunct KA VIRAMA SSA" :grapheme ,(s #x915 #x94D #x937))
+                 ("words: can't jump 32.3" :word "can't" " " "jump" " " "32.3"))
+          do (multiple-value-bind (got expect) (apply #'lengths kind parts)
+               (check label got expect))))
+  ;; Failure path: line breaks (UAX #14) are not in this backend.
+  (check "kind :line: the condition, then restart USE-WHOLE-TEXT"
+         (handler-bind ((u:unicode-unsupported
+                          (lambda (condition)
+                            (format t "  ~a~%" condition)
+                            (invoke-restart 'use-whole-text))))
+           (pieces "one two" :line))
+         '("one two")))
+
 (defun run-demos ()
   (setf *mismatches* 0)
   (format t "unicode-backend-cl-unicode ~a, cl-unicode ~a, unicode-protocol ~a~%"
@@ -215,5 +253,6 @@
   (demo-blank)
   (demo-identifiers)
   (demo-idna-conformance)
+  (demo-breaks)
   (format t "~&~%mismatches: ~D~%" *mismatches*)
   (zerop *mismatches*))

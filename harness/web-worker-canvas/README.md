@@ -81,6 +81,6 @@ Headless Edge 159 on Windows x64, server on the same machine, from the committed
 ## Limits
 
 - Tested in Edge only, not in Firefox or Safari.
-- canvas-protocol's fixed measurer does not work on Miser yet ([unicode-backend-cl-unicode#49](https://github.com/egao1980/unicode-backend-cl-unicode/issues/49)); the tests show the condition. The demo measures with the browser.
+- The demo measures with the browser. canvas-protocol's fixed measurer works on Miser from unicode-backend-cl-unicode 0.8.0 ([#49](https://github.com/egao1980/unicode-backend-cl-unicode/issues/49)); the committed run was made with 0.7.0 and shows the condition.
 - The chart is a picture to assistive technology: the canvas has a label, its values are not text ([cl-stack#1515](https://github.com/egao1980/cl-stack/issues/1515)).
 - The drawn user interface (`ui-backend-rendered`, the gallery) is the next slice: [cl-stack#1514](https://github.com/egao1980/cl-stack/issues/1514).

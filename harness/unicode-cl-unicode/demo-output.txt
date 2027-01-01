@@ -1,4 +1,4 @@
-unicode-backend-cl-unicode 0.6.0, cl-unicode 0.3.2, unicode-protocol 0.2.1
+unicode-backend-cl-unicode 0.8.0, cl-unicode 0.3.6, unicode-protocol 0.4.0
 
 == 1. Characters added after Unicode 13.0
   U+0558 name / script / cl-unicode:age
@@ -76,9 +76,9 @@ unicode-backend-cl-unicode 0.6.0, cl-unicode 0.3.2, unicode-protocol 0.2.1
   same call, handler-bind invokes USE-VALUE :yes
     => :YES
   ns per call over 20,000 code points (two-stage tables; 0.2.0: ~140 ns on SBCL)
-    general-category: 9 ns
-    script: 6 ns
-    combining-class: 4 ns
+    general-category: 10 ns
+    script: 10 ns
+    combining-class: 10 ns
 
 == 6. blank-p (UTS #18 POSIX blank: gc=Zs plus TAB)
   blank-p of SPACE, TAB, NBSP, IDEOGRAPHIC SPACE, LF, A
@@ -118,5 +118,23 @@ unicode-backend-cl-unicode 0.6.0, cl-unicode 0.3.2, unicode-protocol 0.2.1
     restarts: Return the UTS #46 result despite the errors. Return a value of your choice.
   a_b.com: handler-bind invokes CONTINUE, the UTS #46 result
     => "a_b.com"
+
+== 9. Breaks: grapheme clusters and words (0.8.0, UAX #29)
+  kinds of the backend
+    => (:GRAPHEME :WORD)
+  e + combining acute, then x
+    => ("U+0065 U+0301" "U+0078")
+  family emoji (ZWJ sequence), one cluster
+    => ("U+1F468 U+200D U+1F469 U+200D U+1F467")
+  two flags, a cut between the pairs
+    => ("U+1F1E9 U+1F1EA" "U+1F1EB U+1F1F7")
+  Devanagari conjunct KA VIRAMA SSA
+    => ("U+0915 U+094D U+0937")
+  words: can't jump 32.3
+    => ("U+0063 U+0061 U+006E U+0027 U+0074" "U+0020"
+        "U+006A U+0075 U+006D U+0070" "U+0020" "U+0033 U+0032 U+002E U+0033")
+  unicode capability unsupported: backend #<CL-UNICODE-BACKEND {1104C3D1F3}> has no :LINE breaks (:BREAKS)
+  kind :line: the condition, then restart USE-WHOLE-TEXT
+    => ("one two")
 
 mismatches: 0
