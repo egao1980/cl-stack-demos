@@ -1,44 +1,30 @@
-Miser 123eb7f3566c41e65497ae508ed3b6feb8c19b43, Emscripten 4.0.20, wasm32
+Miser 68c2d430c2e15cb854f2d1e29b315b1c681229f9, Emscripten 4.0.20, wasm32; cl-repo 0.59.0; built on Darwin arm64
 
-== the VMs
-native release: 14 s
--rwxr-xr-x 1 root root 4121920 Jan  1 00:51 build/miser
--rwxr-xr-x 1 root root  285984 Jan  1 00:51 build/miser-vm
--rw-r--r-- 1 root root 3792042 Jan  1 00:51 build/miser.mir
-Miser spike X86-64
-
-42 
-make wasm: 5 s
--rw-r--r-- 1 root root 105506 Jan  1 00:51 build/miser.js
--rwxr-xr-x 1 root root 259766 Jan  1 00:51 build/miser.wasm
--rw-r--r-- 1 root root  98952 Jan  1 00:51 build/miser-worker.js
--rwxr-xr-x 1 root root 254518 Jan  1 00:51 build/miser-worker.wasm
-v22.16.0
-Miser spike WASM32 (:WASM32 :EMSCRIPTEN :UNIX)
-
-42 
-
-== the world and the site
-loaded on the wasm VM in 110 s:
-cl-stack-web-worker 0.4.2
+== the world, with cl-repo
+$ cl-repo bundle harness-demos-web-worker-storage --target emscripten/wasm32 --miser <miser>
+loaded on the wasm VM and saved in 176 s
+cl-stack-web-worker 0.5.1
 web-worker-storage 0.1.1
-js-bridge-backend-miser 0.2.0
-importScripts('js/js-bridge.js','js/http-fetch.js','js/web-worker.js','js/web-worker-storage.js');
+js-bridge-backend-miser 0.3.0
+
+== the site
+importScripts('js/js-bridge.js','js/http-fetch.js','js/late-answers.js','js/web-worker.js','js/web-worker-storage.js');
 no trace of the build machine in the site
-app.mir            raw   5664496  gzip   1388625  brotli    967409
-miser-worker.wasm  raw    254518  gzip    117300  brotli    100606
-miser-worker.js    raw     98952  gzip     26499  brotli     23599
-js/http-fetch.js   raw      5632  gzip      2162  brotli      1844
-js/js-bridge.js    raw     11254  gzip      3866  brotli      3379
-js/modules.js      raw        99  gzip       100  brotli        65
+app.mir            raw   5821504  gzip   1414988  brotli    991149
+miser-worker.wasm  raw    253687  gzip    115269  brotli     99455
+miser-worker.js    raw     99436  gzip     26826  brotli     23831
+js/http-fetch.js   raw      5828  gzip      2252  brotli      1915
+js/js-bridge.js    raw     12405  gzip      4190  brotli      3666
+js/late-answers.js raw       729  gzip       421  brotli       328
+js/modules.js      raw       120  gzip       113  brotli        74
 js/web-worker-storage.js raw     20906  gzip      6583  brotli      5732
 js/web-worker.js   raw      1654  gzip       830  brotli       693
-worker.js          raw      2285  gzip      1012  brotli       842
+worker.js          raw      2160  gzip       959  brotli       802
 index.html         raw      5404  gzip      2441  brotli      1914
 app.toml           raw        26  gzip        55  brotli        31
 
-== the page in a headless browser (msedge.exe)
-  Edg/159.0.4402.78
+== the page in a headless browser (Google Chrome)
+  Chrome/160.0.8195.44
 opened as a file
   ok   the page says what to do: [true,true]
 the first visit
@@ -59,13 +45,13 @@ the browser gives no more room (a quota of 1 MB)
   ok   storage-full, with the restart continue: true
   ok   what was saved before is there: ["kept"]
 measured (medians)
-  opfs: (flush) 2 ms for a file of 100 bytes, 7.3 ms for 1 MB
-  opfs, an empty store: open and read 15.3 ms, start-app with the mount 11.4 ms, first answer 121.7 ms after the page started
-  opfs, 1 MB: open and read 23 ms, start-app with the mount 12 ms, first answer 123.1 ms after the page started
-  opfs, 11 MB: open and read 45.4 ms, start-app with the mount 16 ms, first answer 146.5 ms after the page started
-  idbfs: (flush) 0.6 ms for a file of 100 bytes, 0.4 ms for 1 MB (it only starts the work)
-  idbfs, an empty store: open and read 1.7 ms, start-app with the mount 11.4 ms, first answer 123.8 ms after the page started
-  idbfs, 1 MB: open and read 4.3 ms, start-app with the mount 12.6 ms, first answer 121.3 ms after the page started
-  idbfs, 11 MB: open and read 26.5 ms, start-app with the mount 16.8 ms, first answer 128.7 ms after the page started
-  download 1106114 bytes
+  opfs: (flush) 0.7 ms for a file of 100 bytes, 5.1 ms for 1 MB
+  opfs, an empty store: open and read 3.5 ms, start-app with the mount 4.5 ms, first answer 47.2 ms after the page started
+  opfs, 1 MB: open and read 10 ms, start-app with the mount 4.6 ms, first answer 48.8 ms after the page started
+  opfs, 11 MB: open and read 29.6 ms, start-app with the mount 6.3 ms, first answer 68.6 ms after the page started
+  idbfs: (flush) 0.3 ms for a file of 100 bytes, 0.2 ms for 1 MB (it only starts the work)
+  idbfs, an empty store: open and read 1 ms, start-app with the mount 4.5 ms, first answer 46.5 ms after the page started
+  idbfs, 1 MB: open and read 2.8 ms, start-app with the mount 4.8 ms, first answer 47.3 ms after the page started
+  idbfs, 11 MB: open and read 9.6 ms, start-app with the mount 6.7 ms, first answer 49.4 ms after the page started
+  download 1129590 bytes
 all passed

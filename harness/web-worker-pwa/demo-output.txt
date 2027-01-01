@@ -1,27 +1,25 @@
-Miser b6f2b6a623334b4f220927f7c97e837f3e70043a, Emscripten 4.0.20, wasm32; built on Darwin arm64
+Miser 68c2d430c2e15cb854f2d1e29b315b1c681229f9, Emscripten 4.0.20, wasm32; cl-repo 0.59.0; built on Darwin arm64
 
-== the world and the site
-loaded on the wasm VM in 121 s:
-cl-stack-web-worker 0.4.2
-http-backend-fetch 0.3.0
-web-worker-storage 0.1.1
-js-bridge-backend-miser 0.2.0
-ui-protocol 0.29.1
-ui-wire 0.16.0
-importScripts('js/js-bridge.js','js/http-fetch.js','js/web-worker.js','js/web-worker-storage.js');
-const CACHE = `${PREFIX}8f478e12e454`;
-const FILES = ['./', 'app.mir','app.toml','dom-view.js','icon-192.png','icon-512.png','index.html','js/http-fetch.js','js/js-bridge.js','js/modules.js','js/web-worker-storage.js','js/web-worker.js','manifest.webmanifest','miser-worker.js','miser-worker.wasm','wire-view.js','worker.js'];
+== the world, with cl-repo
+$ cl-repo bundle harness-demos-web-worker-pwa --target emscripten/wasm32 --miser <miser>
+loaded on the wasm VM and saved in 222 s
+
+== the site
+importScripts('js/js-bridge.js','js/http-fetch.js','js/late-answers.js','js/web-worker.js','js/web-worker-storage.js');
+const CACHE = `${PREFIX}f698c267ed33`;
+const FILES = ['./', 'app.mir','app.toml','dom-view.js','icon-192.png','icon-512.png','index.html','js/http-fetch.js','js/js-bridge.js','js/late-answers.js','js/modules.js','js/web-worker-storage.js','js/web-worker.js','manifest.webmanifest','miser-worker.js','miser-worker.wasm','wire-view.js','worker.js'];
 no trace of the build machine in the site
-app.mir            raw  11508092  gzip   2587651  brotli   1806007
-miser-worker.wasm  raw    254518  gzip    116456  brotli    100606
+app.mir            raw  11652540  gzip   2623481  brotli   1832199
+miser-worker.wasm  raw    253687  gzip    115269  brotli     99455
 dom-view.js        raw     15171  gzip      3796  brotli      3239
 miser-worker.js    raw     99436  gzip     26826  brotli     23831
-sw.js              raw      1935  gzip       965  brotli       783
+sw.js              raw      1956  gzip       974  brotli       790
 wire-view.js       raw     27785  gzip      8083  brotli      7091
-worker.js          raw      2281  gzip      1130  brotli       926
+worker.js          raw      2240  gzip      1118  brotli       913
 js/http-fetch.js   raw      5828  gzip      2252  brotli      1915
-js/js-bridge.js    raw     11254  gzip      3866  brotli      3379
-js/modules.js      raw        99  gzip       100  brotli        65
+js/js-bridge.js    raw     12405  gzip      4190  brotli      3666
+js/late-answers.js raw       729  gzip       421  brotli       328
+js/modules.js      raw       120  gzip       113  brotli        74
 js/web-worker-storage.js raw     20906  gzip      6583  brotli      5732
 js/web-worker.js   raw      1654  gzip       830  brotli       693
 index.html         raw      5872  gzip      2547  brotli      2022
@@ -36,7 +34,7 @@ opened as a file
   ok   a board from the server, stored: ["Edition 1",5,"Fetched from the server and stored in this browser."]
   ok   requests that failed: []
   ok   sent twice, once for each of its addresses, / and /index.html: ["index.html"]
-  in the service worker's cache: / /app.mir /app.toml /dom-view.js /icon-192.png /icon-512.png /index.html /js/http-fetch.js /js/js-bridge.js /js/modules.js /js/web-worker-storage.js /js/web-worker.js /manifest.webmanifest /miser-worker.js /miser-worker.wasm /wire-view.js /worker.js
+  in the service worker's cache: / /app.mir /app.toml /dom-view.js /icon-192.png /icon-512.png /index.html /js/http-fetch.js /js/js-bridge.js /js/late-answers.js /js/modules.js /js/web-worker-storage.js /js/web-worker.js /manifest.webmanifest /miser-worker.js /miser-worker.wasm /wire-view.js /worker.js
   ok   the board is not in it: false
   ok   what the browser has against installing it: []
   ok   octets cross the bridge, says Lisp: "native"
@@ -49,7 +47,7 @@ opened as a file
   ok   Refresh: ["Edition 3","Fetched from the server and stored in this browser."]
 3. the browser is closed, the server is stopped, the browser starts again
   ok   the stored copy: ["Edition 3",5,"This is the copy stored in this browser."]
-  Refresh: HTTP-CONNECTION-ERROR: Failed to fetch. The browser does not say why: no connection to http://127.0.0.1:61091, it broke, or too many redirects.
+  Refresh: HTTP-CONNECTION-ERROR: Failed to fetch. The browser does not say why: no connection to http://127.0.0.1:56655, it broke, or too many redirects.
   ok   the condition, and the board is still there: ["HTTP-CONNECTION-ERROR","Edition 3",5]
   ok   a fetch in the default cache mode hides it: the last answer, from the HTTP cache: [200,3]
 4. the server is back
@@ -61,8 +59,8 @@ opened as a file
   ok   closed and opened again: the new one, with the stored board: ["Departures, next build","Edition 4"]
   ok   caches: [true]
 measured (medians of 9, ms after the page started)
-  first visit: first answer of Lisp 170, the board 186
-  reload, server running: first answer of Lisp 162, the board 162
-  server stopped: first answer of Lisp 159, the board 159
-  download 1985471 bytes in 18 files, WebAssembly memory 32.8125 MiB
+  first visit: first answer of Lisp 156, the board 173
+  reload, server running: first answer of Lisp 144, the board 144
+  server stopped: first answer of Lisp 142, the board 142
+  download 2011130 bytes in 19 files, WebAssembly memory 33.1875 MiB
 all passed

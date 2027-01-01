@@ -1,4 +1,4 @@
-cl-stack-web-worker 0.5.0, js-bridge-protocol 0.2.0, SBCL 2.6.11
+cl-stack-web-worker 0.5.1, js-bridge-protocol 0.2.0, SBCL 2.6.11
 The page is the loopback bridge; the application is src/app.lisp.
 1. Start: the facade fills the backends, the page configures
   ok   bridge, event backend, log backend: (T "web-worker"

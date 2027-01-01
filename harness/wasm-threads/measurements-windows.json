@@ -1,0 +1,167 @@
+{
+  "browser": "Edg/159.0.4402.78",
+  "runs": [
+    {
+      "label": "VM without threads, plain static server",
+      "headers": "none",
+      "result": {
+        "vm": "miser-worker.js",
+        "crossOriginIsolated": false,
+        "sharedArrayBuffer": false,
+        "firstImage": {
+          "pageMs": 139.5,
+          "inWorker": {
+            "scriptMs": 18.9,
+            "runtimeMs": 64.2,
+            "worldMs": 104,
+            "readyMs": 104.8
+          }
+        },
+        "secondImage": {
+          "pageMs": 131.4,
+          "inWorker": {
+            "scriptMs": 23.3,
+            "runtimeMs": 71.3,
+            "worldMs": 101.7,
+            "readyMs": 102.1
+          }
+        },
+        "whoami": [
+          "ok \"A (call 2)\"",
+          "ok \"B (call 2)\""
+        ],
+        "wasmMemoryMiB": {
+          "A": 23.1875,
+          "B": 23.1875
+        },
+        "roundTripMs": {
+          "pageToWorkerNoLisp": 0,
+          "pageToImage": 0.2,
+          "workerToWorkerNoLisp": 0.1,
+          "pageToImageToImage": 0.6
+        },
+        "peerName": {
+          "value": "ok \"A heard from B (call 203)\"",
+          "hops": 1,
+          "msInWorker": 0.6
+        },
+        "splitSum": "ok 499500",
+        "peerError": "error SIMPLE-ERROR: The peer answered: error TYPE-ERROR: The value 1 is not of type LIST.",
+        "afterError": "ok \"A heard from B (call 206)\"",
+        "blockingStyle": {
+          "value": "ok (499500 :UPPER-HALF-BY \"B (call 208)\")",
+          "hops": 2,
+          "medianMs": 1
+        },
+        "spin": {
+          "oneImageTwice": 211.9,
+          "twoImagesOnceEach": 102.1,
+          "sixImagesOnceEach": 120.4
+        },
+        "threadsInOneImage": {
+          "fourThreads": "error SIMPLE-ERROR: A thread cannot be made: Resource temporarily unavailable",
+          "fourThreadsMs": 3.7,
+          "sameWorkOneThreadMs": 275.5
+        },
+        "fourMoreImages": {
+          "allReadyMs": 71.5,
+          "eachReadyInWorkerMs": [
+            59.9,
+            57.2,
+            56.2,
+            55.7
+          ],
+          "wasmMemoryMiB": [
+            23.1875,
+            23.1875,
+            23.1875,
+            23.1875
+          ]
+        },
+        "hardwareConcurrency": 32,
+        "log": []
+      }
+    },
+    {
+      "label": "VM with threads, server sends COOP and COEP",
+      "headers": "COOP same-origin, COEP require-corp",
+      "result": {
+        "vm": "miser-worker-threads.js",
+        "crossOriginIsolated": true,
+        "sharedArrayBuffer": true,
+        "firstImage": {
+          "pageMs": 86.1,
+          "inWorker": {
+            "scriptMs": 6.9,
+            "runtimeMs": 38,
+            "worldMs": 63.1,
+            "readyMs": 63.8
+          }
+        },
+        "secondImage": {
+          "pageMs": 73.3,
+          "inWorker": {
+            "scriptMs": 6.7,
+            "runtimeMs": 38.6,
+            "worldMs": 48.4,
+            "readyMs": 48.9
+          }
+        },
+        "whoami": [
+          "ok \"A (call 2)\"",
+          "ok \"B (call 2)\""
+        ],
+        "wasmMemoryMiB": {
+          "A": 23.1875,
+          "B": 23.1875
+        },
+        "roundTripMs": {
+          "pageToWorkerNoLisp": 0.04,
+          "pageToImage": 0.27,
+          "workerToWorkerNoLisp": 0.06,
+          "pageToImageToImage": 0.64
+        },
+        "peerName": {
+          "value": "ok \"A heard from B (call 203)\"",
+          "hops": 1,
+          "msInWorker": 0.92
+        },
+        "splitSum": "ok 499500",
+        "peerError": "error SIMPLE-ERROR: The peer answered: error TYPE-ERROR: The value 1 is not of type LIST.",
+        "afterError": "ok \"A heard from B (call 206)\"",
+        "blockingStyle": {
+          "value": "ok (499500 :UPPER-HALF-BY \"B (call 208)\")",
+          "hops": 2,
+          "medianMs": 1.01
+        },
+        "spin": {
+          "oneImageTwice": 141.6,
+          "twoImagesOnceEach": 121.5,
+          "sixImagesOnceEach": 122.7
+        },
+        "threadsInOneImage": {
+          "fourThreads": "ok (1744528 1744528 1744528 1744528)",
+          "fourThreadsMs": 129.8,
+          "sameWorkOneThreadMs": 345.3
+        },
+        "fourMoreImages": {
+          "allReadyMs": 97.3,
+          "eachReadyInWorkerMs": [
+            77.5,
+            79.9,
+            81.9,
+            83.2
+          ],
+          "wasmMemoryMiB": [
+            23.1875,
+            23.1875,
+            23.1875,
+            23.1875
+          ]
+        },
+        "hardwareConcurrency": 32,
+        "log": []
+      }
+    }
+  ]
+}

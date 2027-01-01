@@ -1,20 +1,5 @@
 ;;;; suites.lisp -- the test suites of concurrency-protocol and cl-stack-executors in
-;;;; a world that a web worker calls by name (cl-stack#1499).
-;;;;
-;;;; Loaded by the native Miser after ASDF, with the systems under /deps/systems. The
-;;;; browser has no files, so every system is made immutable before the world is saved.
-
-(in-package #:cl-user)
-
-(asdf:initialize-source-registry
- '(:source-registry (:tree "/deps/systems/") :ignore-inherited-configuration))
-
-(defparameter *suites*
-  '("concurrency-protocol/conformance" "concurrency-protocol/tests"
-    "cl-stack-executors/tests" "cl-stack-executors/promises/tests"))
-
-(mapc #'asdf:load-system *suites*)
-(mapc #'asdf:register-immutable-system (asdf:already-loaded-systems))
+;;;; a world that a web worker calls by name (cl-stack#1499). The .asd loads them.
 
 (defpackage #:suites
   (:use #:cl)

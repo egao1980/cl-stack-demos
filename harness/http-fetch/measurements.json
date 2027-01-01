@@ -1,6 +1,6 @@
 {
-  "browser": "Edg/159.0.4402.78",
-  "downloadBytes": 1238648,
+  "browser": "Chrome/160.0.8195.44",
+  "downloadBytes": 1263141,
   "files": [
     {
       "name": "index.html",
@@ -9,28 +9,33 @@
     },
     {
       "name": "worker.js",
-      "raw": 1811,
-      "sent": 733
+      "raw": 1767,
+      "sent": 716
     },
     {
       "name": "miser-worker.js",
-      "raw": 98952,
-      "sent": 23599
+      "raw": 99436,
+      "sent": 23831
     },
     {
       "name": "js/modules.js",
-      "raw": 99,
-      "sent": 65
+      "raw": 120,
+      "sent": 74
     },
     {
       "name": "js/js-bridge.js",
-      "raw": 11254,
-      "sent": 3379
+      "raw": 12405,
+      "sent": 3666
     },
     {
       "name": "js/http-fetch.js",
-      "raw": 5632,
-      "sent": 1844
+      "raw": 5828,
+      "sent": 1915
+    },
+    {
+      "name": "js/late-answers.js",
+      "raw": 729,
+      "sent": 328
     },
     {
       "name": "js/web-worker.js",
@@ -43,14 +48,14 @@
       "sent": 5732
     },
     {
-      "name": "app.mir",
-      "raw": 7386144,
-      "sent": 1100096
+      "name": "miser-worker.wasm",
+      "raw": 253687,
+      "sent": 99455
     },
     {
-      "name": "miser-worker.wasm",
-      "raw": 254518,
-      "sent": 100606
+      "name": "app.mir",
+      "raw": 7535288,
+      "sent": 1124830
     },
     {
       "name": "app.toml",
@@ -58,13 +63,13 @@
       "sent": 78
     }
   ],
-  "requestThroughLispMedianMs": 3.6,
-  "requestInWorkerMedianMs": 3.5,
-  "sameFetchFromThePageMedianMs": 1.4,
+  "requestThroughLispMedianMs": 1.3,
+  "requestInWorkerMedianMs": 1.3,
+  "sameFetchFromThePageMedianMs": 0.2,
   "binaryDownload": {
     "bytes": 8388608,
-    "inLispMedianMs": 20,
-    "fromThePageMedianMs": 11.3
+    "inLispMedianMs": 7,
+    "fromThePageMedianMs": 3.3
   },
-  "frames": 132
+  "frames": 135
 }

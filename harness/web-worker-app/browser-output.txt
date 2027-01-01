@@ -1,22 +1,27 @@
-Miser ef29d48bec350bbb506c1f23e728f398e8e57f4e, Emscripten 4.0.20, wasm32; built on Darwin arm64
+Miser 68c2d430c2e15cb854f2d1e29b315b1c681229f9, Emscripten 4.0.20, wasm32; cl-repo 0.59.0; built on Darwin arm64
 
-== the world and the site, and the site under Node.js
-loaded on the wasm VM in 35 s:
-cl-stack-web-worker 0.5.0
-js-bridge-backend-miser 0.2.0
+== the world, with cl-repo
+$ cl-repo bundle harness-demos-web-worker-app/app --target emscripten/wasm32 --miser <miser>
+loaded on the wasm VM and saved in 176 s
+cl-stack-web-worker 0.5.1
+js-bridge-backend-miser 0.3.0
 js-bridge-protocol 0.2.0
+$ cl-repo bundle harness-demos-web-worker-app/probes --target emscripten/wasm32 --miser <miser>
+loaded on the wasm VM and saved in 154 s
+
+== the site, and the site under Node.js
 importScripts('js/js-bridge.js','js/http-fetch.js','js/late-answers.js','js/web-worker.js','js/web-worker-storage.js');
 no trace of the build machine in the site
-app.mir            raw   5041364  gzip   1225937  brotli    848880
-miser-worker.wasm  raw    254526  gzip    116230  brotli    100386
+app.mir            raw   5041460  gzip   1225964  brotli    848702
+miser-worker.wasm  raw    253687  gzip    115269  brotli     99455
 miser-worker.js    raw     99436  gzip     26826  brotli     23831
 js/http-fetch.js   raw      5828  gzip      2252  brotli      1915
-js/js-bridge.js    raw     11254  gzip      3866  brotli      3379
+js/js-bridge.js    raw     12405  gzip      4190  brotli      3666
 js/late-answers.js raw       729  gzip       421  brotli       328
 js/modules.js      raw       120  gzip       113  brotli        74
 js/web-worker-storage.js raw     20906  gzip      6583  brotli      5732
 js/web-worker.js   raw      1654  gzip       830  brotli       693
-worker.js          raw      3156  gzip      1382  brotli      1192
+worker.js          raw      3031  gzip      1328  brotli      1125
 index.html         raw      7670  gzip      3059  brotli      2469
 app.toml           raw        38  gzip        66  brotli        43
 the site under Node.js, app.mir
@@ -35,7 +40,7 @@ known defects on the real bridge
   ok   cl-stack-config#22, an empty :environ: the VM's environment has "from the process environment"; :environ nil gives "config error: env overlay: pass :environ alist on non-SBCL (no portable environ list)", with :env nil "Hello"
 all passed
 
-== the page in a headless browser
+== the page in a headless browser (Google Chrome)
   Chrome/160.0.8195.44
 opened as a file
   ok   the page says what to do: [true,true]
@@ -58,9 +63,9 @@ opened over HTTP
   ok   the worker's console: [["info","shop: title changed"],["warning","shop: the tea is ready"],["error","cl-stack-web-worker: Operation failed: no stock for tea"],["error","cl-stack-web-worker: Operation failed: The JavaScript function shop.price failed: RangeError: no price for saffron"],["error","cl-stack-web-worker: Operation failed: There is no operation named \"refund\""],["error","cl-stack-web-worker: Operation failed: Not a message: \"not json\""]]
   ok   the same records on the page: ["info","warn","error","error","error","error"]
 measured
-  download 988922 bytes in 12 files; first answer 73 ms (load 20, boot 11, start-app 7)
-  WebAssembly memory 35 MiB
+  download 988033 bytes in 12 files; first answer 74 ms (load 23, boot 12, start-app 4)
+  WebAssembly memory 29.1 MiB
   one call 0.3 ms, 0.3 ms of it in Lisp (median of 50)
-  one timer of 0 ms, from the page's message to its log record: 0.8 ms (median of 20)
+  one timer of 0 ms, from the page's message to its log record: 0.9 ms (median of 20)
   one call while stocktake computes: 0.4 ms (median of 20)
 all passed

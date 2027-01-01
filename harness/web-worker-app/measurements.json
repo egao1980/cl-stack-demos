@@ -1,6 +1,6 @@
 {
   "browser": "Chrome/160.0.8195.44",
-  "downloadBytes": 988922,
+  "downloadBytes": 988033,
   "files": [
     {
       "name": "index.html",
@@ -9,8 +9,8 @@
     },
     {
       "name": "worker.js",
-      "raw": 3156,
-      "sent": 1192
+      "raw": 3031,
+      "sent": 1125
     },
     {
       "name": "miser-worker.js",
@@ -24,8 +24,8 @@
     },
     {
       "name": "js/js-bridge.js",
-      "raw": 11254,
-      "sent": 3379
+      "raw": 12405,
+      "sent": 3666
     },
     {
       "name": "js/http-fetch.js",
@@ -49,13 +49,13 @@
     },
     {
       "name": "miser-worker.wasm",
-      "raw": 254526,
-      "sent": 100386
+      "raw": 253687,
+      "sent": 99455
     },
     {
       "name": "app.mir",
-      "raw": 5041364,
-      "sent": 848880
+      "raw": 5041460,
+      "sent": 848702
     },
     {
       "name": "app.toml",
@@ -63,16 +63,16 @@
       "sent": 43
     }
   ],
-  "firstAnswerMs": 73,
+  "firstAnswerMs": 74,
   "ofIt": {
-    "loadMs": 20,
-    "bootMs": 11,
-    "startAppMs": 7
+    "loadMs": 23,
+    "bootMs": 12,
+    "startAppMs": 4
   },
-  "wasmMemoryMiB": 35,
+  "wasmMemoryMiB": 29.1,
   "callMedianMs": 0.3,
   "callInLispMedianMs": 0.3,
-  "timerRoundTripMedianMs": 0.8,
+  "timerRoundTripMedianMs": 0.9,
   "callBesideComputationMedianMs": 0.4,
-  "frames": 193
+  "frames": 192
 }

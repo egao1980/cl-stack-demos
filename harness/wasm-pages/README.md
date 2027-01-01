@@ -9,7 +9,7 @@ Two pages with no server behind them ([cl-stack#1483](https://github.com/egao198
 
 They are published with a post on the blog: [the REPL](https://egao1980.github.io/cl-blog/wasm-repl/), [the to-do list](https://egao1980.github.io/cl-blog/wasm-todo/).
 
-The pages follow the study [wasm-worker](../wasm-worker/) ([wasm-pwa.md](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/wasm-pwa.md)), and `vm/worker_main.c` is its shim, copied: Miser's `main.c` loads a world, calls it once and exits, and a worker needs the world kept ([miser#80](https://github.com/egao1980/miser/issues/80) asks for this in the VM).
+The pages follow the study [wasm-worker](../wasm-worker/) ([wasm-pwa.md](https://github.com/egao1980/cl-stack/blob/main/docs/capabilities/wasm-pwa.md)). The published copies were built with the study's own shim around the VM and need 66 and 73 MiB of memory; since `make wasm-worker` of the Miser fork the demo uses that VM.
 
 ## What the to-do page exercises
 
@@ -28,48 +28,52 @@ Not shown: `wire-view.js` passes the 49 view scripts of ui-wire's conformance su
 ## What does not work
 
 - No threads, no sockets, no programs: Miser on `wasm32` has none. The run is stepped once per message, so nothing in the program can happen on a timer.
-- Interpreter only (no JIT in WebAssembly). An event of the to-do list costs about 20 ms in Lisp; `(reduce #'+ (loop for i below 100000 collect i))` takes about 40 ms.
+- Interpreter only (no JIT in WebAssembly). An event of the to-do list costs about 8 ms in Lisp; `(reduce #'+ (loop for i below 100000 collect i))` takes about 23 ms (Apple silicon).
 - Files are in memory only, and nothing is stored: a reload starts the image again.
 - A form that does not end blocks the worker: reload the page. The REPL has no debugger and no restarts.
 
 ## Measured
 
-On the build machine, headless Edge, served by `tools/serve.js` with brotli where a static host would compress. All of it is in `demo-output.txt` and `measurements/*.json`.
+Headless Chrome 160 on macOS arm64, served by `tools/serve.js` with brotli where a static host would compress. All of it is in `demo-output.txt` and `measurements/*.json`.
 
 | | `repl/` | `todo/` |
 |---|---|---|
-| Download, first visit | 1.17 MB | 2.28 MB |
-| of it the world, gzip (unpacked in the worker) | 1.04 MB (3.8 MB unpacked) | 2.14 MB (9.6 MB unpacked) |
-| of it the VM, `miser.wasm` + `miser.js`, brotli | 124 kB | 124 kB |
-| First answer / first tree after page start, cold | 120 ms | 484 ms |
-| from the service worker's cache | 89 ms | 389 ms |
-| with the server stopped | 84 ms | 410 ms |
-| WebAssembly memory | 66.2 MiB | 72.7 MiB |
-| One call | 0.3 ms for `(+ 1 2)` | 20 ms for an event (median of 16) |
+| Download, first visit | 1.27 MB | 2.31 MB |
+| of it the world, gzip (unpacked in the worker) | 1.14 MB | 2.17 MB |
+| of it the VM, `miser-worker.wasm` + `miser-worker.js`, brotli | 123 kB | 123 kB |
+| First answer / first tree after page start, cold | 54 ms | 157 ms |
+| from the service worker's cache | 27 ms | 145 ms |
+| with the server stopped | 28 ms | 141 ms |
+| WebAssembly memory | 23.6 MiB | 29.9 MiB, 35.9 after use |
+| One call | 0.1 ms for `(+ 1 2)` | 7.5 ms for an event (median of 16) |
 
-The to-do world is saved at stripping level 3, the most the saver strips; unstripped it is 34.7 MB, 7.8 MB gzip. The REPL world keeps the evaluator. Loading `ui-protocol` and `ui-wire` through ASDF on the wasm VM under Node takes about three minutes of the build. Times vary from run to run by some tens of milliseconds; these are the committed run.
+The to-do world is saved at stripping level 3. The REPL world is saved at level 1, which keeps the compiler and drops docstrings and source locations; it contains ASDF, because `cl-repo` loads every system with it. Loading `ui-protocol` and `ui-wire` on the wasm VM under Node takes about three minutes of the build. Times vary from run to run by some tens of milliseconds; these are the committed run.
 
 ## Build
 
-```powershell
-pwsh build.ps1 -Miser <checkout of egao1980/miser> [-Publish <a static directory>]
+On macOS or Linux, on a built Miser checkout ([`build.sh`](build.sh) says what it needs):
+
+```sh
+MISER=<checkout of egao1980/miser> ./build.sh      # VIDEO=1 makes the two videos too
 ```
 
-Needs Docker, `cl-repo`, Node 20 or later, Edge or Chrome, `ffmpeg`. Nothing is installed: Emscripten 4.0.20 and SBCL (Miser's bootstrap host) are in the container. The script exports Miser at the pinned commit, resolves the Lisp sources with `cl-repo sync`, builds the VM and the two worlds, runs the Node smoke test of both, checks the built files for the build machine's name and paths, drives both pages in the headless browser (`tools/measure.js`: first load, use, reload from the cache, reload with the server stopped) and makes the two videos from the frames:
+[`cl-repo bundle --target emscripten/wasm32`](https://github.com/egao1980/cl-repository/blob/main/docs/reference.md#build-for-another-platform) builds each world from its system in [`harness-demos-wasm-pages.asd`](harness-demos-wasm-pages.asd). Then `tools/build-site.sh` puts the two sites together and checks them and the worlds for the build machine's name and paths, `tools/node-smoke.js` tests both under Node, and `tools/measure.js` drives both pages in a headless browser: first load, use, reload from the cache, reload with the server stopped.
+
+On Windows, with Docker, `cl-repo`, Node 20 or later, and Edge or Chrome:
 
 ```powershell
-ffmpeg -y -framerate 8 -i work/out/frames-todo/f%04d.png -vf scale=900:-2 -c:v libx264 -pix_fmt yuv420p -crf 30 -movflags +faststart todo.mp4
+pwsh build.ps1 -Miser <checkout of egao1980/miser> [-Video] [-Publish <a static directory>]
 ```
+
+There `cl-repo` exports the Lisp sources and the container of [`wasm-worker/`](../wasm-worker/) builds the worlds, because `bundle --target` fails on Windows ([cl-repository#672](https://github.com/egao1980/cl-repository/issues/672)). This script was changed with `build.sh` and has not been run since.
 
 `-Publish` copies the two sites to `<dir>/wasm-repl` and `<dir>/wasm-todo`. To check a published copy: `node --experimental-websocket tools/measure.js todo work/out/site work/out --url https://egao1980.github.io/cl-blog/wasm-`.
 
 ## Layout
 
-- `docker/`: the toolchain image, the build of Miser (`build-miser.sh`), the build of the worlds and sites (`build-pages.sh`).
-- `vm/`: what both pages share. `worker_main.c`; `worker.js` (boots the world on the first message, then one call per message: the request and the answer cross as two files in Emscripten's in-memory file system); `sw.js` (a cache named after the build, and only this app's caches are dropped on an update).
+- `vm/`: what both pages share. `worker.js` boots the world on the first message, then makes one call of Lisp per message, `miser.call(name, text)`; `sw.js` has a cache named after the build, and only this app's caches are dropped on an update.
 - `repl/`, `todo/`: the Lisp of each world (`app.lisp`), the page, the manifest and the icon.
-- `world/load-libs.lisp`: loads `ui-protocol`, its headless run and `ui-wire` through ASDF on the wasm VM.
-- `tools/`: `node-smoke.js`, `serve.js`, `measure.js`.
+- `tools/`: `build-site.sh`, `node-smoke.js`, `serve.js`, `measure.js`.
 
 ## Found
 

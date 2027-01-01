@@ -6,16 +6,16 @@
 ;;;; the tree and its changes as wire messages and sends events back. The channel
 ;;;; is ui-wire's post channel: no socket, no thread.
 ;;;;
-;;;; How a message crosses (the study's shim, vm/worker_main.c): JavaScript writes
-;;;; the texts the page posted to /req, one per line, calls the toplevel and reads
-;;;; /resp, the texts the run end posted meanwhile, one per line. A wire message
-;;;; is one JSON document without a raw newline, as on ui-wire's stream channel.
+;;;; How a message crosses: JavaScript calls SERVE by name with the texts the page
+;;;; posted, one per line, and gets the texts the run end posted meanwhile, one per
+;;;; line. A wire message is one JSON document without a raw newline, as on
+;;;; ui-wire's stream channel.
 
 (defpackage #:wasm-todo
   (:use #:cl)
   (:local-nicknames (#:ui #:ui-protocol) (#:headless #:stack-ui-headless)
                     (#:wire #:ui-wire))
-  (:export #:serve-one #:start #:todo #:exchange))
+  (:export #:serve #:start #:todo #:exchange))
 
 (in-package #:wasm-todo)
 
@@ -121,22 +121,20 @@
   (wire:wire-pump *connection*)
   (nreverse (shiftf *posted* '())))
 
-;;; ---- The toplevel of the world ----
+;;; ---- What the worker calls ----
 
-(defun read-lines (path)
-  (with-open-file (in path :external-format :utf-8)
+(defun lines (text)
+  (with-input-from-string (in text)
     (loop for line = (read-line in nil)
           while line
           when (plusp (length line)) collect line)))
 
-(defun serve-one ()
-  "Toplevel: the messages in /req, one per line, in; what the run end says into /resp.
-An error of the Lisp side is answered as one line that is no wire message: the page shows it."
-  (let ((answers (handler-case (exchange (read-lines "/req"))
-                   (error (condition)
-                     (list (format nil "lisp-error ~A: ~A" (type-of condition)
-                                   (substitute #\Space #\Newline (princ-to-string condition))))))))
-    (with-open-file (out "/resp" :direction :output :if-exists :supersede
-                                 :external-format :utf-8)
-      (dolist (text answers)
-        (write-line text out)))))
+(defun serve (request)
+  "REQUEST has the messages of the page, one per line; the answer has what the run end says.
+The page's worker calls this. An error of the Lisp side is answered as one line that is no
+wire message: the page shows it."
+  (format nil "~{~a~%~}"
+          (handler-case (exchange (lines request))
+            (error (condition)
+              (list (format nil "lisp-error ~A: ~A" (type-of condition)
+                            (substitute #\Space #\Newline (princ-to-string condition))))))))

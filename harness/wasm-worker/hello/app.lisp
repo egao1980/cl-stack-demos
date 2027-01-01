@@ -1,9 +1,9 @@
 ;;;; app.lisp -- the Lisp side of the hello-world: one request per call.
 ;;;;
-;;;; Loaded into a native Miser, which then saves the world. In the worker,
-;;;; JavaScript calls SERVE by name with the request, a string, and gets the
-;;;; answer, a string. The world stays loaded between calls, so *CALLS* counts
-;;;; them.
+;;;; `cl-repo bundle` loads it on the WebAssembly VM and saves the world. In the
+;;;; worker, JavaScript calls SERVE by name with the request, a string, and gets
+;;;; the answer, a string. The world stays loaded between calls, so *CALLS*
+;;;; counts them.
 
 (defpackage #:wasm-hello
   (:use #:cl)

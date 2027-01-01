@@ -10,12 +10,12 @@
 # checkout is read only: the pinned commit is exported from it, whatever is checked out
 # (`git fetch` there if it is missing), and build/libraries/miser-asdf/asdf.lisp is copied
 # (`sbcl --script tools/libraries.lisp` there makes it).
-# Output: work/out/ (the sites, transcripts), and the committed demo-output.txt,
-# measurements.json and built-measurements.json. -Minutes is how long the mixed work runs.
+# Output: work/out/ (the sites, transcripts), demo-output-windows.txt, measurements-windows.json
+# and built-measurements-windows.json; the files without "windows" are those of build.sh.
+# -Minutes is how long the mixed work runs.
 param(
   [Parameter(Mandatory = $true)][string]$Miser,
   [string]$Browser = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',
-  [string]$Store = (Join-Path $HOME '.local/share/cl-repository/systems'),
   [double]$Minutes = 10,
   [switch]$SkipBrowser
 )
@@ -24,10 +24,11 @@ $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 $work = Join-Path $here 'work'
 $out = Join-Path $work 'out'
+$toolchain = Join-Path $here '../wasm-worker/docker'
 $image = 'cl-stack-demos-wasm-threads:1'
 $volume = 'cl-stack-demos-wasm-threads-build'
 # The commit of egao1980/miser, branch cl-stack, that the demo is built from.
-$commit = 'ef29d48bec350bbb506c1f23e728f398e8e57f4e'
+$commit = '68c2d430c2e15cb854f2d1e29b315b1c681229f9'
 
 function Invoke-Checked([string]$what, [scriptblock]$command) {
   & $command
@@ -35,10 +36,12 @@ function Invoke-Checked([string]$what, [scriptblock]$command) {
 }
 # Run a script of this demo in the container; CRLF from a Windows checkout is dropped.
 $traces = @($env:COMPUTERNAME, "$env:USERNAME[^0-9]", 'cl-workspace', 'C:.Users') -join '|'
-function Invoke-InContainer([string]$script) {
+function Invoke-InContainer([string]$script, [string[]]$environment = @()) {
+  $envArgs = @($environment) + "TRACES=$traces" | ForEach-Object { '-e'; $_ }
   Invoke-Checked $script {
-    docker run --rm -e "TRACES=$traces" -v "${work}/miser-src:/src:ro" -v "${here}:/demo:ro" -v "${work}/deps:/deps:ro" `
-      -v "${out}:/out" -v "${volume}:/build" $image bash -c "sed 's/\r`$//' $script > /tmp/run.sh && bash /tmp/run.sh"
+    docker run --rm @envArgs -v "${work}/miser-src:/src:ro" -v "${toolchain}:/toolchain:ro" -v "${here}:/app:ro" `
+      -v "${work}/deps:/deps:ro" -v "${out}:/out" -v "${volume}:/build" $image `
+      bash -c "sed 's/\r`$//' $script > /tmp/run.sh && bash /tmp/run.sh"
   }
 }
 
@@ -55,22 +58,23 @@ $asdf = Join-Path $Miser 'build/libraries/miser-asdf/asdf.lisp'
 if (-not (Test-Path $asdf)) { throw "no ${asdf}: run 'sbcl --script tools/libraries.lisp' in the Miser checkout first" }
 Copy-Item $asdf "$work/deps/miser-asdf/asdf.lisp"
 
-# cl-repo writes a lock of only what a sync installed when a lock is already there
-# (cl-repository#656): start without one, so the lock is the closure.
-Remove-Item (Join-Path $here 'cl-repo.lock') -ErrorAction SilentlyContinue
+# The Lisp sources of the build, resolved for the browser (cl-repo 0.59.0). `cl-repo bundle
+# --target`, which build.sh uses, fails on Windows (cl-repository#672): cl-repo exports them
+# here, and ../wasm-worker/docker/bundle-in-container.sh builds the worlds.
 Push-Location $here
-try { Invoke-Checked 'cl-repo sync' { cl-repo sync } } finally { Pop-Location }
-$lock = Get-Content (Join-Path $here 'cl-repo.lock') -Raw
-foreach ($system in [regex]::Matches($lock, ':system "([^"]+)" :version "([^"]+)"')) {
-  $name = $system.Groups[1].Value
-  Copy-Item (Join-Path $Store "$name/$($system.Groups[2].Value)") "$work/deps/systems/$name" -Recurse
-}
+try { Invoke-Checked 'cl-repo sync' { cl-repo sync --target emscripten/wasm32 --export "$work/deps/systems" } } finally { Pop-Location }
 
-Invoke-InContainer '/demo/docker/build-miser.sh' | Tee-Object "$out/build-miser.txt"
-Invoke-InContainer '/demo/built/build.sh' | Tee-Object "$out/build-site.txt"
+Invoke-InContainer '/app/docker/build-miser.sh' | Tee-Object "$out/build-miser.txt"
+$worlds = [ordered]@{ work = 'work'; octets = 'octets'; two = 'app'; suites = 'suites' }
+$(foreach ($system in $worlds.Keys) {
+  $afterLoad = if ($system -eq 'suites') { 'built/immutable.lisp' } else { '' }
+  Invoke-InContainer '/toolchain/bundle-in-container.sh' @("SYSTEM=harness-demos-wasm-threads/$system", "NAME=$($worlds[$system])", 'LEVEL=1',
+    "BUNDLE=/build/worlds/$system", "AFTER_LOAD=$afterLoad")
+}) | Tee-Object "$out/bundle.txt"
+Invoke-InContainer '/app/built/build.sh' @('DEMO=/app', 'M=/build/miser', 'WORLDS=/build/worlds', 'OUT=/out') | Tee-Object "$out/build-site.txt"
 
-$parts = @("Miser $commit, Emscripten 4.0.20, wasm32", '', '== build: Miser, and its wasm VMs with their tests',
-  (Get-Content "$out/build-miser.txt"), '', (Get-Content "$out/build-site.txt"))
+$parts = @("Miser $commit, Emscripten 4.0.20, wasm32; built on Windows x64, in Docker", '', '== build: Miser, and its wasm VMs with their tests',
+  (Get-Content "$out/build-miser.txt"), '', '== the worlds, loaded on the wasm VM', (Get-Content "$out/bundle.txt"), (Get-Content "$out/build-site.txt"))
 if (-not $SkipBrowser) {
   $env:NODE_NO_WARNINGS = '1'
   foreach ($run in @(
@@ -80,8 +84,8 @@ if (-not $SkipBrowser) {
     $transcript = node --experimental-websocket "$here/$($run.script)" "$out/$($run.site)" $out $Browser @more 2>&1
     if ($LASTEXITCODE -ne 0) { $transcript; throw "$($run.script) failed" }
     $parts += '', "== browser: $($run.title) (headless $(Split-Path $Browser -Leaf))", $transcript
-    Copy-Item "$out/$($run.json)" "$here/$($run.json)"
+    Copy-Item "$out/$($run.json)" "$here/$($run.json -replace '\.json$', '-windows.json')"
   }
 }
-$parts | ForEach-Object { $_ } | Set-Content -Encoding utf8 "$here/demo-output.txt"
-"wrote $here/demo-output.txt"
+$parts | ForEach-Object { $_ } | Set-Content -Encoding utf8 "$here/demo-output-windows.txt"
+"wrote $here/demo-output-windows.txt"

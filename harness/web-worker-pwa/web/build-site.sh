@@ -1,50 +1,21 @@
 #!/usr/bin/env bash
-# In the toolchain container after ../wasm-worker/docker/build-miser.sh (build.ps1), or on
-# the machine itself (build.sh, which sets the directories):
-#   1. load the application on Miser's WebAssembly VM and save its world, stripped,
-#   2. put the site together: page, worker, VM, world, app.toml and the JavaScript files
-#      that the loaded systems registered,
-#   3. name the service worker's cache after the files,
-#   4. check the site for traces of the build machine, compress it.
-# /app is this demo (read-only), /deps the Lisp sources and Miser's ASDF, /out receives
-# site/ and site.packed/. TRACES is a pattern of what must not be in the site.
+# The site from the bundle of `cl-repo bundle --target emscripten/wasm32` (build.sh), or of
+# ../wasm-worker/docker/bundle-in-container.sh (build.ps1):
+#   1. put it together: page, worker, app.toml, and the bundle's VM, world and JavaScript,
+#   2. name the service worker's cache after the files,
+#   3. check the site for traces of the build machine, compress it.
+# APP is this demo, BUNDLE the bundle; OUT receives site/ and site.packed/. TRACES is a
+# pattern of what must not be in the site.
 set -euo pipefail
-M=${MISER:-/build/miser}
-W=${WORK:-/build/web-worker-pwa}
-APP=${APP:-/app}
-DEPS=${DEPS:-/deps}
-SITE=${OUT:-/out}/site
+APP=${APP:?}
+SITE=${OUT:?}/site
 PACKED=$SITE.packed
-rm -rf "$SITE" "$PACKED" "$W/fasl" && mkdir -p "$SITE/js" "$PACKED/js" "$W/fasl"
-
-wasm() { node "$M/build/miser.js" --control-stack-size 16 "$@"; }
+rm -rf "$SITE" "$PACKED" && mkdir -p "$SITE" "$PACKED/js"
 bytes() { echo $(( $(wc -c < "$1") )); }
-logged() { "$@" > "$W/log.txt" 2>&1 || { tail -40 "$W/log.txt"; exit 1; }; }
 
-if [[ ! -s "$W/asdf.tape" ]]; then
-  logged wasm "$M/build/miser.mir" -e "(compile-file \"$DEPS/miser-asdf/asdf.lisp\" :output-file \"$W/asdf.tape\")"
-fi
-t0=$(date +%s)
-logged wasm "$M/build/miser.mir" \
-  -e "(push #p\"$M/build/modules/\" miser-ext:*module-directories*)" \
-  -e "(defvar *systems* #p\"$DEPS/systems/\")" -e "(defvar *app* #p\"$APP/\")" \
-  -e "(defvar *fasls* #p\"$W/fasl/**/*.*\")" -e "(defvar *js-files* #p\"$W/js-files.txt\")" \
-  -l "$W/asdf.tape" -l "$APP/web/world.lisp" \
-  -e "(miser-exe:save-the-world \"$W/base.mir\" :exit t)"
-echo "loaded on the wasm VM in $(( $(date +%s) - t0 )) s:"
-tail -6 "$W/log.txt"
-logged wasm "$W/base.mir" -e "(miser-exe:save-the-world \"$SITE/app.mir\"
-  :keep-functions '(web-worker-board:start web-worker-board:entry) :level 3 :exit t)"
-
-cp "$M/build/miser-worker.js" "$M/build/miser-worker.wasm" "$APP/app.toml" \
-  "$APP"/web/{index.html,worker.js,sw.js,manifest.webmanifest,icon-192.png,icon-512.png} \
-  "$DEPS"/systems/ui-wire/js/{wire-view.js,dom-view.js} "$SITE/"
-names=()
-while read -r file; do
-  cp "$file" "$SITE/js/"
-  names+=("'js/$(basename "$file")'")
-done < "$W/js-files.txt"
-(IFS=,; echo "importScripts(${names[*]});") > "$SITE/js/modules.js"
+cp -R "${BUNDLE:?}"/{app.mir,miser-worker.js,miser-worker.wasm,js} "$SITE/"
+cp "$APP/app.toml" "$APP"/web/{index.html,worker.js,sw.js,manifest.webmanifest,icon-192.png,icon-512.png} "$SITE/"
+mv "$SITE"/js/{wire-view.js,dom-view.js} "$SITE/" # the page's half of ui-wire
 cat "$SITE/js/modules.js"
 
 # The service worker keeps every file but itself. LF, so that a checkout with CRLF has the
@@ -52,7 +23,8 @@ cat "$SITE/js/modules.js"
 cd "$SITE"
 perl -pi -e 's/\r$//' *.js *.html *.toml *.webmanifest
 hash='process.stdout.write(require("crypto").createHash("sha256").update(require("fs").readFileSync(0)).digest("hex").slice(0, 12))'
-mapfile -t files < <(find . -type f ! -name sw.js | sed 's|^\./||' | LC_ALL=C sort)
+files=()
+while read -r file; do files+=("$file"); done < <(find . -type f ! -name sw.js | sed 's|^\./||' | LC_ALL=C sort)
 build=$(cat "${files[@]}" | node -e "$hash")
 list=$(printf "'%s'," "${files[@]}")
 sed -e "s/BUILD_ID\`/$build\`/" -e "s|APP_FILES\]|${list%,}]|" sw.js > sw.new && mv sw.new sw.js

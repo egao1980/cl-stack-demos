@@ -1,5 +1,5 @@
 {
-  "browser": "Edg/159.0.4402.78",
+  "browser": "Chrome/160.0.8195.44",
   "runs": [
     {
       "label": "VM without threads, plain static server",
@@ -9,21 +9,21 @@
         "crossOriginIsolated": false,
         "sharedArrayBuffer": false,
         "firstImage": {
-          "pageMs": 139.5,
+          "pageMs": 37.4,
           "inWorker": {
-            "scriptMs": 18.9,
-            "runtimeMs": 64.2,
-            "worldMs": 104,
-            "readyMs": 104.8
+            "scriptMs": 5.4,
+            "runtimeMs": 11.7,
+            "worldMs": 25.8,
+            "readyMs": 26
           }
         },
         "secondImage": {
-          "pageMs": 131.4,
+          "pageMs": 19.9,
           "inWorker": {
-            "scriptMs": 23.3,
-            "runtimeMs": 71.3,
-            "worldMs": 101.7,
-            "readyMs": 102.1
+            "scriptMs": 2.6,
+            "runtimeMs": 6.9,
+            "worldMs": 16.7,
+            "readyMs": 16.9
           }
         },
         "whoami": [
@@ -31,19 +31,19 @@
           "ok \"B (call 2)\""
         ],
         "wasmMemoryMiB": {
-          "A": 23.1875,
-          "B": 23.1875
+          "A": 23.75,
+          "B": 23.75
         },
         "roundTripMs": {
           "pageToWorkerNoLisp": 0,
-          "pageToImage": 0.2,
-          "workerToWorkerNoLisp": 0.1,
-          "pageToImageToImage": 0.6
+          "pageToImage": 0.1,
+          "workerToWorkerNoLisp": 0,
+          "pageToImageToImage": 0.2
         },
         "peerName": {
           "value": "ok \"A heard from B (call 203)\"",
           "hops": 1,
-          "msInWorker": 0.6
+          "msInWorker": 0.2
         },
         "splitSum": "ok 499500",
         "peerError": "error SIMPLE-ERROR: The peer answered: error TYPE-ERROR: The value 1 is not of type LIST.",
@@ -51,34 +51,34 @@
         "blockingStyle": {
           "value": "ok (499500 :UPPER-HALF-BY \"B (call 208)\")",
           "hops": 2,
-          "medianMs": 1
+          "medianMs": 0.4
         },
         "spin": {
-          "oneImageTwice": 211.9,
-          "twoImagesOnceEach": 102.1,
-          "sixImagesOnceEach": 120.4
+          "oneImageTwice": 79.8,
+          "twoImagesOnceEach": 42.3,
+          "sixImagesOnceEach": 59.1
         },
         "threadsInOneImage": {
           "fourThreads": "error SIMPLE-ERROR: A thread cannot be made: Resource temporarily unavailable",
-          "fourThreadsMs": 3.7,
-          "sameWorkOneThreadMs": 275.5
+          "fourThreadsMs": 0.3,
+          "sameWorkOneThreadMs": 158
         },
         "fourMoreImages": {
-          "allReadyMs": 71.5,
+          "allReadyMs": 26.8,
           "eachReadyInWorkerMs": [
-            59.9,
-            57.2,
-            56.2,
-            55.7
+            17.7,
+            19.1,
+            20.5,
+            22.7
           ],
           "wasmMemoryMiB": [
-            23.1875,
-            23.1875,
-            23.1875,
-            23.1875
+            23.75,
+            23.75,
+            23.75,
+            23.75
           ]
         },
-        "hardwareConcurrency": 32,
+        "hardwareConcurrency": 10,
         "log": []
       }
     },
@@ -90,21 +90,21 @@
         "crossOriginIsolated": true,
         "sharedArrayBuffer": true,
         "firstImage": {
-          "pageMs": 86.1,
+          "pageMs": 39.6,
           "inWorker": {
-            "scriptMs": 6.9,
-            "runtimeMs": 38,
-            "worldMs": 63.1,
-            "readyMs": 63.8
+            "scriptMs": 2.9,
+            "runtimeMs": 14.3,
+            "worldMs": 27,
+            "readyMs": 27.2
           }
         },
         "secondImage": {
-          "pageMs": 73.3,
+          "pageMs": 19.2,
           "inWorker": {
-            "scriptMs": 6.7,
-            "runtimeMs": 38.6,
-            "worldMs": 48.4,
-            "readyMs": 48.9
+            "scriptMs": 1.9,
+            "runtimeMs": 11.3,
+            "worldMs": 16.6,
+            "readyMs": 16.7
           }
         },
         "whoami": [
@@ -112,19 +112,19 @@
           "ok \"B (call 2)\""
         ],
         "wasmMemoryMiB": {
-          "A": 23.1875,
-          "B": 23.1875
+          "A": 23.75,
+          "B": 23.75
         },
         "roundTripMs": {
-          "pageToWorkerNoLisp": 0.04,
-          "pageToImage": 0.27,
-          "workerToWorkerNoLisp": 0.06,
-          "pageToImageToImage": 0.64
+          "pageToWorkerNoLisp": 0.01,
+          "pageToImage": 0.065,
+          "workerToWorkerNoLisp": 0.01,
+          "pageToImageToImage": 0.245
         },
         "peerName": {
           "value": "ok \"A heard from B (call 203)\"",
           "hops": 1,
-          "msInWorker": 0.92
+          "msInWorker": 0.165
         },
         "splitSum": "ok 499500",
         "peerError": "error SIMPLE-ERROR: The peer answered: error TYPE-ERROR: The value 1 is not of type LIST.",
@@ -132,34 +132,34 @@
         "blockingStyle": {
           "value": "ok (499500 :UPPER-HALF-BY \"B (call 208)\")",
           "hops": 2,
-          "medianMs": 1.01
+          "medianMs": 0.37
         },
         "spin": {
-          "oneImageTwice": 141.6,
-          "twoImagesOnceEach": 121.5,
-          "sixImagesOnceEach": 122.7
+          "oneImageTwice": 78,
+          "twoImagesOnceEach": 40.6,
+          "sixImagesOnceEach": 55.4
         },
         "threadsInOneImage": {
           "fourThreads": "ok (1744528 1744528 1744528 1744528)",
-          "fourThreadsMs": 129.8,
-          "sameWorkOneThreadMs": 345.3
+          "fourThreadsMs": 50.2,
+          "sameWorkOneThreadMs": 172.8
         },
         "fourMoreImages": {
-          "allReadyMs": 97.3,
+          "allReadyMs": 39.9,
           "eachReadyInWorkerMs": [
-            77.5,
-            79.9,
-            81.9,
-            83.2
+            28.4,
+            35.5,
+            33.8,
+            36.2
           ],
           "wasmMemoryMiB": [
-            23.1875,
-            23.1875,
-            23.1875,
-            23.1875
+            23.75,
+            23.75,
+            23.75,
+            23.75
           ]
         },
-        "hardwareConcurrency": 32,
+        "hardwareConcurrency": 10,
         "log": []
       }
     }
