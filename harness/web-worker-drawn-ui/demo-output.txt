@@ -1,0 +1,97 @@
+Miser ef29d48, Emscripten 4.0.20, wasm32; built on Darwin arm64
+
+== the world, with cl-repo
+cl-repo 0.59.0
+$ cl-repo bundle --target emscripten/wasm32 --miser <miser> --work <work>/work --output <work>/bundle
+; cl-repo: ensure deps for local harness-demos-web-worker-drawn-ui → ui-backend-rendered-html
+; cl-repo: wrote cl-repo.lock (85 packages)
+; cl-repo: exported 85 packages to <work>/work/systems/
+; cl-repo: compiling ASDF on the wasm VM
+; cl-repo: loading harness-demos-web-worker-drawn-ui on the wasm VM and saving its world
+Bundled harness-demos-web-worker-drawn-ui: <work>/bundle/app.mir
+<work>/bundle/
+in 250 s; what the VM said last:
+concurrency-protocol 0.5.0
+ui-protocol 0.29.1
+ui-layout 0.7.2
+ui-backend-rendered 0.1.3
+ui-backend-rendered-html 0.1.0
+canvas-backend-html 0.2.0
+(:BUNDLE-FORMAT 1
+ :NAME "app"
+ :SYSTEM "harness-demos-web-worker-drawn-ui"
+ :VERSION "0.1.0"
+ :EXECUTABLE NIL
+ :WORLD "app.mir"
+ :ENTRY-POINT NIL
+ :KEEP-FUNCTIONS ("web-worker-drawn-ui:start" "web-worker-drawn-ui:entry")
+ :OS "emscripten"
+ :ARCH "wasm32"
+ :LISP (:TYPE "Miser")
+ :VM ("miser-worker.js" "miser-worker.wasm")
+ :DATA ("js/html-canvas.js" "js/http-fetch.js" "js/js-bridge.js" "js/late-answers.js" "js/modules.js" "js/rendered-ui.js" "js/web-worker-storage.js" "js/web-worker.js")
+
+== the site
+importScripts('js/js-bridge.js','js/html-canvas.js','js/http-fetch.js','js/late-answers.js','js/rendered-ui.js','js/web-worker.js','js/web-worker-storage.js');
+no trace of the build machine in the site
+app.mir                raw  11895176  gzip   2752765  brotli   1909563
+miser-worker.wasm      raw    254526  gzip    116230  brotli    100386
+miser-worker.js        raw     99436  gzip     26826  brotli     23831
+js/html-canvas.js      raw     13960  gzip      4625  brotli      4022
+js/http-fetch.js       raw      5828  gzip      2252  brotli      1915
+js/js-bridge.js        raw     11254  gzip      3866  brotli      3379
+js/late-answers.js     raw       729  gzip       421  brotli       328
+js/modules.js          raw       160  gzip       131  brotli        87
+js/rendered-ui.js      raw     16384  gzip      5556  brotli      4797
+js/web-worker-storage.js raw     20906  gzip      6583  brotli      5732
+js/web-worker.js       raw      1654  gzip       830  brotli       693
+worker.js              raw      2091  gzip      1020  brotli       859
+page.js                raw      3286  gzip      1419  brotli      1184
+index.html             raw      1427  gzip       799  brotli       547
+app.toml               raw        54  gzip        79  brotli        48
+total                  raw  12326871                  brotli   2057371
+
+== the page in a headless browser (Google Chrome)
+  Chrome/160.0.8195.44, a new profile
+the vocabulary of ui-protocol, drawn
+  ok   requests that failed
+  ok   the canvas has the pixels of its box: {"width":780,"height":450,"box":[780,450],"ratio":1}
+  ok   Tab: another picture
+the counter: mouse and keys
+  ok   Enter counts: 0 became 3
+the form: typing, an input method, copy and paste, Tab
+  ok   a text field has the focus: the page has one over the caret: {"tag":"TEXTAREA","id":"","type":"textarea","left":"85px","top":"24px"}
+  ok   typed text
+  ok   a composition is shown and not in the model
+  ok   and its text is, when it is done: (NAME Ada日本 AGE NIL NEWS NIL COLOR red SAVED NIL)
+  ok   copied to the system: Ada日本
+  ok   pasted: (NAME Ada日本 Lovelace AGE NIL NEWS NIL COLOR red SAVED NIL)
+  ok   Tab leaves the canvas after the last widget: after 5 times
+  ok   and Shift+Tab comes back
+the page changes
+  ok   a smaller box: laid out again
+  ok   the dark scheme: another picture
+  ok   the wheel scrolls inside the canvas, not the page
+nothing is drawn when nothing happens
+  ok   no frame in a second: 0 turns of the loop
+many moves of the mouse, fast
+  ok   moves are merged: 300 moves, 10 messages
+every program of the gallery
+  ok   all of them start and draw: counter form todo browser windows clock unlabelled catalog vocabulary selection
+refusals
+    malformed-page-event: The page sent a malformed event of type "jump".
+    html-host-unsupported: A page of a browser cannot do UI-BACKEND-RENDERED:HOST-ACTIVATE-WINDOW.
+    with CONTINUE the program goes on
+  ok   a malformed event and what a browser cannot do are conditions
+times
+  counter: from the input to the frame 47.7 ms (median of 30), at worst 58.4 ms
+  form: from the input to the frame 39.4 ms (median of 30), at worst 40.8 ms
+  vocabulary: from the input to the frame 34.2 ms (median of 30), at worst 55.4 ms
+  ok   no error in the page
+  first frame 566 ms after the page started (median of 7 first visits, the vocabulary); the world boots in 19 ms
+  download 2057371 bytes in 15 files (brotli): index.html js/rendered-ui.js page.js worker.js miser-worker.js js/modules.js js/js-bridge.js js/html-canvas.js js/http-fetch.js js/late-answers.js js/web-worker.js js/web-worker-storage.js miser-worker.wasm app.mir app.toml
+  WebAssembly memory 48.625 MiB
+a screen with two pixels a unit
+  ok   the canvas has all pixels: 2 1560 780
+  ok   and in a smaller box: 2 900 450
+all 22 passed
