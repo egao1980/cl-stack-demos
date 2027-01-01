@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # build.sh -- on macOS or Linux: build the drawn UI for the browser, then test and measure it in
-# a headless browser.
+# a headless browser. build.ps1 is the same for Windows; the two change together.
 #
 #   MISER=<checkout> BROWSER=<Chrome or Edge> ./build.sh
 #

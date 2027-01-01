@@ -34,9 +34,13 @@ async function until(what, test, ms = 120000) {
   throw new Error(`waited in vain for ${what}`);
 }
 
-async function connect(port) {
+// The browser chooses its port and writes it into the profile: no clash with another browser.
+async function connect(profile) {
   const { webSocketDebuggerUrl, Browser } = await until('the browser', async () => {
-    try { return await (await fetch(`http://127.0.0.1:${port}/json/version`)).json(); } catch { return null; }
+    try {
+      const [port] = fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').split('\n');
+      return await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
+    } catch { return null; }
   });
   const socket = new WebSocket(webSocketDebuggerUrl);
   await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
@@ -60,10 +64,9 @@ async function connect(port) {
 }
 
 async function launch(profile, ...more) {
-  const debugPort = 9300 + Math.floor(Math.random() * 500);
-  const child = spawn(browser, ['--headless=new', '--use-mock-keychain', `--remote-debugging-port=${debugPort}`, `--user-data-dir=${profile}`,
+  const child = spawn(browser, ['--headless=new', '--use-mock-keychain', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
     '--no-first-run', '--no-default-browser-check', ...more, '--window-size=900,720', 'about:blank'], { stdio: 'ignore' });
-  const cdp = await connect(debugPort);
+  const cdp = await connect(profile);
   // The launcher's children outlive it: stop the tree this script started.
   const kill = () => { if (process.platform !== 'win32') return child.kill(); try { execFileSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' }); } catch { child.kill(); } };
   const quit = async () => {
@@ -91,6 +94,8 @@ async function sharpScreen() {
     await tab.go(`http://127.0.0.1:${server.port}/`, 'a frame', 'window.results && window.results.firstFrameMs !== null');
     const widths = () => tab.evaluate("[devicePixelRatio, document.getElementById('main').width, document.getElementById('main').getBoundingClientRect().width]");
     const sharp = async () => { const [ratio, pixels, width] = await widths(); return ratio === 2 && pixels === width * 2; };
+    // The page's canvas learns its size from the worker a moment after the frame.
+    await until('all pixels', sharp, 2000).catch(() => {});
     check('the canvas has all pixels', await sharp(), (await widths()).join(' '));
     await tab.evaluate("document.getElementById('stage').style.width = '30rem'");
     await until('the smaller box', async () => (await widths())[2] === 450 && await sharp(), 2000).catch(() => {});
@@ -120,7 +125,10 @@ async function openTab(cdp, context) {
     go: async (url, what, expression) => {
       await evaluate('window.leaving = true');
       await send('Page.navigate', { url });
-      return settled(what, `!window.leaving && (${expression})`);
+      try { return await settled(what, `!window.leaving && (${expression})`); } catch (error) {
+        error.message += `; the page: ${await evaluate("JSON.stringify([document.getElementById('status')?.textContent, window.results])").catch(String)}`;
+        throw error;
+      }
     },
     picture: () => settled('a frame', '!window.leaving && window.results && window.results.firstFrameMs !== null'),
     results: () => evaluate('window.results'),
@@ -171,6 +179,13 @@ async function openTab(cdp, context) {
         last = now;
         await sleep(200);
       }
+    };
+    // What ACT changes is drawn: a new frame, and then no more. Seconds, on a slow machine.
+    const redrawn = async (act) => {
+      const { frames: before } = await results();
+      await act();
+      await tab.settled('the change to be drawn', `window.results.frames > ${before}`, 10000);
+      return quiet();
     };
     const box = () => tab.evaluate("(({ x, y, width, height }) => ({ x, y, width, height }))(document.getElementById('stage').getBoundingClientRect())");
     const mouse = async (type, x, y, more = {}) => {
@@ -225,8 +240,15 @@ async function openTab(cdp, context) {
     for (let i = 0; i < 3; i++) { await key('Enter'); await tab.shoot(4, 'Enter presses the button with the focus'); }
     const counted = await state();
     check('Enter counts', counted.model !== start0.model, `${start0.model} became ${counted.model}`);
+    await redrawn(() => click(38, 109)); await tab.shoot(4, 'and the mouse');
+    check('a click on the other button counts down', (await state()).model === '2', (await state()).model);
 
     console.log('the form: typing, an input method, copy and paste, Tab');
+    await show('form');
+    await redrawn(() => click(300, 76));
+    await key('7', { text: '7' });
+    check('a click into a field gives it the focus', /AGE 7 /.test((await state()).model), (await state()).model);
+    await key('Backspace');
     await show('form');
     await tab.evaluate("document.getElementById('stage').focus()");
     await quiet();
@@ -263,14 +285,12 @@ async function openTab(cdp, context) {
     console.log('the page changes');
     await show('vocabulary');
     const light = await tab.screenshot();
-    await tab.evaluate("document.getElementById('stage').style.width = '30rem'");
-    await quiet();
+    await redrawn(() => tab.evaluate("document.getElementById('stage').style.width = '30rem'"));
     check('a smaller box: laid out again', await soon("document.getElementById('main').width === Math.round(document.getElementById('main').getBoundingClientRect().width * devicePixelRatio)"));
     await tab.shoot(8, 'A smaller box: Lisp lays the widgets out again');
-    await tab.evaluate("document.getElementById('stage').style.width = ''");
-    await quiet();
-    await tab.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
-    await sleep(200); await quiet();
+    await redrawn(() => tab.evaluate("document.getElementById('stage').style.width = ''"));
+    const scheme = (features) => redrawn(() => tab.send('Emulation.setEmulatedMedia', { features }));
+    await scheme([{ name: 'prefers-color-scheme', value: 'dark' }]);
     check('the dark scheme: another picture', !(await tab.screenshot()).equals(light));
     await tab.shoot(10, 'The dark scheme of the system');
     const { width, height } = await box();
@@ -279,8 +299,7 @@ async function openTab(cdp, context) {
     await sleep(100); await quiet();
     check('the wheel scrolls inside the canvas, not the page', !(await tab.screenshot()).equals(scrolled) && await tab.evaluate('scrollY === 0'));
     await tab.shoot(8, 'The wheel scrolls inside the canvas');
-    await tab.send('Emulation.setEmulatedMedia', { features: [] });
-    await sleep(200); await quiet();
+    await scheme([]);
 
     console.log('nothing is drawn when nothing happens');
     const idle = await state();
